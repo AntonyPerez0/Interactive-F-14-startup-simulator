@@ -33,20 +33,20 @@
 </head>
 <body>
 
-<div id="top">
+<header id="top">
   <div id="brand"><b data-brand>F-14B</b><span>Cockpit Trainer</span></div>
   <div class="tabs" id="tabs"></div>
   <div id="topright">
-    <button class="chip" id="soundchip" title="Sound settings" aria-label="Sound settings"
+    <button class="chip" id="soundchip" title="Sound settings" aria-label="SOUND, sound settings"
             aria-expanded="false" aria-controls="soundpanel">SOUND</button>
-    <button class="chip" id="timechip" title="Time compression" aria-label="Time compression">1×</button>
+    <button class="chip" id="timechip" title="Time compression" aria-label="1× time compression">1×</button>
     <button class="chip" id="dirchip" title="Which way a tap moves a switch">Tap ▲</button>
     <button class="chip" id="labelchip">Labels</button>
     <button class="chip on" id="modechip">Guided</button>
   </div>
-</div>
+</header>
 
-<div id="main">
+<main id="main">
   <div id="soundpanel" hidden role="dialog" aria-label="Sound settings">
     <button class="srow" id="sp_on" aria-label="Toggle cockpit sound"><span>Cockpit sound</span><b id="sp_onv">OFF</b></button>
     <div class="srow"><span>Volume</span>
@@ -95,7 +95,7 @@
       <h2 id="phaseName">—</h2>
       <div id="progwrap"><div id="prog"></div></div>
     </div>
-    <div id="board"></div>
+    <div id="board" tabindex="0" role="region" aria-label="Checklist"></div>
     <div id="railfoot">
       <button class="btn pri" id="btnHint">Show me (H)</button>
       <button class="btn" id="btnSkip">Skip step</button>
@@ -106,10 +106,10 @@
       <button class="btn deskonly" id="btnEdit">Calibrate</button>
     </div>
   </div>
-</div>
+</main>
 
-<div id="stepbar">
-  <button id="stepbarOpen" aria-label="Open the checklist">
+<div id="stepbar" role="region" aria-label="Current checklist step">
+  <button id="stepbarOpen" aria-label="Current step: —. Open the checklist">
     <span id="stepbarN"></span>
     <span id="stepbarT">—</span>
   </button>
@@ -117,7 +117,7 @@
   <button id="stepbarC" aria-label="Open the checklist">▲</button>
 </div>
 
-<div id="strip"></div>
+<div id="strip" tabindex="0" role="region" aria-label="Flight data"></div>
 
 <script type="module" src="src/core/app.js"></script>
 
