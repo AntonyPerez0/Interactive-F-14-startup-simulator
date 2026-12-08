@@ -1439,6 +1439,15 @@ head('Knob detents');
     ok('there is a custom 404', /DCS Cockpit Trainer/.test(has('404.html') || ''));
     ok('robots allows the site but not the endpoint',
        /Disallow: \/api\//.test(has('robots.txt') || ''));
+    ok('robots points crawlers at the sitemap',
+       /^Sitemap: https:\/\/sortieprep\.com\/sitemap\.xml$/m.test(has('robots.txt') || ''));
+    const sm = has('sitemap.xml') || '';
+    ok('the sitemap is a sitemaps.org urlset listing the homepage',
+       /^<\?xml version="1\.0" encoding="UTF-8"\?>/.test(sm) &&
+       /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/.test(sm) &&
+       /<loc>https:\/\/sortieprep\.com\/<\/loc>/.test(sm) && /<\/urlset>\s*$/.test(sm));
+    ok('the homepage declares its canonical URL',
+       /<link rel="canonical" href="https:\/\/sortieprep\.com\/">/.test(has('index.html') || ''));
 
     const html = has('index.html');
   }
