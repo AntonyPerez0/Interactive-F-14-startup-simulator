@@ -3,3 +3,5 @@ Allow: /
 
 # nothing here is private, but there is no point crawling the endpoint
 Disallow: /api/
+
+Sitemap: https://sortieprep.com/sitemap.xml
