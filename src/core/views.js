@@ -281,7 +281,7 @@ export function createViews(sim, ac) {
           if (!b) return;
           const v = b._value;
           v.textContent = (c.lab && c.lab[S.sw[c.id]]) ?? S.sw[c.id];
-          v.style.color = (S.sw[c.id] === c.init) ? '#6b7b7f' : 'var(--phos)';
+          v.style.color = (S.sw[c.id] === c.init) ? '#7e8f93' : 'var(--phos)';
           return;
         }
         const n = this.nodes[c.id];

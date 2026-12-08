@@ -28,6 +28,8 @@ export function createMenu(catalogue, onPick, stats, presence) {
     mount() {
       const box = el('div');
       box.id = 'menu';
+      box.setAttribute('role', 'region');            // a landmark: it sits outside <main>
+      box.setAttribute('aria-label', 'Aircraft and procedures');
       box.innerHTML = '<div class="menuinner" data-menu="inner"></div>';
       document.body.appendChild(box);
       this.box = box;

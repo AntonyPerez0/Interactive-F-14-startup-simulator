@@ -94,6 +94,7 @@ function soundFor(id) {
 
   const paint = () => {
     chip.textContent = A.on ? 'SOUND' : 'MUTED';
+    chip.setAttribute('aria-label', chip.textContent + ', sound settings');   /* WCAG 2.5.3 */
     chip.classList.toggle('on', A.on);
     $('#sp_onv').textContent = A.on ? 'ON' : 'OFF';
     onBtn.classList.toggle('yes', A.on);
@@ -229,8 +230,7 @@ function startProcedure(procedure) {
   V.buildTray(K.touches());     // only the off-panel controls this one uses
   K.runStart = sim.S.t;
   ST.started(procedure.meta.id);
-  $('#timechip').textContent = '1×';
-  $('#timechip').classList.remove('warn');
+  setRateChip(1);
   closeComms();
   KB.render();
   const first = ac.views.find(v => v.id === procedure.meta.view) || ac.views.find(v => v.crew === crew);
@@ -247,8 +247,7 @@ function hardReset() {
   if (current && current.setup) current.setup(sim);   // a landing restarts in the air
   K.resetProgress();
   K.build();
-  $('#timechip').textContent = '1×';
-  $('#timechip').classList.remove('warn');
+  setRateChip(1);
   closeComms();
   KB.render();
 }
@@ -375,9 +374,15 @@ window.addEventListener('resize', () => V.reset());
 $('#timechip').onclick = () => {
   const r = sim.S.rate;
   sim.S.rate = r === 1 ? 4 : r === 4 ? 16 : 1;
-  $('#timechip').textContent = sim.S.rate + '×';
-  $('#timechip').classList.toggle('warn', sim.S.rate > 1);
+  setRateChip(sim.S.rate);
 };
+/* the accessible name has to contain the visible text (WCAG 2.5.3) */
+function setRateChip(rate) {
+  const chip = $('#timechip');
+  chip.textContent = rate + '×';
+  chip.setAttribute('aria-label', rate + '× time compression');
+  chip.classList.toggle('warn', rate > 1);
+}
 $('#labelchip').onclick = () => {
   V.labels = !V.labels;
   document.body.classList.toggle('labels', V.labels);
@@ -519,6 +524,7 @@ const wanted = deepLink && ac.procedures.find(p => p.meta.id === deepLink);
 if (wanted) startProcedure(wanted);
 else menu.open();
 let last = performance.now();
+let lastStepLabel = '';
 function frame(now) {
   const dt = (now - last) / 1000;
   last = now;
@@ -531,9 +537,15 @@ function frame(now) {
   const S = sim.S;
   stripCells.forEach(c => { c.node.textContent = c.read(S); });
   const cur = K.current();
-  $('#stepbarN').textContent = cur && !K.completed ? cur.n : '';
-  $('#stepbarT').textContent = K.completed ? 'Complete'
-    : (cur ? cur.t.replace(/<[^>]+>/g, '') : '—');
+  const stepN = cur && !K.completed ? String(cur.n ?? '') : '';
+  const stepT = K.completed ? 'Complete' : (cur ? cur.t.replace(/<[^>]+>/g, '') : '—');
+  const stepLabel = `Current step: ${[stepN, stepT].filter(Boolean).join(" ")}. Open the checklist`;
+  if (stepLabel !== lastStepLabel) {   /* name carries the visible text (WCAG 2.5.3) */
+    lastStepLabel = stepLabel;
+    $('#stepbarN').textContent = stepN;
+    $('#stepbarT').textContent = stepT;
+    $('#stepbarOpen').setAttribute('aria-label', stepLabel);
+  }
   cautionLamps.forEach(c => { c.node.classList.toggle('on', !!S.caution[c.id]); });
 
   /* The bed rises with the engines: nothing cold and dark, a little on

@@ -3,22 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DCS Cockpit Trainer — learn the switches before you burn the fuel</title>
-<meta name="description" content="Practise DCS cockpit procedures on real cockpit photos. The aircraft is simulated underneath, so each checklist step ticks itself off when the jet actually reaches that state. F-14B start-up, alignment, air to air, landing and shutdown.">
+<title>SortiePrep — DCS F-14B and F/A-18C cockpit procedure trainer</title>
+<meta name="description" content="SortiePrep: practise DCS F-14B and F/A-18C cockpit procedures on real cockpit photos, from cold start and alignment to combat, landing and shutdown.">
 <link rel="canonical" href="https://sortieprep.com/">
 
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="DCS Cockpit Trainer">
-<meta property="og:title" content="DCS Cockpit Trainer">
-<meta property="og:description" content="Real cockpit photos, the aircraft simulated underneath. Twelve procedures for the F-14B: start-up, INS alignment, air to air, landing and shutdown.">
-<meta property="og:image" content="assets/brand/og-card.png">
+<meta property="og:url" content="https://sortieprep.com/">
+<meta property="og:site_name" content="SortiePrep">
+<meta property="og:title" content="SortiePrep — DCS cockpit procedure trainer">
+<meta property="og:description" content="Real cockpit photos, the aircraft simulated underneath. Procedures for the F-14B and F/A-18C: start-up, alignment, combat, landing and shutdown.">
+<meta property="og:image" content="https://sortieprep.com/assets/brand/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="DCS Cockpit Trainer">
+<meta property="og:image:alt" content="SortiePrep DCS cockpit trainer">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="DCS Cockpit Trainer">
-<meta name="twitter:description" content="Practise DCS cockpit procedures on real cockpit photos, with the jet simulated underneath.">
-<meta name="twitter:image" content="assets/brand/og-card.png">
+<meta name="twitter:title" content="SortiePrep — DCS cockpit procedure trainer">
+<meta name="twitter:description" content="Practise DCS F-14B and F/A-18C cockpit procedures on real cockpit photos, with the jet simulated underneath.">
+<meta name="twitter:image" content="https://sortieprep.com/assets/brand/og-card.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "SortiePrep",
+  "alternateName": "DCS Cockpit Trainer",
+  "url": "https://sortieprep.com/",
+  "description": "Browser trainer for DCS cockpit procedures on the F-14B and F/A-18C, using cockpit photos with the aircraft systems simulated underneath.",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "Any (web browser)",
+  "browserRequirements": "Requires JavaScript",
+  "inLanguage": "en",
+  "image": "https://sortieprep.com/assets/brand/og-card.png",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -33,20 +55,20 @@
 </head>
 <body>
 
-<div id="top">
+<header id="top">
   <div id="brand"><b data-brand>F-14B</b><span>Cockpit Trainer</span></div>
   <div class="tabs" id="tabs"></div>
   <div id="topright">
-    <button class="chip" id="soundchip" title="Sound settings" aria-label="Sound settings"
+    <button class="chip" id="soundchip" title="Sound settings" aria-label="SOUND, sound settings"
             aria-expanded="false" aria-controls="soundpanel">SOUND</button>
-    <button class="chip" id="timechip" title="Time compression" aria-label="Time compression">1×</button>
+    <button class="chip" id="timechip" title="Time compression" aria-label="1× time compression">1×</button>
     <button class="chip" id="dirchip" title="Which way a tap moves a switch">Tap ▲</button>
     <button class="chip" id="labelchip">Labels</button>
     <button class="chip on" id="modechip">Guided</button>
   </div>
-</div>
+</header>
 
-<div id="main">
+<main id="main">
   <div id="soundpanel" hidden role="dialog" aria-label="Sound settings">
     <button class="srow" id="sp_on" aria-label="Toggle cockpit sound"><span>Cockpit sound</span><b id="sp_onv">OFF</b></button>
     <div class="srow"><span>Volume</span>
@@ -95,7 +117,7 @@
       <h2 id="phaseName">—</h2>
       <div id="progwrap"><div id="prog"></div></div>
     </div>
-    <div id="board"></div>
+    <div id="board" tabindex="0" role="region" aria-label="Checklist"></div>
     <div id="railfoot">
       <button class="btn pri" id="btnHint">Show me (H)</button>
       <button class="btn" id="btnSkip">Skip step</button>
@@ -106,10 +128,10 @@
       <button class="btn deskonly" id="btnEdit">Calibrate</button>
     </div>
   </div>
-</div>
+</main>
 
-<div id="stepbar">
-  <button id="stepbarOpen" aria-label="Open the checklist">
+<div id="stepbar" role="region" aria-label="Current checklist step">
+  <button id="stepbarOpen" aria-label="Current step: —. Open the checklist">
     <span id="stepbarN"></span>
     <span id="stepbarT">—</span>
   </button>
@@ -117,7 +139,7 @@
   <button id="stepbarC" aria-label="Open the checklist">▲</button>
 </div>
 
-<div id="strip"></div>
+<div id="strip" tabindex="0" role="region" aria-label="Flight data"></div>
 
 <script type="module" src="src/core/app.js"></script>
 
