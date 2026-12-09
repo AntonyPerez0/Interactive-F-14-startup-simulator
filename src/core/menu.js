@@ -13,6 +13,9 @@ import { countingOff, setCounting } from './presence.js';
 import { FEEDBACK_URL, SIM_LINK } from './config.js';
 import { BUILD, BUILT } from './build.js';
 
+const VWA_1X = 'assets/brand/vwa-72.png';
+const VWA_2X = 'assets/brand/vwa-144.png';
+
 const PHASES = [
   { id:'startup',  label:'Start-up',  blurb:'Cold and dark to ready to taxi' },
   { id:'landing',  label:'Landing',   blurb:'Configure, break, pattern and groove' },
@@ -67,8 +70,10 @@ export function createMenu(catalogue, onPick, stats, presence) {
         // the squadron the procedures were reviewed by
         '<a class="marklink" href="https://www.virtualweaponsacademy.org/" ' +
           'target="_blank" rel="noopener noreferrer">' +
-          '<img class="mark" alt="Virtual Weapons Academy" title="Virtual Weapons Academy — a good squadron to learn DCS with" src=' +
-          JSON.stringify('assets/brand/vwa-144.png') + '></a>';
+          // drawn at 72 CSS px: the 72 px file for 1x screens, 144 px for 2x
+          '<img class="mark" alt="Virtual Weapons Academy" title="Virtual Weapons Academy — a good squadron to learn DCS with"' +
+          ' width="72" height="68" src=' + JSON.stringify(VWA_1X) +
+          ' srcset=' + JSON.stringify(VWA_1X + ' 1x, ' + VWA_2X + ' 2x') + '></a>';
       this.inner.appendChild(head);
 
       if (sum && sum.runs) {

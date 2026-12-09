@@ -5,7 +5,7 @@
    ============================================================ */
 import { $, el, toast } from './dom.js';
 import { createSim } from './sim.js';
-import { createViews } from './views.js';
+import { createViews, webpOf } from './views.js';
 import { createChecklist } from './checklist.js';
 import { createKneecard } from './kneecard.js';
 import { createStats, mmss } from './stats.js';
@@ -570,5 +570,25 @@ try {
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     // .catch only handles a rejection; in a sandboxed frame this throws outright
     navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+    /* The worker no longer downloads every cockpit photo at install. Once this
+       page has finished loading and sat quiet for a while, hand it the rest of
+       the photos, in the format this browser picked for the first one, so
+       every view still works with no signal. Skipped under Save-Data. */
+    const warm = () => {
+      if (navigator.connection && navigator.connection.saveData) return;
+      const first = V.imgs[ac.views[0].id];
+      const webp = /\.webp$/.test((first && first.currentSrc) || '');
+      const urls = catalogue.filter(c => c.module)
+        .flatMap(c => c.module.views.flatMap(v => [v.src, v.altSrc]))
+        .filter(Boolean)
+        .map(s => (webp && webpOf(s)) || s);
+      navigator.serviceWorker.ready
+        .then(r => r.active && r.active.postMessage({ warm: urls }))
+        .catch(() => {});
+    };
+    const later = () => setTimeout(warm, 15000);
+    if (document.readyState === 'complete') later();
+    else addEventListener('load', later, { once: true });
   }
 } catch (e) { /* no worker here, and that is fine */ }

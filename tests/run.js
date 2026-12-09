@@ -1066,11 +1066,25 @@ head('Offline cache');
   });
   ok('every precached file exists', missing.length === 0, missing.join(', '));
 
-  const onDisk = globSync(['src/**/*.js', 'src/**/*.css', 'assets/**/*.jpg', 'assets/**/*.png'],
+  const onDisk = globSync(['src/**/*.js', 'src/**/*.css', 'assets/**/*.jpg', 'assets/**/*.png',
+                           'assets/**/*.webp'],
                           { cwd: new URL('../', import.meta.url) }).map(f => './' + f.replace(/\\/g, '/'));
   const uncached = onDisk.filter(f => !listed.includes(f));
   ok('nothing on disk is left out', uncached.length === 0,
      uncached.slice(0, 4).join(', ') || listed.length + ' files cached');
+
+  /* <picture> offers the .webp and falls back to the .jpg, so a photo without
+     its twin would 404 on every modern browser. */
+  const jpgs = onDisk.filter(f => f.endsWith('.jpg'));
+  const lonely = jpgs.filter(f => !onDisk.includes(f.replace(/\.jpg$/, '.webp')));
+  ok('every cockpit JPEG has a WebP twin', lonely.length === 0,
+     lonely.slice(0, 3).join(', ') || jpgs.length + ' pairs  (tools/make-webp.py)');
+
+  /* Install must not pull every photo down while the first page is loading. */
+  ok('the worker leaves photos out of install',
+     /addAll\(SHELL\.filter\(f => !PHOTO\.test\(f\)\)\)/.test(sw));
+  ok('and only warms photos it already lists',
+     /PHOTO\.test\(u\) && SHELL\.includes\(u\)/.test(sw));
 
   const manifest = JSON.parse(readFileSync(new URL('manifest.webmanifest', root), 'utf8'));
   ok('manifest names icons that exist',

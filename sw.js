@@ -6,24 +6,39 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-69308df7';
+const CACHE = 'dcs-trainer-04a7e8df';
 const SHELL = [
   "./assets/brand/og-card.png",
   "./assets/brand/vwa-144.png",
+  "./assets/brand/vwa-72.png",
   "./assets/f14b/pilot-consoles.jpg",
+  "./assets/f14b/pilot-consoles.webp",
   "./assets/f14b/pilot-front.jpg",
+  "./assets/f14b/pilot-front.webp",
   "./assets/f14b/rio-centre.jpg",
+  "./assets/f14b/rio-centre.webp",
   "./assets/f14b/rio-left.jpg",
+  "./assets/f14b/rio-left.webp",
   "./assets/f14b/rio-right.jpg",
+  "./assets/f14b/rio-right.webp",
   "./assets/fa18c/front.jpg",
+  "./assets/fa18c/front.webp",
   "./assets/fa18c/knees.jpg",
+  "./assets/fa18c/knees.webp",
   "./assets/fa18c/lcon.jpg",
+  "./assets/fa18c/lcon.webp",
   "./assets/fa18c/lconA.jpg",
+  "./assets/fa18c/lconA.webp",
   "./assets/fa18c/lconAlt.jpg",
+  "./assets/fa18c/lconAlt.webp",
   "./assets/fa18c/lconF.jpg",
+  "./assets/fa18c/lconF.webp",
   "./assets/fa18c/lconM.jpg",
+  "./assets/fa18c/lconM.webp",
   "./assets/fa18c/panels.jpg",
+  "./assets/fa18c/panels.webp",
   "./assets/fa18c/rcon.jpg",
+  "./assets/fa18c/rcon.webp",
   "./assets/icons/apple-touch-icon.png",
   "./assets/icons/favicon-16.png",
   "./assets/icons/favicon-32.png",
@@ -81,8 +96,25 @@ const SHELL = [
 ];
 const STATIC = /\/assets\//;                 // big, immutable
 
+/* The cockpit photos are most of the weight, so they are not part of install:
+   fetching every one of them while the first page is still loading is what
+   made the site slow to start. A photo is cached the first time it is shown
+   (cache-first, below), and once the page has settled it asks for the rest in
+   whichever format it is using, so the whole trainer still works offline. */
+const PHOTO = /\.(jpg|webp)$/;
+
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.filter(f => !PHOTO.test(f))))
+    .then(() => self.skipWaiting()));
+});
+
+self.addEventListener('message', e => {
+  const want = e.data && Array.isArray(e.data.warm) ? e.data.warm : [];
+  // only ever files this worker already knows about
+  const urls = want.map(u => './' + String(u).replace(/^\.?\//, ''))
+    .filter(u => PHOTO.test(u) && SHELL.includes(u));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(urls.map(u =>
+    c.match(u).then(hit => hit || c.add(u)).catch(() => {})))));
 });
 
 self.addEventListener('activate', e => {

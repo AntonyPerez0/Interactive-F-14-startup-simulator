@@ -6,6 +6,45 @@
    ============================================================ */
 import { $, el, toast } from './dom.js';
 
+/* Every cockpit JPEG has a WebP twin beside it (tools/make-webp.py), and
+   <picture> lets the browser take whichever it can decode, so nothing here
+   sniffs for support. In the single-file bundle the paths have already been
+   swapped for data: URIs, which have no twin, so there is no <source> there. */
+export const webpOf = src =>
+  /^assets\/[\w/-]+\.jpg$/.test(src) ? src.replace(/\.jpg$/, '.webp') : null;
+
+/* Build the <picture> but do not fetch anything yet: the URLs wait on the
+   element until fetchPhoto() is called for it. */
+function photo(src, alt) {
+  const pic = el('picture');
+  const webp = webpOf(src);
+  let source = null;
+  if (webp) {
+    source = el('source');
+    source.type = 'image/webp';
+    pic.appendChild(source);
+  }
+  const img = el('img');
+  img.alt = alt;
+  img.decoding = 'async';
+  img.width = 1920;
+  img.height = 1080;
+  pic.appendChild(img);
+  pending.set(img, () => {
+    if (source) source.srcset = webp;
+    img.src = src;
+  });
+  return { pic, img };
+}
+
+const pending = new Map();
+function fetchPhoto(img) {
+  const go = pending.get(img);
+  if (!go) return;
+  pending.delete(img);
+  go();
+}
+
 export function createViews(sim, ac) {
   const V = {
     sim, ac,
@@ -29,23 +68,21 @@ export function createViews(sim, ac) {
     },
 
     /* ---------------- build ---------------- */
+    /* Each photo is 1920x1080 and a few hundred KB, so only the view on screen
+       is fetched at start-up; the others are fetched the first time they are
+       shown (see show()). */
     mount() {
       const world = $('#world');
+      const add = (src, alt, first) => {
+        const { pic, img } = photo(src, alt);
+        img.style.display = first ? 'block' : 'none';
+        world.insertBefore(pic, $('#overlay'));
+        if (first) { img.fetchPriority = 'high'; fetchPhoto(img); }
+        return img;
+      };
       ac.views.forEach((v, i) => {
-        const img = el('img');
-        img.alt = ac.name + ' — ' + v.label;
-        img.style.display = i === 0 ? 'block' : 'none';
-        img.src = v.src;
-        world.insertBefore(img, $('#overlay'));
-        this.imgs[v.id] = img;
-        if (v.altSrc) {
-          const alt = el('img');
-          alt.alt = ac.name + ' — ' + v.label + ' (alternate)';
-          alt.style.display = 'none';
-          alt.src = v.altSrc;
-          world.insertBefore(alt, $('#overlay'));
-          this.altImgs[v.id] = alt;
-        }
+        this.imgs[v.id] = add(v.src, ac.name + ' — ' + v.label, i === 0);
+        if (v.altSrc) this.altImgs[v.id] = add(v.altSrc, ac.name + ' — ' + v.label + ' (alternate)', false);
       });
       this.buildTray();
       this.buildOverlay();
@@ -58,6 +95,7 @@ export function createViews(sim, ac) {
       const img = this.altImgs[this.view];
       if (!img) return;
       this.altOn = on;
+      if (on) fetchPhoto(img);
       img.style.display = on ? 'block' : 'none';
       ac.controls.forEach(c => {
         if (c.peek && this.view === c.view) {
@@ -192,7 +230,10 @@ export function createViews(sim, ac) {
       if (id === this.view) return;
       this.setAlt(false);
       this.view = id;
-      Object.entries(this.imgs).forEach(([k, img]) => { img.style.display = k === id ? 'block' : 'none'; });
+      Object.entries(this.imgs).forEach(([k, img]) => {
+        if (k === id) fetchPhoto(img);
+        img.style.display = k === id ? 'block' : 'none';
+      });
       document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === id));
       this.buildOverlay();
     },

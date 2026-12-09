@@ -77,6 +77,8 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
    on a 16:9 view: it fills the box, as before. */
 #world img{display:block;width:1920px;height:1080px;object-fit:contain;
   background:#7f7f7f;user-select:none;-webkit-user-drag:none}
+/* each photo sits in a <picture> for its WebP twin; the wrapper takes no box */
+#world picture{display:contents}
 #overlay{position:absolute;top:0;left:0;width:1920px;height:1080px}
 
 /* ---------- hotspots ---------- */
