@@ -191,6 +191,25 @@ try {
 if (!failed) {
   console.log('  PASS  app boots against a fake DOM');
 
+  /* The cockpit photos are 1920x1080 apiece. Only the one on screen may be
+     fetched at boot; the rest wait until their tab is opened. */
+  const photos = () => registry.filter(n => n.tagName === 'IMG' && /^assets\/f14b\//.test(n.src));
+  const atBoot = photos().map(n => n.src);
+  if (atBoot.length === 1 && atBoot[0] === 'assets/f14b/pilot-front.jpg') {
+    console.log('  PASS  only the first cockpit photo is fetched at boot');
+  } else {
+    console.log('  FAIL  cockpit photos fetched at boot: ' + (atBoot.join(', ') || 'none'));
+    failed++;
+  }
+  const webp = registry.filter(n => n.tagName === 'SOURCE' && n.srcset);
+  if (webp.length === 1 && webp[0].type === 'image/webp' &&
+      webp[0].srcset === 'assets/f14b/pilot-front.webp') {
+    console.log('  PASS  and it is offered as WebP first');
+  } else {
+    console.log('  FAIL  WebP sources at boot: ' + webp.map(n => n.srcset).join(', '));
+    failed++;
+  }
+
   /* Only the current view's controls get built, so rendering one view exercises
      a fraction of them. Walk every tab and every procedure instead. */
   try {
@@ -208,6 +227,12 @@ if (!failed) {
       }
     }
     console.log('  PASS  every view rendered (' + drawn + ' passes)');
+    const loaded = new Set(photos().map(n => n.src));
+    const unloaded = ac.views.filter(v => !loaded.has(v.src)).map(v => v.id);
+    if (unloaded.length) {
+      console.log('  FAIL  views opened without their photo: ' + unloaded.join(', '));
+      failed++;
+    } else console.log('  PASS  each photo is fetched when its view is opened');
   } catch (e) {
     console.log('  FAIL  rendering a view threw: ' + e.message);
     console.log(e.stack.split('\n').slice(1, 4).join('\n'));

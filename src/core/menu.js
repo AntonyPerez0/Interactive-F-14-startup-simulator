@@ -13,6 +13,9 @@ import { countingOff, setCounting } from './presence.js';
 import { FEEDBACK_URL, SIM_LINK } from './config.js';
 import { BUILD, BUILT } from './build.js';
 
+const VWA_1X = 'assets/brand/vwa-72.png';
+const VWA_2X = 'assets/brand/vwa-144.png';
+
 const PHASES = [
   { id:'startup',  label:'Start-up',  blurb:'Cold and dark to ready to taxi' },
   { id:'landing',  label:'Landing',   blurb:'Configure, break, pattern and groove' },
@@ -34,6 +37,10 @@ export function createMenu(catalogue, onPick, stats, presence) {
       document.body.appendChild(box);
       this.box = box;
       this.inner = box.querySelector('[data-menu="inner"]');
+      /* index.html carries a static description of the site for anything that
+         reads the page without running it (tools/build-pages.mjs writes it).
+         Take it in, so the hangar shows people the same words. */
+      this.about = $('#about');
       this.render();
     },
 
@@ -67,8 +74,10 @@ export function createMenu(catalogue, onPick, stats, presence) {
         // the squadron the procedures were reviewed by
         '<a class="marklink" href="https://www.virtualweaponsacademy.org/" ' +
           'target="_blank" rel="noopener noreferrer">' +
-          '<img class="mark" alt="Virtual Weapons Academy" title="Virtual Weapons Academy — a good squadron to learn DCS with" src=' +
-          JSON.stringify('assets/brand/vwa-144.png') + '></a>';
+          // drawn at 72 CSS px: the 72 px file for 1x screens, 144 px for 2x
+          '<img class="mark" alt="Virtual Weapons Academy" title="Virtual Weapons Academy — a good squadron to learn DCS with"' +
+          ' width="72" height="68" src=' + JSON.stringify(VWA_1X) +
+          ' srcset=' + JSON.stringify(VWA_1X + ' 1x, ' + VWA_2X + ' 2x') + '></a>';
       this.inner.appendChild(head);
 
       if (sum && sum.runs) {
@@ -128,6 +137,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
       });
 
       const foot = el('div', 'menufoot');
+      if (this.about) foot.appendChild(this.about);
       const note = el('p', 'unofficial');
       note.innerHTML =
         'An unofficial, non-commercial fan project. Not affiliated with or ' +

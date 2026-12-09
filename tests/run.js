@@ -1052,6 +1052,37 @@ head('Review · round 3');
   }
 }
 
+/* ------------------------------------------------------ crawlable copy */
+/* The app draws its text with JavaScript. What a crawler reads without running
+   it must still say what the site is (tools/build-pages.mjs writes it). */
+head('Crawlable copy');
+{
+  const { readFileSync, existsSync } = await import('node:fs');
+  const root = new URL('../', import.meta.url);
+  const html = readFileSync(new URL('index.html', root), 'utf8');
+  const text = html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<head>[\s\S]*?<\/head>/, ' ')
+    .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const words = text.split(' ').filter(w => /[a-z]{2,}/i.test(w)).length;
+  ok('the raw homepage has real body copy', words >= 80, words + ' words without JavaScript');
+  ok('and it names both built aircraft',
+     aircraft.every(a => text.includes(a.name)), aircraft.map(a => a.name).join(', '));
+  ok('it is visible, not hidden text',
+     /<section id="about"/.test(html) && !/<section id="about"[^>]*hidden/.test(html));
+  ok('the only h1 is not the hidden completion card', !/<h1 id="doneTitle"/.test(html));
+
+  const sitemap = readFileSync(new URL('sitemap.xml', root), 'utf8');
+  for (const a of aircraft) {
+    const page = new URL(a.id + '/index.html', root);
+    const src = existsSync(page) ? readFileSync(page, 'utf8') : '';
+    ok(`/${a.id}/ exists with its own canonical and h1`,
+       src.includes(`<link rel="canonical" href="https://sortieprep.com/${a.id}/">`) &&
+       src.includes(`<h1>${a.name}</h1>`));
+    ok(`/${a.id}/ lists every procedure`,
+       a.procedures.every(p => src.includes(`proc=${p.meta.id}"`)), a.procedures.length + ' procedures');
+    ok(`and is in the sitemap`, sitemap.includes(`<loc>https://sortieprep.com/${a.id}/</loc>`));
+  }
+}
+
 /* ------------------------------------------------------ offline cache */
 head('Offline cache');
 {
@@ -1066,11 +1097,25 @@ head('Offline cache');
   });
   ok('every precached file exists', missing.length === 0, missing.join(', '));
 
-  const onDisk = globSync(['src/**/*.js', 'src/**/*.css', 'assets/**/*.jpg', 'assets/**/*.png'],
+  const onDisk = globSync(['src/**/*.js', 'src/**/*.css', 'assets/**/*.jpg', 'assets/**/*.png',
+                           'assets/**/*.webp'],
                           { cwd: new URL('../', import.meta.url) }).map(f => './' + f.replace(/\\/g, '/'));
   const uncached = onDisk.filter(f => !listed.includes(f));
   ok('nothing on disk is left out', uncached.length === 0,
      uncached.slice(0, 4).join(', ') || listed.length + ' files cached');
+
+  /* <picture> offers the .webp and falls back to the .jpg, so a photo without
+     its twin would 404 on every modern browser. */
+  const jpgs = onDisk.filter(f => f.endsWith('.jpg'));
+  const lonely = jpgs.filter(f => !onDisk.includes(f.replace(/\.jpg$/, '.webp')));
+  ok('every cockpit JPEG has a WebP twin', lonely.length === 0,
+     lonely.slice(0, 3).join(', ') || jpgs.length + ' pairs  (tools/make-webp.py)');
+
+  /* Install must not pull every photo down while the first page is loading. */
+  ok('the worker leaves photos out of install',
+     /addAll\(SHELL\.filter\(f => !PHOTO\.test\(f\)\)\)/.test(sw));
+  ok('and only warms photos it already lists',
+     /PHOTO\.test\(u\) && SHELL\.includes\(u\)/.test(sw));
 
   const manifest = JSON.parse(readFileSync(new URL('manifest.webmanifest', root), 'utf8'));
   ok('manifest names icons that exist',

@@ -243,9 +243,37 @@ Code is fetched **network-first**, so a deploy is always picked up and nobody ca
 get stranded on a stale build. Only the cockpit photos are cache-first, because
 they are large and never change.
 
+The photos are left out of the worker's install step, so the first visit does not
+download all of them at once. The page fetches only the view on screen; others
+load when their tab is first opened. About 15 seconds after the page has loaded,
+it asks the worker to cache the remaining photos (skipped under Save-Data), so
+every view still works offline.
+
+Every cockpit JPEG has a WebP twin beside it, offered first through `<picture>`
+with the JPEG as fallback. After adding a photo run `python3 tools/make-webp.py`
+(it only writes files that are missing; `/assets/*` is cached as immutable, so
+give a changed image a new name rather than overwriting it). A test fails if a
+JPEG has no twin.
+
 Run `python3 tools/build-sw.py` after changing files. The cache version is a hash
 of file contents, so any edit invalidates the old one. A test fails if the list
 drifts from what is on disk.
+
+## Crawlable pages
+
+The trainer draws its text with JavaScript, so `tools/build-pages.mjs` writes
+static copy for anything that reads the HTML without running it:
+
+- the `#about` block in `index.html` (between the `about:start`/`about:end`
+  comments). With JavaScript it moves into the hangar footer, and without
+  JavaScript it is shown as the whole page;
+- a landing page per built aircraft, `/f14b/` and `/fa18c/`, listing its
+  procedures with links that open each one in the trainer;
+- `sitemap.xml`.
+
+All of it comes from the aircraft modules and copy already on the site. Run
+`npm run pages` after adding an aircraft or a procedure; `npm test` fails if any
+of these files is out of date. The single-file bundle leaves the block out.
 
 ## Counting who is online
 
