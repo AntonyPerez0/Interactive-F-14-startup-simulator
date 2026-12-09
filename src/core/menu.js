@@ -37,6 +37,10 @@ export function createMenu(catalogue, onPick, stats, presence) {
       document.body.appendChild(box);
       this.box = box;
       this.inner = box.querySelector('[data-menu="inner"]');
+      /* index.html carries a static description of the site for anything that
+         reads the page without running it (tools/build-pages.mjs writes it).
+         Take it in, so the hangar shows people the same words. */
+      this.about = $('#about');
       this.render();
     },
 
@@ -133,6 +137,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
       });
 
       const foot = el('div', 'menufoot');
+      if (this.about) foot.appendChild(this.about);
       const note = el('p', 'unofficial');
       note.innerHTML =
         'An unofficial, non-commercial fan project. Not affiliated with or ' +

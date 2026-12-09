@@ -144,6 +144,9 @@ def main():
     html = re.sub(r'<link rel="icon" href="(?!data:)[^"]*"[^>]*>\s*', '', html)
     html = re.sub(r'<link rel="apple-touch-icon"[^>]*>\s*', '', html)
     html = re.sub(r'<link rel="manifest"[^>]*>\s*', '', html)
+    # the crawlable #about block links to /<aircraft>/ pages a lone file cannot
+    # reach; the menu copes with it being absent
+    html = re.sub(r'<!-- about:start[\s\S]*?<!-- about:end -->\s*', '', html)
 
     html = html.replace('<link rel="stylesheet" href="src/core/style.css">',
                         '<style>\n' + css + '\n</style>')

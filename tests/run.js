@@ -1052,6 +1052,37 @@ head('Review · round 3');
   }
 }
 
+/* ------------------------------------------------------ crawlable copy */
+/* The app draws its text with JavaScript. What a crawler reads without running
+   it must still say what the site is (tools/build-pages.mjs writes it). */
+head('Crawlable copy');
+{
+  const { readFileSync, existsSync } = await import('node:fs');
+  const root = new URL('../', import.meta.url);
+  const html = readFileSync(new URL('index.html', root), 'utf8');
+  const text = html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<head>[\s\S]*?<\/head>/, ' ')
+    .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const words = text.split(' ').filter(w => /[a-z]{2,}/i.test(w)).length;
+  ok('the raw homepage has real body copy', words >= 80, words + ' words without JavaScript');
+  ok('and it names both built aircraft',
+     aircraft.every(a => text.includes(a.name)), aircraft.map(a => a.name).join(', '));
+  ok('it is visible, not hidden text',
+     /<section id="about"/.test(html) && !/<section id="about"[^>]*hidden/.test(html));
+  ok('the only h1 is not the hidden completion card', !/<h1 id="doneTitle"/.test(html));
+
+  const sitemap = readFileSync(new URL('sitemap.xml', root), 'utf8');
+  for (const a of aircraft) {
+    const page = new URL(a.id + '/index.html', root);
+    const src = existsSync(page) ? readFileSync(page, 'utf8') : '';
+    ok(`/${a.id}/ exists with its own canonical and h1`,
+       src.includes(`<link rel="canonical" href="https://sortieprep.com/${a.id}/">`) &&
+       src.includes(`<h1>${a.name}</h1>`));
+    ok(`/${a.id}/ lists every procedure`,
+       a.procedures.every(p => src.includes(`proc=${p.meta.id}"`)), a.procedures.length + ' procedures');
+    ok(`and is in the sitemap`, sitemap.includes(`<loc>https://sortieprep.com/${a.id}/</loc>`));
+  }
+}
+
 /* ------------------------------------------------------ offline cache */
 head('Offline cache');
 {

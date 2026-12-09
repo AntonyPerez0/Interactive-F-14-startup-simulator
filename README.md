@@ -259,6 +259,22 @@ Run `python3 tools/build-sw.py` after changing files. The cache version is a has
 of file contents, so any edit invalidates the old one. A test fails if the list
 drifts from what is on disk.
 
+## Crawlable pages
+
+The trainer draws its text with JavaScript, so `tools/build-pages.mjs` writes
+static copy for anything that reads the HTML without running it:
+
+- the `#about` block in `index.html` (between the `about:start`/`about:end`
+  comments). With JavaScript it moves into the hangar footer, and without
+  JavaScript it is shown as the whole page;
+- a landing page per built aircraft, `/f14b/` and `/fa18c/`, listing its
+  procedures with links that open each one in the trainer;
+- `sitemap.xml`.
+
+All of it comes from the aircraft modules and copy already on the site. Run
+`npm run pages` after adding an aircraft or a procedure; `npm test` fails if any
+of these files is out of date. The single-file bundle leaves the block out.
+
 ## Counting who is online
 
 GitHub Pages serves files and runs no code, so it cannot count visitors by
