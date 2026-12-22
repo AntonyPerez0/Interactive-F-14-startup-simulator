@@ -19,7 +19,7 @@ export const meta = { id:'carrier-launch', crew:'pilot', phase:'takeoff', varian
    the canopy open so the ground crew can hear you. */
 export const setup = sim => setRunning(sim, {
   flapSw:'half', altSw:'rdr', antiSkid:'on', launchBar:'extend', canopy:'open',
-});
+}, { alt:62, ground:62 });
 
 export const steps = stamp([
   {g:'1 · Off the chocks', t:'INS knob — confirm IFA (or NAV) after the CV alignment',
@@ -70,12 +70,12 @@ export const steps = stamp([
    key:'0 and 9', ack:true},
   {g:'3 · Ready for launch', t:'SALUTE the shooter',
    key:'LCTRL + LSHIFT + S', ack:true},
-  {g:'4 · Airborne', t:'Positive rate — GEAR UP before 240 kt',
+  {g:'4 · Airborne', fly:{ ias:200, alt:900, aoa:7 }, t:'Positive rate — GEAR UP before 240 kt',
    key:'G',
    tgt:'gearHandle', done:s=>s.sw.gearHandle==='up'},
-  {g:'4 · Airborne', t:'FLAPS — AUTO',
+  {g:'4 · Airborne', fly:{ ias:290, alt:2200, aoa:4 }, t:'FLAPS — AUTO',
    key:'F',
    tgt:'flapSw', done:s=>s.sw.flapSw==='auto'},
-  {g:'4 · Airborne', t:'ALT switch — BARO passing 3,000 ft',
+  {g:'4 · Airborne', fly:{ ias:320, alt:3400, aoa:3 }, t:'ALT switch — BARO passing 3,000 ft',
    tgt:'altSw', done:s=>s.sw.altSw==='baro'},
 ]);

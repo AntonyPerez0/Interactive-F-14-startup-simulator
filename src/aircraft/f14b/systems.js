@@ -4,6 +4,7 @@
    warm-up, the INS alignment and the CAP data entry. The core
    sim knows none of this — it just calls initState / onChange / tick.
    ============================================================ */
+import { parked } from '../../core/flight.js';
 
 const IDLE_N2 = 69;
 const CRUISE_N2 = 86;
@@ -16,6 +17,11 @@ const STARTER_CUTOUT = 50;
    piecewise rather than linearly with the clock. */
 const INS_MARK = { coarse:120, weapons:294, fine:420 };
 const INS_TIME = { now:20, coarse:120, min:294, fine:420, cva:540 };
+
+/* The field the shore procedures start from, as on the kneeboard, and the height
+   of a carrier's deck. The altimeter reads these on the ground. */
+export const FIELD = 197;
+export const DECK = 62;
 
 /* the scripted front-seater, used when you are drilling the back seat */
 export const AUTOPILOT = [
@@ -50,6 +56,7 @@ export function initState(S, sw) {
     antiSkid:'both', wingExtTrans:'auto', radAltKnob:'off', stbyAdi:'caged',
     swCool:'off', mslPrep:'off', gunRate:'low', masterArm:'off', modeStp:'norm',
   });
+  S.air = parked({ alt:FIELD, ground:FIELD, units:true });
   Object.assign(S, {
     gpu:false, airCart:false, power:false,
     eng:{
@@ -119,6 +126,8 @@ export function setAirborne(sim, opts = {}) {
   S.fuel = opts.fuel ?? 5200;
   S.ins = { mode:'fine', t:9999, complete:true, handset:false };
   S.radalt = { t:9999, bitDone:true, value:0 };
+  // three miles out on the initial, unless the procedure starts somewhere else
+  S.air = parked({ ias:350, alt:800, aoa:7, units:true, ...opts.air });
   S.rio.wcsT = 99; S.rio.wcsUp = true;
   Object.keys(S.caution).forEach(k => { S.caution[k] = false; });
   return S;
@@ -145,7 +154,8 @@ export function nextOf(S, pairs) {
 const PITBULL = { small: 6, norm: 10, large: 13 };      // nm the missile goes active
 
 export function bvrSetup(sim) {
-  setAirborne(sim, { sw:{ masterArm:'off', wcsMode:'xmt', mslPrep:'off', swCool:'off' } });
+  setAirborne(sim, { sw:{ masterArm:'off', wcsMode:'xmt', mslPrep:'off', swCool:'off' },
+                       air:{ ias:320, alt:28000, hdg:90, aoa:8 } });
   const S = sim.S;
   S.bvr = {
     armed:false, prepT:0, prepped:false, coolT:0, cooled:false, weapon:'none',
@@ -307,7 +317,7 @@ export function bvrNoAttack(sim) {
 /* Taxied in with both engines running, everything still on from the flight.
    Where a shutdown starts. */
 export function shutdownSetup(sim) {
-  setAirborne(sim, { sw:{
+  setAirborne(sim, { air:{ ias:0, alt:FIELD, ground:FIELD, aoa:0 }, sw:{
     throttleL:'idle', throttleR:'idle',
     parkBrake:'set', gearHandle:'down', flapsLever:'down',
     wingSweep:'detent', antiSkid:'both', speedBrake:'in',
@@ -745,6 +755,7 @@ export function tick(sim, dt, dtReal = dt) {
         sim.emit('Radar altimeter BIT complete.','good');
       }
     }
+    else S.radalt.value = Math.max(0, Math.min(5000, S.air.alt - S.air.ground));    // the dial stops at 5,000
 
     /* STBY / READY on the TID. Straight from the Heatblur manual table:
        both on for the first 45 s of initialisation, STBY alone while aligning,

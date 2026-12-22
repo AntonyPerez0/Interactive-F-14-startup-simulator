@@ -6,6 +6,7 @@
    turn rather than passing for free.
    ============================================================ */
 import { $, el, toast } from './dom.js';
+import { flyTo } from './flight.js';
 
 export function createChecklist(sim, ac) {
   const K = {
@@ -92,6 +93,7 @@ export function createChecklist(sim, ac) {
       const i = done.findIndex(d => !d);
       this.curStep = i < 0 ? L.length - 1 : i;
       if (this.curStep !== was) this.ackT = 0;
+      flyTo(S, L, this.curStep);
 
       /* A step that is flown rather than switched can be tapped, or it confirms
          itself after a short dwell so the pattern keeps moving. Real seconds,

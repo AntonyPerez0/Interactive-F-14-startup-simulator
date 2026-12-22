@@ -121,7 +121,6 @@ def main():
     verify(mods)
 
     html = (ROOT / 'index.html').read_text()
-    css = (ROOT / 'src' / 'core' / 'style.css').read_text()
 
     def datauri(rel):
         p = ROOT / rel
@@ -148,8 +147,8 @@ def main():
     # reach; the menu copes with it being absent
     html = re.sub(r'<!-- about:start[\s\S]*?<!-- about:end -->\s*', '', html)
 
-    html = html.replace('<link rel="stylesheet" href="src/core/style.css">',
-                        '<style>\n' + css + '\n</style>')
+    html = re.sub(r'<link rel="stylesheet" href="(src/core/[^"]+\.css)">',
+                  lambda m: '<style>\n' + (ROOT / m.group(1)).read_text() + '\n</style>', html)
     html = html.replace('<script type="module" src="src/core/app.js"></script>',
                         '<script>\n' + body + '\n</script>')
 

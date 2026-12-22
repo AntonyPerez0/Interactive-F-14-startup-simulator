@@ -6,7 +6,11 @@
    wings left swept for the taxi.
 
    Differences taken from Deepak's F-14 tutorials 1 and 3. */
+import { DECK } from '../systems.js';
 import { build } from './pilot-start-common.js';
+
+/* On the deck, not on a field. */
+export const setup = sim => { sim.S.air.alt = sim.S.air.ground = DECK; };
 
 export const meta = { id:'pilot-start-carrier', crew:'pilot', phase:'startup', variant:'carrier',
                       name:'Cold start · carrier', view:'front',

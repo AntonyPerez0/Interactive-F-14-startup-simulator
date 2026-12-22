@@ -5,6 +5,8 @@
    aircraft module it is handed.
    ============================================================ */
 
+import { parked, flyTick } from './flight.js';
+
 export function createSim(aircraft) {
   const sim = {
     aircraft,
@@ -26,6 +28,7 @@ export function createSim(aircraft) {
         t: 0, rate: 1, running: true,
         sw, touched: {}, faults: [],
         kb: { open: false, page: 0 },      // the pilot's kneeboard
+        air: parked(),                     // what the flight instruments read
       };
       aircraft.initState(this.S, sw);
       return this.S;
@@ -86,6 +89,7 @@ export function createSim(aircraft) {
         S.t += dt / n;
         // real seconds passed too, for anything that should not be sped up
         aircraft.tick(this, dt / n, real / n);
+        flyTick(S, dt / n);
       }
     },
   };

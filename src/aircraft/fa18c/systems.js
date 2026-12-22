@@ -12,6 +12,7 @@
    ============================================================ */
 
 import { clamp, approach } from '../../core/sim.js';
+import { parked } from '../../core/flight.js';
 
 /* ---------------- engine constants ---------------- */
 const MOTOR_N2   = 25;    // what the ATS can motor to on APU air
@@ -65,10 +66,9 @@ export function initState(S, sw) {
     fuel: 10400,
     bingo: 0,                     // set with the IFEI arrows, 1,000 lb a press
     /* Read by the instrument layer. On the ground they are static, which is
-       the honest answer for a trainer that does not fly — but they are here
-       rather than printed on the drawing, so a cold jet reads like a cold jet
-       and they move the moment anything makes them move. */
-    alt: 0, ias: 0, radalt: 0, cabinAlt: 0,
+       the honest answer for a trainer that does not fly. Airspeed, height and
+       the rest are in S.air (core/flight.js), which follows the checklist. */
+    cabinAlt: 0,
     ins: { mode: null, t: 0, complete: false, aligned: false },
     insLeft,
     fcsBit: { run: false, t: 0, done: false },
@@ -97,8 +97,9 @@ export function initState(S, sw) {
  * not begin on a cold ramp starts from here; `sw` holds whatever is different
  * about that one.
  */
-export function setRunning(sim, sw = {}) {
+export function setRunning(sim, sw = {}, air = {}) {
   const S = sim.S;
+  S.air = parked(air);
   Object.assign(S.sw, {
     battSw: 'on', throttleL: 'idle', throttleR: 'idle',
     ejectSeat: 'armed', harness: 'locked', canopy: 'closed',
@@ -107,6 +108,7 @@ export function setRunning(sim, sw = {}) {
   }, sw);
   S.power = true;
   for (const k of ['L', 'R']) Object.assign(S.eng[k], { n2: IDLE_N2, egt: 430, ff: 1380, lit: true, gen: true });
+  if (air.ias) for (const k of ['L', 'R']) Object.assign(S.eng[k], { n2: MIL_N2, ff: 1776 });   // already at the power it is set to
   S.ins = { mode: 'cv', t: INS_TIME.cv, complete: true, aligned: true };
   S.fcsBit.done = true;
 }

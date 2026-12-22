@@ -19,10 +19,10 @@ export const meta = { id:'case1-landing', crew:'pilot', phase:'landing', variant
 export const setup = sim => setRunning(sim, {
   gearHandle:'up', wingFold:'spreadlocked', antiSkid:'on', parkBrake:'released',
   throttleL:'mil', throttleR:'mil',
-});
+}, { ias:350, alt:800, aoa:3 });
 
 export const steps = stamp([
-  {g:'1 · Inbound', t:'COMM 1 knob — PULL to select COMM 1, scroll to M (manual)',
+  {g:'1 · Inbound', fly:{ ias:350, alt:800 }, t:'COMM 1 knob — PULL to select COMM 1, scroll to M (manual)',
    note:'Pull the knob to put COMM 1 on the UFC; the M position lets you type a frequency rather than pick a preset.',
    tgt:'comm1Vol', done:s=>s.sw.comm1Vol==='up'},
   {g:'1 · Inbound', t:'UFC — CLR, type 127500, ENT (carrier on 127.5 FM)',
@@ -51,19 +51,19 @@ export const steps = stamp([
   {g:'2 · The landing checklist', t:'DISPENSER — ON',
    note:'Sixth item on the placard, and the one everybody forgets.',
    tgt:'dispenser', done:s=>s.sw.dispenser==='on'},
-  {g:'3 · The pattern', t:'Upwind at 350 kt, 800 ft. Break with G equal to 1% of airspeed.',
+  {g:'3 · The pattern', fly:{ ias:255, hdg:-110, turn:-65, aoa:9 }, t:'Upwind at 350 kt, 800 ft. Break with G equal to 1% of airspeed.',
    note:'3.5 G at 350 kt. Done properly it puts the downwind 1.2 nm abeam, which is where it needs to be.', ack:true},
-  {g:'3 · The pattern', t:'Abeam 250 kt, 600 ft — GEAR DOWN',
+  {g:'3 · The pattern', fly:{ ias:240, alt:600, aoa:5 }, t:'Abeam 250 kt, 600 ft — GEAR DOWN',
    key:'G',
    tgt:'gearHandle', done:s=>s.sw.gearHandle==='down'},
-  {g:'3 · The pattern', t:'FLAPS — FULL',
+  {g:'3 · The pattern', fly:{ ias:180, aoa:7 }, t:'FLAPS — FULL',
    key:'F',
    tgt:'flapSw', done:s=>s.sw.flapSw==='full'},
-  {g:'3 · The pattern', t:'Trim to on-speed AoA 8.1° — velocity vector centred in the E bracket',
+  {g:'3 · The pattern', fly:{ ias:145, aoa:8.1 }, t:'Trim to on-speed AoA 8.1° — velocity vector centred in the E bracket',
    note:'About 140–150 kt. Trim it properly on the downwind or you will fight the flight control system all the way to the ramp.', ack:true},
-  {g:'3 · The pattern', t:'At the abeam, wing on the rounddown — start the approach turn',
+  {g:'3 · The pattern', fly:{ alt:370, hdg:-290, turn:-28 }, t:'At the abeam, wing on the rounddown — start the approach turn',
    note:'27–30° of bank, 600 ft, holding on-speed. The turn is where the pass is won.', ack:true},
-  {g:'3 · The pattern', t:'Ball call at 3/4 mile: side number, type, BALL, fuel state', ack:true},
-  {g:'3 · The pattern', t:'After the trap — hook clear, taxi out of the landing area',
+  {g:'3 · The pattern', fly:{ alt:220 }, t:'Ball call at 3/4 mile: side number, type, BALL, fuel state', ack:true},
+  {g:'3 · The pattern', fly:{ alt:62, ias:0, aoa:0 }, t:'After the trap — hook clear, taxi out of the landing area',
    tgt:'hookLever', done:s=>s.sw.hookLever==='up'},
 ]);

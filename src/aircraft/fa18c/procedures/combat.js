@@ -17,8 +17,8 @@ export const meta = { id:'combat', crew:'pilot', phase:'combat', variant:'shore'
 
 /* Airborne and clean. */
 export const setup = sim => setRunning(sim, {
-  gearHandle:'up', wingFold:'spreadlocked', parkBrake:'released',
-});
+  gearHandle:'up', wingFold:'spreadlocked', parkBrake:'released', throttleL:'mil', throttleR:'mil',
+}, { ias:380, alt:22000, hdg:90, aoa:2.5 });
 
 export const steps = stamp([
   {g:'1 · Air to air', t:'MASTER ARM — ARM',

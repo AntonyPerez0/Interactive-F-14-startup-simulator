@@ -6,6 +6,7 @@
    ============================================================ */
 import { $, el, toast, smallScreen } from './dom.js';
 import { buildParts } from './parts.js';
+import { mountInstrument } from './instruments.js';
 
 /* Every cockpit JPEG has a WebP twin beside it (tools/make-webp.py), and
    <picture> lets the browser take whichever it can decode, so nothing here
@@ -205,7 +206,15 @@ export function createViews(sim, ac) {
       this.nodes = Object.fromEntries(
         Object.entries(this.nodes).filter(([k]) => k.startsWith('tray:')));
 
+      this.insts = [];
       ac.gauges.filter(g => g.view === this.view).forEach(g => {
+        if (g.kind === 'inst') {
+          const it = mountInstrument(g);
+          this.insts.push(it);
+          ov.appendChild(it.node);
+          this.gnodes[g.id] = it.node;
+          return;
+        }
         const n = el('div', 'gauge');
         n.dataset.id = g.id;
         n.style.cssText = `left:${g.x}px;top:${g.y}px;` + (g.w ? `width:${g.w}px;height:${g.h}px;` : '');
@@ -452,9 +461,10 @@ export function createViews(sim, ac) {
         if (n) { n.classList.add('cue'); this.cue = n; }
       }
 
+      this.insts.forEach(it => it.render(S, this.zoom));
       ac.gauges.filter(g => g.view === this.view).forEach(g => {
         const n = this.gnodes[g.id];
-        if (!n) return;
+        if (!n || g.kind === 'inst') return;
 
         if (g.kind === 'tape') {
           const [l, r] = g.read(S);

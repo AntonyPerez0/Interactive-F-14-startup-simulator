@@ -143,6 +143,18 @@ body.labels .hs.lit{border-color:rgba(255,176,46,.55)}
 
 /* gauges */
 .gauge{position:absolute;pointer-events:none}
+/* an instrument: a canvas over its place on the photo (instruments.js) */
+.gauge.inst{pointer-events:auto;cursor:help}
+.gauge.inst canvas{display:block}
+.gauge.inst .val{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:3px;
+  white-space:nowrap;font-family:var(--data);font-size:max(11px,calc(11px / var(--z,1)));letter-spacing:.06em;
+  padding:1px 5px;border-radius:2px;background:rgba(6,10,9,.92);color:var(--txt);border:1px solid var(--seam-hi);
+  pointer-events:none;opacity:0;transition:opacity .12s;z-index:6}
+.gauge.inst:hover,.gauge.inst.cue{z-index:4}
+.gauge.inst:hover .val,.gauge.inst.cue .val,.gauge.inst.lost .val{opacity:1}
+.gauge.inst.cue .val{color:var(--amber);border-color:rgba(255,176,46,.5)}
+.gauge.inst .hit{position:absolute;background:none;border:0;padding:0;cursor:pointer;border-radius:50%}
+.gauge.inst .hit:hover{box-shadow:0 0 0 1px rgba(65,224,124,.45)}
 /* vertical tape: two indicator channels drawn over the ones baked into the photo */
 .chan{position:absolute;top:0;bottom:0;overflow:hidden;border-radius:1px}
 .chan b{position:absolute;left:0;right:0;bottom:0;height:0;transition:height .22s linear;

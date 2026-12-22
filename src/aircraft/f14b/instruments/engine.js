@@ -1,0 +1,33 @@
+const seg = (v, a, b, fa, fb) => fa + ((v - a) / (b - a)) * (fb - fa);
+
+export const gauges = [
+  { id:'tapeRpm', view:'front', kind:'tape', x:485, y:737, w:56, h:193,
+    name:'RPM %', empty:'#191a1a', bar:'#b8b5b0',
+    read: s => [s.eng.L.n2, s.eng.R.n2],
+    frac: v => v <= 60 ? seg(v, 0, 60, 0, 0.223) : seg(Math.min(v, 110), 60, 110, 0.223, 1),
+    fmt: (l, r) => Math.round(l) + '/' + Math.round(r) },
+  { id:'tapeTit', view:'front', kind:'tape', x:561, y:739, w:56, h:194,
+    name:'TIT °C', empty:'#2b363e', bar:'#b2bbc1',
+    read: s => [s.eng.L.egt, s.eng.R.egt],
+    frac: v => v <= 600 ? seg(v, 0, 600, 0, 0.155) : seg(Math.min(v, 1400), 600, 1400, 0.155, 1),
+    fmt: (l, r) => Math.round(l) + '/' + Math.round(r) },
+  { id:'tapeFf', view:'front', kind:'tape', x:636, y:737, w:56, h:196,
+    name:'FUEL FLOW pph', empty:'#374047', bar:'#c6d0d7',
+    read: s => [s.eng.L.ff, s.eng.R.ff],
+    frac: v => v <= 5000 ? seg(v, 0, 5000, 0, 0.617) : seg(Math.min(v, 13000), 5000, 13000, 0.617, 1),
+    fmt: (l, r) => (l / 1000).toFixed(1) + '/' + (r / 1000).toFixed(1) },
+  { id:'dgNoz', view:'front', kind:'chip', x:339, y:769, w:130, h:20, name:'NOZZLE',
+    read: s => 'NOZ ' + Math.round(s.eng.L.noz) + '/' + Math.round(s.eng.R.noz) + ' %' },
+  { id:'dgOil', view:'front', kind:'chip', x:339, y:828, w:130, h:20, name:'OIL PRESSURE',
+    read: s => 'OIL ' + Math.round(s.eng.L.oil) + '/' + Math.round(s.eng.R.oil) + ' PSI' },
+  { id:'dgHyd', view:'front', kind:'chip', x:339, y:910, w:130, h:20, name:'HYD PRESSURE',
+    read: s => 'CMB' + Math.round(s.hydComb) + ' FLT' + Math.round(s.hydFlt) },   // COMP left, FLT right, as on the dial
+  { id:'dgElevLead', view:'front', kind:'chip', x:1830, y:942, w:60, h:22, solid:true,
+    name:'ELEV LEAD', read: s => s.sw.gunLead + '+' },
+  { id:'dgFuel', view:'front', kind:'chip', x:1306, y:760, w:76, h:21, solid:true, name:'FUEL',
+    read: s => Math.round(s.fuel) + ' LB' },
+  { id:'scUhfA', view:'front', kind:'screen', x:1446, y:266, w:128, h:36,
+    name:'UHF', led: true, lit: s => s.power },
+  { id:'scUhfB', view:'consoles', kind:'screen', x:449, y:483, w:134, h:38,
+    name:'UHF', led: true, lit: s => s.power },
+];

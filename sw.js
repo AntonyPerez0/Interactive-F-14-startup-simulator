@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-6c20b189';
+const CACHE = 'dcs-trainer-eca8c644';
 const SHELL = [
   "./assets/brand/og-card.png",
   "./assets/brand/vwa-144.png",
@@ -62,6 +62,14 @@ const SHELL = [
   "./src/aircraft/f14b/controls.js",
   "./src/aircraft/f14b/gauges.js",
   "./src/aircraft/f14b/index.js",
+  "./src/aircraft/f14b/instruments/displays.art.js",
+  "./src/aircraft/f14b/instruments/displays.js",
+  "./src/aircraft/f14b/instruments/engine.art.js",
+  "./src/aircraft/f14b/instruments/engine.js",
+  "./src/aircraft/f14b/instruments/flight.art.js",
+  "./src/aircraft/f14b/instruments/flight.js",
+  "./src/aircraft/f14b/instruments/rio.art.js",
+  "./src/aircraft/f14b/instruments/rio.js",
   "./src/aircraft/f14b/parts.js",
   "./src/aircraft/f14b/procedures/aa-gun.js",
   "./src/aircraft/f14b/procedures/aa-phoenix-stt.js",
@@ -82,6 +90,12 @@ const SHELL = [
   "./src/aircraft/fa18c/controls.js",
   "./src/aircraft/fa18c/gauges.js",
   "./src/aircraft/fa18c/index.js",
+  "./src/aircraft/fa18c/instruments/ddi.art.js",
+  "./src/aircraft/fa18c/instruments/ddi.js",
+  "./src/aircraft/fa18c/instruments/dials.art.js",
+  "./src/aircraft/fa18c/instruments/dials.js",
+  "./src/aircraft/fa18c/instruments/ifei.art.js",
+  "./src/aircraft/fa18c/instruments/ifei.js",
   "./src/aircraft/fa18c/parts.js",
   "./src/aircraft/fa18c/procedures/_common.js",
   "./src/aircraft/fa18c/procedures/carrier-launch.js",
@@ -97,6 +111,9 @@ const SHELL = [
   "./src/core/checklist.js",
   "./src/core/config.js",
   "./src/core/dom.js",
+  "./src/core/flight.js",
+  "./src/core/glyphs.js",
+  "./src/core/instruments.js",
   "./src/core/kneecard.js",
   "./src/core/menu.js",
   "./src/core/parts.js",
