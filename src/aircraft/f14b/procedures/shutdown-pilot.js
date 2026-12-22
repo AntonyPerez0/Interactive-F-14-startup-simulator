@@ -12,6 +12,7 @@ import { shutdownSetup, nextOf } from '../systems.js';
 export const setup = sim => shutdownSetup(sim);
 export const meta = { id:'shutdown-pilot', crew:'pilot', phase:'shutdown',
                       name:'Shutdown · pilot', view:'front' ,
+                      scramble:['masterArm','speedBrake','hookHandle','parkBrake'],
                       ending:{ title:'Cold and Dark', sub:'Brake set, chocks in, seat safe.' } };
 
 export const steps = [
@@ -37,7 +38,8 @@ export const steps = [
 { g:'2 · On The Line', t:'Parking brake — <b>SET</b>',
   tgt:'parkBrake', view:'front', done:s=>s.sw.parkBrake==='set' },
 { g:'2 · On The Line', t:'Wings — <b>OVERSWEEP</b>, while you still have hydraulics',
-  note:'68° so it does not clip anyone on a packed deck. Do this before the engines go, because the sweep runs off the hydraulic system.',
+  look:['inSweep'],
+  note:'75°, further back than they ever go in the air, so the jet takes up less room on a packed deck. The OVER flag shows in the wing sweep indicator. Do this before the engines go, because the sweep runs off the hydraulic system.',
   tgt:'wingSweep', view:'consoles', done:s=>s.sw.wingSweep==='oversweep'&&s.sweep>=67.5 },
 { g:'2 · On The Line', t:'Chocks in, and the ground crew clear',
   ack:true, done:()=>false },
@@ -71,7 +73,7 @@ export const steps = [
   tgt:s=>nextOf(s,[['throttleL','off'],['throttleR','off']]), ctx:['throttleR'],
   view:'consoles', done:s=>s.sw.throttleL==='off'&&s.sw.throttleR==='off' },
 { g:'4 · Shut Down', t:'Wait for both engines to <b>run down</b>',
-  note:'Watch the RPM tapes go to zero and the generators drop off line.',
+  note:'The generators drop off line first, and the TIT and fuel flow tapes show their OFF flags. The RPM tapes make their own current, so you can watch them all the way to zero. It takes about a quarter of a minute.',
   tgt:'tapeRpm', view:'front', done:s=>s.eng.L.n2<1&&s.eng.R.n2<1 },
 { g:'4 · Shut Down', t:'Master generators — <b>OFF</b>',
   tgt:s=>nextOf(s,[['masterGenL','off'],['masterGenR','off']]), ctx:['masterGenR'],

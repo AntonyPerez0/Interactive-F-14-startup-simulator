@@ -10,6 +10,7 @@
    per cent shorter than it is wide.
    ============================================================ */
 import { line, ring } from '../../../core/glyphs.js';
+import { shotRange } from '../systems.js';
 import { steering, turn, wrap, parkedUp, RUNWAY } from './displays-nav.js';
 
 const CX = 962.9, CY = 452.3, SQUASH = .95, RAD = Math.PI / 180;
@@ -36,8 +37,9 @@ function run(S) {
    deck: before that both needles sit on their stops. */
 function beams(S) {
   if (S.sw.masterMode !== 'ldg' || S.sw.vdiAwl !== 'ils' || S.sw.ara63 !== 'on' || parkedUp(S)) return null;
-  const off = turn(S.air.hdg - (RUNWAY - 4)), up = S.air.alt - S.air.ground;
+  const off = turn(S.air.hdg - (S.air.final ?? RUNWAY)), up = S.air.alt - S.air.ground;
   if (Math.abs(off) > 40 || S.air.hdg > -200) return [off > 0 ? -99 : 99, 0].map(Math.round);
+  if (S.air.ias < 60) return [0, 0];
   /* nobody flies it dead centre, and it gets twitchier close in */
   const t = S.t || 0, near = 300 / Math.max(120, up);
   return [Math.round(hold(-off * 5 + Math.sin(t * .31) * 5 * near, 99)), Math.round(hold(Math.sin(t * .23 + 1) * 6 * near, 99))];
@@ -49,7 +51,7 @@ function attack(S) {
   if (!B || S.sw.masterMode !== 'aa' || !B.sttLock) return null;
   const c = B.contacts.find(k => k.id === B.sttLock);
   if (!c) return null;
-  const [far, near] = { ph: [60, 4], sp: [25, 2], sw: [8, .5], gun: [1.5, .2] }[B.weapon] || [25, 2];
+  const [far, near] = shotRange(B) || [25, 2];
   const top = [5, 10, 20, 50, 100].find(v => v >= c.rng) || 100;
   const el = Math.atan2(c.alt * 1000 - S.air.alt, c.rng * 6076) / RAD;
   return {

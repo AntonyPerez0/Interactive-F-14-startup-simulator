@@ -9,6 +9,8 @@
    measured off the printed marks.
    ============================================================ */
 import { scale } from '../../../core/glyphs.js';
+import { height } from '../systems.js';
+import { onLine } from '../pushbuttons.js';
 import { art } from './dials.art.js';
 
 const RAD = Math.PI / 180;
@@ -49,20 +51,15 @@ const poly = (c, pts) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineT
 
 /* ---------------- what the jet is doing ---------------- */
 
-/* The radar altimeter and the generators' side of the volts need a generator
-   on the line; the battery alone does not run them. */
-const generating = S => !!S.power && ((S.eng.L.gen && S.sw.lGen !== 'off') || (S.eng.R.gen && S.sw.rGen !== 'off'));
-
 /* One knob turns the radar altimeter on and then runs its low altitude index up. */
 const radIndex = S => +S.sw.radAltKnob || 0;                  // OFF leaves it at nought
-const radOn = S => generating(S) && S.sw.radAltKnob !== 'off';
-const height = S => Math.max(0, S.air.alt - S.air.ground);
+const radOn = S => onLine(S) && S.sw.radAltKnob !== 'off';
 
 /* Nothing on the bus with the battery switch off. The batteries sag slowly
    until a generator is charging them. */
 function volts(S) {
   if (!S.power) return { e: 0, u: 0 };
-  if (generating(S)) return { e: 28, u: 27.6 };
+  if (onLine(S)) return { e: 28, u: 27.6 };
   const sag = Math.min(5, S.t / 420);
   return { e: tenth(24.6 - sag), u: tenth(25 - sag * .8) };
 }
@@ -237,13 +234,13 @@ function radar(k, box) {
     smooth: { a: 5 },
     data(S) {
       const on = radOn(S), h = height(S), idx = radIndex(S);
-      return { a: tenth(on && h <= 5000 ? R.a(h / 100) : R.rest), idx: tenth(R.a(idx / 100)), on, low: on && h < idx };
+      return { a: tenth(on && h <= 5000 ? R.a(h / 100) : R.rest), idx: tenth(R.a(idx / 100)), off: !on || h > 5000, low: on && h < idx };
     },
     draw(c, d, A) {
       A.face(dial);
-      if (!d.on) { A.put('flag' + k); A.put('flagText' + k); }
+      if (d.off) { A.put('flag' + k); A.put('flagText' + k); }
       turned(c, dial, d.idx - R.bug, () => A.put('bug' + k));
-      turned(c, dial, d.a - R.a(0), () => { A.put('radShaft' + k); A.put(dial); });
+      turned(c, dial, d.a - R.a(0), () => A.put(dial));
       if (d.low) {
         /* the lamp colours the glass round it, in red alone */
         const [x, y] = R.lamp, last = R.glow[R.glow.length - 1][0];
@@ -261,7 +258,7 @@ function radar(k, box) {
     read(S) {
       if (!radOn(S)) return 'OFF flag';
       const h = height(S), idx = radIndex(S);
-      return (h > 5000 ? 'above 5,000 ft' : `${n0(h, 5)} ft`) + `, index ${idx} ft` + (h < idx ? ', LOW light on' : '');
+      return (h > 5000 ? 'OFF flag, above 5,000 ft' : `${n0(h, 5)} ft`) + `, index ${idx} ft` + (h < idx ? ', LOW light on' : '');
     },
   };
 }

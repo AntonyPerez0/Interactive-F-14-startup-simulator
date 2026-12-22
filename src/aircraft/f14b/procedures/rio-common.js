@@ -12,7 +12,6 @@ export const RIO_PRE = [
  note:'The INS needs the WCS, the WCS needs ECS cooling air, and that needs both engines plus bleed air selected. Listen for his calls.',
  tgt:'scTid_rioC', view:'rioC', done:s=>s.eng.L.n2>55&&s.eng.R.n2>55&&s.sw.airSource==='both'},
 {g:'1 · RIO Pre-Align', t:'Liquid Cooling — <b>AWG-9 / AIM-54</b>, forward',
- note:'Three positions. Starts the AWG-9 cooling — the third of the three conditions the WCS needs. Leave it OFF and you get an AWG-9 COND advisory.',
  note:'Forward is AWG-9/AIM-54, aft is AWG-9 alone. It will not stop the radar working either way — the wrong position just makes an overheat casualty in the AWG-9 or the missiles a matter of time.', tgt:'liquidCool', view:'rioL', done:s=>s.sw.liquidCool==='awg9aim54'},
 {g:'1 · RIO Pre-Align', t:'WCS switch — <b>STANDBY</b> (middle)',
  note:'On the Right Console tab, though the HCU panel it sits on is really down by your left knee.',

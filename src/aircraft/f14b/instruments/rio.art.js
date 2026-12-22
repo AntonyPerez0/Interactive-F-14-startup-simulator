@@ -1,6 +1,6 @@
 /* Written by tools/build-instruments.py. Do not edit. */
 export const art = {
-  src:'assets/f14b/inst-rio-00885173.webp',
+  src:'assets/f14b/inst-rio-bb9f8017.webp',
   faces:{
     ddd: [781, 0, 183, 160, 876, 112],
     dddOff: [593, 0, 187, 163, 874, 111],

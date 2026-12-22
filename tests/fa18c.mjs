@@ -1,16 +1,6 @@
 /* ============================================================
-   F/A-18C · every step of every checklist can actually be completed.
-
-   The trainer confirms a step by evaluating done(S) against live aircraft
-   state. That is a much better model than "tap to continue" and it has a
-   matching failure: a step whose done() reads a switch the systems model never
-   moves, or waits on a condition that never arrives, is a dead end. Nothing
-   errors — the checklist simply stops, forever, and the only way past is SKIP.
-
-   So this drives each procedure the way a pilot would. For a switch step it
-   sets the switch the done() names; for anything else it lets the clock run.
-   If a step cannot be satisfied within its budget, that is a failure and the
-   step is named.
+   F/A-18C · the panel, the systems and where each checklist begins.
+   That every checklist can be finished is tests/play.mjs.
    ============================================================ */
 import { createSim } from '../src/core/sim.js';
 import fa18c from '../src/aircraft/fa18c/index.js';
@@ -21,76 +11,20 @@ const ok = (m, cond, note = '') => {
   if (!cond) bad++;
 };
 
-/** The switch settings a done() is asking for, read off its source. */
-function wants(step) {
-  if (!step.done) return [];
-  const src = step.done.toString();
-  const out = [];
-  for (const m of src.matchAll(/s\.sw\.(\w+)\s*===\s*['"]([^'"]+)['"]/g)) out.push([m[1], m[2]]);
-  return out;
-}
-
+/* A step that waits for a position its switch does not have can never be finished. */
 console.log('\nF/A-18C checklists');
 console.log('------------------');
-
-for (const proc of fa18c.procedures) {
-  const sim = createSim(fa18c);
-  const stuck = [];
-  let acks = 0;
-
-  for (const step of proc.steps) {
-    if (step.ack) { acks++; continue; }
-
-    // Do what the step asks.
-    for (const [id, value] of wants(step)) {
+{
+  const odd = [];
+  for (const p of fa18c.procedures) p.steps.forEach((st, i) => {
+    for (const [, id, v] of String(st.done).matchAll(/s\.sw\.(\w+)\s*===\s*['"]([^'"]+)['"]/g)) {
       const c = fa18c.controls.find(x => x.id === id);
-      if (!c) { stuck.push(`${step.n} names ${id}, which is not a control`); continue; }
-      if (!c.states.includes(value)) { stuck.push(`${step.n} wants ${id}=${value}, not a position it has`); continue; }
-      sim.set(id, value);
+      if (!c || !c.states.includes(v)) odd.push(`${p.meta.id} #${i + 1} ${id}=${v}`);
     }
-
-    /* A step whose done() names no switch is asking for something a position
-       cannot express — rotating the bleed air knob a full turn back to where it
-       started, for one. Those are a CLICK, and a click is also the only path
-       that runs beforeChange, so the harness has to make one rather than
-       assigning state directly or it would never exercise that half of the
-       model. */
-    if (!wants(step).length && typeof step.tgt === 'string'
-        && fa18c.controls.some(c => c.id === step.tgt && c.states)) {
-      sim.click(step.tgt, 1);
-    }
-
-    /* A step that cues one press after another, through the pages of a display say,
-       is worked the way the trainee works it: press whatever is lit up next. */
-    if (typeof step.tgt === 'function') {
-      for (let n = 0; n < 24 && !step.done(sim.S); n++) {
-        const c = fa18c.controls.find(x => x.id === step.tgt(sim.S) && x.states);
-        if (!c) break;
-        sim.click(c.id, 1);
-        for (let i = 0; i < 4; i++) sim.tick(0.25);
-      }
-    }
-
-    // A step worked over the radio is a call to the ground crew, not a switch.
-    if (step.tgt === 'comms:ground') fa18c.radio(sim, 'chocksOut');
-
-    // Then let the aeroplane catch up. 20 simulated minutes is longer than the
-    // slowest thing on the jet (an 8 minute alignment) by a wide margin.
-    let done = false;
-    for (let i = 0; i < 4800 && !done; i++) {
-      sim.tick(0.25);
-      try { done = !!step.done(sim.S); } catch (e) { stuck.push(`${step.n} threw: ${e.message}`); break; }
-    }
-    if (!done && !stuck.some(s => s.startsWith(String(step.n)))) {
-      stuck.push(`${step.n} never completes: ${String(step.t).replace(/<[^>]+>/g, '').slice(0, 54)}`);
-    }
-  }
-
-  ok(proc.meta.name, stuck.length === 0,
-     stuck.length ? stuck.slice(0, 3).join(' | ') : `${proc.steps.length} steps, ${acks} acknowledged`);
+  });
+  ok('every step asks for positions its switches have', !odd.length, odd.join(', '));
 }
 
-/* ---------------- the start-up actually starts the aeroplane ---------------- */
 /* ---------------- the panel geometry ---------------- */
 console.log('\nF/A-18C panel');
 console.log('-------------');
@@ -250,15 +184,12 @@ console.log('-----------------------');
   }
 
   const cold = get('cold-start');
-  const solved = Object.entries(fa18c.scramble).filter(([id, v]) => {
-    const s = createSim(fa18c);
-    const c = fa18c.controls.find(x => x.id === id);
-    if (!c.states.includes(v) || v === c.init) return true;
-    s.set(id, v);
-    // the first step that asks for it; the parking brake is asked for twice
-    return cold.steps.find(x => x.tgt === id).done(s.S);
-  });
-  ok('scramble only ever sets a switch wrong', solved.length === 0, solved.map(x => x[0]).join(', '));
+  // tests/play.mjs checks that the steps then put them right
+  const same = fa18c.procedures.flatMap(p => (p.meta.scramble || []).filter(id => {
+    const v = fa18c.scramble[id], c = fa18c.controls.find(x => x.id === id);
+    return !c || !c.states.includes(v) || begin(p).S.sw[id] === v;
+  }).map(id => p.meta.id + ' ' + id));
+  ok('scramble only ever sets a switch wrong', !same.length, same.join(', '));
 
   /* The crank steps wait for the RPM the throttle step needs. */
   const s = createSim(fa18c), run = n => { for (let i = 0; i < n * 4; i++) s.tick(0.25); };
@@ -283,8 +214,12 @@ console.log('-----------------------');
   ok('BLEED AIR ends its full turn at NORM', s.S.sw.bleedAir === 'norm' && !s.S.bleedClosed);
 
   s.set('ltTest', 'test'); s.tick(0.25);
+  ok('LT TEST does nothing on the battery', !s.S.caution.fcsHot);
+  s.set('ltTest', 'off');
+  s.set('apuSw', 'on'); run(20); s.set('engCrank', 'r'); run(25); s.set('throttleR', 'idle'); run(60);
+  s.set('ltTest', 'test'); s.tick(0.25);
   ok('LT TEST lights every caption', fa18c.cautions.every(([k]) => s.S.caution[k]));
-  run(4);
+  run(10);
   ok('  and springs back', s.S.sw.ltTest === 'off' && !s.S.caution.fcsHot);
 
   s.set('masterCaution', 'in'); s.tick(0.25);

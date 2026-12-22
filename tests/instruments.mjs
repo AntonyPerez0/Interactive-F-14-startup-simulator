@@ -241,9 +241,27 @@ console.log('\nOn the page');
   ok('zoomed right in, a canvas stays a reasonable size', cv.width * cv.height <= 4.1e6, cv.width + 'x' + cv.height);
 
   const [one] = grown([{ x: 100, y: 100, w: 10, h: 10 }], .3);
-  ok('a track is big enough for a finger on a phone', one.w * .3 >= 23.9 && one.x + one.w / 2 === 105, (one.w * .3).toFixed(0) + 'px');
+  ok('a track is big enough for a finger on a phone', one.w * .3 >= 23.9 && Math.abs(one.x + one.w / 2 - 105) < .1, (one.w * .3).toFixed(0) + 'px');
   const two = grown([{ x: 100, y: 100, w: 10, h: 10 }, { x: 130, y: 100, w: 10, h: 10 }], .3);
   ok('but never lies over the next one', two[0].x + two[0].w <= two[1].x);
+  ok('and gives up room only on that side', two[0].x < 60 && two[0].h * .3 >= 31.9, `${(two[0].w * .3).toFixed(0)} by ${(two[0].h * .3).toFixed(0)} px`);
+
+  /* A sheet that would not come is asked for again when the photo is next opened. */
+  const asked = [];
+  let up = false;
+  globalThis.Image = class { set src(v) { asked.push(v); queueMicrotask(() => up ? this.onload() : this.onerror()); } };
+  const soon = globalThis.setTimeout, settle = () => new Promise(r => soon(r, 0));
+  globalThis.setTimeout = (fn, ms, ...a) => soon(fn, 0, ...a);
+  const needle = { ...base, art: { src: 'needles.webp', sprites: {}, faces: {} }, data: S => ({ v: S.v }), draw: () => {} };
+  const first = mountInstrument(needle);
+  await settle(); await settle();
+  const lost = first.lost;
+  up = true;
+  const second = mountInstrument(needle);
+  await settle();
+  second.render({ v: 1 }, 1);
+  ok('needles that did not load are asked for again next time', lost && second.ready === true && !second.lost && asked.length === 3, asked.length + ' times');
+  globalThis.setTimeout = soon;
 
   const seen = { x: 0, y: 0, w: 1920, h: 1080 }, box = { x: 900, y: 500, w: 40, h: 40 };
   const above = { x: 850, y: 440, w: 140, h: 50 };

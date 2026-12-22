@@ -1,9 +1,9 @@
 /* F-14B · AIM-9M SIDEWINDER — Chuck's guide Part 10 sections 3.4 and 3.5. */
 import { bvrSetup } from '../systems.js';
 
-export const setup = sim => bvrSetup(sim);
+export const setup = sim => bvrSetup(sim, 'sidewinder');
 export const meta = { id:'aa-sidewinder', crew:'pilot', phase:'combat',
-                      name:'AIM-9M Sidewinder', view:'front' ,
+                      name:'AIM-9M Sidewinder', view:'front' , scramble:['modeStp'],
                       ending:{ title:'Fox Two Away', sub:'Sidewinder off the rail.' } };
 
 export const steps = [
@@ -20,13 +20,16 @@ export const steps = [
   note:'NORM gives you SEAM, so the seeker can be uncaged to track off boresight.',
   tgt:'modeStp', view:'consoles', done:s=>s.sw.modeStp==='norm' },
 { g:'2 · Employ', t:'Get the seeker onto him — <b>ADL</b>, or slave it to a lock',
-  note:'Boresight within 20° of the ADL works, but so does any radar acquisition: PLM, PAL, VSL, or the RIO locking him. The Sidewinder slaves to whatever the radar has.',
-  ack:true, done:()=>false },
+  note:'Boresight within 20° of the ADL works, but so does any radar acquisition: PLM, PAL, VSL, or the RIO locking him. The Sidewinder slaves to whatever the radar has. The trainer has put you behind two of them, inside its range of about 8 nm.',
+  look:['scVdi','dgAcm'], ack:true, done:()=>false },
 { g:'2 · Employ', t:'<b>SEAM</b> to acquire the lock',
-  note:'Use SEAM to get a seeker lock before firing, whichever way you pointed it at him.',
+  note:'Use SEAM to get a seeker lock before firing, whichever way you pointed it at him. SEAM LOCK lights while the seeker is looking, and goes out again after a few seconds if it finds nobody.',
+  look:['dgAcm'],
   tgt:'cageSeam', done:s=>s.sw.cageSeam==='seam' },
-{ g:'2 · Employ', t:'Listen for the <b>growl</b> and check the seeker is tracking',
-  ack:true, done:()=>false },
+{ g:'2 · Employ', t:'Listen for the growl to turn <b>high-pitched</b>, and check <b>SEAM LOCK</b> stays lit',
+  note:'The low growl is only the seeker searching. The loud, high tone is the seeker looking at something hot, and that is when you shoot. You need the sound on to hear it: key M.',
+  look:['dgAcm'], ack:true, done:()=>false },
 { g:'2 · Employ', t:'<b>Trigger, second stage</b> — Fox 2',
+  look:['dgAcm'],
   tgt:'trigger', done:s=>!!s.bvr && s.bvr.swFired },
 ];

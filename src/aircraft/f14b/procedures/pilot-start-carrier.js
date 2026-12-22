@@ -14,6 +14,7 @@ export const setup = sim => { sim.S.air.alt = sim.S.air.ground = DECK; };
 
 export const meta = { id:'pilot-start-carrier', crew:'pilot', phase:'startup', variant:'carrier',
                       name:'Cold start · carrier', view:'front',
+                      scramble:['parkBrake','wingSweep','airSource','emergFltHyd','masterGenL','swCool','mslPrep','modeStp','wingExtTrans','antiSkid'],
                       ending:{ title:'Ready to Taxi', sub:'Swept, hooked up and set for the cat.' } };
 
 export const steps = build(true);

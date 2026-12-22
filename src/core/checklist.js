@@ -5,17 +5,26 @@
    whose condition happens to hold on a cold jet still waits its
    turn rather than passing for free.
    ============================================================ */
-import { $, el, media, put, toast } from './dom.js';
+import { $, el, finishCard, media, put, toast } from './dom.js';
 import { flyTo, arrived } from './flight.js';
+
+/* A step that is already right when you get to it stays up this long, in real
+   seconds, so you see where its switch is before the list moves on. */
+const DWELL = 1.3;
+const words = html => html.replace(/<[^>]+>/g, '');
+const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times';
 
 export function createChecklist(sim, ac) {
   const K = {
     sim, ac,
     procedure: ac.procedures[0],
     done: {},                       // keyed by procedure id, so lists can never cross
+    passed: {},                     // the ones among them you skipped, kept the same way
     curStep: 0,
     completed: false, skips: 0, runStart: 0,
     ackT: 0, ackHold: 5,          // a flown step confirms itself after this many seconds
+    already: false,               // the step on show was right before you got to it
+    wrong: [],                    // switches set wrong on purpose: { id, value, found }
 
     steps() { return this.procedure.steps; },
     key()   { return this.procedure.meta.id; },
@@ -23,30 +32,38 @@ export function createChecklist(sim, ac) {
     /* the completion array is always exactly as long as the list on screen */
     sync() {
       const k = this.key(), n = this.steps().length;
-      if (!this.done[k] || this.done[k].length !== n) this.done[k] = new Array(n).fill(false);
+      if (!this.done[k] || this.done[k].length !== n) {
+        this.done[k] = new Array(n).fill(false);
+        this.passed[k] = new Array(n).fill(false);
+      }
       return this.done[k];
+    },
+    skipped() { this.sync(); return this.passed[this.key()]; },
+
+    /* From the top, with nothing remembered. */
+    fresh() {
+      this.completed = false;
+      this.skips = 0;
+      this.said = this.already = this.flush = false;
+      this.wrong = [];
+      this.seen = -1; this.dwell = 0;
+      this.runStart = sim.S.t;
+      finishCard(false);
     },
 
     setProcedure(p) {
       this.procedure = p;
-      this.completed = false;
-      this.skips = 0;
-      this.said = false;
-      this.runStart = sim.S.t;
-      $('#done').classList.add('gone');
+      this.fresh();
       this.build();
       this._lastNow = -1;
     },
 
     resetProgress() {
       this.done = {};
+      this.passed = {};
       this.sync();
       this.curStep = 0;
-      this.completed = false;
-      this.skips = 0;
-      this.said = false;
-      this.runStart = sim.S.t;
-      $('#done').classList.add('gone');
+      this.fresh();
     },
 
     /* Sections fold. The one you are in is open and the rest show how far they
@@ -80,15 +97,17 @@ export function createChecklist(sim, ac) {
         const keys = st.key && st.key.split(/( \+ | and | → )/)
           .map((k, n) => n % 2 ? k : `<kbd>${k}</kbd>`).join('');
         d.innerHTML = `<div class="n">${st.n ?? i + 1}</div><div class="t">` +
-          `<div class="do">${st.ack && st.tgt ? 'Check this now' : 'Do this now'}</div>` +
-          `<div class="what">${st.t}</div>` +
+          `<div class="do">${this.ask(st)}</div>` +
+          // a button, so the list can be worked from the keyboard
+          `<button class="what">${st.t}<span class="sr" data-state></span></button>` +
           (st.note ? `<div class="note">${st.note}</div>` : '') +
           (keys ? `<div class="keys">In DCS: ${keys}</div>` : '') +
-          `<div class="where" data-where></div></div>`;
+          `<div class="how" data-how></div><div class="wait" data-wait></div><div class="where" data-where></div></div>`;
         d.classList.toggle('ack', !!st.ack);
         d.addEventListener('click', () => {
           // a step that is flown rather than switched is confirmed by tapping it
           if (st.ack && i === this.curStep) { this.confirm(); return; }
+          if (this.skipped()[i]) { this.goBack(i); return; }
           this.rows.forEach(r => r.classList.toggle('peek', r === d));   // its note, to read ahead
           this.curStep = i;
           this.onHint?.();
@@ -104,6 +123,7 @@ export function createChecklist(sim, ac) {
         const seg = el('div', 'seg');
         seg.style.flexGrow = g.steps.length;
         seg.appendChild(g.fill = el('i'));
+        seg.appendChild(g.miss = el('i', 'miss'));
         bar.appendChild(seg);
       });
     },
@@ -118,14 +138,24 @@ export function createChecklist(sim, ac) {
     check(dtReal = 0) {
       const S = sim.S, L = this.steps(), done = this.sync();
       const was = this.curStep;
+      let now = false;
       for (let i = 0; i < L.length; i++) {
         if (done[i]) continue;
         if (L[i].ack) break;                 // waits for you to confirm it
         let ok = false;
         try { ok = L[i].done(S) && !this.waiting(L[i]); } catch (e) {}
-        if (ok) { done[i] = true; continue; }
-        break;
+        if (!ok) { this.seen = i; this.dwell = 0; now = false; break; }
+        /* Right before you got to it. Left at that it would tick in the same
+           instant and you would never be shown where it is. */
+        if (this.seen !== i && !this.flush && dtReal > 0) {
+          this.dwell += dtReal;
+          if (this.dwell < DWELL) { now = true; break; }
+        }
+        done[i] = true; this.dwell = 0;
       }
+      this.already = now;
+      this.flush = false;
+      this.wrong.forEach(w => { if (S.sw[w.id] !== w.value) w.found = true; });
       const i = done.findIndex(d => !d);
       this.curStep = i < 0 ? L.length - 1 : i;
       if (this.curStep !== was) { this.ackT = 0; this.said = false; }
@@ -149,6 +179,12 @@ export function createChecklist(sim, ac) {
     },
 
     current() { return this.steps()[this.curStep]; },
+    ask(st) {
+      return st.ack ? (st.tgt || st.look ? 'Check this now' : 'Fly this now') : 'Do this now';
+    },
+
+    /* You are working ahead: do not hold you up on what is already right. */
+    hurry() { if (this.already) this.flush = true; },
 
     /* What a step is still waiting on that is not yours to do, in words: `wait`
        on a step returns them, or nothing once it can go ahead. "At 250 kt, gear
@@ -158,6 +194,7 @@ export function createChecklist(sim, ac) {
     /* You say a flown step is done. If the jet is not there yet it hurries. */
     confirm() {
       const st = this.current();
+      if (this.already) { this.hurry(); return; }
       if (!st || !st.ack || this.completed) return;
       this.said = true;
       if (arrived(sim.S)) this.sync()[this.curStep] = true;
@@ -181,6 +218,7 @@ export function createChecklist(sim, ac) {
         if (typeof st.done === 'function')
           for (const m of st.done.toString().matchAll(/s\.sw\.(\w+)/g)) ids.add(m[1]);
       });
+      (this.procedure.meta.scramble || []).forEach(add);      // a lever set wrong has to be there to put right
       return ids;
     },
 
@@ -197,6 +235,81 @@ export function createChecklist(sim, ac) {
       try { ok = !!st.done(sim.S); } catch (e) {}
       sw[id] = was;
       return ok;
+    },
+
+    /* Set some switches wrong for this procedure to find. `meta.scramble` lists
+       the ones that matter to it; without a list, the ones its steps name. */
+    canScramble() {
+      const all = ac.scramble || {}, mine = this.procedure.meta.scramble, named = mine ? null : this.touches();
+      return (mine || Object.keys(all).filter(id => named.has(id))).filter(id => id in all);
+    },
+    scramble(rand = Math.random) {
+      const S = sim.S, all = ac.scramble;
+      const usable = this.canScramble().filter(id => S.sw[id] !== all[id] && !this.solvedBy(id, all[id]));
+      const picked = usable.filter(() => rand() < 0.6);
+      this.wrong = (picked.length ? picked : usable.slice(0, 2)).map(id => ({ id, value: all[id], found: false }));
+      this.wrong.forEach(w => { S.sw[w.id] = w.value; });
+      return this.wrong.length;
+    },
+
+    /* Which way the control the step points at has to go: { to, dir, n }, the
+       position it wants, the click that takes it nearer (1 up, -1 down, 0 for
+       either) and how many. Nothing says so in the steps, so it is found by
+       trying: each position, and then each click, on a copy of the aircraft. */
+    wants() {
+      const st = this.current(), S = sim.S, id = this.target();
+      const c = id && ac.controls.find(x => x.id === id);
+      if (!c || !c.states || c.states.length < 2 || this.already) return null;
+      const key = [this.key(), this.curStep, id, S.sw[id]].join(), old = this._want;
+      // no answer yet may only mean that the engine has not wound up far enough
+      if (old && old.key === key && (old.to !== undefined || Date.now() - old.at < (old.soon ? 300 : 2000))) return old.to === undefined ? null : old;
+      const w = this._want = { key, at: Date.now(), to: undefined, dir: 0, n: 1 };
+      try { this.work(c, st, w); } catch (e) { /* no hint, then */ }
+      return w.to === undefined ? null : w;
+    },
+    tooSoon() { return !this.wants() && !!(this._want && this._want.soon); },
+    work(c, st, w) {
+      const S = sim.S, id = c.id, cur = S.sw[id], at = v => c.states.indexOf(v);
+      const settled = s => {
+        const pre = st.first && st.first(s);
+        const t = pre || (typeof st.tgt === 'function' ? st.tgt(s) : st.tgt);
+        return t !== id || !!(st.done && !st.ack && st.done(s));
+      };
+      const near = c.states.filter(v => v !== cur).sort((a, b) => Math.abs(at(a) - at(cur)) - Math.abs(at(b) - at(cur)));
+      w.to = near.find(v => settled({ ...S, sw: { ...S.sw, [id]: v }, touched: { ...S.touched, [id]: true } }));
+
+      /* the same aircraft, somewhere nobody can see or hear it */
+      const copy = () => ({ ...sim, S: structuredClone(S), listeners: [], emit() {} });
+      const go = { 1: copy(), [-1]: copy() };
+      const to = {};
+      [1, -1].forEach(d => { go[d].click(id, d); to[d] = go[d].S.sw[id]; });
+      if (w.to === undefined) {
+        const idle = copy();
+        const ends = x => { for (let i = 0; i < 80; i++) { if (settled(x.S)) return true; x.tick(0.25); } return false; };
+        if (!st.ack && ends(idle)) return;                 // it only wants time
+        const d = [1, -1].find(d => ends(go[d]));
+        // a trigger is back where it was by now: it went to the position next door
+        if (d) w.to = to[d] !== cur ? to[d] : c.states[at(cur) + d] || near[0];
+      }
+      /* what the step says, as a last resort */
+      if (w.to === undefined) {
+        const says = ' ' + words(st.t).toUpperCase().replace(/[^A-Z0-9/]+/g, ' ') + ' ';
+        const name = v => String((c.lab && c.lab[v]) ?? v).split(' \u00b7 ')[0].toUpperCase().replace(/[^A-Z0-9/]+/g, ' ').trim();
+        const first = v => name(v).split(' ')[0];
+        const said = c.states.filter(v => name(v) && says.includes(' ' + name(v) + ' ')
+          || first(v).length > 3 && says.includes(' ' + first(v) + ' ') && c.states.filter(x => first(x) === first(v)).length === 1);
+        const last = v => Math.max(says.lastIndexOf(' ' + name(v) + ' '), says.lastIndexOf(' ' + first(v) + ' '));
+        said.sort((a, b) => last(b) - last(a));                  // 'OFF to IDLE': the last one named is where it ends up
+        if (said.length && said[0] !== cur) w.to = said[0];
+      }
+      if (w.to === undefined) return;
+      const gap = v => Math.abs(at(v) - at(w.to)), up = gap(to[1]) < gap(cur), down = gap(to[-1]) < gap(cur);
+      w.dir = up && !down ? 1 : down && !up ? -1 : 0;
+      /* right, but too soon: it would go down as a fault, so it is not suggested yet */
+      const did = go[w.dir || (to[1] !== cur ? 1 : -1)].S;
+      if (did.faults.length > S.faults.length) { w.to = undefined; w.soon = true; return; }
+      w.n = Math.max(1, to[w.dir || 1] === w.to ? 1 : gap(cur));
+      w.times = times(w.n);
     },
 
     /* a step's tgt may be a string or a function of state, so a multi-press
@@ -216,20 +329,39 @@ export function createChecklist(sim, ac) {
     skip() {
       if (this.completed || this.sync()[this.curStep]) return;   // nothing left to skip
       this.sync()[this.curStep] = true;
+      this.dwell = 0;
+      if (this.already) return;                                  // it was right: nothing was missed
+      this.skipped()[this.curStep] = true;
       this.skips++;
-      toast('Step skipped.');
+      toast('Step skipped. Press it in the list to go back to it.');
+    },
+    /* Take up a step you skipped. */
+    goBack(i) {
+      if (this.completed) return;
+      this.sync()[i] = this.skipped()[i] = false;
+      this.skips--;
+      this.seen = -1; this.dwell = 0;
+      this.check();
+      this.onHint?.();
     },
 
     render() {
-      const done = this.sync();
+      const done = this.sync(), missed = this.skipped();
       const board = $('#board');
       if (board.dataset.key !== this.key() || !this.rows || this.rows.length !== this.steps().length) {
         this.build();
         this._lastNow = -1;
       }
       this.rows.forEach((d, i) => {
+        const is = missed[i] ? 'skipped' : done[i] ? 'done' : i === this.curStep ? 'now' : '';
+        if (d._is === is) return;
+        d._is = is;
         d.classList.toggle('done', !!done[i]);
-        d.classList.toggle('now', i === this.curStep && !done[i]);
+        d.classList.toggle('skipped', !!missed[i]);
+        d.classList.toggle('now', is === 'now');
+        const b = d.querySelector('.what');
+        if (is === 'now') b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+        d.querySelector('[data-state]').textContent = is === 'skipped' ? ', skipped' : is === 'done' ? ', done' : '';
       });
 
       const n = done.filter(Boolean).length, total = this.steps().length;
@@ -237,30 +369,37 @@ export function createChecklist(sim, ac) {
       const cs = this.current();
       const here = this.groups.find(g => g.steps.includes(this.curStep));
       this.groups.forEach(g => {
-        const got = g.steps.filter(i => done[i]).length;
-        if (g.got === got) return;
-        g.got = got;
-        g.count.textContent = got + ' of ' + g.steps.length;
+        const miss = g.steps.filter(i => missed[i]).length;
+        const got = g.steps.filter(i => done[i]).length - miss, now = got + ' ' + miss;
+        if (g.got === now) return;
+        g.got = now;
+        g.count.textContent = got + ' of ' + g.steps.length + (miss ? ', ' + miss + ' skipped' : '');
         g.node.classList.toggle('all', got === g.steps.length);
         g.fill.style.width = (got / g.steps.length * 100) + '%';
+        g.miss.style.width = (miss / g.steps.length * 100) + '%';
       });
-      put($('#phaseName'), all ? 'Complete' : (here ? here.name : '—'));
-      put($('#stepcount'), all ? `${total} steps` : `Step ${this.curStep + 1} of ${total}`);
+      put($('#phaseName'), all ? (this.skips ? 'End of the checklist' : 'Complete') : (here ? here.name : '—'));
+      put($('#stepcount'), all ? (this.skips ? `${this.skips} of ${total} skipped` : `${total} steps`) : `Step ${this.curStep + 1} of ${total}`);
+      $('#btnNext').classList.toggle('gone', !all);
 
       /* A flown step counts itself down on its own button. */
       const flown = !!(cs && cs.ack && !all);
       const hold = flown ? (cs.hold ?? this.ackHold) : 0;
       const ok = $('#btnOk');
       ok.classList.toggle('gone', !flown);
-      $('#btnHint').classList.toggle('gone', flown && !cs.tgt);
+      $('#btnHint').classList.toggle('gone', flown && !cs.tgt && !cs.look);
       $('#btnHint').classList.toggle('go', !flown);
-      if (flown) put(ok, hold > 0 ? 'Done (' + Math.max(1, Math.ceil(hold - this.ackT)) + ')' : 'Done');
+      // the count only means something once the jet is where the step wants it
+      if (flown) put(ok, this.said ? 'Nearly there' : hold > 0 && this.ackT > 0 ? 'Done (' + Math.max(1, Math.ceil(hold - this.ackT)) + ')' : 'Done');
 
       const row = this.rows[this.curStep];
-      const where = !all && this.whereIs ? this.whereIs() : '';
-      if (row && (where !== this._where || this._lastNow !== this.curStep)) {
-        this._where = where;
-        row.querySelector('[data-where]').textContent = where;
+      if (row) {
+        const wait = all || !cs ? '' : this.waiting(cs);
+        put(row.querySelector('[data-where]'), !all && this.whereIs ? this.whereIs() : '');
+        put(row.querySelector('[data-wait]'), wait);
+        put(row.querySelector('[data-how]'), all || wait || !this.howTo ? '' : this.howTo());
+        put(row.querySelector('.do'), this.already ? 'Already set' : this.ask(cs));
+        row.classList.toggle('already', this.already && !all);
       }
 
       if (all && !this.completed) { this.completed = true; this.showComplete(); }
@@ -290,18 +429,24 @@ export function createChecklist(sim, ac) {
       const S = sim.S;
       const secs = Math.max(0, S.t - this.runStart);
       const mmss = Math.floor(secs / 60) + ':' + String(Math.floor(secs % 60)).padStart(2, '0');
-      const clean = this.skips === 0 && S.faults.length === 0;
+      const lost = this.wrong.filter(w => !w.found);
+      const clean = this.skips === 0 && S.faults.length === 0 && !lost.length;
       /* Each procedure says what finishing it actually means. A shutdown does
          not leave you ready to taxi. */
       const M = this.procedure.meta;
       const fallback = { startup:'Ready to Taxi', takeoff:'Airborne', landing:'Down and Clear',
                          combat:'Weapon Away', shutdown:'Secured' };
       const end = M.ending || { title: fallback[M.phase] || 'Complete', sub:'' };
-      $('#doneTitle').firstChild.textContent = end.title;
-      $('#doneSub').textContent = (end.sub ? end.sub + ' ' : '') +
-        M.name + ', ' + this.steps().length + ' steps.';
+      /* and with steps skipped it is not finished, so it does not say it is */
+      const total = this.steps().length, n = this.skips;
+      $('#done').classList.toggle('part', n > 0);
+      $('#doneKick').textContent = n ? 'End of the checklist' : 'Procedure complete';
+      $('#doneTitle').firstChild.textContent = n ? n + (n === 1 ? ' step skipped' : ' steps skipped') : end.title;
+      $('#doneSub').textContent = n
+        ? `${M.name}: ${total - n} of ${total} steps done. The ones you skipped have a dash in the list.`
+        : (end.sub ? end.sub + ' ' : '') + M.name + ', ' + total + ' steps.';
       const res = this.onFinish
-        ? this.onFinish({ seconds: secs, skips: this.skips, faults: S.faults.length })
+        ? this.onFinish({ seconds: secs, skips: this.skips, faults: S.faults.length, missed: lost.length })
         : null;
       const rows = [
         ['Aircraft time', mmss + (res && res.isBest ? '   NEW BEST' : ''), false],
@@ -309,6 +454,12 @@ export function createChecklist(sim, ac) {
         ['Faults logged', S.faults.length === 0 ? 'none'
           : S.faults.map(f => '<small>' + f + '</small>').join(''), S.faults.length > 0],
       ];
+      if (this.wrong.length) {
+        const name = w => '<small>' + ac.controls.find(c => c.id === w.id).name + '</small>';
+        rows.push(['Switches left wrong', `found ${this.wrong.length - lost.length} of ${this.wrong.length}` +
+          this.wrong.filter(w => w.found).map(name).join(''), false]);
+        if (lost.length) rows.push(['Never put right', lost.map(name).join(''), true]);
+      }
       // one line of context that suits the phase
       if (M.phase === 'startup')
         rows.push(['Alignment', S.ins.mode ? S.ins.mode.toUpperCase() : '—', false]);
@@ -327,8 +478,9 @@ export function createChecklist(sim, ac) {
       }
       $('#doneStats').innerHTML = rows.map(([k, v, w]) =>
         `<div><dt>${k}</dt><dd class="${w ? 'warn' : ''}">${v}</dd></div>`).join('');
-      $('#done').classList.remove('gone');
-      toast(clean ? 'Complete — clean run.' : 'Complete.', 'good');
+      finishCard(true);
+      if (n) toast('End of the checklist, ' + n + ' skipped.');
+      else toast(clean ? 'Complete — clean run.' : 'Complete.', 'good');
     },
   };
   return K;

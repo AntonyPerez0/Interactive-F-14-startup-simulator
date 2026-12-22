@@ -25,7 +25,7 @@ import { el } from './dom.js';
 
 /* No finger can hit a track a few pixels across, so on a small screen it is
    given this much room, in screen pixels, wherever there is that much to give. */
-const FINGER = 24;
+const FINGER = 32;
 /* The most pixels one canvas may hold. The biggest display at four times life
    size is under this; a mistake in a record is not. */
 const MOST = 4e6;
@@ -39,19 +39,21 @@ function sheetOf(art, changed) {
   let s = sheets.get(art.src);
   if (!s) {
     sheets.set(art.src, s = { img: null, ready: null, tell: [] });
-    const go = again => {
-      const img = new Image();
-      img.onload = () => { s.img = img; s.ready = true; s.tell.forEach(f => f()); };
-      img.onerror = () => {
-        if (again) { setTimeout(() => go(false), 1500); return; }
-        s.ready = false; s.tell.forEach(f => f());
-      };
-      img.src = /^data:/.test(art.src) ? art.src : new URL(art.src, document.baseURI || 'http://x/').href;
-    };
-    go(true);
+    fetchSheet(s, art.src, true);
   }
-  if (s.ready === null) s.tell.push(changed);
+  /* It did not come last time. Ask again whenever a photo that needs it is opened. */
+  else if (s.ready === false) fetchSheet(s, art.src, false);
+  if (s.ready !== true) s.tell.push(changed);
   return s;
+}
+
+function fetchSheet(s, src, again) {
+  s.ready = null;                         // on its way
+  const tell = ok => { s.ready = ok; s.tell.splice(0).forEach(f => f()); };
+  const img = new Image();
+  img.onload = () => { s.img = img; tell(true); };
+  img.onerror = () => again ? setTimeout(() => fetchSheet(s, src, false), 1500) : tell(false);
+  img.src = /^data:/.test(src) ? src : new URL(src, document.baseURI || 'http://x/').href;
 }
 
 /* What draw() gets as A. Everything is in photo pixels. */
@@ -223,7 +225,9 @@ export function mountInstrument(g, settled = () => {}) {
     }
     grown(list, zoom).forEach((h, i) => {
       const b = node._hits[i];
-      const css = `left:${h.x - x0}px;top:${h.y - y0}px;width:${h.w}px;height:${h.h}px`;
+      // a round target would leave its corners dead where it has been squeezed by a neighbour
+      const css = `left:${h.x - x0}px;top:${h.y - y0}px;width:${h.w}px;height:${h.h}px` +
+        (Math.abs(h.w - h.h) > 1 ? ';border-radius:3px' : '');
       if (b._css !== css) b.style.cssText = b._css = css;
       const l = list[i].label;
       if (l && b._label !== l) { b._label = l; b.setAttribute('aria-label', l); b.title = l; }
@@ -231,15 +235,21 @@ export function mountInstrument(g, settled = () => {}) {
   }
 }
 
-/* The same boxes, made big enough for a finger at this zoom. Where two would
-   meet, each gets half of what is between them, so neither covers the other. */
+/* The same boxes, made big enough for a finger at this zoom. Two that would meet
+   share what is between them, along whichever way they lie further apart, so each
+   keeps all the room on its other sides and neither covers the other. */
 export function grown(list, zoom, least = FINGER) {
   const half = least / 2 / zoom, r = v => Math.round(v * 10) / 10;
   const mid = list.map(h => [h.x + h.w / 2, h.y + h.h / 2]);
   return list.map((h, i) => {
-    const apart = mid.map((m, j) => j === i ? Infinity : Math.max(Math.abs(m[0] - mid[i][0]), Math.abs(m[1] - mid[i][1])));
-    const room = Math.max(5, Math.min(...apart) / 2);
-    const w = Math.min(room, Math.max(h.w / 2, half)), t = Math.min(room, Math.max(h.h / 2, half));
-    return { x: r(mid[i][0] - w), y: r(mid[i][1] - t), w: r(w * 2), h: r(t * 2) };
+    const [x, y] = mid[i], a = Math.max(h.w / 2, half), b = Math.max(h.h / 2, half);
+    let x0 = x - a, x1 = x + a, y0 = y - b, y1 = y + b;
+    mid.forEach(([u, v], j) => {
+      const dx = u - x, dy = v - y;
+      if (j === i || Math.max(Math.abs(dx), Math.abs(dy)) < 1) return;    // one on top of the other: nothing to share
+      if (Math.abs(dx) >= Math.abs(dy)) dx > 0 ? x1 = Math.min(x1, x + dx / 2) : x0 = Math.max(x0, x + dx / 2);
+      else dy > 0 ? y1 = Math.min(y1, y + dy / 2) : y0 = Math.max(y0, y + dy / 2);
+    });
+    return { x: r(x0), y: r(y0), w: r(x1 - x0), h: r(y1 - y0) };
   });
 }

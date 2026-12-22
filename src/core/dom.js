@@ -23,6 +23,16 @@ export function put(node, text) {
   node.textContent = text;
 }
 
+/* The card at the end of a procedure, up or away. While it is up nothing behind
+   it can be reached, or Tab would walk out of it into the levers. */
+export function finishCard(up) {
+  const card = $('#done');
+  if (!card) return;
+  card.classList.toggle('gone', !up);
+  ['#top', '#viewport', '#tapdir', '#zoompad', '#databack', '#comms', '#kneecard', '#dock', '#strip', '#rail', '#stepbar']
+    .forEach(s => { const n = $(s); if (n) n.inert = up; });
+}
+
 /* A message goes to two places: it shows for a few seconds beside the
    checklist, and it stays in the list under the photo, where there is room for
    one, so a call from the crew can be read again. */

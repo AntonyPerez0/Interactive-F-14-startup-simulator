@@ -93,11 +93,14 @@ function unlit(c, x, y, w, h) {
 const ENG = [596, 553, 87, 113], FUEL = [722, 554, 61, 111];
 const box = ([x, y, w, h]) => ({ x, y, w, h });
 
+/* LT TEST runs every number up to a leading 1 and noughts: NATOPS 2.6.2.11 */
+const TEST = { rpmL: 100, rpmR: 100, egtL: 1000, egtR: 1000, ffL: 100, ffR: 100, nozL: 0, nozR: 0, oilL: 100, oilR: 100 };
+
 const engine = {
   id:'dgIfeiEng', view:'front', kind:'inst', ...box(ENG), name:'IFEI engine', art,
   data: S => {
     const { L, R } = S.eng, n = Math.round;
-    return !S.power ? { on: false } : {
+    return !S.power ? { on: false } : S.ltTest ? { on: true, all: true, ...TEST } : {
       /* until the APU or a generator is on the line only RPM and TEMP are alive */
       on: true, all: mains(S),
       rpmL: n(L.n2), rpmR: n(R.n2), egtL: n(L.egt), egtR: n(R.egt), ffL: flow(L), ffR: flow(R),
@@ -126,6 +129,7 @@ const engine = {
   },
   read: S => {
     if (!S.power) return 'dark, no power';
+    if (S.ltTest) return 'lights test, every segment lit';
     const { L, R } = S.eng, n = Math.round, t = `RPM ${n(L.n2)} / ${n(R.n2)} %, EGT ${n(L.egt)} / ${n(R.egt)} \u00b0C`;
     return !mains(S) ? t : `${t}, FF ${flow(L) * 100} / ${flow(R) * 100} lb/h, nozzles ${n(nozzle(L, S.sw.throttleL))} / ` +
       `${n(nozzle(R, S.sw.throttleR))} %, oil ${oil(L)} / ${oil(R)} psi`;
@@ -134,7 +138,7 @@ const engine = {
 
 const fuel = {
   id:'dgIfeiFuel', view:'front', kind:'inst', ...box(FUEL), name:'IFEI fuel and time', art,
-  data: S => !S.power ? { on: false } : {
+  data: S => !S.power ? { on: false } : S.ltTest ? { on: true, fuel: '00000', bingo: '00000', clock: '00:00:00', zulu: true, et: 0 } : {
     on: true, fuel: ten(S.fuel), bingo: Math.round(S.bingo / 100) * 100,
     clock: hms(8 * 3600 + S.t), zulu: S.sw.ifeiZone === 'in', et: elapsed(S),
   },
@@ -154,6 +158,7 @@ const fuel = {
   },
   read: S => {
     if (!S.power) return 'dark, no power';
+    if (S.ltTest) return 'lights test, every segment lit';
     const t = elapsed(S);
     return `${ten(S.fuel)} lb total, ${ten(S.fuel)} internal, bingo ${S.bingo}, ${hms(8 * 3600 + S.t)}` + (t === null ? '' : `, elapsed ${hms(t)}`);
   },

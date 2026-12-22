@@ -6,7 +6,7 @@ import { RIO_PRE, RIO_POST } from './rio-common.js';
 export const setup = sim => { sim.S.frontSeater = true; sim.S.air.alt = sim.S.air.ground = DECK; };
 
 export const meta = { id:'rio-carrier', crew:'rio', phase:'startup', variant:'carrier',
-                      name:'INS alignment · carrier', view:'rioL' ,
+                      name:'INS alignment · carrier', view:'rioL' , scramble:['flareMode'],
                       ending:{ title:'Aligned', sub:'CAINS complete, ready for the cat.' } };
 
 export const MID = [
@@ -30,7 +30,8 @@ export const MID = [
 {g:'3 · Alignment', t:'Monitor the alignment on the TID',
  tgt:'scTid_rioC', view:'rioC', done:s=>s.ins.mode!==null&&s.ins.t>5},
 {g:'3 · Alignment', t:'Second marker — <b>weapons employment</b>, the caret becomes a diamond',
- tgt:'scTid_rioC', view:'rioC', done:s=>s.ins.t>=378},
+  note:'About six minutes in. READY comes on by the scope.',
+ tgt:'scTid_rioC', view:'rioC', done:s=>s.ins.t>=360},
 {g:'3 · Alignment', t:'Wait for <b>FULL FINE</b> — about <b>9 minutes</b> on the boat',
  tgt:'scTid_rioC', view:'rioC', done:s=>s.ins.complete},
 {g:'3 · Alignment', t:'Navigation Mode Selector — <b>INS</b>',

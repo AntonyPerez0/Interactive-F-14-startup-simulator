@@ -165,6 +165,7 @@ button.srow:disabled{opacity:.5;cursor:default;background:none}
 .hs{position:absolute;border:1.5px solid transparent;border-radius:5px;cursor:pointer;
     transition:background .12s,border-color .12s,box-shadow .12s}
 body.labels .hs,#overlay.flash .hs:not(.ro),.noart .hs:not(.ro){border-color:rgba(236,238,233,.42)}
+body.labels .hs.idle{border-color:transparent}
 .hs:hover,body.labels .hs:hover{border-color:rgba(236,238,233,.8)}
 .hs.ro{cursor:help}
 .hs.ro:hover{border-color:transparent;box-shadow:none}
@@ -187,12 +188,19 @@ body.labels .hs.ok,.noart .hs.ok,.hs.plain.ok{border-color:var(--lit)}
   pointer-events:none;opacity:0;transition:opacity .12s;z-index:5;
 }
 .val.put{bottom:auto;right:auto;transform:none;margin:0}
-.hs:hover .val,.hs.cue .val,body.labels .hs .val,
-.gauge.cue .val,.gauge.told .val,.gauge.lost .val,.gauge:focus-visible .val{opacity:1}
+.hs:hover .val,.hs.cue .val,.hs:focus-visible .val,body.labels .hs .val,
+.gauge.cue .val,.gauge.told .val,.gauge:focus-visible .val{opacity:1}
+body.labels .hs.idle .val,body.labels .hs.tight:not(:hover):not(:focus-visible):not(.cue) .val{opacity:0}
 @media (hover:hover){ .gauge:hover .val{opacity:1} }      /* a tap has its own way: see tell() in views.js */
 /* a reading can be a sentence */
 .gauge .val,.hs.cue .val{white-space:normal;max-width:calc(300px / var(--z,1));text-align:center;text-wrap:balance}
 .gauge:focus-visible{outline-width:calc(2px / var(--z,1))}
+.hs:focus-visible{outline:calc(3px / var(--z,1)) solid var(--white);outline-offset:calc(2px / var(--z,1));z-index:7}
+/* a button that has to be held: the ring fills while you do */
+.held{outline:calc(3px / var(--z,1)) solid var(--white)!important;outline-offset:calc(2px / var(--z,1))}
+.held::before{content:"";position:absolute;z-index:2;left:0;right:0;bottom:calc(-9px / var(--z,1));height:calc(5px / var(--z,1));background:var(--white);
+  transform-origin:0 0;animation:held var(--hold,2s) linear both}
+@keyframes held{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 body.labels .hs .val{font-size:calc(11px / var(--z,1));padding:0 .35em;box-shadow:none;background:rgba(16,18,19,.88)}
 body.labels .hs:hover{z-index:7}
 body.labels .hs:hover .val{font-size:calc(12px / var(--z,1));background:var(--placard)}
@@ -260,11 +268,14 @@ body.labels .hs.lit{border-color:rgba(255,176,46,.55)}
   font-family:var(--stencil);font-size:13px;line-height:15px;letter-spacing:.03em;white-space:nowrap;color:#aab1b3}
 .det:hover{color:#fff;background:rgba(255,255,255,.06)}
 .det.on{color:#fff;font-weight:700}
+.det.want{color:var(--cue);font-weight:700}
+.det:focus-visible{outline-offset:-2px}
 /* the detent, a notch in the edge of the slot */
 .det::after{content:"";position:absolute;left:50%;bottom:18px;width:2px;height:4px;margin-left:-1px;background:#8b9294}
-.handle{position:absolute;bottom:2px;left:0;width:34px;height:22px;transform:translateX(-50%);z-index:1;transition:left .14s ease-out}
+.handle{position:absolute;touch-action:none;bottom:2px;left:0;width:34px;height:22px;transform:translateX(-50%);z-index:1;transition:left .14s ease-out}
 .handle:hover{filter:brightness(1.18)}
-.handle.cue,.tctl .handle.cue{outline:2px solid var(--cue);outline-offset:0;border-radius:5px}
+.handle.cue,.tctl .handle.cue,.gate.cue,.det.cue{outline:2px solid var(--cue);outline-offset:0;border-radius:5px}
+.k-modes .det.cue{color:var(--cue);box-shadow:0 0 12px 2px rgba(242,177,52,.6)}
 .tctl:has(.cue) .tname{color:var(--cue)}
 
 /* what each handle looks like: the grip of a throttle, a striped safety handle,
@@ -342,7 +353,10 @@ body:not(.docked) #tray.shut .tgroups{display:none}
   font-family:var(--stencil);font-size:12px;line-height:14px;letter-spacing:.03em;color:var(--amber)}
 .cl.on{display:block}
 .clnone.gone,.clmore.gone{display:none}
-.clmore{font-size:12px;line-height:16px;color:var(--amber);white-space:nowrap}
+.clmore{padding:0 4px;font-size:12px;line-height:16px;color:var(--amber);white-space:nowrap;text-decoration:underline;text-underline-offset:2px}
+#cautionpanel{right:44px;bottom:36px;width:260px}
+#cautionlist{padding:0 10px 8px;color:var(--amber);font-family:var(--stencil);font-size:15px;line-height:1.5;letter-spacing:.03em}
+.cell.gone{display:none}
 .striphide{position:sticky;right:0;flex:0 0 40px;background:var(--placard);border-left:1px solid var(--seam);font-size:20px;line-height:1;color:var(--txt-dim)}
 .striphide:hover{color:var(--white)}
 body.nodata #strip{display:none}
@@ -359,8 +373,15 @@ body.nodata #databack{display:block}
 #stepcount{font-size:13px;color:var(--txt);font-variant-numeric:tabular-nums}
 #progwrap{flex:0 0 100%;display:flex;gap:3px;height:5px;margin-top:7px}
 .seg{flex-basis:0;min-width:5px;background:#0c0e0f;border-radius:1px;overflow:hidden}
+.seg{display:flex}
 .seg i{display:block;width:0;height:100%;background:var(--lit);transition:width .3s}
+.seg i.miss{background:#7e878b}
+#btnNext{order:2;margin-top:8px;border-color:var(--cue)}
+#btnNext.gone{display:none}
 
+/* room below the last step, so the one to do can always be brought to the top,
+   clear of the messages at the foot. Not padding: the card would keep out of it */
+#board::after{content:"";display:block;height:36vh}
 #board{flex:1 1 auto;position:relative;overflow-y:auto;overscroll-behavior:contain;padding:4px 0 16px;scrollbar-width:thin;scrollbar-color:var(--seam-hi) transparent}
 #board:focus-visible{outline-offset:-2px}
 .grp{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 16px;text-align:left;font-size:14px;color:var(--txt)}
@@ -377,11 +398,15 @@ body.nodata #databack{display:block}
 .step .n{flex:0 0 18px;font-size:13px;line-height:20px;text-align:center;color:var(--txt-dim);font-variant-numeric:tabular-nums}
 .step .t{flex:1 1 auto;min-width:0}
 .step .t b{font-weight:600;color:var(--white)}
-.step .do,.step .note,.step .keys,.step .where{display:none}
+.step .what{display:block;width:100%;text-align:left}
+.step .do,.step .note,.step .keys,.step .how,.step .wait,.step .where{display:none}
 .step.done{color:var(--txt-dim)}
 .step.done .t b{color:inherit;font-weight:400}
 .step.done .n{font-size:0}
 .step.done .n::after{content:"";display:inline-block;width:5px;height:10px;margin-top:3px;border:solid var(--lit);border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* skipped is not done: a dash, no green, and pressing it goes back to it */
+.step.skipped .n::after{width:10px;height:0;margin-top:9px;border:solid #a9b0b3;border-width:2px 0 0;transform:none}
+.step.skipped .t .what::after{content:"skipped";margin-left:8px;font-size:12px;color:var(--txt)}
 .step.peek .note,.step.peek .keys{display:block;margin-top:3px;font-size:13px;color:var(--txt-dim)}
 /* the one to do now: a card that stays in sight wherever the list is scrolled */
 .step.now{position:sticky;top:4px;bottom:4px;z-index:2;margin:5px 10px 7px;padding:10px 14px 12px;border-radius:4px;cursor:default;
@@ -394,7 +419,12 @@ body.nodata #databack{display:block}
 .step.now .what b{font-weight:700}
 .step.now .note{display:block;margin-top:6px;font-size:14px;line-height:1.42;color:var(--txt)}
 .step.now .keys{display:block;margin-top:7px;font-size:14px;line-height:22px;color:var(--txt)}
-.step.now .where:not(:empty){display:block;margin-top:7px;font-size:13px;color:var(--txt-dim)}
+.step.now .how:not(:empty){display:block;margin-top:8px;font-size:14px;font-weight:600;color:var(--white)}
+.step.now .where:not(:empty){display:block;margin-top:4px;font-size:13px;color:var(--txt-dim)}
+/* what it is waiting for that is not yours to do */
+.step.now .wait:not(:empty){display:block;margin-top:8px;padding:6px 10px;border-left:3px solid var(--txt-dim);background:var(--placard);font-size:14px;color:var(--white);font-variant-numeric:tabular-nums}
+.step.now.already{border-left-color:var(--lit)}
+.step.now.already .do{color:var(--lit)}
 #nowacts{display:none;gap:6px;margin-top:11px}
 .step.now #nowacts{display:flex}
 #nowacts .btn{min-height:38px}
@@ -442,6 +472,9 @@ body.docked:not(.nolog) #toast{display:none}     /* they are under the photo alr
 #stage #zoompad{position:absolute;right:10px;bottom:10px;z-index:24}
 #tapdir{display:none;position:absolute;left:10px;bottom:10px;z-index:24}
 #tapdir i{font-style:normal;font-size:10px;margin-right:2px}
+/* the way the next switch has to go */
+#tapdir button.want{color:var(--cue);border-color:var(--cue);box-shadow:inset 0 -4px 0 var(--cue);z-index:2}
+#tapdir button.want[aria-pressed="true"]{color:#15181a}
 @media (any-pointer:coarse){
   #tapdir{display:flex}
   #zoompad button,#tapdir button{min-width:44px;height:44px;background:rgba(27,30,32,.94)}
@@ -487,6 +520,7 @@ body.edit #editbar{display:flex}
 #kneecard{position:absolute;right:14px;bottom:14px;z-index:38;width:360px;display:none;max-height:calc(100% - 28px);overflow-y:auto;
   background:#dedbcf;color:#1c1e1b;border-radius:2px;box-shadow:0 14px 34px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.5)}
 #kneecard.open{display:block}
+#kneecard.left{right:auto;left:14px}
 .kbhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 14px 9px;background:#23272a;color:var(--white);
   font-family:var(--stencil);font-size:16px;letter-spacing:.04em}
 .kbnum{font-family:var(--body);font-size:13px;letter-spacing:0;color:var(--txt)}
@@ -521,7 +555,7 @@ body.edit #editbar{display:flex}
   #btnMenu span{display:none}
   #btnMenu{padding:0 16px 0 15px}
 }
-@media (max-width:1200px){ .cell{padding-left:8px;padding-right:8px} .cautioncell{flex:1 0 100px;min-width:0} .cautioncell .k{display:none} .clnone{font-size:12px;white-space:nowrap} .clnone::before{content:"Cautions "} }
+@media (max-width:1200px){ .cell.spare{display:none} .cell{padding-left:8px;padding-right:8px} .cautioncell{flex:1 0 100px;min-width:0} .cautioncell .k{display:none} .clnone{font-size:12px;white-space:nowrap} .clnone::before{content:"Cautions "} }
 @media (max-width:1000px){ #brand span{display:none} }
 
 /* ============================================================
@@ -563,12 +597,16 @@ body.edit #editbar{display:flex}
   #againmenu{top:auto;bottom:calc(66px + env(safe-area-inset-bottom))}
 
   /* the bar */
-  #stepbar{display:flex;flex:0 0 auto;align-items:stretch;min-height:54px;background:var(--panel);border-top:1px solid #000;
+  #stepbar{display:flex;flex:0 0 auto;align-items:stretch;min-height:64px;   /* one height, so the photo never moves */
+background:var(--panel);border-top:1px solid #000;
     padding-bottom:env(safe-area-inset-bottom)}
-  #stepbarOpen{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:9px;padding:5px 8px 5px 10px;text-align:left;border-left:4px solid var(--cue)}
+  #stepbarOpen{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:9px;padding:4px 8px 4px 10px;text-align:left;border-left:4px solid var(--cue)}
   #stepbarN{flex:0 0 auto;font-size:14px;color:var(--txt);font-variant-numeric:tabular-nums}
-  #stepbarT{flex:1 1 auto;min-width:0;font-size:15px;line-height:1.25;color:var(--white);
+  .bartext{flex:1 1 auto;min-width:0;display:block}
+  #stepbarT{font-size:15px;line-height:18px;color:var(--white);
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #stepbarHow{display:block;font-size:13px;line-height:18px;color:var(--cue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #stepbar.waits #stepbarHow{color:var(--txt)}
   #stepbarShow{flex:0 0 auto;align-self:center;min-height:44px;margin:0 4px 0 2px;padding:0 13px;border-radius:3px;background:var(--cue);
     color:#191407;font-size:14px;font-weight:600;white-space:nowrap}
   #stepbarShow:active{background:#ffc552}
@@ -623,13 +661,20 @@ body.edit #editbar{display:flex}
   .tab{flex:1 1 auto;justify-content:center;padding:0 8px}
   .tab.on{box-shadow:inset 0 -3px 0 var(--white)}
 }
-@media (max-width:380px){ #speed button{min-width:34px} #topright .chip{min-width:38px;padding:0 5px} }
+@media (max-width:380px){
+  #speed button{min-width:34px} #topright .chip{min-width:38px;padding:0 5px}
+  /* three sets of buttons do not go side by side here, so the levers get a row of their own */
+  body:not(.docked) #tray.shut{left:8px;bottom:60px}
+  .tab{padding:0 5px;letter-spacing:.02em}
+  #stepbarShow{padding:0 9px} #stepbarC{min-width:42px}
+}
 
 /* On its side: every line of height goes to the photo. */
 @media (max-height:500px) and (orientation:landscape){
   #strip{display:none}
   #rail{height:92vh}
   #stepbar{min-height:48px}
+  #stepbarT{-webkit-line-clamp:1}
   .railhead{padding-bottom:8px}
   #railgrab{min-height:36px}
   body:not(.docked) .tgroups{flex-wrap:nowrap;overflow-x:auto}
@@ -637,6 +682,34 @@ body.edit #editbar{display:flex}
   .tgroup{flex:0 0 auto}
   .tgroup .tctl,.tgroup:not(:has(.tctl + .tctl)) .tctl{gap:14px}
   #toast{left:auto;width:360px}
+}
+
+/* ============================================================
+   Big monitors: the same page read from further back.
+   ============================================================ */
+@media (min-width:1900px) and (min-height:850px){
+  #top{min-height:52px}
+  #btnMenu,#brand span,.chip,#speed>span,#speed button,#zoompad #zfit{font-size:16px}
+  #brand b{font-size:22px} .tab{font-size:16px;padding:0 18px}
+  #rail{flex-basis:430px}
+  .railhead h2{font-size:20px} #stepcount,.grp .gcount{font-size:15px}
+  .grp{min-height:42px;font-size:16px} .step{font-size:16px} .step .n{font-size:15px;line-height:22px;flex-basis:22px}
+  .step.now .do,.step.now .where:not(:empty){font-size:15px} .step.now .what{font-size:20px}
+  .step.now .note,.step.now .keys,.step.now .how:not(:empty),.step.now .wait:not(:empty){font-size:16px}
+  .btn,#nowacts .btn{min-height:44px;font-size:16px}
+  .srow,.helpcols ul,#comms .row,.ctab,#toast .tst{font-size:16px} .srow small,.sfine{font-size:14.5px}
+  .pop{width:380px} #toast{width:410px} #comms{width:390px} #kneecard{width:410px} .kbrow,.kbtable{font-size:16px}
+  .cell .k{font-size:13.5px} .cell .v{font-size:16px;line-height:20px} .cl{font-size:14px;line-height:17px} .clnone{font-size:16px}
+  #log,.tname,#dock h4,.tgroup h4{font-size:15px} .det,.roomy .det{font-size:15px}
+  .val{font-size:calc(14px / var(--z,1))} body.labels .hs .val{font-size:calc(12.5px / var(--z,1))}
+  .helpcard{width:940px}
+}
+@media (min-width:2300px) and (min-height:1100px){
+  #rail{flex-basis:480px}
+  .step.now .what{font-size:22px} .step,.grp,.step.now .note,.step.now .keys,.step.now .how:not(:empty),.step.now .wait:not(:empty){font-size:17.5px}
+  .step.now .do,.step.now .where:not(:empty){font-size:16px}
+  #toast{width:460px}
+  .val{font-size:calc(15px / var(--z,1))}
 }
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

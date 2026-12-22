@@ -9,6 +9,11 @@ import { nextOf } from '../systems.js';
    done(s) is evaluated every frame; a step ticks itself off when the aircraft
    actually reaches that state. */
 
+/* The engine went out while it was being watched. Back to the crank while it is turning
+   too slowly to light, and then to the throttle. */
+const relight = k => s => s.eng[k].lit ? false : s.sw['throttle' + k] !== 'off' ? 'throttle' + k
+  : s.eng[k].n2 < 20 ? 'engCrank' : 'throttle' + k;
+
 export function build(boat) {
   const steps = [
 
@@ -39,7 +44,7 @@ export function build(boat) {
 {g:'1 · Pilot Pre-Start', t:'Oxygen switch — <b>ON</b> (forward)',
  tgt:'oxygen', done:s=>s.sw.oxygen==='on'},
 {g:'1 · Pilot Pre-Start', t:'Verify Emergency Wing Sweep handle — <b>OVERSWEEP</b> (aft)',
- note:'The jet is parked in oversweep at 68° so it does not clip anyone on a packed deck.',
+ note:'The jet is parked in oversweep, 75°, to take up less room. In the air 68° is as far back as they go.',
  tgt:'wingSweep', done:s=>s.sw.wingSweep==='oversweep'},
 
 /* ---------------- 2. ENGINE START ---------------- */
@@ -54,30 +59,30 @@ export function build(boat) {
 {g:'2 · Engine Start', t:'L and R MASTER GEN — verify <b>NORM</b>',
  tgt:s=>nextOf(s,[['masterGenL','norm'],['masterGenR','norm']]), ctx:['masterGenR'], done:s=>s.sw.masterGenL==='norm'&&s.sw.masterGenR==='norm'},
 {g:'2 · Engine Start', t:'Engine Crank — <b>R</b> (right engine first)',
- note:'Right-click the crank switch — the L / OFF / R toggle below the INLET RAMPS switches. START VALVE lights and N2 winds up to about 20%.',
+ note:'The L / OFF / R switch below the INLET RAMPS switches. START VALVE lights and N2 winds up to about 20%.',
  tgt:'engCrank', done:s=>s.sw.engCrank==='right'||s.eng.R.lit},
 {g:'2 · Engine Start', t:'At <b>20% N2</b> — right throttle <b>OFF → IDLE</b>',
- note:'Opens the fuel valves. Igniters fire, EGT should move within 5–15 seconds.',
+ note:'Opens the fuel valves. Igniters fire, and TIT should move within 5–15 seconds.',
  tgt:'throttleR', done:s=>s.eng.R.lit},
 {g:'2 · Engine Start', t:'Monitor — oil pressure rising, TIT below <b>890 °C</b>',
- note:'A hung or hot start means throttle back to CUTOFF immediately.',
- tgt:'tapeTit', done:s=>s.eng.R.n2>45},
+ note:'TIT is the middle tape, turbine temperature. The F-14B in DCS labels it EGT. A hung or hot start means throttle back to CUTOFF immediately. If you do that, crank again to 20% and relight.',
+ look:['tapeRpm','tapeTit','dgOil'], first:relight('R'), tgt:'tapeTit', done:s=>s.eng.R.n2>45},
 {g:'2 · Engine Start', t:'At ~50% N2 — crank switch springs to <b>OFF</b>, START VALVE out',
  tgt:'clStartValve', done:s=>s.eng.R.n2>52&&s.sw.engCrank==='off'},
 {g:'2 · Engine Start', t:'Right engine stable — <b>R GEN</b> caution out',
- note:'62–78% RPM · ~500 °C · 950–1400 pph · nozzle 100% · oil 25–35 psi · flight hyd 3000 psi.',
+ note:'62–78% RPM · TIT about 500 °C · 950–1400 pph · nozzles fully open, 5 on the dial · oil 25–35 psi · flight hyd 3000 psi.',
  tgt:'clRGen', done:s=>s.eng.R.n2>=62&&!s.caution.rGen},
 {g:'2 · Engine Start', t:'Engine Crank — <b>L</b> (left engine)',
- note:'Left-click the same crank switch this time.',
+ note:'The same switch, the other way.',
  tgt:'engCrank', done:s=>s.sw.engCrank==='left'||s.eng.L.lit},
 {g:'2 · Engine Start', t:'At <b>20% N2</b> — left throttle <b>OFF → IDLE</b>',
  tgt:'throttleL', done:s=>s.eng.L.lit},
 {g:'2 · Engine Start', t:'Monitor — oil pressure rising, TIT below <b>890 °C</b>',
- tgt:'tapeTit', done:s=>s.eng.L.n2>45},
+ look:['tapeRpm','tapeTit','dgOil'], first:relight('L'), tgt:'tapeTit', done:s=>s.eng.L.n2>45},
 {g:'2 · Engine Start', t:'At ~50% N2 — crank switch springs to <b>OFF</b>, START VALVE out',
  tgt:'clStartValve', done:s=>s.eng.L.n2>52&&s.sw.engCrank==='off'},
 {g:'2 · Engine Start', t:'Left engine stable — <b>L GEN</b> caution out',
- note:'Same numbers as the right: 62–78% RPM, ~500 °C, 950–1400 pph, nozzle 100%, oil 25–35 psi.',
+ note:'Same numbers as the right: 62–78% RPM, TIT about 500 °C, 950–1400 pph, nozzles on 5, oil 25–35 psi.',
  tgt:'clLGen', done:s=>s.eng.L.n2>=62&&!s.caution.lGen},
 {g:'2 · Engine Start', t:'HYD TRANSFER pump — <b>NORM</b>',
  tgt:'hydTransfer', done:s=>s.sw.hydTransfer==='norm'},
@@ -117,7 +122,9 @@ export function build(boat) {
 {g:'3 · Pilot Post-Start', t:'ANTI-SKID / SPOILER BK — <b>' + (boat ? 'OFF' : 'SPOILER BK') + '</b> for the taxi',
  note:'BOTH is for takeoff and landing only. Left in BOTH during a slow taxi the brakes can drop out for 2–10 seconds as you accelerate through ~15 kt.'   + (boat ? ' Off the boat neither system is used at all.' : ''),
  tgt:'antiSkid', view:'front', done:s=>boat ? s.sw.antiSkid==='off' : s.sw.antiSkid==='spoiler'},
-{g:'3 · Pilot Post-Start', t:'Verify wing sweep <b>68°</b>, handle full aft',
+{g:'3 · Pilot Post-Start', t:'Verify wing sweep <b>75°</b>, handle full aft',
+ look:['inSweep'],
+ note:'The OVER flag in the wing sweep indicator is oversweep.',
  tgt:'wingSweep', done:s=>s.sweep>=67.5&&s.sw.wingSweep==='oversweep'},
 {g:'3 · Pilot Post-Start', t:'AFCS SAS — <b>PITCH, ROLL, YAW ON</b>',
  tgt:s=>nextOf(s,[['afcsPitch','on'],['afcsRoll','on'],['afcsYaw','on']]),
@@ -133,12 +140,12 @@ export function build(boat) {
  tgt:'ara63', view:'consoles', done:s=>s.sw.ara63==='on'},
 {g:'3 · Pilot Post-Start', t:'Radar altimeter — one click <b>clockwise</b> to start BIT',
  note:'Watch the needle on the dial — it winds up to maximum over a second or so, hangs there, then sweeps back to zero. The whole test takes about six seconds, and a faster clock will not rush it. The 100 ±5 ft reading is the pilot-initiated BIT, held on the button — a different test.',
- tgt:'radAltKnob', view:'front', done:s=>s.radalt.bitDone},
+ tgt:s=>s.sw.radAltKnob==='on'?'ndRadalt':'radAltKnob', ctx:['ndRadalt'], view:'front', done:s=>s.radalt.bitDone},
 {g:'3 · Pilot Post-Start', t:'Standby ADI — <b>erect the gyro</b>',
  note:'At least two minutes before takeoff. Pull and turn the knob until the ball matches your attitude.',
  tgt:'stbyAdi', view:'front', done:s=>s.sw.stbyAdi==='erect'},
 {g:'3 · Pilot Post-Start', t:'Jester — datalink <b>mode and host</b> set',
- note:'A → C+7 DATA LINK RADIO → SET MODE, then the same again for SET HOST.',
+ note:'A → C+7 DATA LINK RADIO → C+1 SET MODE, then the same again with C+2 for SET HOST.',
  tgt:'comms:jester', done:s=>s.dl.mode&&s.dl.host},
 {g:'3 · Pilot Post-Start',
  t:boat ? 'Exterior lights — <b>OFF</b> on the deck'
@@ -152,24 +159,24 @@ export function build(boat) {
 
 /* ---------------- 4. BEFORE TAKEOFF (guide Part 5, steps 8-9) ---------------- */
 {g:'4 · Out of Oversweep', t:'Emergency Wing Sweep handle — <b>full forward to 20°</b>',
- note:'Left-click the handle once to bring it forward out of oversweep.',
+ note:'The wings follow the handle, so they come forward with it. The indicator shows EMER: it is the handle that has them, not the computer.',
  tgt:'wingSweep', view:'consoles', done:s=>s.sw.wingSweep!=='oversweep'},
 {g:'4 · Out of Oversweep', t:'Push the handle <b>down into the detent</b> and flip the cover over it',
- note:'Left-click once more to seat it. Until it is in the detent the wings stay in emergency mode.',
+ note:'Stowed, but still in emergency mode until the next step.',
  tgt:'wingSweep', view:'consoles', done:s=>s.sw.wingSweep==='detent'},
 {g:'4 · Out of Oversweep', t:'Press <b>MASTER RESET</b> — resets the CADC',
  note:'Very important. Without it the wing sweep AUTO mode will not work properly, and the thumb switch will not either.',
  tgt:'masterReset', view:'front', done:s=>s.cadcReset&&s.sw.wingSweep==='detent'},
-{g:'4 · Out of Oversweep', t:'Wings driving to <b>20°</b> — AUTO mode restored',
- tgt:'wingSweep', view:'consoles', done:s=>s.sweep<=20.5&&s.cadcReset},
+{g:'4 · Out of Oversweep', t:'Wings at <b>20°</b> and the flag at <b>AUTO</b> — the computer has them back',
+ tgt:'inSweep', view:'front', done:s=>s.sweep<=20.5&&s.cadcReset},
   ];
 
   if (boat) {
-    /* On a packed deck the wings go back to 68 for the taxi and only come
+    /* On a packed deck the wings stay in oversweep for the taxi and only come
        forward at the catapult, so the jet does not clip anyone on the way. */
     steps.push(
 {g:'4 · Before Taxi', t:'Wings — <b>leave them in OVERSWEEP</b>',
- note:'You taxi a Tomcat across a deck at 68° and oversweep, because there is no room to do anything else. The emergency handle stays aft, and the whole sweep sequence — handle forward, detent, MASTER RESET, AUTO — happens at the catapult.',
+ note:'You taxi a Tomcat across a deck in oversweep, because there is no room to do anything else. The emergency handle stays aft, and the whole sweep sequence — handle forward, detent, MASTER RESET, AUTO — happens at the catapult.',
  tgt:'wingSweep', view:'consoles', done:s=>s.sw.wingSweep==='oversweep'},
 {g:'4 · Before Taxi', t:'ANTI-SKID / SPOILER BK — <b>OFF</b> (centre)',
  note:'Neither system is used off the boat. Anti-skid and the spoiler brakes both stay off.',

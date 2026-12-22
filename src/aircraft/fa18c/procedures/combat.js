@@ -12,7 +12,7 @@ import { stamp } from './_common.js';
 import { setRunning } from '../systems.js';
 
 export const meta = { id:'combat', crew:'pilot', phase:'combat', variant:'shore',
-                      name:'Combat systems', view:'front',
+                      name:'Combat systems', view:'front', scramble:['dispenser', 'selectJett'],
                       ending:{ title:'Armed and Safed', sub:'Master arm back to SAFE before the break.' } };
 
 /* Airborne and clean. */

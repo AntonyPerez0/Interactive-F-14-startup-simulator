@@ -9,6 +9,9 @@ import { gauges } from '../gauges.js';
 
 const VIEW = Object.fromEntries([...gauges, ...controls.filter(c => !c.tray)].map(c => [c.id, c.view]));
 
+/* What a step waits for, in words, or nothing once the jet is there. */
+export const slowTo = kt => s => s.air.ias > kt ? `Slowing: ${Math.round(s.air.ias)} kt. Wait for ${kt}.` : '';
+
 export const stamp = steps => steps.map(s => ({
   ...s,
   view: s.view ?? (typeof s.tgt === 'string' ? VIEW[s.tgt] : undefined),

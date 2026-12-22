@@ -1,0 +1,223 @@
+/* ============================================================
+   TESTS · KIT
+   What the suites share: a page of instruments that remembers where each cut-out
+   was painted, and somebody to work a checklist the way a student does.
+   ============================================================ */
+import { createSim } from '../src/core/sim.js';
+import { createChecklist } from '../src/core/checklist.js';
+
+export function report() {
+  let bad = 0;
+  const ok = (m, cond, note = '') => {
+    console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${m.padEnd(58)} ${note}`);
+    if (!cond) bad++;
+  };
+  return { ok, get bad() { return bad; } };
+}
+
+/* ---------------- painting ----------------
+   A canvas that draws nothing but keeps its transform and its clip boxes, so a point
+   on a cut-out can be followed to where it lands on the photo. */
+const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+  m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+const at = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+
+export function recorder() {
+  let m = [1, 0, 0, 1, 0, 0], box = null, path = [];
+  const kept = [], drawn = [];
+  const own = {
+    drawn, canvas: { width: 1, height: 1 }, globalAlpha: 1,
+    save: () => kept.push([m, box]), restore: () => { [m, box] = kept.pop(); },
+    setTransform: (...a) => { m = a; }, getTransform: () => ({ a: m[0], b: m[1], c: m[2], d: m[3], e: m[4], f: m[5] }),
+    transform: (...a) => { m = mul(m, a); }, translate: (x, y) => { m = mul(m, [1, 0, 0, 1, x, y]); },
+    scale: (x, y) => { m = mul(m, [x, 0, 0, y, 0, 0]); },
+    rotate: a => { m = mul(m, [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]); },
+    beginPath: () => { path = []; }, rect: (x, y, w, h) => path.push([at(m, x, y), at(m, x + w, y + h)]),
+    clip: () => { if (path.length === 1) { const [a, b] = path[0]; box = { x0: Math.max(a[0], box?.x0 ?? -1e9), y0: Math.max(a[1], box?.y0 ?? -1e9), x1: Math.min(b[0], box?.x1 ?? 1e9), y1: Math.min(b[1], box?.y1 ?? 1e9) }; } },
+    drawImage: (img, sx, sy, sw, sh, x, y, w, h) => drawn.push({ img, sx, sy, sw, sh, x, y, w: w ?? sw, h: h ?? sh, m, box }),
+    measureText: s => ({ width: String(s).length * 6 }),
+    createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }),
+  };
+  return new Proxy(own, { get: (t, k) => k in t ? t[k] : () => {}, set: (t, k, v) => { t[k] = v; return true; } });
+}
+
+/* Just enough of a page for one instrument to be mounted on. */
+export function fakePage() {
+  const node = () => {
+    let ctx = null;
+    const cls = new Set();
+    const n = { cls, kids: [], style: {}, dataset: {}, attrs: {}, textContent: '', width: 0, height: 0,
+      set className(v) { v.split(' ').forEach(c => c && cls.add(c)); },
+      classList: { add: c => cls.add(c), remove: c => cls.delete(c), contains: c => cls.has(c), toggle: (c, on) => on ? cls.add(c) : cls.delete(c) },
+      setAttribute: (k, v) => { n.attrs[k] = v; }, appendChild: k => { n.kids.push(k); return k; }, insertBefore: k => { n.kids.unshift(k); return k; },
+      querySelectorAll: () => [], getContext: () => ctx ??= recorder() };
+    return n;
+  };
+  globalThis.document = { baseURI: 'http://x/', createElement: node, querySelector: node };
+  globalThis.Image = class { set src(v) { this._src = v; queueMicrotask(() => this.onload && this.onload()); } get src() { return this._src; } };
+}
+
+/* An instrument as it would be on the page for this state of the jet. */
+export async function painted(g, S) {
+  const { mountInstrument } = await import('../src/core/instruments.js');
+  const Z = 2;
+  let it = mountInstrument(g);
+  if (it.ready !== true) await new Promise(done => setTimeout(done, 0));
+  it.render(S, Z);
+  if (it.lost) throw new Error(g.id + ' did not draw');
+  const drawn = it.node.kids[0].getContext().drawn;
+  const photo = ([x, y]) => [x / Z + g.x, y / Z + g.y];
+  const of = (name, kind = 'sprites') => {
+    const s = g.art[kind][name];
+    if (!s) throw new Error(g.id + ' has no cut-out called ' + name);
+    return drawn.filter(d => d.sx === s[0] && d.sy === s[1] && d.sw === s[2] && d.sh === s[3]).map(d => ({ d, s }));
+  };
+  return {
+    words: g.read ? g.read(S) : '',
+    has: (name, kind) => of(name, kind).length > 0,
+    /* where this point of a cut-out, given as it was in the photo, has gone to; `nth`
+       for a needle that is used more than once, `kind` 'faces' for a piece of the dial */
+    where(name, [x, y], nth = 0, kind) {
+      const all = of(name, kind);
+      if (!all.length) throw new Error(g.id + ' did not lay down ' + name);
+      const { d, s } = all.at(nth);
+      return photo(at(d.m, d.x + x - s[4], d.y + y - s[5]));
+    },
+    /* the top of what shows of a tape */
+    top(name) {
+      return Math.min(...of(name).map(({ d }) => photo([0, Math.max(at(d.m, d.x, d.y)[1], d.box ? d.box.y0 : -1e9)])[1]));
+    },
+  };
+}
+export const bearing = ([x0, y0], [x, y]) => Math.atan2(x - x0, y0 - y) * 180 / Math.PI;      // clockwise from the top
+export const apart = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
+
+/* ---------------- working a checklist ----------------
+   It knows only what the page shows a student: which control the step points at, and
+   whether the step has ticked. Which way to move it is found by trying on a copy of
+   the jet. Time runs in frames of `dt`, as it does in the browser. */
+export function student(ac, proc, dt = 1 / 60) {
+  const sim = createSim(ac), S = sim.S;
+  S.rioSeat = proc.meta.crew === 'rio';
+  proc.setup?.(sim);
+  const K = createChecklist(sim, ac);
+  K.procedure = proc;
+  const done = () => K.sync();
+  const said = [];
+  sim.on((msg, kind) => said.push([kind, msg, S.t]));
+
+  const frame = () => { sim.tick(dt); K.check(dt); };
+  const target = (st, s) => {
+    try { const pre = st.first && st.first(s); if (pre) return pre; return (typeof st.tgt === 'function' ? st.tgt(s) : st.tgt) || null; } catch (e) { return null; }
+  };
+  const met = (st, s) => { try { return !st.ack && !!st.done(s) && !(st.wait && st.wait(s)); } catch (e) { return false; } };
+
+  /* what there is to press where the step points */
+  function presses(t) {
+    if (!t) return [];
+    const [kind, id] = t.split(':');
+    if (kind === 'comms') {
+      const m = ac.menus[id], rows = Array.isArray(m) ? m : Object.values(m).flat();
+      return rows.filter(r => r && r.act).map(r => ({ say: t + ' ' + r.act, do: s => ac.radio(s, r.act) }));
+    }
+    if (kind === 'kb') return [{ say: t, do: s => {
+      s.S.kb.open = id !== 'close';
+      const n = ac.kneeboard ? ac.kneeboard.pages.findIndex(p => p.id === id) : -1;
+      if (n >= 0) s.S.kb.page = n;
+    } }];
+    const c = ac.controls.find(x => x.id === t && x.states);
+    if (c) {
+      const fracs = c.stack === 'v' ? c.states.map((v, i) => (i + .5) / c.states.length) : [null];
+      return fracs.flatMap(f => (f === null ? [1, -1] : [1]).map(d => ({ say: `${t} ${f === null ? d : 'cell ' + f.toFixed(2)}`, id: t, dir: d, do: s => s.click(t, d, f) })));
+    }
+    const g = ac.gauges.find(x => x.id === t);
+    return g && g.hits ? g.hits(S).map(h => ({ say: t + ' track ' + h.id, do: s => ac.hook(s, h.id) })) : [];
+  }
+
+  /* On a copy of the jet: does this get the step any further within so many seconds? */
+  function helps(st, act, seconds, tick) {
+    const copy = createSim(ac);
+    copy.S = structuredClone(S);
+    const now = target(st, S), bad = S.faults.length;
+    act?.(copy);
+    const got = () => met(st, copy.S) || target(st, copy.S) !== now;
+    if (got()) return copy.S.faults.length === bad;
+    for (let t = 0; t < seconds; t += tick) {
+      copy.tick(tick);
+      if (copy.S.faults.length > bad) return false;           // too soon, and the note would have said so
+      if (got()) return true;
+    }
+    return false;
+  }
+  /* the way to turn a switch, when one press is not enough to see it */
+  function towards(st, id, secs, tick) {
+    const c = ac.controls.find(x => x.id === id && x.states);
+    if (!c) return null;
+    const go = (d, n) => s => { while (n--) s.click(id, d); };
+    for (let n = 1; n < c.states.length; n++)
+      for (const d of [1, -1]) if (helps(st, go(d, n), secs, tick)) return d;
+    return null;
+  }
+  const changes = act => {
+    const copy = createSim(ac);
+    copy.S = structuredClone(S);
+    const was = JSON.stringify(copy.S);
+    act(copy);
+    return JSON.stringify(copy.S) !== was;
+  };
+
+  function next(st, made) {
+    const t = target(st, S), all = presses(t);
+    if (helps(st, null, 1.5, .05)) return null;
+    for (const p of all) if (helps(st, p.do, 1.5, .05)) return p;
+    const turn = (secs, tick) => { const way = t && towards(st, t, secs, tick); return way && (all.find(p => p.dir === way) || all[0]); };
+    let p = turn(1, .05);
+    if (p) return p;
+    if (helps(st, null, 200, .1)) return null;
+    if (p = turn(90, .1)) return p;
+    for (const p of all) if (helps(st, p.do, 200, .1)) return p;
+    if (helps(st, null, 700, .25)) return null;
+    // a call or two on the radio for one step: the ones that do something, once each
+    const fresh = all.filter(p => /^comms/.test(p.say) && !made.has(p.say) && changes(p.do));
+    if (fresh.length) return fresh.find(p => all.some(q => q !== p && helps(st, x => { p.do(x); q.do(x); }, 1.5, .05))) || fresh[0];
+    // a key that is wanted twice running: pressing it changes nothing you can point at
+    return ac.controls.some(c => c.id === t && c.kind === 'push') ? all[0] : undefined;
+  }
+
+  /* Run it to the end, or until nothing it points at does any good. `watch` sees every
+     frame. Returns the steps, and how it went with each. */
+  function run({ watch, limit = 2400, pause = .4 } = {}) {
+    const log = proc.steps.map(() => ({ t: null, took: 0, presses: [], stuck: false }));
+    const hints = [];                                       // where the page would have sent you the wrong way
+    let wait = 0;
+    K.check(0);
+    while (!done().every(Boolean) && S.t < limit) {
+      const i = K.curStep, st = proc.steps[i], l = log[i];
+      if (l.t === null) { l.t = S.t; wait = pause; }
+      if (wait <= 0) {
+        const p = st.ack ? null : next(st, new Set(l.presses));
+        if (p) {
+          // the page says which way a switch goes: is that the way that works?
+          const c = p.dir && ac.controls.find(c => c.id === p.id);
+          if (c && c.states.length > 2 && !c.stack && !/cycle|rotate|full turn/i.test(st.t + st.note)) {   // out and back is two ways
+            K._want = null;                                 // it holds an answer for two real seconds
+            const says = K.wants();
+            if (!says) hints.push(`#${i + 1} ${p.id}: no hint`);
+            else if (says.dir && says.dir !== p.dir && !helps(st, s => { for (let n = says.n; n--;) s.click(p.id, says.dir); }, 200, .1)) hints.push(`#${i + 1} ${p.id}: says ${says.dir > 0 ? 'up' : 'down'}`);
+          }
+          l.presses.push(p.say); p.do(sim); wait = pause;
+        }
+        else { if (st.hold === 0) K.confirm(); wait = p === undefined ? 5 : 1; }
+        // nothing it points at has done any good for two minutes, or it is going round in circles
+        l.lost = p === undefined ? (l.lost || 0) + 5 : 0;
+        if (l.lost > 120 || l.presses.length > 60) { l.stuck = true; break; }
+      }
+      wait -= dt;
+      frame();
+      l.took = S.t - l.t;
+      watch?.(S, K.curStep, proc.steps[K.curStep]);
+    }
+    return { ok: done().every(Boolean), at: K.curStep, log, said, hints };
+  }
+  return { sim, S, K, run, frame, target, said };
+}

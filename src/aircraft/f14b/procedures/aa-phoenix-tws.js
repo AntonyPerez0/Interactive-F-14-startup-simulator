@@ -5,16 +5,20 @@ import { bvrSetup, nextOf } from '../systems.js';
 
 export const setup = sim => bvrSetup(sim);
 export const meta = { id:'aa-phoenix-tws', crew:'rio', phase:'combat',
-                      name:'AIM-54 Phoenix · six shooter', view:'rioL' ,
+                      name:'AIM-54 Phoenix · six shooter', view:'rioL' , scramble:['mslOptions','capCategory'],
                       ending:{ title:'Fox Three', sub:'Multiple engaged from one picture.' } };
+
+/* DO NOT ATTACK goes on the track that is hooked, so somebody other than the hostile
+   has to be hooked before the button is any use. */
+const otherHooked = s => !!s.bvr && s.bvr.contacts.some(c => c.id === s.bvr.hooked && c.iff !== 'hostile');
 
 export const steps = [
 { g:'1 · Set Up', t:'Liquid Cooling — <b>AWG-9 / AIM-54</b> (forward)',
   note:'Forward covers the missiles as well as the radar. Wrong position will not stop anything working, it just makes an overheat casualty a matter of time.',
   tgt:'liquidCool', view:'rioL', done:s=>s.sw.liquidCool==='awg9aim54' },
 { g:'1 · Set Up', t:'Call the front seat — <b>Master Arm ON, MSL PREP ON, PH selected, NORM</b>',
-  note:'All four are pilot switches. You can tell master arm went on from the back, because the radar symbology jumps to bright video.',
-  tgt:'comms:pilot',
+  note:'All four are pilot switches. You can tell master arm went on from the back, because the radar symbology jumps to bright video. MSL PREP then takes about two minutes: step the clock up at the top if you do not want to wait.',
+  key:'C+1', tgt:'comms:pilot',
   done:s=>s.sw.masterArm==='on' && s.sw.weaponSel==='ph' && s.sw.modeStp==='norm' && !!s.bvr && s.bvr.prepped },
 { g:'1 · Set Up', t:'Missile speed gate — <b>NOSE QTR</b>',
   tgt:'mslGate', view:'rioR', done:s=>s.sw.mslGate==='noseqtr' },
@@ -40,26 +44,27 @@ export const steps = [
   tgt:'capCategory', view:'rioL', done:s=>s.sw.capCategory==='tgtdata' },
 
 { g:'3 · Sort', t:'<b>Hook a track</b> on the TID — click the symbol',
-  note:'The hooked track goes bright. The figure on its right is its launch priority, the one on its left its altitude in tens of thousands of feet: 3 is somewhere in the thirties. If the scope is empty, check the RANGE knob below it. On 100 all four fit; on 50 they are still off the top.',
+  note:'The hooked track goes bright. The figure on its right is its launch priority, the one on its left its altitude to the nearest ten thousand feet: 3 means 25,000 to 35,000 ft. If the scope is empty, check the RANGE knob below it. On 100 all four fit; on 50 they are still off the top.',
   tgt:'scTid_rioC', ctx:['tidRange'], view:'rioC', done:s=>!!s.bvr && s.bvr.hooked!==null },
 { g:'3 · Sort', t:'Designate it <b>HOSTILE</b>',
   note:'The system prioritises hostile and unknown automatically, nearest first. The symbol changes with it: a flat-topped bracket over the dot is unknown, a caret is hostile, an arc is friendly.',
   tgt:'designate', done:s=>!!s.bvr && s.bvr.contacts.some(c=>c.iff==='hostile') },
 { g:'3 · Sort', t:'Hook another and set <b>DO NOT ATTACK</b>',
-  note:'Tells the computer you know what it is but leave it alone. It drops out of the priority list, and the numbers behind it move up.',
-  tgt:'noAttack', done:s=>!!s.bvr && s.bvr.contacts.some(c=>c.noAttack) },
+  note:'Tells the computer you know what it is but leave it alone. It drops out of the priority list, and the numbers behind it move up. Pick one that is not the hostile you have just designated.',
+  tgt:s=>otherHooked(s)?'noAttack':'scTid_rioC', view:'rioC',
+  done:s=>!!s.bvr && s.bvr.contacts.some(c=>c.noAttack&&c.iff!=='hostile') },
 { g:'3 · Sort', t:'Reorder with <b>NEXT LAUNCH</b> if you want a different one first',
   note:'Hook the one you want first. A track set to DO NOT ATTACK is out of the list, so it cannot be moved.',
-  tgt:s=>s.bvr&&s.bvr.contacts.some(c=>c.id===s.bvr.hooked&&c.prio!=null)?'nextLaunch':'scTid_rioR',
-  ctx:['nextLaunch'], view:'rioR', done:s=>!!s.bvr && (!!s.bvr.bump || s.bvr.fired>0) },
+  tgt:s=>s.bvr&&s.bvr.contacts.some(c=>c.id===s.bvr.hooked&&c.prio!=null)?'nextLaunch':'scTid_rioC',
+  ctx:['nextLaunch'], view:'rioC', done:s=>!!s.bvr && (!!s.bvr.bump || s.bvr.fired>0) },
 
 { g:'4 · Shoot', t:'<b>A/A launch button</b> — press and hold three seconds',
   note:'No lock needed in TWS. Priority one gets the missile. The button lights when the shot is there: missiles ready, and priority one inside 50 nm.',
-  tgt:'launchBtn', view:'rioR', done:s=>!!s.bvr && s.bvr.fired>0 },
+  look:['scTid_rioC'], tgt:'launchBtn', view:'rioC', done:s=>!!s.bvr && s.bvr.fired>0 },
 { g:'4 · Shoot', t:'Press it again for the <b>next priority</b>',
   note:'Repeat and you have the six shooter — six targets engaged almost at once.',
-  tgt:'launchBtn', view:'rioR', done:s=>!!s.bvr && s.bvr.fired>1 },
+  look:['scTid_rioC'], tgt:'launchBtn', view:'rioC', done:s=>!!s.bvr && s.bvr.fired>1 },
 { g:'4 · Shoot', t:'Watch the <b>TTI</b>. When it flashes, that missile has gone active',
-  note:'Pitbull. From there it is on its own and you can think about the next one.',
-  ack:true, hold:0, done:()=>false },
+  note:'The figure to the right of each target you have shot at is its missile\u2019s time to go, in seconds. Flashing is pitbull: from there it is on its own and you can think about the next one.',
+  look:['scTid_rioC'], ack:true, hold:0, done:()=>false },
 ];

@@ -125,18 +125,19 @@ export default {
     ],
   },
 
-  /* what a cockpit check should catch: every one of these is the WRONG
-     position for its step in the cold start */
+  /* what a cockpit check should catch: the WRONG position of each. A procedure's
+     meta.scramble says which of them it has a step for. */
   scramble: {
     parkBrake:'released', masterArm:'arm', antiSkid:'on',
     flapSw:'full', dispenser:'bypass', pitotHeat:'on',
+    wingFold:'spread', selectJett:'stores',
   },
 
   strip: [
     { k:'RPM % L / R',  read: s => f2(s.eng.L.n2, s.eng.R.n2) },
     { k:'EGT °C L / R', read: s => f2(s.eng.L.egt, s.eng.R.egt) },
     { k:'FF pph L / R', read: s => f2(s.eng.L.ff, s.eng.R.ff) },
-    { k:'HYD A / B',    read: s => f2(s.hyd.a, s.hyd.b) },
+    { k:'HYD 1 / 2',    read: s => f2(s.hyd.a, s.hyd.b) },
     { k:'Brake psi',    read: s => s.brakePsi.toFixed(0) },
     { k:'APU',          read: s => s.apu.ready ? 'READY' : s.apu.on ? 'SPOOLING' : 'OFF' },
     { k:'INS align',    read: s => s.ins.complete ? 'ALIGNED'

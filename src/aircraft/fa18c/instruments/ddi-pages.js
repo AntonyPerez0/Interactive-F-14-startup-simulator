@@ -131,9 +131,14 @@ export function hud(p, d) {
   p.turn(0, vv, -d.bank);
   const at = a => (d.gamma - a) * DEG;               // where that pitch is, from the velocity vector
   const seen = y => { const Y = vv + y * Math.cos(k); return Y > -104 && Y < 66 && Math.abs(y * Math.sin(k)) < 70; };
+  /* a rung that would run through the heading scale is left out, or neither can be read */
+  const clear = y => ![-36, -28, -13, 13, 28, 36].some(x => {
+    const X = x * Math.cos(k) + y * Math.sin(k), Y = vv + y * Math.cos(k) - x * Math.sin(k);
+    return Math.abs(X) < 62 && Y > -74 && Y < -50;
+  });
   for (let a = Math.ceil((d.gamma - 20) / 5) * 5; a <= d.gamma + 20; a += 5) {
     const y = at(a);
-    if (Math.abs(a) > 85 || !seen(y)) continue;
+    if (Math.abs(a) > 85 || !seen(y) || (a && !clear(y))) continue;
     if (!a) {                                         // the horizon runs right across
       p.line(-104.5, y + 7.4, -104.5, y, -3.4, y).line(3.4, y, 104.5, y, 104.5, y + 7.4);
       continue;
@@ -164,7 +169,7 @@ export function hud(p, d) {
 
   p.box(-72, -41.2, 24.6, 9).right(d.ias, -48.6, -36.7, FIG);
   p.box(43, -41.2, 29.6, 9).right(d.alt, 71.4, -36.7, d.alt > 9999 ? { h: 7.2, w: 4.2, p: 5.4 } : FIG);
-  if (d.radar) p.text('R', 75.6, -36.7, FIG);
+  if (d.from) p.text(d.from, 75.6, -36.7, FIG);
   p.right(d.vs, 70, -47.6);
 
   p.text('\u03b1', -76.6, -5.6, { h: 5.4, w: 6.2, p: 7 }).right(d.alpha, -46, -5.6);
@@ -316,12 +321,12 @@ const LINES = {
 };
 export function cautionStrip(d) {
   const n = d.cautions.length;
-  if (!n) return [-96.5, 78, 74.9, 11];
+  if (!n) return d.page === 'fcs' ? [-96.5, 71, 74.9, 9] : d.page === 'hsi' ? [-99, 79.5, 80, 8.5] : [-96.5, 78, 74.9, 11];
   let y = 79.6 - Math.ceil(n / 3) * 10.6;
   for (let k = 0; k < 3; k++) for (const [from, to] of LINES[d.page] || []) if (y > from && y < to) y = from;
   /* and as far left and down as the lines it runs into */
   const x = { bit: -105, hsi: -99 }[d.page] || -96.5, end = { fcs: 90.4, hsi: 88.4 }[d.page] || 84.2;
-  return [x, y, (d.page === 'hsi' ? 94 : 87.5) - x, end - y];
+  return [x, y, (d.page === 'hsi' ? 99 : 87.5) - x, end - y];
 }
 export function cautions(p, d) {
   const n = d.cautions.length, first = n % 3;        // three to a row, the odd ones on top
@@ -329,7 +334,8 @@ export function cautions(p, d) {
     const r = i < first ? 0 : Math.floor((i - first) / 3) + (first ? 1 : 0), col = i < first ? i : (i - first) % 3;
     p.text(s, [-94, -34, 28][col], 73.4 - (Math.ceil(n / 3) - 1 - r) * 10.6, LARGE);
   });
-  if (d.adv) p.text('ADV-', -93, n ? 81.4 : 82.4).text(d.adv, -58.4, n ? 81.4 : 82.4);
+  const y = n ? 81.4 : d.page === 'fcs' ? 75.4 : 82.4;      // clear of the AOA row on the FCS page
+  if (d.adv) p.text('ADV-', -93, y).text(d.adv, -58.4, y);
   return p;
 }
 
@@ -338,12 +344,17 @@ const MAPX = [-66, -33.6, 0, 33.6, 66.6], MID = 4.5, ROSE = 76;   // the aircraf
 export function hsi(p, d) {
   const t = (s, x, y, f) => p.centre(s, x, y, f), H = { h: 5.3, w: 3.1, p: 4 };
   [d.pos, 'UPDT', 'SCL/40', 'MK1', 'DATA'].forEach((s, i) => t(s, MAPX[i], -94.6, H));
-  ['TCN', 'ILS', 'MODE', 'VEC', 'ACL'].forEach((s, i) => p.down(s, -96.6, [-59, -30, 6.6, 38.6, 71][i], 5.7, H));
+  /* On the left DDI the cautions take the foot of the page: what they would cut
+     through is left out whole. */
+  const foot = d.cautions ? cautionStrip(d)[1] : 99;
+  const side = (s, x, y) => { if (y + s.length * 2.85 < foot) p.down(s, x, y, 5.7, H); };
+  ['TCN', 'ILS', 'MODE', 'VEC', 'ACL'].forEach((s, i) => side(s, -96.6, [-59, -30, 6.6, 38.6, 71][i]));
   p.down('WYPT', 96.6, -60.6, 5.7, H).line(96.6, -20.6, 96.6, -33.4).line(94.8, -31, 96.6, -33.4, 98.4, -31).centre(d.wp, 96.6, -11.4, H)
-   .line(96.6, -2, 96.6, 11).line(94.8, 8.6, 96.6, 11, 98.4, 8.6).down('WPDSG', 95.6, 37, 5.7, H).down('SEQ1', 95.6, 71, 5.7, H);
+   .line(96.6, -2, 96.6, 11).line(94.8, 8.6, 96.6, 11, 98.4, 8.6);
+  side('WPDSG', 95.6, 37); side('SEQ1', 95.6, 71);
   ['SENSORS', d.std ? 'STD HDG' : '', d.menu, d.align === 'CV CBL' ? 'MAN' : 'TIMEUFC', 'AUTO'].forEach((s, i) => s && t(s, MAPX[i], 95, H));
   if (d.std === 'boxed') p.box(MAPX[1] - 15.4, 91, 30.8, 8);
-  p.text(d.clock + 'EI', -91, 76.6, { ...H, p: 4.2 }).text('HSEL', -94.4, 84.4, H).line(-94.4, 87.9, -79, 87.9).text('000\u00b0', -94.4, 91.4, H).text('CSEL', 79, 84.4, H);
+  if (foot === 99) p.text(d.clock + 'EI', -91, 76.6, { ...H, p: 4.2 }).text('HSEL', -94.4, 84.4, H).line(-94.4, 87.9, -79, 87.9).text('000\u00b0', -94.4, 91.4, H).text('CSEL', 79, 84.4, H);
   p.right(d.brg + '/' + d.rng.padStart(5), 89.6, -76.6, { h: 5.5, w: 3.3, p: 4.3 }).right(d.ete, 89.6, -70.2, { h: 5.3, w: 3.2, p: 4.2 });
 
   /* the compass: a mark every ten degrees, a number every thirty, the letters upright */

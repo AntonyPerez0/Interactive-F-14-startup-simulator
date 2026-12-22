@@ -68,7 +68,10 @@ const asi = {
   draw: (x, y, k, n, home) => (c, d, A) => {
     A.face(n.face);
     ink(c, x, y, 85.6 * k, () => {
-      clip(c, () => wedge(c, x, y, 46 * k, 92 * k, 118.2, 353), () => A.put(n.ring, { rot: d.ring - home }));
+      clip(c, () => wedge(c, x, y, 46 * k, 92 * k, 118.2, 343), () => A.put(n.ring, { rot: d.ring - home }));
+      /* it goes out of sight under the mask, rather than being cut across a figure */
+      for (let a = 343; a < 353; a += 2)
+        clip(c, () => wedge(c, x, y, 46 * k, 92 * k, a, a + 2), () => A.put(n.ring, { rot: d.ring - home, alpha: (353 - a) / 12 }));
       clip(c, () => wedge(c, x, y, 20 * k, 45 * k, d.p - 32, d.p + 32), () => A.put(n.inner));
     });
     A.put(n.bugM); A.put(n.bugK);
@@ -238,11 +241,10 @@ export const gauges = [
 
   { id:'inSweep', view:'front', kind:'inst', x:1282, y:14, w:69, h:167, name:'WING SWEEP', art,
     data: s => {
-      const cadc = s.power && !s.caution.cadc, w = s.sw.wingSweep, held = w !== 'detent';
-      return { now: r1(s.sweep), cmd: held || (cadc && s.sw.sweepThumb === 'aft') ? 68 : 20,
-               mode: !s.power ? 'OFF' : w === 'oversweep' ? 'OVER' : held ? 'EMER' : s.sw.sweepThumb === 'aft' ? 'MAN' : 'AUTO' };
+      const thumb = s.power && s.cadcReset && s.sw.sweepThumb === 'aft', w = s.sw.wingSweep;
+      return { now: r1(s.sweep), cmd: w === 'oversweep' ? 75 : w === 'detent' && thumb ? 68 : 20, mode: sweepMode(s) };
     }, smooth:{ cmd:4 },
-    read: s => s.sweep.toFixed(0) + '° aft',
+    read: s => s.sweep.toFixed(0) + '°, ' + sweepMode(s),
     draw(c, d, A) {
       A.face('sweep');
       const y = SWEEP(d.now);
@@ -253,8 +255,46 @@ export const gauges = [
     } },
 ];
 
-const SWEEP = scale([[20, 25], [25, 40.2], [30, 56.3], [35, 72.1], [40, 88], [45, 103.3], [50, 118.2], [55, 132.6], [60, 146.6], [68, 166.4]]);
+const SWEEP = scale([[20, 25], [25, 40.2], [30, 56.3], [35, 72.1], [40, 88], [45, 103.3], [50, 118.2], [55, 132.6], [60, 146.6], [68, 166.4], [75, 176.5]]);      // oversweep is off the foot of the printed scale
 const WINDOW = { OFF:28.5, AUTO:57.5, MAN:94, EMER:130.5, OVER:164.5 };
+
+/* The flag says who has the wings. Off the detent it is the emergency handle, and it
+   still is once the handle is stowed, until MASTER RESET. */
+function sweepMode(s) {
+  if (!s.power) return 'OFF';
+  if (s.sw.wingSweep !== 'detent' || !s.cadcReset) return s.sweep > 70 ? 'OVER' : 'EMER';
+  return s.sw.sweepThumb === 'aft' ? 'MAN' : 'AUTO';
+}
+
+/* ---------------- approach indexer ----------------
+   Three lamps on the left of the windshield frame, worked by angle of attack with the
+   wheels down in the air. Slow, on speed, fast, and two together in between. Switched
+   for the carrier it flashes for as long as the hook is still up. */
+const indexer = s => {
+  const u = s.air.aoa;
+  if (!s.power || s.sw.gearHandle !== 'down' || s.air.alt - s.air.ground < 5) return [0, 0, 0];
+  return [u > 15.5, u >= 14 && u <= 16, u < 14.5].map(Number);
+};
+const warn = s => s.sw.hookBypass === 'carrier' && s.sw.hookHandle !== 'down';
+gauges.push({ id:'inIndexer', view:'front', kind:'inst', x:168, y:139, w:48, h:102, name:'APPROACH INDEXER',
+  data: s => { const on = !warn(s) || (s.t || 0) % .7 < .4; const [g, a, r] = indexer(s); return { g: on * g, a: on * a, r: on * r }; },
+  read: s => {
+    const [g, a, r] = indexer(s);
+    return !(g || a || r) ? 'dark' : (g && a ? 'slightly slow' : r && a ? 'slightly fast' : g ? 'slow' : r ? 'fast' : 'on speed') + (warn(s) ? ', flashing: hook is up' : '');
+  },
+  draw(c, d) {
+    const lamp = (rgb, fn) => {
+      c.lineCap = 'butt';
+      c.shadowColor = `rgba(${rgb},.9)`; c.shadowBlur = 7 * c.getTransform().a;
+      c.strokeStyle = `rgb(${rgb})`; c.lineWidth = 4.6; fn();
+      c.shadowBlur = 0;
+      c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.4; fn();      // the filament, through the lens
+    };
+    const bars = (y0, y1, wide, thin) => { for (const q of [-1, 1]) { c.beginPath(); c.moveTo(194.3 + q * wide, y0); c.lineTo(194.3 + q * thin, y1); c.stroke(); } };
+    if (d.g) lamp('60,235,95', () => bars(153, 172, 10.5, 3.2));
+    if (d.a) lamp('255,178,40', () => { for (const a of [0, Math.PI]) { c.beginPath(); c.arc(194.3, 191.4, 7.4, a + .2, a + Math.PI - .2); c.stroke(); } });
+    if (d.r) lamp('255,58,44', () => bars(211, 230, 3.2, 10.5));
+  } });
 
 /* ---------------- the back seat, in each photo it is in ---------------- */
 const shadow = c => {                                         // the canopy rail shades the left of this one

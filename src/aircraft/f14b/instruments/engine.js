@@ -10,7 +10,7 @@
    ============================================================ */
 import { scale } from '../../../core/glyphs.js';
 import { art } from './engine.art.js';
-import { hotTrigger } from '../systems.js';
+import { hotTrigger, seamLock } from '../systems.js';
 import { bar, counter, ghost, clamp, to } from './engine-bits.js';
 
 const pair = (l, r, u = '') => Math.round(l) + ' / ' + Math.round(r) + u;
@@ -23,10 +23,13 @@ const yTit = scale([[0, 930.7], [600, 903.2], [1400, 739.5]]);
 const yFf  = scale([[0, 933.8], [5000, 812.6], [13000, 737.4]]);
 const tape = (id, name, x, y, w, h, key, step, Y, draw, read) => ({
   id, view: 'front', kind: 'inst', x, y, w, h, name, art,
-  data: S => ({ on: S.power, l: to(S.eng.L[key], step), r: to(S.eng.R[key], step) }),
+  data: S => ({ on: alive(S, key), l: to(S.eng.L[key], step), r: to(S.eng.R[key], step) }),
   draw: (c, d, A) => draw(c, A, d.on ? Y(d.l) : null, d.on ? Y(d.r) : null),
-  read: S => S.power ? read(S.eng.L[key], S.eng.R[key]) : 'OFF · no power',
+  read: S => alive(S, key) ? read(S.eng.L[key], S.eng.R[key]) : 'OFF · no power',
 });
+/* The tachometers make their own current, so the RPM can be watched running down
+   after the generators have dropped off and everything else has its OFF flag out. */
+const alive = (S, key) => S.power || (key === 'n2' && Math.max(S.eng.L.n2, S.eng.R.n2) > .5);
 
 const tapes = [
   tape('tapeRpm', 'RPM', 480, 716, 58, 230, 'n2', .2, yRpm, (c, A, l, r) => {
@@ -256,7 +259,6 @@ const station = view => ([n, x, y, face, flag, dx, dy]) => ({
 /* The three lights beside MASTER CAUTION. SEAM LOCK is the Sidewinder looking, and
    stays on when it has him. HOT TRIG means a pull of the trigger sends something.
    COLLISION wants collision steering, which nothing in the trainer selects. */
-const seamLock = S => !!S.power && !!S.bvr && S.sw.weaponSel === 'sw' && S.bvr.cooled && S.sw.cageSeam === 'seam';
 const acm = view => ({ id: 'dgAcm' + (view === 'front' ? '' : 'C'), view, kind: 'inst', x: 774, y: 81, w: 74, h: 79, name: 'ACM PANEL LIGHTS', art,
   data: S => ({ s: seamLock(S), h: hotTrigger(S) }),
   draw(c, d, A) {

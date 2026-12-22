@@ -21,8 +21,8 @@ Ships two aircraft: the **F-14B Tomcat** and the **F/A-18C Hornet**.
 | air to air | pilot | AIM-7M Sparrow | 13 |
 | air to air | pilot | AIM-54 Phoenix · single target | 13 |
 | air to air | RIO | AIM-54 Phoenix · six shooter | 16 |
-| landing | pilot | Landing · shore VFR | 20 |
-| landing | pilot | Landing · carrier Case I | 40 |
+| landing | pilot | Landing · shore VFR | 26 |
+| landing | pilot | Landing · carrier Case I | 42 |
 | shutdown | pilot | Shutdown · pilot | 21 |
 | shutdown | RIO | Shutdown · RIO | 14 |
 
@@ -30,17 +30,17 @@ Ships two aircraft: the **F-14B Tomcat** and the **F/A-18C Hornet**.
 
 | phase | procedure | steps |
 |---|---|---|
-| start-up | Cold start | 57 |
-| takeoff | Carrier launch | 22 |
-| landing | CASE I recovery | 18 |
+| start-up | Cold start | 58 |
+| takeoff | Carrier launch | 27 |
+| landing | CASE I recovery | 29 |
 | combat | Combat systems | 14 |
-| shutdown | Shutdown | 25 |
+| shutdown | Shutdown | 27 |
 
 Three views, with the APU, both F404s, the generators, hydraulics, the bleed air
 the fire test steals, the INS alignment and the pages of the DDIs all simulated,
 so most steps confirm themselves off aircraft state rather than off a tap.
-`node tests/fa18c.mjs` drives every step of every checklist through that model
-and fails if any of them cannot be reached.
+`node tests/play.mjs fa18c` plays every checklist through that model and fails if
+any step cannot be reached.
 
 ## Sources
 
@@ -79,8 +79,16 @@ npm test             # headless checks, no browser needed
 - **`tests/instruments.mjs`** — works every checklist and asks every instrument
   for its data, its words and its picture at each step. It fails on a NaN, on an
   exception, on a cut-out that is not there, and on an instrument that never moves.
-- **`tests/dom-smoke.js`** — boots the actual app against a minimal fake DOM, once
-  for each jet, and renders every view. It cannot tell you whether anything *looks* right, but it
+- **`tests/readings.mjs`** — puts the jet in a known state and follows each needle to
+  the photo: does its tip point at the mark printed for that number? Then the signs
+  (bank, turn, climb), both engines from rest at 60 and 144 frames a second, fuel burned
+  in ten minutes, and where the display pushbuttons are.
+- **`tests/play.mjs`** — works every checklist to the end in frames of a sixtieth of a
+  second, pressing only what each step points at. It watches the flying on the way: it has
+  to get where the step says, at the rate its note gives, before the next step comes up.
+- **`tests/worker.mjs`** — runs `sw.js` against a server that can be made to fail.
+- **`tests/dom-smoke.js`** — boots the actual app against a minimal fake DOM, for
+  each jet, and renders every view. It cannot tell you whether anything *looks* right, but it
   catches missing exports, missing element ids, bad selectors and anything that
   throws on load. Its `classList.toggle` also refuses a non-boolean, because
   passing `undefined` there flips the class every frame.
@@ -121,7 +129,7 @@ assets/f14b/*.jpg              cockpit photos
 tools/bundle.py                single-file build
 tools/build-parts.py           cuts the switches out of the photos, per tools/parts/
 tools/build-instruments.py     cuts the needles and counters out, per tools/instruments/
-tests/run.js                   headless test suite
+tests/                         the checks npm test runs; tests/all.js lists most of them
 ```
 
 ## Adding a procedure
@@ -144,7 +152,8 @@ in the menu automatically, filed under its `phase` — `startup`, `takeoff`, `co
 under its name.
 
 `meta` needs `id`, `crew`, `phase`, `name`, `view` (the tab to open on) and
-`ending:{ title, sub }`, the words on the completion card.
+`ending:{ title, sub }`, the words on the completion card. `scramble` lists the switches
+it may be started with wrong (see [Practising without help](#practising-without-help)).
 
 `tick(sim, dt, dtReal)` gets both the compressed and the real elapsed time.
 Use `dtReal` for anything that should run at wall-clock speed regardless of the
@@ -159,8 +168,9 @@ and dark. **Start again** re-applies it.
 Steps that are flown rather than switched carry `ack:true` and a `done` that
 never returns true. They have a **Done** button (or press Enter), and left alone
 one confirms itself after five real seconds — the button counts down. Override the
-dwell with `hold: <seconds>` per step, or `hold: 0` to require a press. The landing
-procedures use these for the pattern work.
+dwell with `hold: <seconds>` per step, or `hold: 0` to require a press. The five seconds
+start only when the jet has got to where the step wants it; **Done** pressed before that
+hurries it along. The landing procedures use these for the pattern work.
 
 There is no flight model. A step says what you should be flying, and the flight
 instruments settle there at a believable rate:
@@ -169,9 +179,29 @@ instruments settle there at a believable rate:
 { n:12, t:'Downwind, <b>600 ft</b> at 150 kt', ack:true, fly:{ ias:150, alt:600, hdg:250 } }
 ```
 
-`fly` takes `ias`, `alt`, `hdg`, `bank`, `turn` (the bank to turn with), `aoa` and
-`pitch`. A step only names what changes; the rest is kept from the steps before.
-What the needles read is `S.air` (`src/core/flight.js`).
+`fly` takes `ias`, `alt`, `hdg`, `bank`, `aoa`, `pitch`, `ground` (the height of what is
+under the wheels), and `rng` and `brg`, how far and which way the ship or field is. A step
+only names what changes; the rest is kept from the steps before. Three more hold for that
+step alone: `vs`, the ft/min to climb or descend at, `turn`, the bank to turn with, and
+`accel`, the kt a second, for a catapult or a wire. If the note gives a rate of descent,
+put the same figure in `vs`: a test compares the two. What the needles read is `S.air`
+(`src/core/flight.js`).
+
+A step that must not be done yet can say what it is waiting for. While `wait` returns
+words the step cannot finish, and the words are shown on it:
+
+```js
+{ t:'At <b>250 kt</b> — gear <b>DOWN</b>', tgt:'gearHandle', fly:{ ias:240 }, look:['inAsi'],
+  wait: s => s.air.ias > 252 ? `Slowing: ${Math.round(s.air.ias)} kt. Gear at 250.` : '',
+  done: s => s.sw.gearHandle === 'down' }
+```
+
+`look` lists what a step is read from, controls or instruments, all in one photo. The
+view goes to them when the step comes up, without a press. Give one to every step that has
+nothing to click, and to any whose result shows somewhere else than on its switch.
+
+Do not write which mouse button to press. The page works out which way the switch has to
+go and says so in the words for a mouse or for a finger.
 
 A step is just `done(state) -> boolean`. Steps are gated in order, so one whose
 condition already holds on a cold jet still waits its turn instead of passing
@@ -317,7 +347,8 @@ website; nothing is packaged or published anywhere.
 
 Code is fetched **network-first**, so a deploy is always picked up and nobody can
 get stranded on a stale build. Only the cockpit photos are cache-first, because
-they are large and never change.
+they are large and never change. Only good answers are kept: an error from the server is
+passed on and asked for again next time.
 
 The photos are left out of the worker's install step, so the first visit does not
 download all of them at once. The page fetches only the view on screen; others
@@ -414,6 +445,11 @@ one the panel would not have offered.
 **View** turns off the amber ring on the next switch. **Start again** offers to leave
 a few switches in the wrong position without saying which, to be found the way a
 cockpit check finds them.
+
+Which switches is up to the procedure: `scramble` on the aircraft gives the wrong
+position of each, and `scramble: ['parkBrake', ...]` in a procedure's `meta` names the
+ones that matter to it. Only list one that some step puts right. A test sets them all
+wrong, follows the steps, and fails if one is still wrong at the end.
 
 ## Placing hotspots
 

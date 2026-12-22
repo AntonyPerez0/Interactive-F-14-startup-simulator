@@ -2,6 +2,8 @@
    stay free of browser globals so this keeps working. */
 import { aircraft, catalogue as AC_CATALOGUE } from '../src/aircraft/registry.js';
 import { createSim } from '../src/core/sim.js';
+import { arrived } from '../src/core/flight.js';
+import { student } from './kit.mjs';
 
 let failures = 0;
 const strip = t => t.replace(/<[^>]+>/g, '');
@@ -370,48 +372,17 @@ head('Systems corrections');
 /* ---------------------------------------------------------- landing */
 for (const proc of AC.procedures.filter(p => p.meta.phase === 'landing')) {
   head('Landing · ' + proc.meta.name);
-  const h = harness(proc);
-  const { S, run, to } = h;
-  if (proc.setup) proc.setup(h.sim);        // a landing starts in the air
-  // steps that are flown are confirmed by tapping; the harness does that directly
-  // flown steps confirm themselves after their dwell, so just feed the clock
-  const settle = () => run(40);
-
-  if (proc.meta.id === 'landing-carrier') {
-    h.sim.click('altBaro', 1);
-    to('tacanFunc','tr'); to('ara63','on');
-    to('hudAwl','ils'); to('vdiAwl','ils');
-    to('masterArm','off'); to('antiSkid','off');
-  } else {
-    to('antiSkid','both');
-  }
-  to('landingLights', proc.meta.id === 'landing-carrier' ? 'off' : 'on');
-  to('hookBypass', proc.meta.id === 'landing-carrier' ? 'carrier' : 'field');
-  if (proc.meta.id === 'landing-carrier') to('hookHandle','down');
-  settle();
-  to('sweepThumb','aft'); run(12); settle();          // handle stays stowed
-  to('masterMode','ldg'); settle();
-  to('speedBrake','out'); to('throttleL','idle'); to('throttleR','idle'); settle();
-  to('sweepThumb','fwd'); run(12); settle();          // let them come back out
-  to('gearHandle','down'); settle();
-  to('flapsLever','down'); settle();
-  to('dlc','on'); run(1); settle();
-  const dlcWorked = S.dlcActive;      // captured here: the carrier flow later raises the flaps
-  if (proc.meta.id === 'landing-carrier') {
-    to('throttleL','mil'); to('throttleR','mil'); settle();
-    to('hookHandle','up'); to('flapsLever','up');
-    to('wingSweep','oversweep'); run(12); settle();
-  }
-  settle();
-
-  ok('wings swept to 68 in manual', true);
-  ok('DLC engaged once gear and flaps were down', dlcWorked);
-  ok('all steps complete', h.left().length === 0,
-     h.done.filter(Boolean).length + '/' + proc.steps.length);
-  h.left().forEach(s => console.log('           missed ' + s.n + '  ' + strip(s.t)));
+  /* tests/play.mjs works these from what each step points at. This looks at what the
+     jet did meanwhile. */
+  const h = student(AC, proc), used = new Set();
+  let back = 0, dlc = false;
+  const r = h.run({ watch: S => { back = Math.max(back, S.sweep); dlc ||= S.dlcActive; const t = h.K.target?.(); if (t) used.add(t); } });
+  ok('wings swept to 68 in manual', back >= 67.5, back.toFixed(0) + '°');
+  ok('DLC engaged once gear and flaps were down', dlc);
+  ok('all steps complete', r.ok, r.ok ? proc.steps.length + ' of them' : 'stops at ' + (r.at + 1));
 
   const shown = trayFor(proc);
-  const hidden = [...h.used].filter(id => {
+  const hidden = [...used].filter(id => {
     const c = AC.controls.find(x => x.id === id);
     return c && c.tray && !shown.has(id);
   });
@@ -420,24 +391,28 @@ for (const proc of AC.procedures.filter(p => p.meta.phase === 'landing')) {
 {
   head('Flown-step dwell');
   const proc = AC.procedures.find(p => p.meta.id === 'landing-shore');
-  const h = harness(proc);
-  // walk to the first flown step
-  h.to('antiSkid','both'); h.to('landingLights','on'); h.to('hookBypass','field');
-  h.run(0.5);
-  const i = h.done.findIndex(d => !d);
+  // to the first flown step, however much of the list that takes
+  const begin = () => {
+    const h = student(AC, proc);
+    ['antiSkid:both', 'landingLights:on', 'hookBypass:field'].forEach(x => h.sim.set(...x.split(':')));
+    for (let n = 0; n < 1200 && !(h.K.current() && h.K.current().ack); n++) h.frame();
+    return h;
+  };
+  const h = begin(), i = h.K.curStep, tick = (h, secs) => { for (let n = 0; n < secs * 60; n++) h.frame(); };
   ok('the next step is a flown one', !!proc.steps[i].ack, strip(proc.steps[i].t).slice(0, 40));
-  h.gate(4.0);
-  ok('still waiting at 4 seconds', !h.done[i], 'dwell ' + h.ackWait().toFixed(1) + 's');
-  h.gate(1.2);
-  ok('confirms itself just past 5 seconds', h.done[i]);
-  // and a tap should not have to wait
-  const h2 = harness(proc);
-  h2.to('antiSkid','both'); h2.to('landingLights','on'); h2.to('hookBypass','field');
-  h2.run(0.5);
-  const j = h2.done.findIndex(d => !d);
-  h2.done[j] = true;                      // what tapping the line does
-  h2.run(0.2);
-  ok('tapping confirms immediately', h2.done[j]);
+  let flew = 0;
+  while (!arrived(h.S) && flew++ < 6000) h.frame();
+  ok('it does not go by before the jet is there', h.K.curStep === i && flew > 60, (flew / 60).toFixed(0) + ' s');
+  tick(h, 4.5);
+  ok('nor for the first four seconds there', h.K.curStep === i);
+  tick(h, .7);
+  ok('it confirms itself just past five', h.K.curStep === i + 1);
+  // and Done should not have to wait
+  const h2 = begin();
+  let rush = 0;
+  h2.K.confirm();
+  while (h2.K.curStep === i && rush++ < 6000) h2.frame();
+  ok('pressing Done hurries it along', rush < flew / 3, (rush / 60).toFixed(1) + ' s');
 }
 {
   head('DLC interlock');
@@ -1184,7 +1159,7 @@ head('Multi-switch cues');
   const mismatched = [];
   AC.procedures.forEach(p => p.steps.forEach(s => {
     if (typeof s.tgt !== 'function') return;
-    const cares = new Set([...s.done.toString().matchAll(/s\.(?:sw|rio\.entered)\.(\w+)/g)].map(m => m[1]));
+    const cares = new Set([...s.done.toString().matchAll(/s\.(?:sw|caution|rio\.entered)\.(\w+)/g)].map(m => m[1]));
     if (!cares.size) return;                       // gauge or state-based, nothing to compare
     const seen = new Set();
     for (let n = 0; n < 12; n++) {
@@ -1237,8 +1212,9 @@ head('Knob detents');
 
     // and the step that was stuck really does clear now
     const proc = AC.procedures.find(p => p.meta.id === 'landing-carrier');
-    const s19 = proc.steps.find(x => x.n === 19);
+    const s19 = proc.steps.find(x => /to AUTO/i.test(strip(x.t)));
     const sim = createSim(AC); proc.setup(sim);
+    sim.S.air.ias = 280;                         // it waits for the jet to slow, and this is not about that
     const run = n => { for (let i = 0; i < n * 20; i++) sim.tick(0.05); };
     sim.set('sweepThumb', 'aft'); run(12);
     ok('wings back, so the step is not yet met', !s19.done(sim.S));
@@ -1434,8 +1410,6 @@ head('Knob detents');
     ok('the slider is disabled when muted', /vol\.disabled = !A\.on/.test(app));
 
     /* The panel replaced two chips, so the top bar did not grow. */
-    ok('one chip opens the lot', /chip\.onclick = e => \{ e\.stopPropagation\(\); open/.test(app));
-    ok('clicking away closes it', /if \(!panel\.hidden\) open\(false\)/.test(app));
     ok('escape closes it too', /e\.key === 'Escape'/.test(app));
     ok('M mutes without opening anything', /e\.key === 'm' \|\| e\.key === 'M'/.test(app));
     ok('typing in a field does not mute', /matches\('input, textarea'\)/.test(app));

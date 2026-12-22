@@ -2,9 +2,9 @@
 import { bvrSetup } from '../systems.js';
 
 // starts on Sparrow, so cycling the selector to GUN is something you have to do
-export const setup = sim => { bvrSetup(sim); sim.S.sw.weaponSel = 'sp'; };
+export const setup = sim => { bvrSetup(sim, 'gun'); sim.S.sw.weaponSel = 'sp'; };
 export const meta = { id:'aa-gun', crew:'pilot', phase:'combat',
-                      name:'Guns · M61 air to air', view:'front' ,
+                      name:'Guns · M61 air to air', view:'front' , scramble:[],
                       ending:{ title:'Rounds Away', sub:'Guns employed.' } };
 
 export const steps = [
@@ -25,8 +25,9 @@ export const steps = [
   note:'It is on the control stick, so it is in the panel under the photo.',
   tgt:'weaponSel', done:s=>s.sw.weaponSel==='gun' },
 { g:'2 · Employ', t:'Put the <b>pipper on the target</b> and pull the lead',
-  note:'The pipper is the 1,000 ft solution and the diamond the 2,000 ft one. Put the right one on him for the range you are shooting at.',
-  ack:true, done:()=>false },
+  note:'The pipper is the 1,000 ft solution and the diamond the 2,000 ft one. Put the right one on him for the range you are shooting at. HOT TRIG lights on the panel in front of you when he is close enough.',
+  look:['dgAcm','scVdi'], ack:true, done:()=>false },
 { g:'2 · Employ', t:'<b>Trigger, second stage</b>',
+  look:['dgAcm','dgRounds'],
   tgt:'trigger', done:s=>!!s.bvr && s.bvr.gunFired },
 ];

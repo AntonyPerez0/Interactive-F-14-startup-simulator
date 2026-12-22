@@ -21,12 +21,13 @@
 export const parked = (over = {}) => ({
   ias: 0, alt: 0, hdg: 70, pitch: 0, bank: 0, aoa: 0, vs: 0, g: 1, mach: 0, tas: 0, ground: 0,
   rng: null, brg: null,
-  units: false,   to: null, rush: false, ...over,
+  units: false,   to: null, step: -1, rush: false, ...over,
 });
 
 /* The last thing a step at or before this one asked for. */
 export function flyTo(S, steps, i) {
   if (!S.air) return;
+  if (S.air.step !== i) { S.air.step = i; S.air.rush = false; }   // hurrying is for the step you hurried
   let want = null;
   for (let k = 0; k <= i; k++) if (steps[k] && steps[k].fly)
     want = { ...want, vs: undefined, turn: undefined, accel: undefined, ...steps[k].fly };

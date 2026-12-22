@@ -30,13 +30,25 @@ export function createKneecard(sim, ac) {
       sim.S.kb.open = true;
       this.render();
     },
-    /* Put the card away if it is lying on top of something you have just been
-       sent to. On a phone it is as wide as the cockpit. */
-    clear(node) {
-      if (!this.open || !node) return;
-      const a = this.box.getBoundingClientRect(), b = node.getBoundingClientRect();
-      if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
-        this.toggle(false);
+    /* Get the card off anything you have just been sent to: to the other knee if
+       that will do, because you may be reading figures from it, and away if not.
+       On a phone it is as wide as the cockpit. With `stay` it only moves. */
+    clear(nodes, stay) {
+      nodes = [].concat(nodes || []).filter(Boolean);
+      if (!this.open || !nodes.length) return;
+      const over = () => {
+        const a = this.box.getBoundingClientRect();
+        return nodes.some(n => {
+          const b = n.getBoundingClientRect();
+          return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        });
+      };
+      if (!over()) return;
+      const left = this.box.classList.contains('left');
+      this.box.classList.toggle('left', !left);
+      if (!over()) return;
+      this.box.classList.toggle('left', left);
+      if (!stay) this.toggle(false);
     },
     step(dir) {
       if (!pages.length) return;

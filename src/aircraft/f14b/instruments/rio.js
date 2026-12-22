@@ -26,7 +26,7 @@ const TID = { x: 766, y: 438, w: 392, h: 392 };
 
 add('scTid', ALL, { ...TID, name: 'TID', round: true, art: null,
   data: tidData, read: tidWords, hits: S => tidHits(S, TID),
-  draw(c, d) { scope(c, d.on); drawTid(c, d, TID); } });
+  draw(c, d) { scope(c, d.on); drawTid(c, d, TID, 457); } });
 
 /* The glass of it, cut off flat by the shroud along the top. */
 function scope(c, on) {

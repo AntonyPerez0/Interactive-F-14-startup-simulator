@@ -12,7 +12,7 @@ import { stamp } from './_common.js';
 import { nextOf, setRunning } from '../systems.js';
 
 export const meta = { id:'shutdown', crew:'pilot', phase:'shutdown', variant:'carrier',
-                      name:'Shutdown', view:'front',
+                      name:'Shutdown', view:'front', scramble:['dispenser'],
                       ending:{ title:'Cold and Dark', sub:'Chocked, chained, battery off.' } };
 
 /* Just clear of the wires, everything still on. */
@@ -21,12 +21,15 @@ export const setup = sim => setRunning(sim, {
   launchBar:'extend', flapSw:'full', radAltKnob:'370', radarKnob:'opr', flirSw:'on', ltdr:'arm',
   alr67Power:'on', ecmKnob:'stby', dispenser:'on', strobeLt:'brt',
   ldgTaxiLight:'on', positionLt:'brt', formationLt:'brt',
-});
+}, { alt:62, ground:62 }, { chocks:false });
 
 export const steps = stamp([
   {g:'1 · Secure the jet', t:'Parking brake — ENGAGED',
    note:'First, and before anything is switched off. The brake accumulator is charged now and will not be in a minute.',
    tgt:'parkBrake', done:s=>s.sw.parkBrake==='engaged'},
+  {g:'1 · Secure the jet', t:'Ejection seat lever — SAFE',
+   note:'The first item of the post-flight check. From here on you are climbing about on top of it. The striped handle is with the levers under the photo.',
+   tgt:'ejectSeat', done:s=>s.sw.ejectSeat==='safe'},
   {g:'1 · Secure the jet', t:'MASTER ARM — SAFE',
    tgt:'masterArm', done:s=>s.sw.masterArm==='safe'},
   {g:'1 · Secure the jet', t:'WING FOLD — FOLD',
@@ -60,9 +63,18 @@ export const steps = stamp([
    tgt:'positionLt', done:s=>s.sw.positionLt==='off'},
   {g:'3 · Lights and engines', t:'FORMATION lights — OFF',
    tgt:'formationLt', done:s=>s.sw.formationLt==='off'},
+  {g:'3 · Lights and engines', t:'Canopy — OPEN',
+   note:'Before the engines stop, and so the deck crew can hear you. The switch is with the levers under the photo.',
+   key:'LCTRL + C',
+   tgt:'canopy', done:s=>s.sw.canopy==='open'},
+  {g:'3 · Lights and engines', t:'Ground crew — INSTALL WHEEL CHOCKS',
+   note:'Chocked and chained before the brake is ever released, not after. A Hornet on a wet deck with no brake goes over the side.',
+   key:'\\ → F8 → F4 → F1',
+   first:s=>s.chocks||s.sw.canopy==='open'?false:'canopy',
+   tgt:'comms:ground', done:s=>s.chocks},
   {g:'3 · Lights and engines', t:'Both throttles — OFF (below the IDLE detent)',
-   note:'Let them run at idle a moment first if you have just come off a hot cycle. The throttles are among the levers under the photo.',
-   tgt:s=>nextOf(s,[['throttleR','off'],['throttleL','off']]),
+   note:'Let them run at idle a moment first if you have just come off a hot cycle. The IDLE stop holds the throttles until you raise the finger lifts. All three are among the levers under the photo.',
+   tgt:s=>s.sw.throttleL==='off'&&s.sw.throttleR==='off'?'throttleR':nextOf(s,[['fingerLifts','up'],['throttleR','off'],['throttleL','off']]),
    done:s=>s.sw.throttleL==='off'&&s.sw.throttleR==='off'},
   {g:'4 · Dark', t:'OBOGS — OFF',
    tgt:'obogs', done:s=>s.sw.obogs==='off'},
@@ -74,9 +86,6 @@ export const steps = stamp([
    tgt:'ampcdBright', done:s=>s.sw.ampcdBright==='off'},
   {g:'4 · Dark', t:'HUD brightness — OFF',
    tgt:'hudBright', done:s=>s.sw.hudBright==='off'},
-  {g:'4 · Dark', t:'Canopy — OPEN, chocks and chains — IN',
-   note:'Chocked before the brake is released, not after. A Hornet on a wet deck with no brake goes over the side.',
-   tgt:'canopy', ack:true},
   {g:'4 · Dark', t:'BATT switch — OFF',
    note:'Last, exactly as it was first. The jet goes dark.',
    tgt:'battSw', done:s=>s.sw.battSw==='off'},

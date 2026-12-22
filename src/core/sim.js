@@ -31,6 +31,10 @@ export function createSim(aircraft) {
         air: parked(),                     // what the flight instruments read
       };
       aircraft.initState(this.S, sw);
+      /* The state gets copied, to try a switch out where nobody can see. Only its
+         numbers can be: a function kept on it for the displays is left out. */
+      for (const [k, v] of Object.entries(this.S))
+        if (typeof v === 'function') Object.defineProperty(this.S, k, { value: v, enumerable: false });
       return this.S;
     },
 

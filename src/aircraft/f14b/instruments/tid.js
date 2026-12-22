@@ -10,7 +10,7 @@
    at the foot of the scope and the tracks where they are, as seen
    from above.
    ============================================================ */
-import { insCaret, insWeaponsReady } from '../systems.js';
+import { insCaret, insWeaponsReady, shotRange } from '../systems.js';
 
 const round1 = v => Math.round(v * 10) / 10 || 0;
 const RAD = Math.PI / 180;
@@ -116,10 +116,11 @@ export function tidData(S) {
   d.wpn = !B.armed ? '' : { gun: 'G', sw: 'SW', sp: 'SP' + (B.prepped ? left(3) : ''), ph: 'PH' + (B.prepped ? left(4) : '') }[B.weapon] || '';
   if (!up) return d;
 
-  const reachable = B.weapon === 'ph' ? (B.sttLock ? 60 : 50) : B.weapon === 'sp' ? 25 : 0;
+  const reachable = B.weapon === 'ph' || B.weapon === 'sp' ? shotRange(B)[0] : 0;
+  d.tail = B.tail;
   d.trk = B.contacts.filter(c => c.tracked).map(c => {
     const s = B.shots.find(q => q.target === c.id);
-    const secs = v => Math.max(0, (c.rng - v) / B.closure * 3600);
+    const secs = v => Math.max(0, (c.rng - v) / B.rate * 3600);
     /* the launch zone takes the velocity vector's place a minute before the
        track is in range, which is when the WCS brings it up by itself */
     const zone = reachable && B.armed && c.prio != null && !s && secs(reachable) < 60;
@@ -131,10 +132,15 @@ export function tidData(S) {
   });
   /* where to point the jet, and how far off it may be when the shot goes */
   const first = d.trk.filter(t => t.prio != null || B.sttLock === t.id);
-  if (first.length && isTws(S))
-    d.x = { az: round1(first.reduce((q, t) => q + t.az, 0) / first.length), rng: round1(first.reduce((q, t) => q + t.rng, 0) / first.length) };
+  /* The middle of the ones queued up to be shot at. With one it is that track, and with
+     one underneath it, it would read as the X of a track that is being lost. */
+  const mid = first.length > 1 && isTws(S) ?  { az: round1(first.reduce((q, t) => q + t.az, 0) / first.length), rng: round1(first.reduce((q, t) => q + t.rng, 0) / first.length) } : null;
+  if (mid) {
+    const p = spot(mid, d.range);
+    if (d.trk.every(t => { const q = spot(t, d.range); return Math.abs(q.x - p.x) > 13 || Math.abs(q.y - p.y) > 13; })) d.x = mid;
+  }
   if (B.armed && (B.weapon === 'ph' || B.weapon === 'sp') && first.length)
-    d.steer = { az: d.x ? d.x.az : first[0].az, el: round1(a.centre) };
+    d.steer = { az: mid ? mid.az : first[0].az, el: round1(a.centre) };
   return d;
 }
 
@@ -142,7 +148,7 @@ export function tidData(S) {
 
 /* This scope writes wide letters and square, narrow figures. 4 by 6, as in glyphs.js. */
 const F = {
-  A: ['06011030414606', '0444'], B: ['000636454433', '0030413233', '0333'], D: ['00063645413000'], E: ['40000646', '0333'],
+  A: ['060110304146', '0444'], B: ['000636454433', '0030413233', '0333'], D: ['00063645413000'], E: ['40000646', '0333'],
   G: ['4000064643', '4323'], H: ['0006', '4046', '0343'], I: ['2026'], L: ['000646'], M: ['0600234046'], N: ['06004640'],
   P: ['0600404303'], R: ['0600404303', '2346'], S: ['400003434606'], V: ['002640'], W: ['0006234640'],
   0: ['0040460600'], 1: ['2026'], 2: ['0040430306', '0646'], 3: ['00404606', '1343'], 4: ['000343', '4046'], 5: ['400003434606'],
@@ -185,10 +191,12 @@ function pen(c, bright) {
 const seg = (c, ...p) => { c.beginPath(); for (let i = 0; i < p.length; i += 2) i ? c.lineTo(p[i], p[i + 1]) : c.moveTo(p[i], p[i + 1]); c.stroke(); };
 const dot = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 
-export function drawTid(c, d, box) {
+/* `top` is where the glass stops, for the scope whose top is cut off flat. */
+export function drawTid(c, d, box, top) {
   if (!d || !d.on) return;
   const k = Math.min(box.w, box.h) / 392;
   c.save();
+  if (top) { c.beginPath(); c.rect(box.x, top, box.w, box.h); c.clip(); }
   c.translate(box.x + box.w / 2, box.y + box.h / 2);
   c.scale(k, k);
   c.beginPath(); c.arc(0, 0, 193, 0, 7); c.clip();
@@ -243,13 +251,13 @@ function tactical(c, d) {
     c.strokeRect(x - 4.5, y - 4.5, 9, 9);
   }
   if (d.x) { const p = spot(d.x, d.range); seg(c, p.x - 5, p.y - 5, p.x + 5, p.y + 5); seg(c, p.x - 5, p.y + 5, p.x + 5, p.y - 5); }
-  d.trk.forEach(t => track(c, t, spot(t, d.range)));
+  d.trk.forEach(t => track(c, t, spot(t, d.range), d.tail));
 }
 
 /* A dot with half a shape over it: a staple is unknown, a caret hostile, a bow a
    friend. Tens of thousands of feet to the left, its place in the queue or the
    seconds its missile has left to the right. */
-function track(c, t, { x, y }) {
+function track(c, t, { x, y }, tail) {
   pen(c, t.hook || t.hot);
   dot(c, x, y, 1.5);
   if (t.iff === 'hostile') seg(c, x - 8, y, x, y - 9.5, x + 8, y);
@@ -257,12 +265,15 @@ function track(c, t, { x, y }) {
   else seg(c, x - 7, y, x - 7, y - 8.5, x + 7, y - 8.5, x + 7, y);
   if (t.no) seg(c, x, y - 8.5, x, y + 8.5);
   else if (t.zone) {
-    /* a minute of closing to 9 pixels: a dot at maximum range, the bar round the best of it */
-    const [out, best, min] = t.zone.map(v => y + Math.min(48, 6 + v * 9));
-    seg(c, x, y, x, min);
-    dot(c, x, out, 2);
-    c.fillRect(x - 2, best - 4, 4, 8);
-  } else seg(c, x, y, x, y + 22);
+    /* A minute of closing to 5.5 pixels. The far end of the line is you: how long until the
+       missile's minimum range is all of it, and maximum and best range are measured back
+       from that end. So the bar round the best of it lies nearer him than the dot at the
+       most, and as each time runs out its mark goes off the end. */
+    const [out, best, min] = t.zone.map(v => v * 5.5), tip = y + Math.max(8, min);
+    seg(c, x, y, x, tip);
+    if (best > 0) c.fillRect(x - 2, tip - best - 4, 4, 8);
+    if (out > 0) dot(c, x, tip - out, 2);
+  } else seg(c, x, y, x, y + (tail ? -22 : 22));
   write(c, t.alt, x - 12.5, y - 9, { align: 'right' });
   if (!t.off) { const n = t.tti ?? t.prio; if (n != null) write(c, n, x + 12.5, y - 9); }
 }

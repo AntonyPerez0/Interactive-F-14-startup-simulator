@@ -79,7 +79,8 @@ const ROWS = [['ckSeat', 'apuAcc', 'battSw'], ['fcsHot', 'genTie', null], ['fuel
 const SAYS = { ckSeat:'CK SEAT', apuAcc:'APU ACC', battSw:'BATT SW', fcsHot:'FCS HOT', genTie:'GEN TIE', fuelLo:'FUEL LO', fces:'FCES', lGen:'L GEN', rGen:'R GEN' };
 const LIT = Object.keys(SAYS);
 
-function lamp(c, A, key, [x0, y0, x1, y1], [ux, uy], size) {
+const AMBER = '255,150,30', RED = '255,40,24', GREEN = '40,200,80';
+function lamp(c, A, key, [x0, y0, x1, y1], [ux, uy], size, rgb = AMBER, warm = .2) {
   const W = Math.hypot(x1 - x0, y1 - y0), H = Math.hypot(ux, uy);
   const ax = (x1 - x0) / W, ay = (y1 - y0) / W, bx = -ux / H, by = -uy / H;
   c.save();
@@ -88,12 +89,12 @@ function lamp(c, A, key, [x0, y0, x1, y1], [ux, uy], size) {
   c.clip();
   c.transform(ax, ay, bx, by, (x0 + x1 + ux) / 2, (y0 + y1 + uy) / 2);
   const g = c.createRadialGradient(0, 0, 0, 0, 0, W * .55);
-  g.addColorStop(0, 'rgba(255,150,30,.2)'); g.addColorStop(1, 'rgba(255,140,20,.05)');
+  g.addColorStop(0, `rgba(${rgb},${warm})`); g.addColorStop(1, `rgba(${rgb},${warm / 4})`);
   c.fillStyle = g; c.fillRect(-W, -W, 2 * W, 2 * W);
   /* the letters are cut out 40 high and centred on 300, 300 */
   const k = size / 40;
   c.scale(k, k); c.translate(-300, -300);
-  c.shadowColor = 'rgba(255,140,20,.55)'; c.shadowBlur = 6;
+  c.shadowColor = `rgba(${rgb},.55)`; c.shadowBlur = 6;
   A.put(key);
   c.restore();
 }
@@ -109,8 +110,68 @@ const panel = (id, view, at, ledge, up, size) => ({
   read: S => lights(S).map(k => SAYS[k]).join(', ') || 'none lit',
 });
 
+/* ---------------- the lights either side of the UFC ---------------- */
+/* Six windows down and two across on each side, from the DCS guide. Most of them
+   have nothing here to light them; LT TEST lights every one. */
+const tracked = S => listening(S) && heard(S).some(e => e.band === CRIT);
+const never = () => false;
+const WARNINGS = [
+  ['wGo', 0, 0, 'GO', never, GREEN], ['wNoGo', 1, 0, 'NO GO', never, AMBER],
+  ['wBleedL', 0, 1, 'L BLEED', S => S.caution.bleedL, RED], ['wBleedR', 1, 1, 'R BLEED', S => S.caution.bleedR, RED],
+  ['wSpdBrk', 0, 2, 'SPD BRK', never, GREEN], ['wStby', 1, 2, 'STBY', S => S.caution.ecmStby, GREEN],
+  ['wBarR', 0, 3, 'L BAR (red)', never, RED], ['wRec', 1, 3, 'REC', tracked, GREEN],
+  ['wBarG', 0, 4, 'L BAR (green)', S => S.caution.launchBar, GREEN], ['wXmit', 1, 4, 'XMIT', S => S.caution.ecmXmit, GREEN],
+  ['wAspj', 1, 5, 'ASPJ OH', never, AMBER],
+];
+const ADVISORIES = [
+  ['wRcdr', 0, 0, 'RCDR ON', never, GREEN], ['wDisp', 1, 0, 'DISP', never, GREEN],
+  ['wSam', 0, 2, 'SAM', tracked, GREEN], ['wAi', 0, 3, 'AI', never, GREEN],
+  ['wAaa', 0, 4, 'AAA', never, GREEN], ['wCw', 0, 5, 'CW', never, GREEN],
+];
+const FOOT = [129.6, 143.2, 158.8, 172.4, 187.8, 201.2];
+const block = (id, name, x, cols, list) => {
+  const on = S => list.filter(l => S.ltTest || (S.power && l[4](S)));
+  return {
+    id, view:'front', kind:'inst', x, y: 116, w: 53, h: 88, name, art,
+    data: S => ({ on: on(S).map(l => l[0]) }),
+    draw(c, d, A) {
+      for (const [key, col, row, , , rgb] of list) if (d.on.includes(key))
+        lamp(c, A, key, [cols[col], FOOT[row], cols[col] + 20, FOOT[row]], [0, -11], 4.3, rgb, .34);
+    },
+    read: S => on(S).map(l => l[3]).join(', ') || 'none lit',
+  };
+};
+/* The FIRE lights are also buttons, so these only paint them. */
+const fire = (id, key, watch, box, size) => ({
+  id, view:'front', kind:'inst', deco:true, x: box[0], y: box[1], w: box[2], h: box[3], name:'FIRE warning light', art,
+  data: S => ({ on: !!S.caution[watch] }),
+  draw(c, d, A) {
+    const [x, y, w, h] = box;
+    if (d.on) lamp(c, A, key, [x, y + h, x + w, y + h], [0, -h], size, RED, .75);
+  },
+});
+/* The gear handle glows until the wheels are where it says. */
+const HANDLE = [[339, 753.8], [362, 755.8], [369, 756.8], [373, 759.5], [374.6, 765], [372.5, 787], [364.5, 813], [360.5, 818.5], [345, 818.8], [326.5, 818], [320.5, 805], [324, 781], [329, 765], [334, 756]];
+const gearLight = {
+  id:'dgGearHandle', view:'front', kind:'inst', deco:true, x: 315, y: 715, w: 82, h: 110, name:'Landing gear handle light',
+  data: S => ({ on: S.caution.gearMoving, up: S.sw.gearHandle === 'up' }),
+  draw(c, d) {
+    if (!d.on) return;
+    if (d.up) c.translate(17, -32);
+    c.globalCompositeOperation = 'screen';
+    c.beginPath(); HANDLE.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
+    const g = c.createRadialGradient(347, 786, 0, 347, 786, 40);
+    g.addColorStop(0, 'rgba(255,190,150,.8)'); g.addColorStop(1, 'rgba(255,60,35,.5)');
+    c.shadowColor = 'rgba(255,60,30,.9)'; c.shadowBlur = 24; c.fillStyle = g; c.fill();
+  },
+};
+
 export const gauges = [
   alr, keys,
+  block('dgWarnL', 'Left warning and advisory lights', 700, [702.6, 729.6], WARNINGS),
+  block('dgWarnR', 'Right warning and advisory lights', 1129, [1131.6, 1158], ADVISORIES),
+  fire('dgFireL', 'wFire', 'fireL', [617.5, 127, 31.5, 29], 11.5), fire('dgFireR', 'wFire', 'fireR', [1232, 127.5, 31.5, 29], 11.5),
+  fire('dgFireApu', 'wApuFire', 'fireApu', [1189.5, 135, 22.5, 22.5], 7), gearLight,
   panel('dgStbyCaut', 'front', { x: 1486, y: 938, w: 180, h: 77 }, [
     [[1490.8, 958.3, 1540.8, 957.2], [1543.3, 957.2, 1593, 955.5], [1595.3, 955.5, 1647, 954.3]],
     [[1494.2, 976.2, 1544.2, 974.7], [1547, 974.7, 1596.7, 973.7], [1599.2, 973.7, 1651.7, 972.2]],

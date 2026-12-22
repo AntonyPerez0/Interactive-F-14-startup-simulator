@@ -6,6 +6,7 @@
    pulse modes and closing rate in the pulse doppler ones.
    ============================================================ */
 import { line, ring } from '../../../core/glyphs.js';
+import { shotRange } from '../systems.js';
 import { antenna, isStt, subject } from './tid.js';
 
 const X = 967, TOP = 127, FOOT = 252.5, PER = 32.8 / 30;       // pixels to a degree
@@ -33,7 +34,7 @@ export function dddData(S) {
     if (!c) return d;
     d.lock = { az: r1(c.az), y: r1(y(c)), rate: r1(rateY(B.closure)), bank: r1(S.air.bank), pitch: r1(S.air.pitch) };
     if (B.armed && (B.weapon === 'ph' || B.weapon === 'sp')) {
-      const far = B.weapon === 'ph' ? 60 : 25;
+      const far = shotRange(B)[0];
       d.shot = { x: r1(c.az), y: r1(-a.el), max: r1(rangeY(far)), min: r1(rangeY(far * .12)), at: r1(rangeY(c.rng)) };
     }
     return d;

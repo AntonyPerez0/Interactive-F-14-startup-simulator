@@ -11,8 +11,8 @@
 import { art } from './ddi.art.js';
 import { pen } from './ddi-pen.js';
 import * as pages from './ddi-pages.js';
-import { KNOB } from '../pushbuttons.js';
-import { weight } from '../systems.js';
+import { KNOB, on as powered } from '../pushbuttons.js';
+import { weight, height } from '../systems.js';
 
 const GREEN = 'rgb(80,212,18)', YELLOW = 'rgb(226,214,66)';
 const WARM = 4;                             // seconds from the knob to a picture
@@ -26,8 +26,8 @@ const around = v => ((v % 360) + 360) % 360;
 /* A tube takes a few seconds to light. When it was switched on is not part of the
    jet's state, so it is noticed here; one that is on when first seen is warm. */
 const seen = new WeakMap();
-function lit(S, id) {
-  const on = !!S.power && S.sw[id] !== 'off';
+function lit(S, side) {
+  const id = KNOB[side], on = powered(S, side);
   let m = seen.get(S);
   if (!m) seen.set(S, m = {});
   const k = m[id];
@@ -53,7 +53,7 @@ const shown = (S, side) => { const p = S.ddiPage[side]; return p === 'radar' && 
 
 /* ---------------- cautions ---------------- */
 function cautionList(S) {
-  const C = S.caution, out = [], add = (on, ...t) => { if (on) out.push(...t); };
+  const C = S.warn, out = [], add = (on, ...t) => { if (on) out.push(...t); };
   const hyd = k => S.hyd[k] < 1500;
   add(C.ckSeat, 'CK SEAT');
   add(C.apuAcc, 'APU ACC');
@@ -114,11 +114,14 @@ const CONTENT = {
   chklst: S => ({ wt: Math.round(weight(S) / 10) * 10, stab: stab(S) }),
   hud: S => {
     const a = S.air, up = flying(S), r = v => Math.round(v * 10) / 10 || 0, flat = level(S);
-    const radar = S.sw.altSw === 'rdr' && a.alt < 5000;
+    /* radar height while there is one; above 5,000 ft it is the barometric height
+       with a B that flashes, because that is not what the switch asked for */
+    const rdr = S.sw.altSw === 'rdr', h = height(S), lost = h > 5000;
+    const from = !rdr ? '' : !lost ? 'R' : Math.floor(S.t * 4) % 2 ? 'B' : ' ';
     return { gear: S.sw.gearHandle === 'down', hdg: Math.round((level(S) ? around(a.hdg) : 0) * 5) / 5, bank: flat ? r(a.bank) : 0,
              /* on the wheels the velocity vector sits on the horizon */
              aoa: up ? r(a.aoa) : -.4, gamma: up ? r(Math.atan2(a.vs, Math.max(a.tas, 60) * 101.3) * 57.3) : 0, trueAoa: aoa(S), alpha: r1(aoa(S)),
-             ias: speed(S), alt: Math.max(0, Math.round(a.alt / 10) * 10), vs: Math.round(a.vs / 10) * 10 || 0, radar,
+             ias: speed(S), alt: Math.max(0, Math.round((rdr && !lost ? h : a.alt) / 10) * 10), vs: Math.round(a.vs / 10) * 10 || 0, from,
              mach: a.mach.toFixed(2), g: r1(a.g), nws: !up && running(S) && S.sw.launchBar !== 'extend' };
   },
   stores: S => ({ aa: S.sw.masterModeAA === 'aa', ag: S.sw.masterModeAG === 'ag', arm: S.sw.masterArm === 'arm' }),
@@ -179,7 +182,7 @@ function words(S, n, cautions) {
     fcs: () => (d.x ? 'X in the flap and aileron channels' : S.fcsBit.run ? 'surfaces moving, FCS IN TEST' : `no X, LEF ${d.lef} TEF ${d.tef} STAB ${d.stab}`),
     bit: () => 'FCS-MC ' + d.groups[0] + ', NAV ' + d.groups[4] + ', EW ' + d.groups[7], fcsmc: () => 'FCSA and FCSB ' + d.fcsBit,
     chklst: () => `A/C WT ${d.wt}, STAB POS ${d.stab} NU`,
-    hud: () => `${d.ias} kt, ${d.alt} ft, heading ${pad(heading(S), 3)}, AOA ${d.alpha}`,
+    hud: () => `${d.ias} kt, ${d.alt} ft${d.from === 'R' ? ' radar' : d.from ? ' barometric, B flashing' : ''}, heading ${pad(heading(S), 3)}, AOA ${d.alpha}`,
     stores: () => (d.arm ? 'ARM' : 'SAFE') + (d.aa ? ', A/A' : d.ag ? ', A/G' : ''),
     radar: () => d.mode, map: () => d.mode, hsi: () => hsiWords(S),
   }[n];
@@ -193,14 +196,14 @@ function ddi(id, x, y, w, h, name, side) {
     id, view: 'front', kind: 'inst', x, y, w, h, name, art,
     smooth: { lef: 1.4, tef: 1.4, ail: 1.4, rud: 2, stab: 2 },
     data(S) {
-      const up = lit(S, knob) * dimmer(S.sw[knob]);
+      const up = lit(S, side) * dimmer(S.sw[knob]);
       if (!up) return { up };
       const d = { up, ...content(S, shown(S, side)) };
       return side === 'l' ? { ...d, cautions: cautionList(S), adv: advisories(S) } : d;
     },
     draw(c, d, A) { tube(c, round(d), A, ...FACES[side]); },
     read(S) {
-      if (!S.power || S.sw[knob] === 'off') return 'OFF';
+      if (!powered(S, side)) return S.sw[knob] === 'off' ? 'OFF' : 'dark, no generator on the line';
       return words(S, shown(S, side), side === 'l');
     },
   };
@@ -219,9 +222,11 @@ const atSea = S => S.sw.insKnob === 'cv' || S.air.ground > 0 || (flying(S) && S.
 
 function hsiData(S) {
   const a = S.air, up = flying(S), knob = S.sw.insKnob, aligning = (knob === 'cv' || knob === 'gnd') && !!S.ins.mode;
-  const gs = n0(a.tas), rng = up ? Math.max(2, 42.6 - gs * S.t / 3600) : 0, ete = up && gs ? rng / gs * 3600 : 0;
+  /* the ship, when a step says where it is; a waypoint a long way off otherwise */
+  const ship = up && a.rng !== null && a.brg !== null;
+  const gs = n0(a.tas), rng = ship ? a.rng : up ? Math.max(2, 42.6 - gs * S.t / 3600) : 0, ete = up && gs ? rng / gs * 3600 : 0;
   const align = aligning ? (S.ins.mode === 'cv' ? 'CV CBL' : 'GRND') : '';
-  const wpt = align === 'CV CBL' ? null : up ? 118 : 311;
+  const wpt = align === 'CV CBL' ? null : ship ? n0(around(a.brg)) : up ? 118 : 311;
   return {
     hdg: level(S) ? Math.round(around(a.hdg) * 5) / 5 : 0, track: Math.round((level(S) ? around(a.hdg) : 0) + (up ? 0 : 7)),
     map: S.ins.complete, sea: S.ins.complete && atSea(S), night: S.sw.ampcdDayNgt === 'ngt',
@@ -283,7 +288,7 @@ const ampcd = {
   id: 'scAmpcd', view: 'front', kind: 'inst', x: 840, y: 592, w: 205, h: 204, name: 'AMPCD', art,
   smooth: { lef: 1.4, tef: 1.4, ail: 1.4, rud: 2, stab: 2 },
   data(S) {
-    const up = lit(S, KNOB.m), n = shown(S, 'm');
+    const up = lit(S, 'm'), n = shown(S, 'm');
     return !up ? { up } : n === 'hsi' ? { up, page: n, ...hsiData(S) } : { up, ...content(S, n) };
   },
   draw(c, d, A) {
@@ -305,7 +310,7 @@ const ampcd = {
     pages.hsi(p, d);
     p.ink(d.map ? 'rgb(86,226,30)' : GREEN, { alpha: d.up, width: d.map ? .84 : .76 });
   },
-  read: S => (!S.power || S.sw.ampcdBright === 'off' ? 'OFF' : words(S, shown(S, 'm'), false)),
+  read: S => (powered(S, 'm') ? words(S, shown(S, 'm'), false) : S.sw.ampcdBright === 'off' ? 'OFF' : 'dark, no generator on the line'),
 };
 
 export const gauges = [

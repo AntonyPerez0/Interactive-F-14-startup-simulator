@@ -46,8 +46,12 @@ function startFcsBit(S, sim) {
                                        : 'RESTRT: the test needs hydraulic pressure from both engines.', 'warn');
 }
 
+/* The displays need a generator on the line: neither the battery nor the APU, which
+   makes air and no electricity, will light one. */
+export const onLine = S => S.eng.L.gen || S.eng.R.gen;
+
 /* ---------------- pressing one ---------------- */
-const on = (S, d) => !!S.power && S.sw[KNOB[d]] !== 'off';
+export const on = (S, d) => onLine(S) && S.sw[KNOB[d]] !== 'off';
 const actOf = (S, d, n) => ACTS.find(a => a.page === S.ddiPage[d] && a.n === n && a.can(S));
 /* what is written beside it, or nothing if it does nothing on this page */
 const legend = (S, d, n) => {
@@ -70,8 +74,8 @@ const idOf = (d, n) => 'pb' + d.toUpperCase() + n;
 /* The next thing to press to bring a page up on a display, from whatever is on
    it now; the display itself once it is there. */
 export function toPage(S, d, page) {
-  if (!S.power) return 'battSw';
-  if (!on(S, d)) return KNOB[d];
+  if (S.sw[KNOB[d]] === 'off') return KNOB[d];
+  if (!onLine(S)) return S.sw.rGen === 'off' ? 'rGen' : S.sw.lGen === 'off' ? 'lGen' : GLASS[d];
   const seen = new Set([S.ddiPage[d]]);
   let edge = [[S.ddiPage[d], null]];
   while (edge.length) {
@@ -86,6 +90,13 @@ export function toPage(S, d, page) {
     edge = next;
   }
   return GLASS[d];
+}
+/* To watch an alignment: the knob if it has been moved off CV or GND, the HSI page,
+   and STD HDG on it while there is still time to be saved. */
+export function toAlign(S) {
+  if (!S.ins.complete && !['cv', 'gnd'].includes(S.sw.insKnob)) return 'insKnob';
+  const at = toPage(S, 'm', 'hsi');
+  return at === GLASS.m && on(S, 'm') && canStore(S) ? 'pbM19' : at;
 }
 /* and to run the flight control test from there */
 export function toFcsBit(S) {

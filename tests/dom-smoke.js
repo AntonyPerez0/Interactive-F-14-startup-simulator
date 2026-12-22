@@ -6,6 +6,12 @@
 const listeners = [];
 let rafQueue = [];
 
+/* a canvas that only counts what is drawn on it */
+const pen = node => new Proxy({ canvas: node }, {
+  get: (t, k) => k in t ? t[k] : /^(fill|stroke|drawImage|fillRect)$/.test(k) ? () => { node.strokes++; }
+    : /Gradient$/.test(k) ? () => ({ addColorStop() {} }) : k === 'getTransform' ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) : k === 'measureText' ? s => ({ width: String(s).length * 6 }) : () => {},
+  set: (t, k, v) => { t[k] = v; return true; } });
+
 function makeEl(tag = 'div') {
   const kids = [];
   const node = {
@@ -42,6 +48,8 @@ function makeEl(tag = 'div') {
     getBoundingClientRect: () => ({ left:0, top:0, width:100, height:100 }),
     scrollIntoView() {},
     animate: () => ({ finished: Promise.resolve() }),
+    width: 0, height: 0, strokes: 0,
+    getContext: () => node._ctx ??= pen(node),
     querySelector: sel => node._find(sel)[0] ?? null,
     querySelectorAll: sel => node._find(sel),
     _find(sel) {
@@ -107,12 +115,13 @@ function matches(n, sel) {
 
 import { readFileSync } from 'node:fs';
 
-/* which jet: node tests/dom-smoke.js fa18c. It is started straight into a
-   checklist, because behind the menu the cockpit is not drawn. */
-const AC = process.argv[2] || 'f14b';
+/* which jet, and which of its checklists if not the first: node tests/dom-smoke.js
+   fa18c case1-landing. It is started straight into one, because behind the menu
+   the cockpit is not drawn. */
+const AC = process.argv[2] || 'f14b', PROC = process.argv[3];
 const { byId: jet } = await import('../src/aircraft/registry.js');
 const ac = jet(AC), first = ac.views[0].src;
-const search = '?aircraft=' + ac.id + '&proc=' + ac.procedures[0].meta.id;
+const search = '?aircraft=' + ac.id + '&proc=' + (PROC || ac.procedures[0].meta.id);
 
 /* An inline style always beats a stylesheet rule, so a `display` set inline can
    never be overridden by CSS. That is what stopped the tray collapsing. */
@@ -142,6 +151,7 @@ if (dupes.length) {
   process.exit(1);
 }
 const byId = Object.fromEntries(ids.map(id => [id, makeEl()]));
+byId.doneTitle.appendChild(makeEl('span'));             // its words sit before a second line in the page
 const byAttr = { '[data-brand]': makeEl(), '[data-gate-sub]': makeEl() };
 const registry = [];
 
@@ -166,10 +176,18 @@ globalThis.window = {
   addEventListener(t, f) { listeners.push([globalThis.window, t, f]); },
   location: { search },
 };
-globalThis.location = { search };
-Object.defineProperty(globalThis, 'navigator', {
-  value: { clipboard: { writeText: async () => {} } }, configurable: true });
-globalThis.performance = { now: () => Date.now() };
+globalThis.location = { search, protocol: 'http:' };
+doc.readyState = 'complete';
+globalThis.fetch = async () => { throw new Error('no network in the tests'); };
+/* an offline worker, and the long wait before it is handed the photos cut short */
+const handed = [], waiting = [];
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
+  clipboard: { writeText: async () => {} },
+  serviceWorker: { register: async () => {}, ready: Promise.resolve({ active: { postMessage: m => handed.push(m) } }) } } });
+const later = globalThis.setTimeout;
+globalThis.setTimeout = (fn, ms, ...a) => ms >= 5000 ? (waiting.push(fn), 0) : later(fn, ms, ...a);
+let clock = 1000;
+globalThis.performance = { now: () => clock };
 globalThis.requestAnimationFrame = fn => { rafQueue.push(fn); return rafQueue.length; };
 globalThis.URLSearchParams = URLSearchParams;
 
@@ -204,6 +222,13 @@ if (!failed) {
     failed++;
   }
 
+  waiting.splice(0).forEach(fn => fn());
+  await new Promise(r => later(r, 0));
+  const asked = new Set(handed.flatMap(m => m.warm || []));
+  const unasked = ac.views.map(v => v.src).concat(Object.values(ac.parts).map(p => p.src), ac.gauges.map(g => g.art && g.art.src).filter(Boolean)).filter(f => !asked.has(f));
+  if (asked.size && !unasked.length) console.log('  PASS  the worker is asked to keep the rest for offline (' + asked.size + ')');
+  else { console.log('  FAIL  the worker is not asked to keep ' + (unasked.slice(0, 3).join(', ') || 'anything')); failed++; }
+
   /* Only the current view's controls get built, so rendering one view exercises
      a fraction of them. Walk every tab instead. */
   try {
@@ -231,16 +256,69 @@ if (!failed) {
     failed++;
   }
 
-  let t = 0;
-  for (let i = 0; i < 240 && rafQueue.length; i++) {
-    const q = rafQueue; rafQueue = [];
-    for (const fn of q) {
-      try { fn(t += 16); }
-      catch (e) { console.log('  FAIL  frame ' + i + ' threw: ' + e.message);
-                  console.log(e.stack.split('\n').slice(1,5).join('\n')); failed++; i = 999; break; }
+  /* so many frames of the page, a sixtieth of a second apart */
+  const say = (good, what, note = '') => { console.log((good ? '  PASS  ' : '  FAIL  ') + what + (note ? '  ' + note : '')); if (!good) failed++; };
+  const frames = n => {
+    for (let i = 0; i < n && rafQueue.length; i++) {
+      const q = rafQueue; rafQueue = [];
+      for (const fn of q) {
+        try { fn(clock += 1000 / 60); }
+        catch (e) { say(false, 'frame ' + i + ' threw: ' + e.message); console.log(e.stack.split('\n').slice(1, 5).join('\n')); return false; }
+      }
+    }
+    return true;
+  };
+  if (frames(240)) say(true, '240 frames rendered with no exception');
+
+  /* Built is not painted: go from photo to photo and look at every canvas. The ones
+     left behind give their memory back, or a phone runs out of it. */
+  const insts = () => registry.filter(n => n._classes.has('inst'));
+  const canvas = n => n.children.find(c => c.tagName === 'CANVAS');
+  const blank = [], kept = [];
+  let drawn = 0;
+  for (const v of [...ac.views, ac.views[0]]) {
+    const before = new Set(insts());
+    doc.querySelectorAll('.tab').find(t => t.dataset.view === v.id).click();
+    frames(60);
+    const fresh = insts().filter(n => !before.has(n));
+    if (fresh.length) kept.push(...[...before].filter(n => canvas(n).width).map(n => n.dataset.id));
+    for (const g of ac.gauges.filter(g => g.view === v.id && g.kind === 'inst')) {
+      const c = [...fresh].reverse().filter(n => n.dataset.id === g.id).map(canvas)[0];
+      if (!c || !c.width) blank.push(v.id + ' ' + g.id);
+      else if (c.strokes) drawn++;
     }
   }
-  if (!failed) console.log('  PASS  240 frames rendered with no exception');
+  // some have nothing to show on a cold jet, and dials are cut from pictures there are none of here
+  say(!blank.length && drawn > 5, 'every instrument is painted when its photo is opened', blank.slice(0, 5).join(', ') || drawn + ' with something on them');
+  say(!kept.length, 'and the canvases of the photo you left are let go', kept.slice(0, 5).join(', '));
+
+  /* The panels that drop from the top bar. */
+  const chip = byId.soundchip, panel = byId.soundpanel;
+  panel.hidden = true;
+  chip.click();
+  const opened = !panel.hidden;
+  chip.click();
+  say(opened && panel.hidden, 'the sound button opens its panel and shuts it');
+
+  /* Start again puts a landing back in the air where it began. */
+  if (PROC) {
+    const alt = AC === 'f14b' ? 'inAlt' : 'dgStbyAlt';
+    const home = ac.views.find(v => v.id === ac.gauges.find(g => g.id === alt).view).id;
+    const show = () => { const tab = doc.querySelectorAll('.tab').find(t => t.dataset.view === home); tab.click(); frames(90);
+      return insts().filter(n => n.dataset.id === alt).at(-1)._val.textContent; };
+    const { createSim } = await import('../src/core/sim.js');
+    const sim = createSim(ac), g = ac.gauges.find(x => x.id === alt);
+    ac.procedures.find(p => p.meta.id === PROC).setup(sim);
+    const start = g.name + ': ' + g.read(sim.S);
+    byId.btnReset.click();
+    for (let i = 0; i < ac.procedures.find(p => p.meta.id === PROC).steps.length; i++) { byId.btnSkip.click(); frames(20); }
+    frames(600);
+    const low = show();
+    byId.btnReset.click();
+    const back = show();
+    byId.btnScramble.click();                                // and with switches left wrong it still runs
+    say(frames(30) && start === back && start !== low, 'Start again goes back to where the approach begins', [start, low, back].join(' | '));
+  }
 }
 
 console.log(failed ? '\n' + failed + ' FAILURE(S)' : '\nDOM smoke test passed');

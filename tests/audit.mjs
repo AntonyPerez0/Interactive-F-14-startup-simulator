@@ -57,7 +57,32 @@ for (const ac of aircraft) {
   }
   ok('every step points at something that exists', !lostTargets.length, lostTargets.join(', '));
 
-  /* A checklist that opens mostly ticked was started from the wrong aeroplane. */
+  /* The same for what a step frames, what it says to look at and which switches it may
+     be started with wrong. Everything it says to look at has to fit in one photo. */
+  const strange = [], apart = [], blind = [];
+  const viewsOf = id => { const c = [...ac.controls, ...ac.gauges].find(x => x.id === id); return c.tray || !c.view ? [] : ac.sharedViews[c.view] || [c.view]; };
+  for (const p of ac.procedures) {
+    const crew = p.meta.crew || 'pilot';
+    (p.meta.scramble || []).forEach(id => { if (!(id in ac.scramble)) strange.push(`${p.meta.id} scramble ${id}`); });
+    p.steps.forEach((st, i) => {
+      const at = `${p.meta.id} #${i + 1}`, ids = v => [].concat(v || []).filter(x => typeof x === 'string');
+      ids(st.ctx).concat(ids(st.look)).forEach(id => { if (!known.has(id)) strange.push(`${at} ${id}`); });
+      const look = ids(st.look).filter(id => known.has(id));
+      if (look.length && !ac.views.some(v => (v.crew || 'pilot') === crew && look.every(id => viewsOf(id).includes(v.id)))) apart.push(`${at} ${look.join('+')}`);
+      /* a flown step with nothing to click has to say what it is read from */
+      if (st.fly && !st.tgt && !look.length) blind.push(at);
+    });
+  }
+  ok('and so does all it frames, looks at or sets wrong', !strange.length, strange.join(', '));
+  ok('what a step says to look at is in one photo', !apart.length, apart.join(', '));
+  ok('a flown step brings up the dials it is flown by', !blind.length, blind.join(', '));
+
+  /* No finger has a right button. The page works out which way a switch goes and says so. */
+  const mouse = ac.procedures.flatMap(p => p.steps.filter(s => /(left|right)[\s-]*click/i.test(s.t + ' ' + (s.note || ''))).map(s => p.meta.id + ' #' + (p.steps.indexOf(s) + 1)));
+  ok('no step tells you which mouse button to press', !mouse.length, mouse.join(', '));
+
+  /* A checklist that opens mostly ticked was started from the wrong aeroplane. Two is
+     a look at the cautions and one switch you confirm. */
   const opened = ac.procedures.map(p => {
     const sim = createSim(ac);
     p.setup?.(sim);
@@ -65,7 +90,7 @@ for (const ac of aircraft) {
     let n = 0;
     for (const st of p.steps) { if (st.ack || !st.done(sim.S)) break; n++; }
     return [p.meta.id, n];
-  }).filter(([, n]) => n > 1);
+  }).filter(([, n]) => n > 2);
   ok('no procedure opens with its work already done', !opened.length, opened.join(' · '));
 
   /* Scramble hands over a cockpit with mistakes in it. A value that is wrong
@@ -192,6 +217,9 @@ console.log('\nThe page');
   ok('the radio menu has a way to close it by touch', /id="commsClose"/.test(html));
   const keydown = app.slice(app.lastIndexOf("addEventListener('keydown'"));
   ok('M mutes and does not also open the menu', !/k === 'm'/.test(keydown));
+  const told = read('README.md').split('\n');
+  const off = aircraft.flatMap(a => a.procedures.filter(p => !told.some(l => l.startsWith('|') && l.includes(`| ${p.meta.name.replace(' air to air', '')} | ${p.steps.length} |`))).map(p => `${a.id} ${p.meta.name} ${p.steps.length}`));
+  ok('the README counts the steps right', !off.length, off.join(', '));
   ok('every built aircraft is in the hangar', aircraft.every(a => catalogue.some(c => c.module === a)));
 }
 

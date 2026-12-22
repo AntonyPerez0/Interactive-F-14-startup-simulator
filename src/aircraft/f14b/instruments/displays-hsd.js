@@ -3,9 +3,13 @@
    The compass rose the pilot steers by. The RIO has the same picture
    on his ECMD, so it is drawn about a centre and a radius: 1 here is
    one pixel on the pilot's, whose rose is 140 across the ticks.
+
+   Two of its pages: destination steering, and TACAN steering, which is
+   what you land on. The range is in whole miles on the first and in
+   tenths on the second, as in the jet.
    ============================================================ */
 import { text, line } from '../../../core/glyphs.js';
-import { steering, turn, wrap } from './displays-nav.js';
+import { steering, turn, wrap, landing, RUNWAY } from './displays-nav.js';
 
 const RAD = Math.PI / 180;
 const r1 = v => Math.round(v * 10) / 10 || 0;
@@ -13,6 +17,15 @@ const pad = (v, n) => String(Math.round(v)).padStart(n, '0');
 
 export function hsdNav(S) {
   const s = steering(S), h = S.air.hdg;
+  if (landing(S)) {
+    /* how far to the side the course line lies: five degrees to a dot, two dots a side */
+    const off = s.tacan === null ? 0 : Math.asin(Math.sin((s.tacan - RUNWAY) * RAD)) / RAD;
+    return {
+      hdg: r1(wrap(h)), crs: r1(turn(RUNWAY - h)), set: pad(RUNWAY, 3), tac: s.tacan === null ? null : r1(turn(s.tacan - h)),
+      rng: s.tacan === null ? '' : s.tacRng.toFixed(1).padStart(5, '0'),
+      dev: s.tacan === null ? null : r1(Math.max(-12, Math.min(12, off))), from: Math.abs(turn((s.tacan ?? 0) - RUNWAY)) > 90,
+    };
+  }
   return {
     hdg: r1(wrap(h)), dest: r1(turn(s.dest - h)), cmd: r1(turn(s.cmd - h)),
     tac: s.tacan === null ? null : r1(turn(s.tacan - h)),
@@ -22,6 +35,8 @@ export function hsdNav(S) {
 
 export const hsdWords = S => {
   const s = steering(S), way = v => pad(v % 360, 3);
+  if (landing(S)) return `TACAN steering, heading ${way(wrap(S.air.hdg))}, course ${way(RUNWAY)}` +
+    (s.tacan === null ? ', no TACAN' : `, station ${way(s.tacan)} at ${s.tacRng.toFixed(1)} nm`);
   return `NAV, heading ${way(wrap(S.air.hdg))}, DEST ${way(s.dest)} at ${pad(s.rng, 1)} nm` +
     (s.tacan === null ? ', no TACAN' : `, TACAN ${way(s.tacan)}`) + `, ground speed ${pad(s.gs, 1)}`;
 };
@@ -75,15 +90,23 @@ export function drawNav(c, d, cx, cy, k = 1) {
   /* the ADF bug, parked at three o'clock because nobody is listening to it */
   line(c, 97, -9.5, 111.5, -9.5, 122.5, 0, 111.5, 9.5, 97, 9.5);
 
-  /* course to the destination: head and tail, with the middle left out */
+  /* course to the destination, or the one set: head and tail, with the middle left out */
   c.save();
-  c.rotate(d.dest * RAD);
+  c.rotate((d.dest ?? d.crs) * RAD);
   line(c, 0, -61, 0, -117.4); line(c, -3.6, -108.5, 0, -117.4, 3.6, -108.5);
   line(c, 0, 62.5, 0, 119);
+  if (d.set) {
+    for (const x of [-71, -35.5, 35.5, 71]) { line(c, x, -14, x, -4); line(c, x, 4, x, 14); line(c, x - 5.4, 0, x + 5.4, 0); }
+    if (d.dev !== null) {
+      /* the bar is the course line itself; its head points along the course until the station is behind you */
+      const x = d.dev * 7.1, q = d.from ? -1 : 1;
+      line(c, x, -39, x, 39); line(c, x - 3.6, -30 * q, x, -39 * q, x + 3.6, -30 * q);
+    }
+  }
   c.restore();
   /* the heading that will hold it */
   c.save();
-  c.rotate(d.cmd * RAD);
+  c.rotate((d.cmd ?? d.crs) * RAD);
   line(c, -9.2, -156, 0, -142.8, 9.2, -156);
   c.restore();
   if (d.tac !== null) {
@@ -96,6 +119,17 @@ export function drawNav(c, d, cx, cy, k = 1) {
 
   c.strokeStyle = BOLD;
   put(c, 'RNG', -151.8, -171, 9.3, 5.7, 8.8);
+  if (d.set) {
+    /* tens and units of a mile, the dot, and the tenths after it */
+    put(c, d.rng.slice(0, 3), -160.3, -157.6, 10, 6, 8.8); put(c, d.rng.slice(4), -129.4, -157.6, 10, 6, 8.8); line(c, -132.4, -148.4, -132.3, -148.2);
+    put(c, 'CRS', 130, -171, 9.3, 5.7, 8.8); put(c, d.set, 130, -157.6, 10, 6, 8.8);
+    put(c, 'IN', -7.4, 164, 9.5, 5.6, 8);
+    /* the jet, seen from above */
+    c.strokeStyle = FINE;
+    line(c, -16.5, 0, 16.5, 0); line(c, 0, -15.5, 0, 20); line(c, -4, 20, 4, 20);
+    c.restore();
+    return;
+  }
   put(c, d.rng, -160.3, -157.6, 10, 6, 8.8); line(c, -132.4, -148.4, -132.3, -148.2);
   put(c, 'DEST', -14.6, -29.8, 9.5, 5.6, 8);
   put(c, d.wind, -29.4, -13.4, 10.2, 5.8, 7.45);

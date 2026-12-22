@@ -25,6 +25,10 @@ function write(data) {
   catch (e) { return false; }
 }
 
+/* Runs that got to the end with nothing skipped. Records from before this was
+   counted say only how the last one went. */
+export const wholeRuns = r => r.whole ?? Math.max(r.clean, r.completed && !r.skips ? 1 : 0);
+
 export function createStats() {
   let data = read();
   let live = write(data);          // false when storage is unavailable
@@ -48,21 +52,22 @@ export function createStats() {
     },
 
     /* a run ends, with how it went */
-    finished(id, { seconds, skips, faults }) {
+    finished(id, { seconds, skips, faults, missed = 0 }) {
       const r = rec(id);
+      r.whole = wholeRuns(r) + (skips === 0 ? 1 : 0);
       r.completed++;
       r.last = seconds;
       r.lastAt = Date.now();
       r.open = false;
       r.skips = skips;               // how the last one went, for the menu
       r.faults = faults;
-      const clean = skips === 0 && faults === 0;
+      const clean = skips === 0 && faults === 0 && missed === 0;
       if (clean) r.clean++;
       // only a clean run counts for a best time — otherwise skipping wins
       const isBest = clean && (r.best === null || seconds < r.best);
       if (isBest) r.best = seconds;
       live = write(data);
-      told.forEach(fn => fn(id));
+      told.forEach(fn => fn(id, skips === 0));
       return { isBest, clean, best: r.best };
     },
     onFinish(fn) { told.push(fn); },
@@ -81,7 +86,7 @@ export function createStats() {
       const all = Object.values(data.procs);
       return {
         runs: all.reduce((n, r) => n + r.runs, 0),
-        completed: all.reduce((n, r) => n + r.completed, 0),
+        completed: all.reduce((n, r) => n + wholeRuns(r), 0),
         clean: all.reduce((n, r) => n + r.clean, 0),
         attempted: all.length,
       };

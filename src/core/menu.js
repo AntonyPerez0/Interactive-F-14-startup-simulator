@@ -9,8 +9,8 @@
    modules, so adding a jet or a procedure needs no change here. A
    line for it in BRIEFS is welcome but nothing depends on one.
    ============================================================ */
-import { $, el } from './dom.js';
-import { mmss } from './stats.js';
+import { $, el, finishCard } from './dom.js';
+import { mmss, wholeRuns } from './stats.js';
 import { countingOff, setCounting } from './presence.js';
 import { webpOf } from './views.js';
 import { FEEDBACK_URL, SIM_LINK } from './config.js';
@@ -35,7 +35,7 @@ export const BRIEFS = {
   'rio-shore':           'Type in your position, align the INS, set datalink and defences.',
   'rio-carrier':         'Align from the ship over datalink, then the same set-up.',
   'aa-gun':              'Master arm, gun rate and selector, then pull the lead and fire.',
-  'aa-sidewinder':       'Cool the seekers, acquire with SEAM, shoot on the growl.',
+  'aa-sidewinder':       'Cool the seekers, acquire with SEAM, shoot when the growl turns high-pitched.',
   'aa-sparrow':          'Have Jester lock him, centre the steering T, hold it to impact.',
   'aa-phoenix-stt':      'Cooling and missile prep, one locked target, a held trigger.',
   'aa-phoenix-tws':      'Build the track-while-scan picture, sort it, launch at several.',
@@ -101,9 +101,10 @@ const cameFromHangar = () => {
 export function createMenu(catalogue, onPick, stats, presence) {
   const built = catalogue.filter(c => c.module);
 
-  /* Has it been flown to the end, and is the last go still unfinished? */
+  /* Has it been flown to the end with nothing skipped, and is the last go still
+     unfinished? */
   const rec = p => (stats && stats.of(p.meta.id)) || null;
-  const finished = p => !!(rec(p) && rec(p).completed);
+  const finished = p => !!(rec(p) && wholeRuns(rec(p)));
   const leftOpen = p => { const r = rec(p); return !!r && (r.open === undefined ? !r.completed : r.open); };
   const latest = list => {
     const id = stats && stats.latest(list.map(p => p.meta.id));
@@ -129,7 +130,9 @@ export function createMenu(catalogue, onPick, stats, presence) {
     const last = latest(list);
     if (!last) return { p: list[0], head:'Start here', why:'' };
     if (leftOpen(last))
-      return { p: last, head:'Continue', why:'Left unfinished. Starts from step 1.' };
+      return { p: last, head:'Start again', why:'You left this one unfinished. It starts from step 1.' };
+    if (rec(last).skips)
+      return { p: last, head:'Try again', why:`Last time ${count(rec(last).skips, 'step')} ${rec(last).skips === 1 ? 'was' : 'were'} skipped.` };
     const next = after(list, last);
     return next
       ? { p: next, head:'Next', why:`You last flew ${last.meta.name}.` }
@@ -225,10 +228,34 @@ export function createMenu(catalogue, onPick, stats, presence) {
       this.open(c ? 'procs' : q.get('page') === 'privacy' ? 'privacy' : 'hangar');
     },
 
-    pick(entry, p) {
+    /* `from` is the row that was pressed, for the question to go under. */
+    pick(entry, p, from) {
       const run = this.running && this.current();
       // the one already under way is gone back to, not started over
       if (run && run.p === p && run.done < run.total) { this.close(); return; }
+      if (run && from && run.done > 1 && run.done < run.total) { this.askLeave(run, entry, p, from); return; }
+      this.go(entry, p);
+    },
+
+    /* Starting another one drops the run that is waiting. Say so first. */
+    askLeave(run, entry, p, from) {
+      if (this.leaving) this.leaving.remove();
+      const box = this.leaving = el('div', 'leave');
+      box.setAttribute('role', 'group');
+      box.setAttribute('aria-label', 'Leave the run in progress?');
+      box.innerHTML = `<p>Leave ${run.p.meta.name} at step ${run.done + 1} of ${run.total}? It would start over next time.</p>`;
+      const keep = el('button', 'btn go', { textContent: 'Back to the cockpit' });
+      const go = el('button', 'btn', { textContent: 'Start ' + p.meta.name });
+      keep.onclick = () => this.close();
+      go.onclick = () => this.go(entry, p);
+      box.appendChild(keep);
+      box.appendChild(go);
+      from.parentNode.insertBefore(box, from.nextSibling);
+      box.scrollIntoView({ block: 'nearest' });
+      keep.focus({ preventScroll: true });
+    },
+
+    go(entry, p) {
       if (!here().get('aircraft'))        // straight from the hangar: leave it to come back to
         this.step({ aircraft: entry.module.id });
       this.isOpen = false;                // whatever starts next sets the address itself
@@ -544,19 +571,20 @@ export function createMenu(catalogue, onPick, stats, presence) {
         : isNext && !r ? [next.head, '']
         : !r ? ['', '']
         : clean ? ['Best ' + mmss(r.best), r.clean + ' clean, last ' + mmss(r.last)]
+        : r.completed && !finished(p) ? [why || 'Steps skipped', 'to the end in ' + mmss(r.last)]
         : r.completed ? ['Last ' + mmss(r.last), why || 'no clean run yet']
         : ['Not finished', count(r.runs, 'try', 'tries')];
 
       const row = el('button', 'proc' + (isNext ? ' next' : '') + (on ? ' on' : ''));
       row.innerHTML =
-        `<span class="box ${clean ? 'clean' : finished(p) ? 'done' : ''}"></span>` +
+        `<span class="box ${clean ? 'clean' : finished(p) ? 'done' : r && r.completed ? 'part' : ''}"></span>` +
         `<span class="what"><b>${p.meta.name}</b>` +
           (BRIEFS[p.meta.id] ? `<span class="teach">${BRIEFS[p.meta.id]}</span>` : '') + '</span>' +
         (twoSeats ? `<span class="crew ${p.meta.crew}">${seatIcon(p.meta.crew)}${SEATS[p.meta.crew]}</span>` : '') +
         `<span class="n">${count(p.steps.length, 'step')}</span>` +
         `<span class="stat${top ? '' : ' none'}">${top ? `<em>${top}</em>` : '<span class="sr">Not started</span>'}` +
           (sub ? `<small>${sub}</small>` : '') + '</span>';
-      row.onclick = () => this.pick(entry, p);
+      row.onclick = () => this.pick(entry, p, row);
       return row;
     },
 
@@ -665,8 +693,8 @@ export function createMenu(catalogue, onPick, stats, presence) {
            so a key held down on the last switch cannot press one. */
         setTimeout(() => card.focus({ preventScroll: true }), 0);
       });
-      next.onclick = () => { $('#done').classList.add('gone'); onPick(entry.module, p); };
-      list.onclick = () => { $('#done').classList.add('gone'); this.entry = entry; this.open('procs'); };
+      next.onclick = () => { finishCard(false); onPick(entry.module, p); };
+      list.onclick = () => { finishCard(false); this.entry = entry; this.open('procs'); };
     },
   };
   return M;

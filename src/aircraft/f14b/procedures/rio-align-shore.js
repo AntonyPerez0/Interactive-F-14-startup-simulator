@@ -6,11 +6,11 @@ import { capCue } from '../systems.js';
 export const setup = sim => { sim.S.frontSeater = true; };
 
 export const meta = { id:'rio-shore', crew:'rio', phase:'startup', variant:'shore',
-                      name:'INS alignment · shore', view:'rioL' ,
+                      name:'INS alignment · shore', view:'rioL' , scramble:['capCategory','flareMode'],
                       ending:{ title:'Aligned', sub:'The jet knows where it is.' } };
 
 /* the corners of the CAP keyboard, so Show me frames every key and not just the next one */
-const KEYPAD = ['capClear','capEnter','cap6','cap0'];
+const KEYPAD = ['capClear','capEnter','cap6','cap0','scTid_rioL'];     // and the scope the figures come up on
 
 export const MID = [
 {g:'2 · Present Position', t:'Open the kneeboard — <b>GROUND SETTINGS</b>',
