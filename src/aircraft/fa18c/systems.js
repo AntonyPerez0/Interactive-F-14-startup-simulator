@@ -196,6 +196,12 @@ export function beforeChange(sim, c, dir) {
       return false;
     }
   }
+  /* and in DCS going past IDLE is a key of its own: a running engine is not shut down by
+     one press too many, unless this is a shutdown */
+  if ((c.id === 'throttleL' || c.id === 'throttleR') && !S.mayCut && dir < 0 && S.sw[c.id] === 'idle' && S.eng[c.id === 'throttleL' ? 'L' : 'R'].gen) {
+    sim.emit('The throttle stays at IDLE. OFF would shut the engine down, and nothing here asks for that.', 'warn');
+    return false;
+  }
   if (c.id === 'gearHandle' && S.sw.gearHandle === 'down' && onWheels(S) && S.sw.downLockOride !== 'oride') {
     sim.emit('The gear handle is locked down while the wheels carry the jet.', 'warn');
     return false;

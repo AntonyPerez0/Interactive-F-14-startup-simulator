@@ -14,6 +14,19 @@ const DWELL = 1.3, READ = 3;          // the longer one if there is a dial to lo
 const words = html => html.replace(/<[^>]+>/g, '');
 const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times';
 
+const aimOf = (st, S) => typeof st.tgt === 'function' ? st.tgt(S) : st.tgt;
+/* The switches a step asks about: the ones its done() reads and the one it points at. */
+const ASKS = new WeakMap();
+export function asks(st) {
+  if (!ASKS.has(st)) {
+    const ids = new Set([...String(st.done || '').matchAll(/s\.sw\.(\w+)/g)].map(m => m[1]));
+    if (typeof st.tgt === 'string') ids.add(st.tgt);
+    (st.keeps || []).forEach(id => ids.add(id));
+    ASKS.set(st, ids);
+  }
+  return ASKS.get(st);
+}
+
 export function createChecklist(sim, ac) {
   const K = {
     sim, ac,
@@ -25,6 +38,9 @@ export function createChecklist(sim, ac) {
     ackT: 0, ackHold: 5,          // a flown step confirms itself after this many seconds
     readT: 0,                     // how long it has been up to be read
     already: false,               // the step on show was right before you got to it
+    kept: null,                   // where the steps so far have left each switch
+    out: {},                      // the ones among them you have moved since
+    aim: null,                    // what was pointed at when you last had a hand on something
     wrong: [],                    // switches set wrong on purpose: { id, value, found }
 
     steps() { return this.procedure.steps; },
@@ -47,6 +63,7 @@ export function createChecklist(sim, ac) {
       this.skips = 0;
       this.said = this.already = this.flush = false;
       this.wrong = [];
+      this.kept = this.aim = null;
       this.seen = -1; this.dwell = 0;
       this.runStart = sim.S.t;
       finishCard(false);
@@ -140,8 +157,10 @@ export function createChecklist(sim, ac) {
       const S = sim.S, L = this.steps(), done = this.sync();
       const was = this.curStep;
       let now = false;
+      this.handled();
       for (let i = 0; i < L.length; i++) {
         if (done[i]) continue;
+        if (this.moved()) { this.seen = i; this.dwell = 0; now = false; break; }
         if (L[i].ack) break;                 // waits for you to confirm it
         let ok = false;
         try { ok = L[i].done(S) && !this.waiting(L[i]); } catch (e) {}
@@ -153,6 +172,7 @@ export function createChecklist(sim, ac) {
           if (this.dwell < (L[i].look ? READ : DWELL)) { now = true; break; }
         }
         done[i] = true; this.dwell = 0;
+        this.keep(L[i]);
       }
       this.already = now;
       this.flush = false;
@@ -170,7 +190,7 @@ export function createChecklist(sim, ac) {
       if (cur && cur.ack && !done[this.curStep]) {
         const hold = cur.hold ?? this.ackHold;
         this.readT += dtReal;
-        if (this.waiting(cur) || !arrived(S)) this.ackT = 0;
+        if (this.waiting(cur) || this.moved() || !arrived(S)) this.ackT = 0;
         else if (hold > 0 || this.said) {
           this.ackT += dtReal;
           if (this.said || this.left(cur) <= 0) { done[this.curStep] = true; this.ackT = 0; }
@@ -178,6 +198,56 @@ export function createChecklist(sim, ac) {
       } else {
         this.ackT = 0;
       }
+      this.aim = this.target();
+      this.detour = !!cur && !!cur.first && !this.astray() && !!cur.first(S) && this.aim !== aimOf(cur, S);
+    },
+
+    /* ---------- what you have already set ----------
+       A step that ticks leaves its switches where it wanted them, and that is
+       written down. If you knock one of them out later the checklist stops, points
+       at it and says how to put it back, whatever step you are on. Moving what is
+       pointed at is never wrong, and nor is a switch that a step still to come
+       wants where you have put it: that is working ahead. */
+    keep(st) {
+      asks(st).forEach(id => { const c = ac.controls.find(x => x.id === id); if (c && c.states && !c.spring && sim.S.sw[id] !== undefined) this.kept[id] = sim.S.sw[id]; });
+    },
+    handled() {
+      const S = sim.S;
+      if (!this.kept) {                                          // `meta.keep`: right from the start, and to stay so
+        this.kept = {}; this.out = {}; S.hand = {};
+        (this.procedure.meta.keep || []).forEach(id => { this.kept[id] = S.sw[id]; });
+      }
+      for (const id in S.hand) {
+        const at = ac.controls.find(x => x.id === this.aim);
+        const asked = id === this.aim || at && at.sets && at.sets.id === id;
+        if (!(id in this.kept)) continue;
+        // what had to come `first` is only for now: after it the switch goes back
+        if (asked && !this.detour) this.kept[id] = S.sw[id];
+        else this.out = { ...this.out, [id]: S.sw[id] };
+      }
+      S.hand = {};
+      // one the jet has moved by itself, a crank switch springing back, stays where that is
+      for (const id in this.kept) if (S.sw[id] !== (id in this.out ? this.out[id] : this.kept[id])) { this.kept[id] = S.sw[id]; delete this.out[id]; }
+    },
+    /* The first switch that is not where you left it, as { id, value }, or nothing. */
+    moved() {
+      const S = sim.S, st = this.current();
+      if (!this.kept) return null;
+      for (const id in this.out) {
+        if (S.sw[id] === this.kept[id]) { delete this.out[id]; continue; }
+        if (this.completed || !st || asks(st).has(id) || this.ahead(id)) continue;
+        return { id, value: this.kept[id] };
+      }
+      return null;
+    },
+    /* Is it where the next step to ask about it will want it? */
+    ahead(id) {
+      const S = sim.S, st = this.steps().slice(this.curStep + 1).find(x => x.done && asks(x).has(id));
+      if (!st) return false;
+      const to = v => { try { return !!st.done({ ...S, sw: { ...S.sw, [id]: v } }); } catch (e) { return false; } };
+      if (to(S.sw[id])) return true;
+      const said = [...st.done.toString().matchAll(new RegExp('s\\.sw\\.' + id + "\\s*===\\s*'(\\w+)'", 'g'))].map(m => m[1]);
+      return said.includes(S.sw[id]);
     },
 
     /* Seconds until a flown step moves on: the dwell, and time to have read it,
@@ -198,7 +268,7 @@ export function createChecklist(sim, ac) {
     /* What a step is still waiting on that is not yours to do, in words: `wait`
        on a step returns them, or nothing once it can go ahead. "At 250 kt, gear
        down" is not done at 300. */
-    waiting(st) { return (st.wait && st.wait(sim.S)) || ''; },
+    waiting(st) { return st === this.current() && this.moved() ? '' : (st.wait && st.wait(sim.S)) || ''; },
     /* Your part of it is done and the rest is only time: nothing to point at. */
     idle() { const st = this.current(); return !!st && !this.completed && !!this.waiting(st) && !this.wants() && !this.tooSoon(); },
 
@@ -206,7 +276,7 @@ export function createChecklist(sim, ac) {
     confirm() {
       const st = this.current();
       if (this.already) { this.hurry(); return; }
-      if (!st || !st.ack || this.completed) return;
+      if (!st || !st.ack || this.completed || this.moved()) return;
       this.said = true;
       if (arrived(sim.S)) this.sync()[this.curStep] = true;
       else sim.S.air.rush = true;
@@ -283,9 +353,11 @@ export function createChecklist(sim, ac) {
     tooSoon() { return !this.wants() && !!(this._want && this._want.soon); },
     work(c, st, w) {
       const S = sim.S, id = c.id, cur = S.sw[id], at = v => c.states.indexOf(v);
+      const out = this.astray();
       const settled = s => {
+        if (out) return s.sw[out.id] === out.value;
         const pre = st.first && st.first(s);
-        const t = pre || (typeof st.tgt === 'function' ? st.tgt(s) : st.tgt);
+        const t = pre || aimOf(st, s);
         return t !== id || !!(st.done && !st.ack && st.done(s));
       };
       const near = c.states.filter(v => v !== cur).sort((a, b) => Math.abs(at(a) - at(cur)) - Math.abs(at(b) - at(cur)));
@@ -347,15 +419,28 @@ export function createChecklist(sim, ac) {
     target() {
       const st = this.current();
       if (!st) return null;
-      const pre = st.first && st.first(sim.S);
-      if (pre) return pre;
-      if (!st.tgt) return null;
-      const t = typeof st.tgt === 'function' ? st.tgt(sim.S) : st.tgt;
-      return t || null;
+      const out = this.astray();
+      if (out) return this.button(out);
+      return st.first && st.first(sim.S) || aimOf(st, sim.S) || null;
+    },
+    /* The switch you have moved, when putting that back is what comes next. What a
+       step needs `first` goes before it: an engine that has been shut down takes
+       more than its throttle back at IDLE. */
+    astray() {
+      const st = this.current(), out = this.moved(), pre = out && st.first && st.first(sim.S);
+      return pre && pre !== aimOf(st, sim.S) ? null : out;
+    },
+
+    /* a mode picked with a row of buttons is put back with the button for it */
+    button({ id, value }) {
+      const b = ac.controls.find(c => c.sets && c.sets.id === id && c.sets.value === value);
+      return b ? b.id : id;
     },
 
     skip() {
       if (this.completed || this.sync()[this.curStep]) return;   // nothing left to skip
+      const out = this.moved();                                  // leave it where it is, then
+      if (out) { this.kept[out.id] = sim.S.sw[out.id]; }
       this.sync()[this.curStep] = true;
       this.dwell = 0;
       if (this.already) return;                                  // it was right: nothing was missed

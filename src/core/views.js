@@ -343,6 +343,7 @@ export function createViews(sim, ac) {
       if (!c || !c.states || !c.states.includes(to)) return;
       if (l && l.kind === 'modes') {           // buttons, one each: nothing in between
         sim.S.touched[id] = true;
+        sim.S.hand[id] = true;
         sim.set(id, to);
         return;
       }

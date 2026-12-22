@@ -21,7 +21,7 @@ export const setup = sim => setRunning(sim, {
   launchBar:'extend', flapSw:'full', radAltKnob:'370', radarKnob:'opr', flirSw:'on', ltdr:'arm',
   alr67Power:'on', ecmKnob:'stby', dispenser:'on', strobeLt:'brt',
   ldgTaxiLight:'on', positionLt:'brt', formationLt:'brt',
-}, { alt:62, ground:62 }, { chocks:false });
+}, { alt:62, ground:62 }, { chocks:false, mayCut:true });
 
 export const steps = stamp([
   {g:'1 · Secure the jet', t:'Parking brake — ENGAGED',

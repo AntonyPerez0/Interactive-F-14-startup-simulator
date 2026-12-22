@@ -26,8 +26,13 @@ export function howTo(K, { touch = false, tap = 1, knob = () => false } = {}) {
   const S = K.sim.S, st = K.current(), id = K.target();
   const c = K.ac.controls.find(x => x.id === id);
   if (K.already || !c || !c.states) return '';
+  if (K.astray()) return 'You moved this. ' + order(K, c, { touch, tap, knob });
   const own = typeof st.how === 'function' ? st.how(S) : st.first && st.first(S) ? '' : st.how;
-  if (own) return own;
+  return own || order(K, c, { touch, tap, knob });
+}
+
+function order(K, c, { touch, tap, knob }) {
+  const S = K.sim.S;
   const held = holdOf(c, S);
   if (held) return 'Press and hold it for ' + held + ' seconds.';
   const w = K.wants(), to = w ? placard(c, w.via) : '';

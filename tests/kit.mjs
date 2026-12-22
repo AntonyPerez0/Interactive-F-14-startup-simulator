@@ -5,6 +5,8 @@
    ============================================================ */
 import { createSim } from '../src/core/sim.js';
 import { createChecklist } from '../src/core/checklist.js';
+import { createViews, OFF_PHOTO } from '../src/core/views.js';
+import { holdOf, howTo, placard } from '../src/core/howto.js';
 
 export function report() {
   let bad = 0;
@@ -220,4 +222,54 @@ export function student(ac, proc, dt = 1 / 60) {
     return { ok: done().every(Boolean), at: K.curStep, log, said, hints };
   }
   return { sim, S, K, run, frame, target, said };
+}
+
+/* ---------------- somebody who can read ----------------
+   Does what the line under the step says, word for word, and nothing else. */
+const lever = (ac, c) => (OFF_PHOTO[ac.id][c.id] || [])[2] || 'bat';
+export function views(ac, sim) {
+  const V = createViews(sim, ac);
+  V.levers = ac.controls.filter(c => c.tray || c.peek).map(c => ({ c, kind: lever(ac, c), spots: [] }));
+  return V;
+}
+/* `hand` is a mouse, or a finger with the way its taps go: { touch, tap }. Gives back what
+   it was told, nothing if there was nothing to do yet, and `no` if it did not work. */
+export function obey(ac, K, V, hand) {
+  const { sim } = K, S = sim.S, st = K.current(), id = K.target(), c = ac.controls.find(x => x.id === id);
+  const kind = lever(ac, c), own = typeof st.how === 'function' ? st.how(S) : st.how;
+  const says = howTo(K, { ...hand, knob: x => lever(ac, x) === 'press' }).replace(/^You moved this\. /, '');
+  if (!says || /^Not yet/.test(says)) return {};
+  const way = /^(?:(Left-click|Click|Tap)|(Right-click)|Press (Up|Down), then tap) it(?: (twice|(\d+) times))?(?: to (.+?))?( first)?\.$/.exec(says);
+  if (says === own || holdOf(c, S) || says === 'Press it.') sim.click(id, 1);
+  else if (way) {
+    if (way[3]) hand.tap = way[3] === 'Up' ? 1 : -1;
+    const d = way[2] ? -1 : hand.touch ? hand.tap : 1;
+    for (let n = way[4] === 'twice' ? 2 : +way[5] || 1; n--;) sim.click(id, d);
+    if (way[6] && placard(c, S.sw[id]) !== way[6]) return { says, no: `"${says}" leaves ${id} at ${placard(c, S.sw[id])}` };
+  } else {
+    const to = /^Press (.+)\.$/.exec(says)?.[1], k = c.states.findIndex(v => placard(c, v) === to);
+    if (c.stack && k >= 0) sim.click(id, 1, (k + .5) / c.states.length);
+    else if (c.tray && k >= 0) V.moveLever(id, c.states[k]);
+    else if (to && (c.pb && to === c.says(S) || c.name.startsWith(to)) && c.kind === 'push') sim.click(id, 1);
+    else return { says, no: `"${says}" names nothing on ${id}` };
+    if ((c.stack || c.tray) && S.sw[id] !== c.states[k] && !c.spring && kind !== 'modes' && kind !== 'press') return { says, no: `"${says}" leaves ${id} at ${placard(c, S.sw[id])}` };
+  }
+  return { says };
+}
+/* Every position of a switch a student can click it to from here: the clicks, and the jet a
+   moment after them. */
+export function askew(ac, S, c, tick) {
+  const out = [], had = new Set([S.sw[c.id]]);
+  const tries = c.stack ? c.states.map((v, k) => [[1, (k + .5) / c.states.length]]) : [1, -1].flatMap(d => c.states.slice(1).map((v, k) => Array(k + 1).fill([d, null])));
+  for (const clicks of tries) {
+    const sim = createSim(ac);
+    sim.S = structuredClone(S);
+    clicks.forEach(([d, f]) => sim.click(c.id, d, f));
+    const v = sim.S.sw[c.id];
+    if (had.has(v)) continue;
+    had.add(v);
+    sim.tick(tick);
+    out.push({ v, clicks, S: sim.S });
+  }
+  return out;
 }

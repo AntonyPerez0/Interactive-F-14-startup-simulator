@@ -414,6 +414,7 @@ export function bvrNoAttack(sim) {
 /* Taxied in with both engines running, everything still on from the flight.
    Where a shutdown starts. */
 export function shutdownSetup(sim) {
+  sim.S.mayCut = true;
   setAirborne(sim, { air:{ ias:0, alt:FIELD, ground:FIELD, aoa:0 }, sw:{
     throttleL:'idle', throttleR:'idle',
     parkBrake:'set', gearHandle:'down', flapsLever:'down',
@@ -469,6 +470,15 @@ export function beforeChange(sim, c, dir) {
     const n = c.states.length, at = c.states.indexOf(S.sw[c.id]);
     sim.set(c.id, c.states[(at + (dir > 0 ? 1 : n - 1)) % n]);
     return false;
+  }
+  if (c.id === 'throttleL' || c.id === 'throttleR') {
+    /* The real throttle has to be lifted over a stop to go to CUTOFF, and in DCS it is a
+       key of its own. So a running engine is not shut down by one click too many. */
+    if (!S.mayCut && dir < 0 && S.sw[c.id] === 'idle' && S.eng[c.id === 'throttleL' ? 'L' : 'R'].gen) {
+      sim.emit('The throttle is at its IDLE stop. CUTOFF would shut the engine down, and nothing here asks for that.', 'warn');
+      return false;
+    }
+    return true;
   }
   if (c.id !== 'engCrank') return true;
   setCrank(sim, S.sw.engCrank !== 'off' ? 'off' : (dir > 0 ? 'left' : 'right'));

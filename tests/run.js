@@ -835,10 +835,15 @@ for (const proc of AC.procedures.filter(p => p.meta.phase === 'shutdown')) {
   const start = harness(PILOT_START);
   start.S.gpu = true; start.S.airCart = true;
   start.sim.click('engCrank', -1); start.run(14);
-  start.to('throttleR','idle'); start.run(70);
+  start.to('throttleR','idle'); start.run(8);
   start.to('throttleR','off'); start.run(2);
   ok('cutting an engine during a start is still a fault',
      start.S.faults.some(f => /shut down/i.test(f)), start.S.faults.join('; ') || 'none');
+  const lit = harness(PILOT_START);
+  lit.S.gpu = true; lit.S.airCart = true;
+  lit.sim.click('engCrank', -1); lit.run(14); lit.to('throttleR','idle'); lit.run(70);
+  lit.sim.click('throttleR', -1); lit.run(5);
+  ok('one that is running is not shut down by a click too many', lit.S.sw.throttleR === 'idle' && lit.S.eng.R.lit && !lit.S.faults.length, lit.S.faults.join() || 'none');
 }
 
 /* ------------------------------------------- review corrections, round 3 */

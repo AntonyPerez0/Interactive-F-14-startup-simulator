@@ -13,6 +13,8 @@ import { nextOf } from '../systems.js';
    too slowly to light, and then to the throttle. */
 const relight = k => s => s.eng[k].lit ? false : s.sw['throttle' + k] !== 'off' ? 'throttle' + k
   : s.eng[k].n2 < 20 ? 'engCrank' : 'throttle' + k;
+/* The crank let go of before there was enough to light on. */
+const toCrank = k => s => !s.eng[k].lit && s.eng[k].n2 < 20 && s.sw.engCrank !== (k === 'R' ? 'right' : 'left') && 'engCrank';
 
 export function build(boat) {
   const steps = [
@@ -63,31 +65,31 @@ export function build(boat) {
  tgt:'engCrank', done:s=>s.sw.engCrank==='right'||s.eng.R.lit},
 {g:'2 · Engine Start', t:'At <b>20% N2</b> — right throttle <b>OFF → IDLE</b>',
  note:'Opens the fuel valves. Igniters fire, and TIT should move within 5–15 seconds.',
- tgt:'throttleR', done:s=>s.eng.R.lit},
+ first:toCrank('R'), tgt:'throttleR', done:s=>s.eng.R.lit},
 {g:'2 · Engine Start', t:'Monitor — oil pressure rising, TIT below <b>890 °C</b>',
  note:'TIT is the middle tape, turbine temperature. The F-14B in DCS labels it EGT. A hung or hot start means throttle back to CUTOFF immediately. If you do that, crank again to 20% and relight.',
  look:['tapeRpm','tapeTit','dgOil'], first:relight('R'), tgt:'tapeTit', done:s=>s.eng.R.n2>45},
 {g:'2 · Engine Start', t:'At ~50% N2 — crank switch springs to <b>OFF</b>, START VALVE out',
- tgt:'clStartValve', done:s=>s.eng.R.n2>52&&s.sw.engCrank==='off'},
+ look:['clStartValve'], first:relight('R'), tgt:'clStartValve', done:s=>s.eng.R.n2>52&&s.sw.engCrank==='off'},
 {g:'2 · Engine Start', t:'Right engine stable — <b>R GEN</b> caution out',
  note:'62–78% RPM · TIT about 500 °C · 950–1400 pph · nozzles fully open, 5 on the dial · oil 25–35 psi · flight hyd 3000 psi.',
- tgt:'clRGen', done:s=>s.eng.R.n2>=62&&!s.caution.rGen},
+ first:relight('R'), tgt:'clRGen', done:s=>s.eng.R.n2>=62&&!s.caution.rGen},
 {g:'2 · Engine Start', t:'Engine Crank — <b>L</b> (left engine)',
  note:'The same switch, the other way.',
  tgt:'engCrank', done:s=>s.sw.engCrank==='left'||s.eng.L.lit},
 {g:'2 · Engine Start', t:'At <b>20% N2</b> — left throttle <b>OFF → IDLE</b>',
- tgt:'throttleL', done:s=>s.eng.L.lit},
+ first:toCrank('L'), tgt:'throttleL', done:s=>s.eng.L.lit},
 {g:'2 · Engine Start', t:'Monitor — oil pressure rising, TIT below <b>890 °C</b>',
  look:['tapeRpm','tapeTit','dgOil'], first:relight('L'), tgt:'tapeTit', done:s=>s.eng.L.n2>45},
 {g:'2 · Engine Start', t:'At ~50% N2 — crank switch springs to <b>OFF</b>, START VALVE out',
- tgt:'clStartValve', done:s=>s.eng.L.n2>52&&s.sw.engCrank==='off'},
+ look:['clStartValve'], first:relight('L'), tgt:'clStartValve', done:s=>s.eng.L.n2>52&&s.sw.engCrank==='off'},
 {g:'2 · Engine Start', t:'Left engine stable — <b>L GEN</b> caution out',
  note:'Same numbers as the right: 62–78% RPM, TIT about 500 °C, 950–1400 pph, nozzles on 5, oil 25–35 psi.',
- tgt:'clLGen', done:s=>s.eng.L.n2>=62&&!s.caution.lGen},
+ first:relight('L'), tgt:'clLGen', done:s=>s.eng.L.n2>=62&&!s.caution.lGen},
 {g:'2 · Engine Start', t:'HYD TRANSFER pump — <b>NORM</b>',
  tgt:'hydTransfer', done:s=>s.sw.hydTransfer==='norm'},
 {g:'2 · Engine Start', t:'Verify COMBINED and FLIGHT hydraulics both <b>3000 psi</b>, no HYD PRESS caution',
- tgt:'dgHyd', done:s=>s.hydComb>2900&&s.hydFlt>2900&&!s.caution.hydPress},
+ look:['dgHyd'], tgt:'dgHyd', done:s=>s.hydComb>2900&&s.hydFlt>2900&&!s.caution.hydPress},
 {g:'2 · Engine Start', t:'AIR SOURCE — <b>BOTH ENG</b>',
  note:'The WCS needs ECS cooling air before the RIO can align the INS.',
  tgt:'airSource', done:s=>s.sw.airSource==='both'},
@@ -107,7 +109,7 @@ export function build(boat) {
  note:'Repeats the RIO\'s Tactical Information Display so you can watch the INS align.',
  tgt:'hsdMode', view:'front', done:s=>s.sw.hsdMode==='tid'},
 {g:'3 · Pilot Post-Start', t:'INS alignment — Jester starts a <b>FINE</b> alignment on his own',
- note:'You only need the Jester menu if you want a degraded alignment. Fine takes about 8 minutes — set Clock to 4× or 16× at the top. Leave the parking brake set or it will hang.',
+ note:'You only need the Jester menu if you want a degraded alignment. Fine takes about 7 minutes — set Clock to 4× or 16× at the top. Leave the parking brake set or it will hang.',
  tgt:'scHsd', done:s=>s.ins.mode!==null},
 {g:'3 · Pilot Post-Start', t:'Wait for alignment — Jester calls <b>“Ready to taxi”</b>',
  tgt:'scHsd', done:s=>s.ins.complete},
@@ -168,7 +170,7 @@ export function build(boat) {
  note:'Very important. Without it the wing sweep AUTO mode will not work properly, and the thumb switch will not either.',
  tgt:'masterReset', first:s=>s.sw.wingSweep!=='detent'&&'wingSweep', view:'front', done:s=>s.cadcReset&&s.sw.wingSweep==='detent'},
 {g:'4 · Out of Oversweep', t:'Wings at <b>20°</b> and the flag at <b>AUTO</b> — the computer has them back',
- tgt:'inSweep', view:'front', done:s=>s.sweep<=20.5&&s.cadcReset},
+ first:s=>s.sw.wingSweep!=='detent'?'wingSweep':!s.cadcReset&&'masterReset', tgt:'inSweep', view:'front', done:s=>s.sweep<=20.5&&s.cadcReset&&s.sw.wingSweep==='detent'},
   ];
 
   if (boat) {
