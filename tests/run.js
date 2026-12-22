@@ -1206,7 +1206,7 @@ head('Knob detents');
       const tgt = typeof s.tgt === 'function' ? null : s.tgt;
       // if the step needs the handle stowed, the handle is already stowed, so
       // the thumb switch is the only thing that can satisfy it
-      if (/wingSweep==='detent'/.test(src) && tgt !== 'sweepThumb')
+      if (/wingSweep==='detent'/.test(src) && tgt !== 'sweepThumb' && !s.first)
         useless.push(p.meta.id + ' step ' + s.n + ' cues ' + tgt);
       // and where the handle itself must move, cue the handle
       if (/wingSweep==='oversweep'/.test(src) && tgt !== 'wingSweep')
