@@ -95,9 +95,8 @@ console.log('-------------');
   }
   ok('every control has positions, a valid start and a label for each', bad.length === 0, bad.slice(0, 3).join(' | '));
 
-  /* A knob with no angles sweeps a generic -70..+70 whatever is printed on the
-     panel, so a seven-position selector puts its pointer nowhere near the
-     detents. This is the check that would have caught that. */
+  /* tools/build-parts.py turns a knob's cut-out by these, so one without them
+     cannot point at the printed detents. */
   const knobs = C.filter(c => c.kind === 'knob' && c.states);
   const noAngles = knobs.filter(c => !c.angles);
   ok('every knob names the angle of each printed detent', noAngles.length === 0,

@@ -13,6 +13,7 @@
 import { controls } from './controls.js';
 import { gauges, TAPE_CH } from './gauges.js';
 import * as systems from './systems.js';
+import { parts } from './parts.js';
 
 import * as coldStart     from './procedures/cold-start.js';
 import * as carrierLaunch from './procedures/carrier-launch.js';
@@ -50,6 +51,7 @@ export default {
   sharedViews: {},
 
   controls,
+  parts,
   gauges,
   TAPE_CH,
 

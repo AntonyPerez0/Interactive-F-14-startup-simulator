@@ -5,6 +5,7 @@
    aircraft beyond the shape of its control and gauge records.
    ============================================================ */
 import { $, el, toast, smallScreen } from './dom.js';
+import { buildParts } from './parts.js';
 
 /* Every cockpit JPEG has a WebP twin beside it (tools/make-webp.py), and
    <picture> lets the browser take whichever it can decode, so nothing here
@@ -104,11 +105,20 @@ export function createViews(sim, ac) {
           if (n) n.style.display = on ? '' : 'none';
         }
       });
+      this.showParts();
       if (on) {
         const v = ac.views.find(x => x.id === this.view);
         if (v && v.altNote) toast(v.altNote, 'radio');
       }
     },
+
+    /* Where a control is now: its box, or wherever its handle has travelled to. */
+    at(c) {
+      const h = !this.edit && c.states && this.art && this.art.hit(c.id, sim.S.sw[c.id]);
+      return h ? { x: h[0], y: h[1], w: h[2], h: h[3] } : c;
+    },
+
+    hasArt(c) { return !!this.art && this.art.has(c.id); },
 
     buildTray(only) {
       if (this.tray) { this.tray.remove(); this.tray = null; }
@@ -144,10 +154,54 @@ export function createViews(sim, ac) {
       this.tray.querySelector('.trayhead').querySelector('b').textContent = shut ? '+' : '–';
     },
 
+    /* The switches cut out of this photo (see parts.js), made when it is first
+       shown. The alternate photo is the same shot with the throttle moved, so it
+       keeps them and adds the few that only it shows. */
+    showParts() {
+      const alt = this.view + ':alt';
+      const keys = [this.view, ...(this.altOn ? [alt] : [])].filter(k => ac.parts && ac.parts[k]);
+      keys.filter(k => !this.arts[k]).forEach(k => {
+        this.arts[k] = buildParts(ac.parts[k], ac.controls, () => this.settle());
+        $('#overlay').insertBefore(this.arts[k].node, $('#overlay').firstChild);
+      });
+      Object.entries(this.arts).forEach(([k, a]) => { a.node.style.display = keys.includes(k) ? '' : 'none'; });
+      const sets = this.sets = keys.map(k => this.arts[k]);
+      const of = id => sets.find(a => a.has(id));
+      this.art = sets.length ? {
+        has:    id => !!of(id),
+        hit:    (id, state) => of(id)?.hit(id, state),
+        lights: id => !!of(id)?.lights(id),
+        set:    (id, ...a) => of(id)?.set(id, ...a),
+        press:  (id, at) => of(id)?.press(id, at),
+      } : null;
+      this.settle();
+    },
+
+    /* The photo and its cut-outs load separately. Neither makes sense alone:
+       levers would float on grey, or switches sit where they were photographed
+       instead of where they are set. */
+    settle() {
+      const world = $('#world'), sets = this.sets || [];
+      const img = (this.altOn ? this.altImgs : this.imgs)[this.view];
+      const blank = !!img && img.complete === false;
+      if (blank && !img._settles) {
+        img._settles = true;
+        ['load', 'error'].forEach(t => img.addEventListener(t, () => this.settle()));
+      }
+      world.classList.toggle('blank', blank);
+      world.classList.toggle('waiting', sets.some(a => a.ready === null));
+      const lost = sets.some(a => a.ready === false);
+      if (lost && !world.classList.contains('noart'))
+        toast('The moving switches did not load. Every control still works and is outlined; reload to try again.', 'bad');
+      world.classList.toggle('noart', lost);
+    },
+
     buildOverlay() {
       const ov = $('#overlay');
       ov.innerHTML = '';
       this.gnodes = {};
+      this.arts = {};
+      this.showParts();
       this.nodes = Object.fromEntries(
         Object.entries(this.nodes).filter(([k]) => k.startsWith('tray:')));
 
@@ -213,20 +267,25 @@ export function createViews(sim, ac) {
         const v = el('div', 'val');
         v.textContent = c.name;
         n.appendChild(v);
-        if (c.kind === 'sw' || c.kind === 'lever') n.appendChild(el('div', 'stick'));
-        if (c.kind === 'knob') {               // round, whatever the shape of its box
-          const k = el('div', 'knob');
-          k.style.width = k.style.height = Math.min(c.w, c.h) * 0.7 + 'px';
-          n.appendChild(k);
-        }
-        if (c.kind === 'lamp') {
-          n.appendChild(el('div', 'lamp ' + (c.color || 'amber')));
-          n.style.background = 'transparent';
-          n.style.border = '1px solid rgba(65,224,124,.25)';
-        }
+        const art = this.hasArt(c) || !!c.peek;
+        n.classList.toggle('art', art);
+        n.classList.toggle('plain', !art && !!c.states);     // works, but nothing in the photo moves
+        n.classList.toggle('ro', !c.states);                 // a light or a dial: nothing to click
+        if (c.kind === 'lamp') n.appendChild(el('div', 'lamp ' + (c.color || 'amber')));
         ov.appendChild(n);
         this.nodes[c.id] = n;
       });
+      this.flash();
+    },
+
+    /* No mouse to hover with: outline what can be tapped for a moment when a
+       panel opens. */
+    flash() {
+      if (typeof matchMedia !== 'function' || !matchMedia('(hover:none)').matches) return;
+      const ov = $('#overlay');
+      ov.classList.add('flash');
+      clearTimeout(this._flash);
+      this._flash = setTimeout(() => ov.classList.remove('flash'), 1800);
     },
 
     setView(id) {
@@ -282,7 +341,9 @@ export function createViews(sim, ac) {
     },
     zoomAt(cx, cy, f) { this.setZoom(this.zoom * f, cx, cy); },
     apply() {
-      $('#world').style.transform = `translate(${this.panX}px,${this.panY}px) scale(${this.zoom})`;
+      // --z lets the cue ring keep its thickness on the screen at any zoom
+      $('#world').style.cssText =
+        `transform:translate(${this.panX}px,${this.panY}px) scale(${this.zoom});--z:${this.zoom}`;
     },
     /* Fit everything in `rects` on screen at once, rather than slamming the
        zoom to a fixed level and centring on one control. That keeps a readout
@@ -334,48 +395,39 @@ export function createViews(sim, ac) {
         }
         const n = this.nodes[c.id];
         if (!n) return;
+        if (this.art) {
+          const v = c.reads ? c.reads(S) : S.sw[c.id], i = c.states ? c.states.indexOf(v) : 0;
+          const lit = c.kind === 'lamp' ? !!S.caution?.[c.watch]
+            : c.sets ? S.sw[c.sets.id] === c.sets.value
+            : c.watch ? (typeof c.watch === 'function' ? !!c.watch(S) : !!S.caution[c.watch]) : i > 0;
+          const h = (!this.edit && this.art.hit(c.id, v)) || null;     // calibrating is about the photo
+          if ((n._hit || null) !== h) {
+            n._hit = h;
+            const b = this.at(c);
+            n.style.cssText += `;left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;
+          }
+          /* 'in' only records that a button was pressed; it has come back up,
+             unless it is one that latches. One with a light shows it that way. */
+          const stays = c.states?.length === 2 && i > 0 && ((v !== 'in' && v !== 'pressed') || !!c.latch) &&
+            !this.art.lights(c.id);
+          this.art.set(c.id, v, c.stack ? i : c.sets ? lit : stays, lit);
+        }
 
         if (c.kind === 'lamp') {
           const on = !!S.caution?.[c.watch];
-          n.querySelector('.lamp').classList.toggle('on', on);
+          n.querySelector('.lamp')?.classList.toggle('on', on);
           n.classList.toggle('lit', on);
           n.querySelector('.val').textContent = c.name + (on ? ' ▸ LIT' : '');
           return;
         }
         const idx = c.states.indexOf(S.sw[c.id]);
-        const f = c.states.length > 1 ? idx / (c.states.length - 1) : 0;
         const lbl = (c.lab && c.lab[S.sw[c.id]]) ?? S.sw[c.id];
         n.querySelector('.val').textContent = c.name + ' \u25b8 ' + lbl;
 
-        const stick = n.querySelector('.stick');
-        if (stick) {
-          if (c.axis === 'x') {
-            const sh = Math.max(14, c.h * 0.55), travel = Math.max(0, c.w - 16);
-            stick.style.height = sh + 'px';
-            stick.style.top = ((c.h - sh) / 2) + 'px';
-            stick.style.transform = `translateX(${(f - 0.5) * travel}px)`;
-          } else {
-            const dir = (c.updir === false) ? 1 : -1;      // higher state = up / forward
-            const sh = Math.max(16, Math.min(58, c.h * 0.45));
-            const travel = Math.max(0, c.h - sh - 8);
-            stick.style.height = sh + 'px';
-            stick.style.top = ((c.h - sh) / 2) + 'px';
-            // `rot` leans the whole throw over, for a panel photographed at an angle
-            stick.style.transform = (c.rot ? `rotate(${c.rot}deg) ` : '') +
-                                    `translateY(${dir * (f - 0.5) * travel}px)`;
-          }
-        }
-        const knob = n.querySelector('.knob');
-        if (knob) {
-          // a knob may name the angle of each printed detent; otherwise sweep a
-          // generic arc so the pointer at least moves
-          const ang = c.angles ? c.angles[idx] : (-70 + f * 140);
-          knob.style.transform = `translate(-50%,-50%) rotate(${ang}deg)`;
-        }
         n.classList.toggle('ok', idx > 0);
         if (c.watch) {
           const on = typeof c.watch === 'function' ? c.watch(S) : !!S.caution[c.watch];
-          n.classList.toggle('sel', on);
+          n.classList.toggle('sel', on && !(this.art && this.art.lights(c.id)));
         }
       });
 

@@ -8,6 +8,7 @@
 import { controls } from './controls.js';
 import { gauges, TAPE_CH } from './gauges.js';
 import * as systems from './systems.js';
+import { parts } from './parts.js';
 
 import * as pilotStart  from './procedures/pilot-start.js';
 import * as pilotStartCv from './procedures/pilot-start-carrier.js';
@@ -40,6 +41,7 @@ export default {
   sharedViews: { pilotBoth: ['front', 'consoles'] },
 
   controls,
+  parts,
   gauges,
   TAPE_CH,
 

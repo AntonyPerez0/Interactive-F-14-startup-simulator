@@ -8,7 +8,7 @@
            'rioL' | 'rioC' | 'rioR'  RIO
            tray:true                 not visible in any photo
    states  listed bottom-to-top, so a left-click moves the switch
-           up / forward. updir:false where the panel reads the other way.
+           up / forward.
    ============================================================ */
 
 export const controls = [
@@ -28,7 +28,7 @@ export const controls = [
     name:'MASTER CAUTION', color:'amber', watch:'masterCaution' },
 
   /* ================= PILOT · front panel ================================== */
-  { id:'parkBrake', view:'front', kind:'lever', x:22, y:857, w:102, h:88, updir:false,
+  { id:'parkBrake', view:'front', kind:'lever', x:22, y:857, w:102, h:88,
     name:'PARKING BRAKE', states:['off','set'], lab:{off:'RELEASED',set:'ENGAGED'}, init:'set' },
   { id:'gearHandle', view:'front', kind:'lever', x:210, y:738, w:46, h:60,
     name:'LANDING GEAR', states:['down','up'], lab:{down:'DOWN',up:'UP'}, init:'down' },
@@ -43,7 +43,7 @@ export const controls = [
     name:'WING/EXT TRANS', states:['off','auto','oride'],
     lab:{oride:'ORIDE',auto:'AUTO',off:'OFF'}, init:'auto' },
   // ---- landing configuration ----
-  { id:'hookHandle', view:'front', kind:'lever', x:1658, y:610, w:36, h:115, updir:false,
+  { id:'hookHandle', view:'front', kind:'lever', x:1658, y:610, w:36, h:115,
     name:'ARRESTING HOOK', states:['up','down'], lab:{up:'UP',down:'DOWN'}, init:'up' },
   { id:'altBaro', view:'front', kind:'knob', x:440, y:579, w:34, h:34,
     name:'ALTIMETER BARO SET', states:['set','turn'], lab:{set:'—',turn:'SET'}, init:'set' },
@@ -81,7 +81,7 @@ export const controls = [
 
   /* ================= PILOT · consoles ===================================== */
   // the pale FLAP block inboard of the left throttle — measured 56x97 at (332,162)
-  { id:'flapsLever', view:'consoles', kind:'lever', x:303, y:112, w:58, h:101, updir:false,
+  { id:'flapsLever', view:'consoles', kind:'lever', x:303, y:112, w:58, h:101,
     name:'SLATS / FLAPS', states:['up','down'], lab:{up:'UP',down:'DOWN'}, init:'up' },
   { id:'throttleL', view:'consoles', kind:'lever', x:370, y:146, w:76, h:180,
     name:'LEFT THROTTLE', states:['off','idle','half','mil'],
@@ -89,7 +89,7 @@ export const controls = [
   { id:'throttleR', view:'consoles', kind:'lever', x:450, y:112, w:92, h:214,
     name:'RIGHT THROTTLE', states:['off','idle','half','mil'],
     lab:{off:'CUTOFF',idle:'IDLE',half:'HALF',mil:'MIL'}, init:'off' },
-  { id:'wingSweep', view:'consoles', kind:'lever', x:572, y:100, w:28, h:252,
+  { id:'wingSweep', view:'consoles', kind:'lever', x:596, y:34, w:56, h:82,
     name:'EMERG WING SWEEP HANDLE', states:['oversweep','fwd','detent'],
     lab:{oversweep:'OVERSWEEP 68°',fwd:'FWD 20° (raised)',detent:'FWD 20° · IN DETENT'},
     init:'oversweep' },
@@ -124,7 +124,7 @@ export const controls = [
   { id:'airSource', view:'consoles', kind:'push', x:1502, y:638, w:40, h:208, stack:'v',
     name:'AIR SOURCE', states:['ram','leng','reng','both','off'],
     lab:{ram:'RAM',leng:'L ENG',reng:'R ENG',both:'BOTH ENG',off:'OFF'}, init:'off' },
-  { id:'hydTransfer', view:'consoles', kind:'lever', x:1399, y:974, w:36, h:92, updir:false,
+  { id:'hydTransfer', view:'consoles', kind:'lever', x:1399, y:974, w:36, h:92,
     name:'HYD TRANSFER PUMP', states:['shutoff','norm'],
     lab:{norm:'NORM',shutoff:'SHUTOFF'}, init:'norm' },
   { id:'emergFltHyd', view:'consoles', kind:'lever', x:1851, y:855, w:36, h:106,

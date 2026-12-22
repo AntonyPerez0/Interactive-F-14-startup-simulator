@@ -23,7 +23,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 NOT COVERED BY THIS LICENCE
 
-The cockpit photographs under assets/f14b/ are screenshots of DCS World and are
+The cockpit photographs under assets/f14b/ and assets/fa18c/, and the switches cut
+out of them (parts-*.webp), are screenshots of DCS World and are
 the property of Eagle Dynamics and Heatblur Simulations. They are not ours to
 license and are not granted to you by the terms above. If you fork this, replace
 them or obtain permission yourself.
@@ -31,6 +32,9 @@ them or obtain permission yourself.
 The Virtual Weapons Academy insignia under assets/brand/ belongs to that
 squadron and is used with their involvement in the project. It is not covered
 either.
+
+The font tools/parts/legend.otf is a subset of Inter, under the SIL Open Font
+License 1.1; see tools/parts/OFL.txt.
 
 Everything else -- the simulation, the checklist engine, the interface, the
 tests and the tooling -- is offered under the MIT terms above.

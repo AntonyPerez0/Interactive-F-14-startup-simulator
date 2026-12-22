@@ -27,8 +27,9 @@
            up/down switch, left to right for a sideways one (`axis:'x'`), so
            a left-click always moves up or right. `init` names the position a
            parked Hornet is found in, wherever that falls in the list.
-   rot     degrees to lean an up/down stick, for the right console, whose
-           photograph (and so every legend on it) is rotated.
+   axis    for the reader only: the switch itself moves as its cut-out says
+           (tools/parts/).
+   latch   a push button that stays in once pressed.
    watch   the key in S.caution that lights the control.
    ============================================================ */
 
@@ -41,7 +42,7 @@ export const controls = [
     lab:{out:'\u2014', in:'PRESSED'}, init:'out', watch:'masterCaution' },
   { id:'ready', view:'front', kind:'lamp', x:444, y:283, w:36, h:36,
     name:'READY / DISCH light', watch:'ready', color:'green' },
-  { id:'fireExtgh', view:'front', kind:'push', x:612, y:121, w:44, h:43,
+  { id:'fireExtgh', latch:true, view:'front', kind:'push', x:612, y:121, w:44, h:43,
     name:'FIRE / EXTGH pushbutton (left engine)',
     states:['out','in'],
     lab:{out:'\u2014', in:'PRESSED'}, init:'out' },
@@ -172,7 +173,7 @@ export const controls = [
     lab:{off:'OFF', night:'NIGHT', day:'DAY'}, init:'off', angles:[-90,-62,62] },
   { id:'ddiR', view:'front', kind:'lamp', x:1146, y:235, w:220, h:217,
     name:'Right DDI (Digital Display Indicator)' },
-  { id:'fireExtghR', view:'front', kind:'push', x:1227, y:122, w:42, h:42,
+  { id:'fireExtghR', latch:true, view:'front', kind:'push', x:1227, y:122, w:42, h:42,
     name:'FIRE / EXTGH pushbutton (right engine / APU)',
     states:['out','in'],
     lab:{out:'\u2014', in:'PRESSED'}, init:'out' },
@@ -247,7 +248,9 @@ export const controls = [
     states:['out','in'],
     lab:{out:'\u2014', in:'PRESSED'}, init:'out' },
   { id:'flapsAdvisory', view:'front', kind:'lamp', x:525, y:689, w:46, h:13,
-    name:'FLAPS advisory light', watch:'flapsOut', color:'green' },
+    name:'FLAPS advisory light', watch:'flapsOut', color:'green', reads: s => s.sw.flapSw },
+  { id:'gearLights', view:'front', kind:'lamp', x:523, y:659, w:47, h:28,
+    name:'Gear down lights', watch:'gearDown', color:'green' },
 
   /* ===== FRONT · AMPCD ================================================= */
   { id:'ampcd', view:'front', kind:'lamp', x:839, y:588, w:209, h:209,
@@ -533,31 +536,31 @@ export const controls = [
   /* ===== PANELS · Right Console — Electrical =========================== */
   { id:'battVolt', view:'rcon', kind:'lamp', x:478, y:472, w:99, h:84,
     name:'Battery voltage gauge' },
-  { id:'lGen', view:'rcon', kind:'sw', rot:-70, x:580, y:519, w:56, h:55,
+  { id:'lGen', view:'rcon', kind:'sw', x:580, y:519, w:56, h:55,
     name:'L GEN switch (NORM / OFF)', states:['off','norm'],
     lab:{norm:'NORM', off:'OFF'}, init:'norm' },
-  { id:'battSw', view:'rcon', kind:'sw', rot:-70, x:626, y:415, w:60, h:64,
+  { id:'battSw', view:'rcon', kind:'sw', x:626, y:415, w:60, h:64,
     name:'BATT switch (ON / OFF / ORIDE)', states:['oride','off','on'],
     lab:{off:'OFF', on:'ON', oride:'ORIDE'}, init:'off' },
-  { id:'rGen', view:'rcon', kind:'sw', rot:-70, x:692, y:336, w:50, h:51,
+  { id:'rGen', view:'rcon', kind:'sw', x:692, y:336, w:50, h:51,
     name:'R GEN switch (NORM / OFF)', states:['off','norm'],
     lab:{norm:'NORM', off:'OFF'}, init:'norm' },
 
   /* ===== PANELS · Right Console — ECS & Anti-Ice ======================= */
-  { id:'ecsMode', view:'rcon', kind:'sw', rot:-70, x:671, y:547, w:64, h:66,
+  { id:'ecsMode', view:'rcon', kind:'sw', x:671, y:547, w:64, h:66,
     name:'ECS MODE switch (AUTO / MAN / OFF-RAM)', states:['offram','man','auto'],
     lab:{auto:'AUTO', man:'MAN', offram:'OFF/RAM'}, init:'auto' },
   { id:'ecsTemp', view:'rcon', kind:'knob', x:724, y:439, w:76, h:78,
     name:'ECS TEMP knob (COLD / HOT)',
     states:['min','set'],
     lab:{min:'\u2014', set:'SET'}, init:'min', angles:[166,456] },
-  { id:'cabinPressSw', view:'rcon', kind:'sw', rot:-70, x:780, y:369, w:49, h:53,
+  { id:'cabinPressSw', view:'rcon', kind:'sw', x:780, y:369, w:49, h:53,
     name:'CABIN PRESS switch (NORM / DUMP / RAM-DUMP)', states:['ramdump','dump','norm'],
     lab:{norm:'NORM', dump:'DUMP', ramdump:'RAM/DUMP'}, init:'norm' },
-  { id:'pitotHeat', view:'rcon', kind:'sw', rot:-70, x:802, y:621, w:44, h:44,
+  { id:'pitotHeat', view:'rcon', kind:'sw', x:802, y:621, w:44, h:44,
     name:'PITOT ANTI ICE switch (ON / AUTO)', states:['auto','on'],
     lab:{auto:'AUTO', on:'ON'}, init:'auto' },
-  { id:'engAntiIce', view:'rcon', kind:'sw', rot:-70, x:840, y:549, w:39, h:42,
+  { id:'engAntiIce', view:'rcon', kind:'sw', x:840, y:549, w:39, h:42,
     name:'ENG ANTI ICE switch (ON / OFF / TEST)', states:['test','off','on'],
     lab:{off:'OFF', on:'ON', test:'TEST'}, init:'off' },
   { id:'bleedAir', view:'rcon', kind:'knob', x:871, y:421, w:75, h:78,
@@ -574,7 +577,7 @@ export const controls = [
   { id:'floodLt', view:'rcon', kind:'knob', x:999, y:469, w:62, h:62,
     name:'FLOOD lights knob (OFF / BRT)', states:['off','brt'],
     lab:{off:'OFF', brt:'BRT'}, init:'off', angles:[150,464] },
-  { id:'ltTest', view:'rcon', kind:'sw', rot:-70, x:1032, y:747, w:38, h:42,
+  { id:'ltTest', view:'rcon', kind:'sw', x:1032, y:747, w:38, h:42,
     name:'LT TEST switch (TEST / OFF)', states:['off','test'],
     lab:{off:'OFF', test:'TEST'}, init:'off' },
   { id:'warnCautLt', view:'rcon', kind:'knob', x:1052, y:652, w:62, h:68,
@@ -585,7 +588,7 @@ export const controls = [
     name:'CHART light knob',
     states:['min','set'],
     lab:{min:'\u2014', set:'SET'}, init:'min', angles:[147,455] },
-  { id:'ltMode', view:'rcon', kind:'sw', rot:-70, x:1135, y:488, w:54, h:60,
+  { id:'ltMode', view:'rcon', kind:'sw', x:1135, y:488, w:54, h:60,
     name:'Lighting MODE switch (NITE / DAY)', states:['day','nvg'],
     lab:{day:'DAY', nvg:'NVG'}, init:'day' },
 
@@ -593,18 +596,18 @@ export const controls = [
   { id:'defog', view:'rcon', kind:'lever', axis:'x', x:1054, y:324, w:60, h:118,
     name:'DEFOG lever', states:['high','norm','low'],
     lab:{low:'LOW', norm:'NORM', high:'HIGH'}, init:'norm' },
-  { id:'windshieldAntiIce', view:'rcon', kind:'sw', rot:-70, x:1243, y:438, w:55, h:52,
+  { id:'windshieldAntiIce', view:'rcon', kind:'sw', x:1243, y:438, w:55, h:52,
     name:'WINDSHIELD ANTI ICE switch', states:['rain','off','antiice'],
     lab:{rain:'RAIN', off:'OFF', antiice:'ANTI ICE'}, init:'off' },
 
   /* ===== PANELS · Right Console — Sensors ============================== */
-  { id:'flirSw', view:'rcon', kind:'sw', rot:-70, x:1148, y:768, w:48, h:59,
+  { id:'flirSw', view:'rcon', kind:'sw', x:1148, y:768, w:48, h:59,
     name:'FLIR switch (ON / STBY / OFF)', states:['off','stby','on'],
     lab:{off:'OFF', stby:'STBY', on:'ON'}, init:'off' },
-  { id:'ltdr', view:'rcon', kind:'sw', rot:-70, x:1202, y:664, w:61, h:59,
+  { id:'ltdr', view:'rcon', kind:'sw', x:1202, y:664, w:61, h:59,
     name:'LTD/R switch (ARM / SAFE)', states:['aft','safe','arm'],
     lab:{aft:'AFT', safe:'SAFE', arm:'ARM'}, init:'safe' },
-  { id:'lstNflr', view:'rcon', kind:'sw', rot:-70, x:1221, y:582, w:52, h:50,
+  { id:'lstNflr', view:'rcon', kind:'sw', x:1221, y:582, w:52, h:50,
     name:'LST/NFLR switch (ON / OFF)', states:['off','on'],
     lab:{off:'OFF', on:'ON'}, init:'off' },
   { id:'radarKnob', view:'rcon', kind:'knob', x:1240, y:782, w:76, h:84,

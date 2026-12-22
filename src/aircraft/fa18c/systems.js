@@ -84,7 +84,7 @@ export function initState(S, sw) {
          `lamp` from this map, so anything on the panel that glows lives here
          too — the green APU READY, the HOOK light, READY/DISCH, the FLAPS
          advisory and the standby caution panel as a whole. */
-      apuReady: false, hookDown: false, ready: false, flapsOut: false,
+      apuReady: false, hookDown: false, ready: false, flapsOut: false, gearDown: false,
       stbyPanel: false, fireL: false, fireR: false,
     },
   });
@@ -350,6 +350,7 @@ export function tick(sim, dt, real) {
   /* the extinguisher bottle is armed, which is not the same as engines ready */
   C.ready = S.power && (sw.fireExtgh === 'in' || sw.fireExtghR === 'in');
   C.flapsOut = S.power && sw.flapSw !== 'auto';
+  C.gearDown = S.power && sw.gearHandle === 'down';
   C.stbyPanel = C.ckSeat || C.apuAcc || C.battSw || C.genTie || C.fuelLo
              || C.fces || C.lGen || C.rGen;
   C.fireL = false;

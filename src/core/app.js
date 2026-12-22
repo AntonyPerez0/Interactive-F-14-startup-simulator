@@ -335,6 +335,19 @@ $('#stage').addEventListener('contextmenu', e => {
   if (b) { e.preventDefault(); A.play(soundFor(b.dataset.tray)); sim.click(b.dataset.tray, -1); }
 });
 
+/* a button goes in under the finger and comes out when it lifts */
+let pushed = null;
+stage.addEventListener('pointerdown', e => {
+  const hs = e.target.closest('.hs');
+  if (!hs || !V.art || V.edit || !e.isPrimary) return;
+  const r = $('#world').getBoundingClientRect();
+  V.art.press(pushed = hs.dataset.id, [(e.clientX - r.left) / V.zoom, (e.clientY - r.top) / V.zoom]);
+});
+['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => {
+  if (pushed && V.art) V.art.press(pushed, null);
+  pushed = null;
+}));
+
 /* pan, zoom, drag-to-calibrate */
 let drag = null;
 stage.addEventListener('pointerdown', e => {
@@ -479,17 +492,19 @@ const hint = () => {
   // result while you work it — the CAP keypad and its TID line, for instance
   const step = K.current();
   const extra = [].concat(c.ctx || [], (step && step.ctx) || []);
-  const rects = [c];
+  const here = V.at(c);
+  const rects = here === c ? [c] : [here, c];     // a handle that travels: where it is, and its slot
+  const dials = [];                    // read, not worked
   extra.forEach(id => {
     const r = ac.controls.find(x => x.id === id) || ac.gauges.find(x => x.id === id);
-    if (r && r.x != null && (r.view === V.view || V.viewsOf(r).includes(V.view))) rects.push(r);
+    if (r && r.x != null && (r.view === V.view || V.viewsOf(r).includes(V.view))) { rects.push(V.at(r)); if (!r.states) dials.push(r); }
   });
   V.frameOn(rects);
   /* On a phone, far-flung context can shrink the switch itself past tapping. The
      readouts go first, so a keypad still shows whole, then everything else. */
-  const tiny = () => smallScreen() && Math.min(c.w, c.h) * V.zoom < 20;
-  if (tiny()) V.frameOn(rects.filter(r => r.states || r === c));
-  if (tiny()) V.frameOn([c]);
+  const tiny = () => smallScreen() && Math.min(here.w, here.h) * V.zoom < 20;
+  if (tiny()) V.frameOn(rects.filter(r => !dials.includes(r)));
+  if (tiny()) V.frameOn([here]);
   KB.clear(V.nodes[c.id] || V.gnodes[c.id]);
 };
 K.onHint = hint;
@@ -678,7 +693,8 @@ try {
       const first = V.imgs[ac.views[0].id];
       const webp = /\.webp$/.test((first && first.currentSrc) || '');
       const urls = catalogue.filter(c => c.module)
-        .flatMap(c => c.module.views.flatMap(v => [v.src, v.altSrc]))
+        .flatMap(c => c.module.views.flatMap(v => [v.src, v.altSrc])
+          .concat(Object.values(c.module.parts || {}).map(p => p.src)))      // and the switches cut from them
         .filter(Boolean)
         .map(s => (webp && webpOf(s)) || s);
       navigator.serviceWorker.ready

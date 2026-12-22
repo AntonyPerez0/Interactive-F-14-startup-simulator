@@ -6,17 +6,28 @@
    a Scramble that solved steps, two controls sharing one patch of photo. They
    run on the real modules, for every aircraft, so the next jet is covered too.
    ============================================================ */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createSim } from '../src/core/sim.js';
 import { aircraft, catalogue } from '../src/aircraft/registry.js';
 import { PHASES } from '../src/core/menu.js';
 import { createChecklist } from '../src/core/checklist.js';
+import { buildParts } from '../src/core/parts.js';
 
 let bad = 0;
 const ok = (m, cond, note = '') => {
   console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${m.padEnd(52)} ${note}`);
   if (!cond) bad++;
 };
+/* just enough of a page to build the cut-outs in */
+const made = [];
+globalThis.document ??= { baseURI: 'http://x/', createElement: () => {
+  const cls = new Set();
+  const n = { cls, style: {}, appendChild() {},
+    set className(v) { v.split(' ').forEach(c => cls.add(c)); },
+    classList: { add: c => cls.add(c), remove: c => cls.delete(c), toggle: (c, on) => on ? cls.add(c) : cls.delete(c) } };
+  made.push(n);
+  return n;
+} };
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
 console.log('\nAudit regressions');
@@ -101,6 +112,38 @@ for (const ac of aircraft) {
 
   /* One detent angle per state, or the pointer points nowhere. */
   const mis = ac.controls.filter(c => c.angles && c.angles.length !== c.states.length);
+  /* A switch with no cut-out would show nothing at all when it is worked. */
+  const cut = id => Object.values(ac.parts).map(s => s.parts[id]).find(Boolean);
+  const placard = { fa18c: ['emergGear', 'emergBrk'] }[ac.id] || [];      // printed plates, nothing to move
+  const bald = ac.controls.filter(c => c.x != null && !c.tray && c.kind !== 'lamp' &&
+    !placard.includes(c.id) && !(cut(c.id) && cut(c.id).move.length));
+  ok('every switch, knob and button moves its own photo', !bald.length, bald.map(c => c.id).join(', '));
+  const stuck = ac.controls.filter(c => { const p = cut(c.id);
+    return p && c.states && ['sw', 'knob', 'lever'].includes(c.kind) &&
+      new Set(c.states.map(s => s === p.home ? 'home' :
+        p.move.map(m => (m.show && !m.show.includes(s) ? '-' : (m.at || {})[s] || '+')).join())).size < c.states.length; });
+  ok('and looks different in every position', !stuck.length, stuck.map(c => c.id).join(', '));
+  /* Every annunciator once came up dark: with no states of its own, "undefined"
+     matched the position the photo was taken in and the light was faded out. */
+  const dark = [];
+  Object.values(ac.parts).forEach(sheet => {
+    const art = buildParts(sheet, ac.controls);
+    ac.controls.filter(c => c.kind === 'lamp' && art.lights(c.id)).forEach(c => {
+      // the flaps light shows a different caption for each flap position
+      const state = (cut(c.id).move.find(m => m.lit && m.show) || { show: [] }).show[0];
+      const shown = lit => {
+        art.set(c.id, state, false, lit);
+        return made.filter(n => n.cls.has('part') && !n.cls.has('home') && !n.cls.has('gone')).length;
+      };
+      const off = shown(false);
+      if (shown(true) <= off) dark.push(c.id);
+      shown(false);
+    });
+    made.length = 0;
+  });
+  ok('every warning light in a photo comes on', !dark.length, dark.join(', '));
+  ok('its image is on disk', Object.values(ac.parts).every(s => existsSync(new URL('../' + s.src, import.meta.url))));
+
   ok('every knob has an angle for every position', !mis.length, mis.map(c => c.id).join(', '));
 
   /* Rows that share a key cannot both be picked with it. */

@@ -86,15 +86,39 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
 #overlay{position:absolute;top:0;left:0;width:1920px;height:1080px}
 
 /* ---------- hotspots ---------- */
-.hs{position:absolute;border:1.5px solid rgba(65,224,124,.38);border-radius:3px;
-    background:rgba(65,224,124,.04);transition:background .12s,border-color .12s,box-shadow .12s}
-.hs:hover{background:rgba(65,224,124,.2);border-color:var(--phos);box-shadow:0 0 0 3px rgba(65,224,124,.12)}
+/* the switches: pixels of the photo, put back where the switch is set (parts.js) */
+.parts{position:absolute;inset:0;pointer-events:none}
+.parts.wait{visibility:hidden}
+/* until the cut-outs arrive the photo may show a switch where it is not set */
+#world.waiting img{filter:brightness(.6)}
+#world.blank .part,#world.blank .gauge{visibility:hidden}
+#world.blank img{background:none}
+.part{position:absolute;background-image:var(--atlas);background-repeat:no-repeat;
+  transition:transform .13s cubic-bezier(.3,1.35,.5,1),opacity 0s}
+.part.home{opacity:0;transition:transform .13s cubic-bezier(.3,1.35,.5,1),opacity .06s linear .15s}
+.part.gone{opacity:0}
+.part.button{transition:transform .07s ease-out,filter .07s ease-out}
+.part.button.in{transform:translateY(.6px) scale(.93);filter:brightness(.72)}
+
+/* what you can click. Nothing shows on the panel until you point at it, are
+   being shown it, or ask for the labels: the switch is there to be seen */
+.hs{position:absolute;border:1.5px solid transparent;border-radius:5px;cursor:pointer;
+    transition:background .12s,border-color .12s,box-shadow .12s}
+body.labels .hs,#overlay.flash .hs:not(.ro),.noart .hs:not(.ro){border-color:rgba(65,224,124,.38)}
+.hs:hover,body.labels .hs:hover{border-color:rgba(65,224,124,.55);box-shadow:0 0 10px rgba(65,224,124,.18)}
+.hs.ro{cursor:help}
+.hs.ro:hover{border-color:transparent;box-shadow:none}
 .hs.hidden{opacity:0;pointer-events:auto}
 .hs.hidden:hover{opacity:1}
 .cue{animation:cue 1.05s ease-in-out infinite}
-.hs.cue{border-color:var(--amber);background:rgba(255,176,46,.16)}
 @keyframes cue{0%,100%{box-shadow:0 0 0 0 rgba(255,176,46,.55)}50%{box-shadow:0 0 0 10px rgba(255,176,46,0)}}
-.hs.ok{border-color:rgba(65,224,124,.9)}
+body.labels .hs.ok,.noart .hs.ok,.hs.plain.ok{border-color:rgba(65,224,124,.9)}
+/* the ring is measured on the screen, not the photo, or it vanishes zoomed out */
+.hs.cue,body.labels .hs.cue,.hs.cue:hover{border-color:transparent;animation-name:cueHs;
+  outline:calc(2px / var(--z,1)) solid var(--amber);outline-offset:calc(1px / var(--z,1));
+  box-shadow:0 0 calc(12px / var(--z,1)) calc(3px / var(--z,1)) rgba(255,176,46,.55)}
+@keyframes cueHs{0%,100%{box-shadow:0 0 0 0 rgba(255,176,46,.6)}
+  50%{box-shadow:0 0 0 calc(11px / var(--z,1)) rgba(255,176,46,0)}}
 .hs .val{
   position:absolute;left:50%;bottom:100%;transform:translateX(-50%);
   margin-bottom:3px;white-space:nowrap;font-family:var(--data);font-size:11px;
@@ -103,20 +127,13 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
   pointer-events:none;opacity:0;transition:opacity .12s;z-index:5;
 }
 .hs:hover .val,.hs.cue .val,body.labels .hs .val{opacity:1}
-.hs.lit{border-color:rgba(255,176,46,.55)}
-.hs.cue .val{color:var(--amber);border-color:rgba(255,176,46,.5)}
-/* animated switch stick drawn inside a hotspot */
-.stick{position:absolute;left:50%;width:6px;margin-left:-3px;border-radius:3px;
-  background:linear-gradient(180deg,#f2f5f5,#8b989a);box-shadow:0 0 5px #000,0 0 0 1px rgba(0,0,0,.6);
-  transition:transform .18s cubic-bezier(.2,1.4,.4,1)}
-.stick:after{content:"";position:absolute;left:-2px;right:-2px;top:-3px;height:7px;border-radius:4px;
-  background:linear-gradient(180deg,#fff,#b9c4c6)}
-.knob{position:absolute;left:50%;top:50%;width:70%;height:70%;transform:translate(-50%,-50%);
-  border-radius:50%;border:2px solid rgba(230,236,236,.85);transition:transform .25s ease}
-.knob:after{content:"";position:absolute;left:50%;top:3px;width:3px;height:42%;margin-left:-1.5px;
-  background:#fff;border-radius:2px}
+body.labels .hs.lit{border-color:rgba(255,176,46,.55)}
+.hs.cue .val{color:var(--amber);border-color:rgba(255,176,46,.5);font-size:max(11px,calc(11px / var(--z,1)));
+  margin-bottom:calc(6px / var(--z,1));z-index:6;width:max-content;max-width:calc(260px / var(--z,1))}
 .lamp{position:absolute;inset:0;border-radius:2px;pointer-events:none;opacity:0;transition:opacity .15s}
 .lamp.on{opacity:1}
+.hs.art .lamp{display:none}                  /* the photo's own light comes on instead */
+.noart .hs.art .lamp{display:block}
 .lamp.amber{background:rgba(255,168,30,.5);mix-blend-mode:screen;
   box-shadow:0 0 14px 4px rgba(255,176,46,.45),0 0 0 1px rgba(255,200,110,.5) inset}
 .lamp.red{background:rgba(255,60,44,.5);mix-blend-mode:screen;
@@ -262,7 +279,7 @@ body.edit #toast{bottom:64px}   /* clear of the calibrate bar */
 /* edit mode */
 body.edit .hs{cursor:move;border-style:dashed;border-color:var(--amber)}
 body.edit .gauge,body.edit .digi{pointer-events:auto;cursor:move;outline:1px dashed rgba(255,176,46,.7)}
-.gauge.cue,.digi.cue{outline:1.5px solid var(--amber);outline-offset:2px;animation:cue 1.05s ease-in-out infinite}
+.gauge.cue,.digi.cue{outline:calc(2px / var(--z,1)) solid var(--amber);outline-offset:2px;animation:cue 1.05s ease-in-out infinite}
 #editbar{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;z-index:36;
   background:rgba(9,13,14,.95);border:1px solid var(--amber);border-radius:3px;padding:8px 10px;
   display:none;gap:6px;align-items:center}
@@ -341,8 +358,7 @@ body.edit #editbar{display:flex}
 .kbkeys button:last-child{margin-left:auto}
 @media (max-width:900px){#kneecard{right:8px;left:8px;width:auto}}
 
-.hs.sel{border-color:var(--phos);background:rgba(65,224,124,.28);
-  box-shadow:0 0 12px rgba(65,224,124,.45)}
+.hs.sel{box-shadow:inset 0 0 9px rgba(120,255,170,.55),0 0 9px rgba(65,224,124,.4)}
 
 /* a step you fly rather than switch — tap the line to confirm it */
 .ackbadge{display:none;margin-left:8px;font-size:9px;letter-spacing:.18em;text-transform:uppercase;
@@ -575,12 +591,11 @@ a.proclink .n{color:var(--txt-dim)}
 
 /* ---------- a pointer drawn over a real dial ---------- */
 .gauge.needle{pointer-events:none;border-radius:50%;transition:opacity .2s}
-.gauge.needle i{position:absolute;left:50%;bottom:50%;width:3px;height:43%;
-  background:linear-gradient(180deg,#f2f4ef,#b9bfb6);border-radius:2px;
-  transform-origin:50% 100%;transform:translateX(-50%);
-  box-shadow:0 0 5px rgba(0,0,0,.85)}
+.gauge.needle i{position:absolute;left:50%;bottom:50%;width:4px;height:43%;
+  background:linear-gradient(90deg,#c9ccc4,#f1f2ec 45%,#a9ada4);clip-path:polygon(50% 0,72% 12%,100% 100%,0 100%,28% 12%);
+  transform-origin:50% 100%;transform:translateX(-50%);filter:drop-shadow(1px 1px 1px rgba(0,0,0,.7))}
 .gauge.needle b{position:absolute;left:50%;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;
-  border-radius:50%;background:#d7dbd3;box-shadow:0 0 4px rgba(0,0,0,.8)}
+  border-radius:50%;background:radial-gradient(circle at 40% 35%,#4a4d4e,#1b1d1e 65%,#0c0d0e);box-shadow:0 1px 2px rgba(0,0,0,.8)}
 
 /* ---------- tracks drawn on the TID ---------- */
 .tidtracks{position:absolute;inset:0;display:none;font-family:var(--data);color:var(--phos)}
