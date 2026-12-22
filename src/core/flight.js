@@ -15,6 +15,8 @@
      vs     ft/min to climb or descend at
      turn   bank to turn with, instead of 45
      accel  kt a second at most, instead of 25: a catapult, or the wire
+     through  the next step carries straight on: this one is there a few seconds early,
+              so nothing levels off or rolls out in between
    Everything else carries on into the steps after it.
    ============================================================ */
 
@@ -30,7 +32,7 @@ export function flyTo(S, steps, i) {
   if (S.air.step !== i) { S.air.step = i; S.air.rush = false; }   // hurrying is for the step you hurried
   let want = null;
   for (let k = 0; k <= i; k++) if (steps[k] && steps[k].fly)
-    want = { ...want, vs: undefined, turn: undefined, accel: undefined, ...steps[k].fly };
+    want = { ...want, vs: undefined, turn: undefined, accel: undefined, through: undefined, ...steps[k].fly };
   S.air.to = want;
 }
 
@@ -38,11 +40,21 @@ export function flyTo(S, steps, i) {
 export function arrived(S) {
   const a = S.air, t = a && a.to;
   if (!t) return true;
-  const near = (k, by) => t[k] === undefined || Math.abs(a[k] - t[k]) <= by;
+  const by = t.through ? 5 : 0;                      // seconds early, what the countdown takes
+  const near = (k, off) => t[k] === undefined || Math.abs(a[k] - t[k]) <= off;
   const landing = t.alt !== undefined && t.alt <= (t.ground ?? a.ground) + 5;
-  return near('ias', 5) && near('alt', landing ? 2 : 20) && near('aoa', .6) && near('rng', .1) &&
-    (a.ias < 100 || (near('hdg', 3) && Math.abs(a.bank - (t.bank || 0)) < 5));
+  const round = t.brg === undefined || a.brg === null || Math.abs(turnTo(a.brg, t.brg)) <= 8;
+  return near('ias', 5) && near('aoa', .6) && near('rng', .1) && round &&
+    near('alt', landing ? 2 : Math.max(20, Math.abs(a.vs) / 60 * by)) &&
+    (a.ias < 100 || (near('hdg', Math.max(3, turnRate(a, t) * by)) && (t.through || Math.abs(a.bank - (t.bank || 0)) < 5)));
 }
+
+/* the short way round from one bearing to another */
+const turnTo = (from, to) => ((to - from) % 360 + 540) % 360 - 180;
+
+/* Degrees a second at this bank and speed, and half as much again: a pattern
+   flown at its true pace is a long time to look at one dial. */
+const turnRate = (a, t) => Math.min(12, 1.5 * 1091 * Math.tan(Math.abs(t.turn || 45) * Math.PI / 180) / Math.max(120, a.tas));
 
 const toward = (v, to, step) => v + Math.max(-step, Math.min(step, to - v));
 
@@ -59,22 +71,22 @@ function step(S, dt) {
   const was = a.alt;
   if (t.ias !== undefined)
     a.ias = toward(a.ias, t.ias, Math.max(2, Math.min(t.accel ?? 25, Math.abs(t.ias - a.ias) * (t.accel ? 2 : .5))) * dt);
-  /* The rate is held until just short of the height, so the needle can be read.
-     Nothing climbs before it has flying speed. */
+  /* A rate that was asked for is held all the way; otherwise it eases in at the
+     end. Nothing climbs before it has flying speed. */
   if (t.alt !== undefined && (t.alt < a.alt || a.ias > 120)) {
     const most = Math.abs(t.vs ?? (a.alt < 2500 && a.ias < 260 ? 1000 : 6000)) / 60;
-    a.alt = toward(a.alt, t.alt, Math.min(most, Math.max(2, Math.abs(t.alt - a.alt) * .5)) * dt);
+    a.alt = toward(a.alt, t.alt, (t.vs ? most : Math.min(most, Math.max(2, Math.abs(t.alt - a.alt) * .5))) * dt);
   }
   /* a deck is under you as you cross the ramp, and until you have left it */
   if (t.ground !== undefined && (t.ground > a.ground || a.alt > a.ground + 10)) a.ground = t.ground;
   if (t.rng !== undefined) a.rng = a.rng === null ? t.rng : toward(a.rng, t.rng, .5 * dt);
   if (t.brg !== undefined) {
-    const off = a.brg === null ? 0 : ((t.brg - a.brg) % 360 + 540) % 360 - 180;
+    const off = a.brg === null ? 0 : turnTo(a.brg, t.brg);
     a.brg = a.brg === null ? t.brg : a.brg + Math.max(-45 * dt, Math.min(45 * dt, off));
   }
   const vs = dt > 0 ? (a.alt - was) / dt * 60 : 0;
   a.vs += (vs - a.vs) * Math.min(1, 2 * dt);
-  if (Math.abs(a.vs) < 1) a.vs = 0;
+  if (!vs && Math.abs(a.vs) < 1) a.vs = 0;
 
   /* a turn rolls in, holds its bank and rolls out on the heading */
   let bank = t.bank || 0;
@@ -82,9 +94,9 @@ function step(S, dt) {
   else if (t.hdg !== undefined) {
     const left = t.hdg - a.hdg;
     if (Math.abs(left) > .05) {
-      const rate = Math.min(12, Math.abs(left) * .6 + .2);
+      const rate = Math.min(turnRate(a, t), t.through ? 12 : Math.abs(left) * .6 + .2);
       a.hdg = toward(a.hdg, t.hdg, rate * dt);
-      bank = Math.sign(left) * Math.min(Math.abs(t.turn || 45), Math.abs(left) * 2.5);
+      bank = Math.sign(left) * Math.min(Math.abs(t.turn || 45), t.through ? 90 : Math.abs(left) * 2.5);
     } else a.hdg = t.hdg;
   }
   a.bank += (bank - a.bank) * Math.min(1, 1.6 * dt);

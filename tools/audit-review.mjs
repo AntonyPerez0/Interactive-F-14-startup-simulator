@@ -44,7 +44,7 @@ chk('4  cooling risks a casualty, does not gate',
 
 console.log('\npilot procedures');
 chk('5  manual sweep needs the handle stowed',
-    /sweepThumb === 'aft' \? 68/.test(sys) &&
+    /sweepThumb === 'aft' \? SWEEP\.aft/.test(sys) &&
     /wingSweep==='detent'/.test(step('landing-shore', /thumb switch/).done.toString()));
 chk('6  landing lights off on the boat',
     /landingLights==='off'/.test(step('landing-carrier', /[Ll]anding lights/).done.toString()));

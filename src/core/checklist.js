@@ -23,6 +23,7 @@ export function createChecklist(sim, ac) {
     curStep: 0,
     completed: false, skips: 0, runStart: 0,
     ackT: 0, ackHold: 5,          // a flown step confirms itself after this many seconds
+    readT: 0,                     // how long it has been up to be read
     already: false,               // the step on show was right before you got to it
     wrong: [],                    // switches set wrong on purpose: { id, value, found }
 
@@ -158,7 +159,7 @@ export function createChecklist(sim, ac) {
       this.wrong.forEach(w => { if (S.sw[w.id] !== w.value) w.found = true; });
       const i = done.findIndex(d => !d);
       this.curStep = i < 0 ? L.length - 1 : i;
-      if (this.curStep !== was) { this.ackT = 0; this.said = false; }
+      if (this.curStep !== was) { this.ackT = 0; this.readT = 0; this.said = false; }
       flyTo(S, L, this.curStep);
 
       /* A step that is flown rather than switched can be tapped, or it confirms
@@ -168,14 +169,22 @@ export function createChecklist(sim, ac) {
       const cur = L[this.curStep];
       if (cur && cur.ack && !done[this.curStep]) {
         const hold = cur.hold ?? this.ackHold;
+        this.readT += dtReal;
         if (this.waiting(cur) || !arrived(S)) this.ackT = 0;
         else if (hold > 0 || this.said) {
           this.ackT += dtReal;
-          if (this.said || this.ackT >= hold) { done[this.curStep] = true; this.ackT = 0; }
+          if (this.said || this.left(cur) <= 0) { done[this.curStep] = true; this.ackT = 0; }
         }
       } else {
         this.ackT = 0;
       }
+    },
+
+    /* Seconds until a flown step moves on: the dwell, and time to have read it,
+       at four words a second. */
+    left(st) {
+      const words = ((st.t || '') + ' ' + (st.note || '')).replace(/<[^>]+>/g, ' ').split(/\s+/).length;
+      return Math.max((st.hold ?? this.ackHold) - this.ackT, Math.min(20, words / 4) - this.readT);
     },
 
     current() { return this.steps()[this.curStep]; },
@@ -390,7 +399,7 @@ export function createChecklist(sim, ac) {
       $('#btnHint').classList.toggle('gone', flown && !cs.tgt && !cs.look);
       $('#btnHint').classList.toggle('go', !flown);
       // the count only means something once the jet is where the step wants it
-      if (flown) put(ok, this.said ? 'Nearly there' : hold > 0 && this.ackT > 0 ? 'Done (' + Math.max(1, Math.ceil(hold - this.ackT)) + ')' : 'Done');
+      if (flown) put(ok, this.said ? 'Nearly there' : hold > 0 && this.ackT > 0 ? 'Done (' + Math.max(1, Math.ceil(this.left(cs))) + ')' : 'Done');
 
       const row = this.rows[this.curStep];
       if (row) {
