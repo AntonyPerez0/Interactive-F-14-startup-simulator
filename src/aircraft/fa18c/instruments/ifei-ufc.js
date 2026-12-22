@@ -89,8 +89,7 @@ export function ufcShows(S) {
   else if (p === 'comm1' || p === 'comm2') {
     const f = val.replace(/^(\d{3})(\d+)$/, '$1o$2');
     out.pad = [m.typed === '' ? '' : 'M-', f];
-    const fm = m.value[p] !== '305000' && (sw.ufcOsb === 'in' || m.typed === null);
-    out.opts = ['GRCV', ':SQCH', 'CPHR', fm ? ':FM' : ':AM', 'MENU'];
+    out.opts = ['GRCV', ':SQCH', 'CPHR', sw.ufcOsb === 'in' ? ':FM' : ':AM', 'MENU'];
   } else if (p === 'ap') out.opts = ['ATTH', 'HSEL', 'BALT', 'RALT', ''];       // CPL only comes up once there is steering to couple to
   else if (p === 'iff') {
     if (m.on.iff) out.pad = ['XP', '3-1200'];

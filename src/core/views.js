@@ -4,9 +4,10 @@
    the live instruments. Knows nothing about any particular
    aircraft beyond the shape of its control and gauge records.
    ============================================================ */
-import { $, el, toast, smallScreen } from './dom.js';
+import { $, el, put, toast, smallScreen } from './dom.js';
 import { buildParts } from './parts.js';
 import { mountInstrument } from './instruments.js';
+import { placeLabel } from './labels.js';
 
 /* Every cockpit JPEG has a WebP twin beside it (tools/make-webp.py), and
    <picture> lets the browser take whichever it can decode, so nothing here
@@ -46,6 +47,9 @@ function fetchPhoto(img) {
   pending.delete(img);
   go();
 }
+
+/* An instrument bigger than this, in photo pixels, takes real work to paint. */
+const BIG = 6000;
 
 /* Controls no photo shows, as [where it is, name, kind of handle]. `modes` are
    separate buttons, so picking one does not run through its neighbours. */
@@ -91,8 +95,12 @@ export function createViews(sim, ac) {
     view: ac.views[0].id,
     zoom: 1, panX: 0, panY: 0,
     nodes: {}, gnodes: {}, cue: null,
-    labels: false, edit: false, guided: true, lastCue: null,
+    labels: false, labelled: false, edit: false, guided: true, lastCue: null,
     imgs: {}, altImgs: {}, altOn: false,
+    insts: [], hot: [], near: [],
+    pace: 16, drawnAt: 0, turn: 0,                   // ms a frame, lately, and whose turn it is to be drawn
+    seen: { x: 0, y: 0, w: 1920, h: 1080 },          // the part of the photo on the screen
+    over: null, told: null,                          // whose name is showing: pointed at, tapped
 
     /* which views a control belongs to ('pilotBoth' expands to both pilot photos) */
     viewsOf(c) {
@@ -123,6 +131,31 @@ export function createViews(sim, ac) {
       ac.views.forEach((v, i) => {
         this.imgs[v.id] = add(v.src, ac.name + ' — ' + v.label, i === 0);
         if (v.altSrc) this.altImgs[v.id] = add(v.altSrc, ac.name + ' — ' + v.label + ' (alternate)', false);
+      });
+      const ov = $('#overlay');
+      ov.addEventListener('pointerover', e => { this.over = e.pointerType === 'touch' ? null : e.target.closest('.hs, .inst'); });
+      ov.addEventListener('pointerleave', () => { this.over = null; });
+      /* Reading the instruments from the keyboard: Tab reaches one of them, the
+         arrows go round the rest. */
+      ov.addEventListener('focusin', e => {
+        const port = $('#viewport');
+        port.scrollLeft = port.scrollTop = 0;         // the browser scrolls to it; this page pans
+        const n = e.target.closest('.inst'), it = n && this.insts.find(x => x.node === n);
+        this.focused = it ? n : null;
+        if (!it) return;
+        const s = this.seen, g = it.g;
+        if (g.x < s.x || g.y < s.y || g.x + g.w > s.x + s.w || g.y + g.h > s.y + s.h) this.frameOn([g]);
+      });
+      ov.addEventListener('focusout', () => { this.focused = null; });
+      ov.addEventListener('keydown', e => {
+        const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        const i = this.readers.findIndex(r => r.node === e.target);
+        if (!by || i < 0) return;
+        e.preventDefault();
+        const to = this.readers[(i + by + this.readers.length) % this.readers.length].node;
+        e.target.setAttribute('tabindex', '-1');
+        to.setAttribute('tabindex', '0');
+        to.focus({ preventScroll: true });
       });
       this.buildTray();
       this.buildOverlay();
@@ -297,7 +330,7 @@ export function createViews(sim, ac) {
 
     /* The photo and its cut-outs load separately. Neither makes sense alone:
        levers would float on grey, or switches sit where they were photographed
-       instead of where they are set. */
+       instead of where they are set, and needles where they pointed that day. */
     settle() {
       const world = $('#world'), sets = this.sets || [];
       const img = (this.altOn ? this.altImgs : this.imgs)[this.view];
@@ -307,7 +340,7 @@ export function createViews(sim, ac) {
         ['load', 'error'].forEach(t => img.addEventListener(t, () => this.settle()));
       }
       world.classList.toggle('blank', blank);
-      world.classList.toggle('waiting', sets.some(a => a.ready === null));
+      world.classList.toggle('waiting', [...sets, ...this.insts].some(a => a.ready === null));
       const lost = sets.some(a => a.ready === false);
       if (lost && !world.classList.contains('noart'))
         toast('The moving switches did not load. Every control still works and is outlined; reload to try again.', 'bad');
@@ -323,76 +356,32 @@ export function createViews(sim, ac) {
       this.nodes = Object.fromEntries(
         Object.entries(this.nodes).filter(([k]) => k.startsWith('tray:')));
 
-      this.insts = [];
-      ac.gauges.filter(g => g.view === this.view).forEach(g => {
-        if (g.kind === 'inst') {
-          const it = mountInstrument(g);
-          this.insts.push(it);
-          ov.appendChild(it.node);
-          this.gnodes[g.id] = it.node;
-          return;
-        }
-        const n = el('div', 'gauge');
-        n.dataset.id = g.id;
-        n.style.cssText = `left:${g.x}px;top:${g.y}px;` + (g.w ? `width:${g.w}px;height:${g.h}px;` : '');
-
-        if (g.kind === 'tape') {
-          ['l', 'r'].forEach(side => {
-            const c = el('div', 'chan');
-            c.dataset.side = side;
-            c.style.cssText = `left:${ac.TAPE_CH[side]}px;width:${ac.TAPE_CH.w}px;` +
-                              `top:0;bottom:-7px;background:${g.empty}`;
-            const b = el('b'); b.style.background = g.bar;
-            c.appendChild(b); c.appendChild(el('i'));
-            n.appendChild(c);
-          });
-          const chip = el('div', 'gchip');
-          chip.style.cssText = 'left:0;right:0;top:1px;height:17px;font-size:11px';
-          chip.dataset.chip = '1';
-          n.appendChild(chip);
-
-        } else if (g.kind === 'chip') {
-          n.className = 'gauge gchip' + (g.bare ? ' bare' : '') + (g.solid ? ' solid' : '');
-          n.dataset.id = g.id;
-          n.style.fontSize = (g.w < 90 ? 12 : 13) + 'px';
-
-        } else if (g.kind === 'needle') {
-          n.className = 'gauge needle';
-          n.dataset.id = g.id;
-          n.appendChild(el('i'));
-          n.appendChild(el('b'));
-
-        } else if (g.kind === 'screen') {
-          /* Opaque. These sit on top of a photograph that has its own symbology
-             printed on it, and anything less than solid lets that read through
-             underneath ours. */
-          n.style.background = g.led
-            ? 'linear-gradient(180deg,#160b08,#0b0605 60%,#100807)'
-            : 'radial-gradient(120% 120% at 50% 8%,#0e1211 0%,#070a09 55%,#040605 100%)';
-          n.style.boxShadow = 'inset 0 0 30px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.06)';
-          n.style.borderRadius = g.round ? '50%' : '5px';
-          n.style.transition = 'opacity .25s';
-          n.style.pointerEvents = 'none';
-          if (g.ins) {
-            n.appendChild(insPanel());
-            const tl = el('div', 'tidtracks');
-            tl.dataset.tracks = '1';
-            n.appendChild(tl);
-          }
-        }
-        ov.appendChild(n);
-        this.gnodes[g.id] = n;
+      this.insts.forEach(it => it.drop());
+      this.insts = ac.gauges.filter(g => g.kind === 'inst' && g.view === this.view)
+        .map(g => mountInstrument(g, () => this.settle()));
+      /* where one lies on another the small one goes on top, or nobody could point at it */
+      const bySize = this.insts.filter(it => !it.g.deco).sort((a, b) => b.g.w * b.g.h - a.g.w * a.g.h);
+      this.insts.map(it => it.g.deco ? it : bySize.shift()).forEach(it => {
+        ov.appendChild(it.node);
+        this.gnodes[it.g.id] = it.node;
       });
+      /* one tab stop for all of them, in the order you would read a page */
+      this.readers = this.insts.filter(it => !it.g.deco)
+        .sort((a, b) => Math.floor(a.g.y / 120) - Math.floor(b.g.y / 120) || a.g.x - b.g.x);
+      this.readers.forEach((it, i) => it.node.setAttribute('tabindex', i ? '-1' : '0'));
+      this.told = this.over = this.focused = null;
 
+      this.hot = [];
       ac.controls.filter(c => this.shows(c) || (c.peek && this.view === c.view)).forEach(c => {
         const n = el('div', 'hs');
         n.dataset.id = c.id;
         n.style.cssText = `left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px`;
         if (c.peek && !this.altOn) n.style.display = 'none';
-        n.title = c.name;
-        const v = el('div', 'val');
-        v.textContent = nameOf(c);
+        const v = n._val = el('div', 'val');
+        const name = nameOf(c);
+        put(v, name);
         n.appendChild(v);
+        if (name !== c.name) n.title = c.name;     // which also lists its positions
         // near an edge of the photo the name goes on the side that has room
         n.classList.toggle('low', c.y < 45);
         n.classList.toggle('atl', c.x + c.w / 2 < 110);
@@ -401,10 +390,14 @@ export function createViews(sim, ac) {
         n.classList.toggle('art', art);
         n.classList.toggle('plain', !art && !!c.states);     // works, but nothing in the photo moves
         n.classList.toggle('ro', !c.states);                 // a light or a dial: nothing to click
-        if (c.kind === 'lamp') n.appendChild(el('div', 'lamp ' + (c.color || 'amber')));
+        const lamp = c.kind === 'lamp' ? el('div', 'lamp ' + (c.color || 'amber')) : null;
+        if (lamp) n.appendChild(lamp);
         ov.appendChild(n);
         this.nodes[c.id] = n;
+        this.hot.push({ c, n, v, name, lamp });
       });
+      this.near = this.hot.filter(h => this.shows(h.c)).map(h => h.c).concat(this.readers.map(r => r.g));
+      this.settle();
       this.flash();
     },
 
@@ -428,6 +421,36 @@ export function createViews(sim, ac) {
       });
       document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === id));
       this.buildOverlay();
+    },
+
+    /* Tapping an instrument shows its reading for a while, since there is no
+       pointer to hold over it. Tapping anywhere else puts it away. */
+    tell(id) {
+      clearTimeout(this._tell);
+      if (this.told) this.told.classList.remove('told');
+      this.told = this.gnodes[id] || null;
+      if (!this.told) return;
+      this.told.classList.add('told');
+      this._tell = setTimeout(() => this.tell(null), 6000);
+    },
+
+    /* Put a name where it covers least of what is around it. */
+    tag(node) {
+      const v = node && node._val;
+      if (!v) return;
+      const c = ac.controls.find(x => x.id === node.dataset.id), r = c || ac.gauges.find(x => x.id === node.dataset.id);
+      if (!r || (c && this.labels)) return;            // with every name printed, each stays in its own place
+      const box = c ? this.at(c) : r;
+      const key = [v.textContent, box.x, box.y, this.zoom, this.panX, this.panY].join();
+      if (v._put === key) return;
+      v.classList.add('put');
+      const w = v.offsetWidth, h = v.offsetHeight;
+      if (!w) return;                                // not laid out: the tests, or a hidden page
+      v._put = key;
+      const at = placeLabel(box, { w, h }, this.near.filter(o => o !== r), this.seen, 6 / this.zoom);
+      const lip = c ? 1.5 : 0;                       // a hotspot has a border, and this is placed inside it
+      v.style.left = (at.x - box.x - lip) + 'px';
+      v.style.top = (at.y - box.y - lip) + 'px';
     },
 
     /* ---------------- transform ---------------- */
@@ -471,6 +494,8 @@ export function createViews(sim, ac) {
     },
     zoomAt(cx, cy, f) { this.setZoom(this.zoom * f, cx, cy); },
     apply() {
+      const st = $('#stage'), z = this.zoom;
+      this.seen = { x: -this.panX / z, y: -this.panY / z, w: st.clientWidth / z, h: st.clientHeight / z };
       // --z lets the cue ring keep its thickness on the screen at any zoom
       $('#world').style.cssText =
         `transform:translate(${this.panX}px,${this.panY}px) scale(${this.zoom});--z:${this.zoom}`;
@@ -502,7 +527,7 @@ export function createViews(sim, ac) {
     copyLayout() {
       const out = { controls: {}, gauges: {} };
       ac.controls.forEach(c => { if (!c.tray) out.controls[c.id] = { x:c.x, y:c.y, w:c.w, h:c.h }; });
-      ac.gauges.forEach(g => { out.gauges[g.id] = { x:g.x, y:g.y, w:g.w, h:g.h }; });
+      ac.gauges.forEach(g => { if (!g.deco) out.gauges[g.id] = { x:g.x, y:g.y, w:g.w, h:g.h }; });
       const txt = JSON.stringify(out, null, 1);
       navigator.clipboard?.writeText(txt).then(
         () => toast('Layout copied to clipboard.', 'good'),
@@ -513,18 +538,9 @@ export function createViews(sim, ac) {
     render(cueTarget) {
       const S = sim.S;
 
-      ac.controls.forEach(c => {
-        if (c.tray || c.peek) {
-          const b = this.nodes['tray:' + c.id];
-          if (b) {
-            const v = b._value;
-            v.textContent = (c.lab && c.lab[S.sw[c.id]]) ?? S.sw[c.id];
-            v.style.color = (S.sw[c.id] === c.init) ? '#7e8f93' : 'var(--phos)';
-          }
-          if (c.tray) return;        // a peek control is on the alternate photo as well
-        }
-        const n = this.nodes[c.id];
-        if (!n) return;
+      (this.levers || []).forEach(({ c, handle }) => put(handle._value, legend(c, S.sw[c.id])));
+      /* Sixty times a second, so nothing here writes to the page unless it has changed. */
+      this.hot.forEach(({ c, n, v: tag, name, lamp }) => {
         if (this.art) {
           const v = c.reads ? c.reads(S) : S.sw[c.id], i = c.states ? c.states.indexOf(v) : 0;
           const lit = c.kind === 'lamp' ? !!S.caution?.[c.watch]
@@ -545,14 +561,15 @@ export function createViews(sim, ac) {
 
         if (c.kind === 'lamp') {
           const on = !!S.caution?.[c.watch];
-          n.querySelector('.lamp')?.classList.toggle('on', on);
+          if (lamp) lamp.classList.toggle('on', on);
           n.classList.toggle('lit', on);
-          n.querySelector('.val').textContent = nameOf(c) + (on ? ': lit' : '');
+          put(tag, name + (on ? ': lit' : ''));
           return;
         }
         const idx = c.states.indexOf(S.sw[c.id]);
-        const lbl = (c.lab && c.lab[S.sw[c.id]]) ?? S.sw[c.id];
-        n.querySelector('.val').textContent = nameOf(c) + ': ' + lbl;
+        if (c.live) n.classList.toggle('ro', !c.live(S));          // nothing to press it for just now
+        const pos = c.says ? c.says(S) : legend(c, S.sw[c.id]);
+        put(tag, pos === '\u2014' ? name : name + ': ' + pos);      // a button at rest has no position to give
 
         n.classList.toggle('ok', idx > 0);
         if (c.watch) {
@@ -562,7 +579,7 @@ export function createViews(sim, ac) {
       });
 
       /* cue ring on whatever the current step wants */
-      if (this.cue) { this.cue.classList.remove('cue'); this.cue = null; }
+      let cue = null;
       /* a cued peek control swings the alternate photo in, and the cue moving
          on to an ordinary control swings it back. No cue at all, or the same
          one as before, leaves it as it was, so a SHOW ME on a hidden switch
@@ -578,154 +595,33 @@ export function createViews(sim, ac) {
       }
       if (!held) this.lastCue = cueTarget;
       if (this.guided && cueTarget) {
-        const n = this.nodes[cueTarget] || this.gnodes[cueTarget] || this.nodes['tray:' + cueTarget];
-        if (n) { n.classList.add('cue'); this.cue = n; }
+        cue = this.nodes[cueTarget] || this.gnodes[cueTarget] || this.nodes['tray:' + cueTarget] || null;
+      }
+      if (cue !== this.cue) {
+        if (this.cue) this.cue.classList.remove('cue');
+        if (cue) cue.classList.add('cue');
+        this.cue = cue;
       }
 
-      this.insts.forEach(it => it.render(S, this.zoom));
-      ac.gauges.filter(g => g.view === this.view).forEach(g => {
-        const n = this.gnodes[g.id];
-        if (!n || g.kind === 'inst') return;
+      if (this.labels !== this.labelled) {
+        this.labelled = this.labels;
+        this.hot.forEach(({ v }) => { v._put = null; v.classList.remove('put'); v.style.left = v.style.top = ''; });
+      }
 
-        if (g.kind === 'tape') {
-          const [l, r] = g.read(S);
-          const ch = n.querySelectorAll('.chan');
-          [l, r].forEach((v, i) => {
-            const px = Math.max(0, Math.min(1, g.frac(v))) * g.h;
-            const b = ch[i].querySelector('b');
-            b.style.bottom = '7px'; b.style.height = px + 'px';
-            ch[i].querySelector('i').style.bottom = (7 + px) + 'px';
-          });
-          const chip = n.querySelector('[data-chip]');
-          chip.textContent = g.fmt(l, r);
-          chip.className = 'gchip' + (!S.power || (l < 1 && r < 1) ? ' dim'
-            : (g.id === 'tapeTit' && (l > 890 || r > 890)) ? ' bad'
-            : (g.id === 'tapeTit' && (l > 600 || r > 600)) ? ' hot' : '');
-
-        } else if (g.kind === 'chip') {
-          n.textContent = g.read(S);
-          n.classList.toggle('dim', !S.power);
-
-        } else if (g.kind === 'needle') {
-          const lit = !g.lit || g.lit(S);
-          n.style.opacity = lit ? 1 : 0;
-          if (lit) {
-            const v = Math.max(g.min, Math.min(g.max, g.read(S)));
-            const ang = g.a0 + ((v - g.min) / (g.max - g.min)) * (g.a1 - g.a0);
-            n.querySelector('i').style.transform = `translateX(-50%) rotate(${ang}deg)`;
-          }
-
-        } else if (g.kind === 'screen') {
-          const lit = g.lit(S);
-          n.style.opacity = lit ? 0 : 1;
-
-          /* Radar picture. Only when the WCS is up and the radar is actually
-             looking — otherwise the TID falls back to the navigation page. */
-          const tidRepeat = g.tid || S.sw.hsdMode === 'tid';   // is this screen the TID?
-          const tl = n.querySelector('[data-tracks]');
-          let tracksUp = false;
-          if (tl) {
-            const B = S.bvr;
-            /* PD and pulse search put their returns on the DDD only, so the TID
-               stays blank in those modes even though the tracks exist. */
-            const searching = B && !B.tidBlind &&
-              ['rws','twsman','twsauto','pdstt','pulsestt'].includes(S.sw.radarMode);
-            tracksUp = !!(lit && tidRepeat && searching);
-            tl.style.display = tracksUp ? 'block' : 'none';
-            n.style.pointerEvents = tracksUp ? 'auto' : 'none';
-            if (tracksUp) {
-              n.style.opacity = 1;
-              const seen = B.contacts.filter(c => c.tracked);
-              const key = seen.map(c => c.id).join(',');
-              if (tl.dataset.key !== key) {
-                tl.dataset.key = key;
-                tl.innerHTML = '';
-                seen.forEach(c => {
-                  const d = el('div', 'trk');
-                  d.dataset.trk = c.id;
-                  d.innerHTML = '<u></u><b></b><i></i><s></s>';
-                  tl.appendChild(d);
-                });
-              }
-              seen.forEach(c => {
-                const d = tl.querySelector(`[data-trk="${c.id}"]`);
-                if (!d) return;
-                d.style.left = (50 + (c.az / 65) * 44) + '%';
-                d.style.top  = (92 - (c.rng / 80) * 78) + '%';
-                d.classList.toggle('hostile', c.iff === 'hostile');
-                d.classList.toggle('friendly', c.iff === 'friendly');
-                d.classList.toggle('hooked', B.hooked === c.id);
-                d.classList.toggle('noatk', !!c.noAttack);
-                d.querySelector('b').textContent = c.prio ?? '';
-                d.querySelector('i').textContent = Math.round(c.alt);
-                const shot = B.shots.find(s => s.target === c.id);
-                const tti = d.querySelector('s');
-                tti.textContent = shot ? Math.round(shot.tti) : '';
-                tti.classList.toggle('pitbull', !!(shot && shot.active));
-              });
-            }
-          }
-
-          const ip = n.querySelector('[data-ins-panel]');
-          if (ip) {
-            const show = lit && tidRepeat && !tracksUp;
-            ip.style.display = show ? 'block' : 'none';
-            if (show) {
-              n.style.opacity = 1;
-              const pct = ac.insCaret(S);
-              ip.querySelector('[data-ins="caret"]').style.left = (7 + pct * 86) + '%';
-              // the guide: the number is minutes in tenths, 23 = 2.3 min
-              ip.querySelector('[data-ins="num"]').textContent =
-                String(Math.min(99, Math.floor(S.ins.t / 6))).padStart(2, '0');
-              // the caret becomes a diamond once past the second marker,
-              // i.e. once the alignment is good enough to shoot with
-              const dia = ac.insWeaponsReady(S);
-              ip.querySelector('[data-ins="chev"]').style.display = dia ? 'none' : 'block';
-              ip.querySelector('[data-ins="dia"]').style.display  = dia ? 'block' : 'none';
-              // the dot means fine alignment is done, not merely good enough to shoot
-              ip.querySelector('[data-ins="dot"]').style.display  = S.ins.complete ? 'block' : 'none';
-              // HS flashes when the alignment has fallen back to handset
-              const hs = ip.querySelector('[data-ins="hs"]');
-              hs.style.display = S.ins.handset ? 'block' : 'none';
-              // flashing while it waits for data, steady once it has some
-              hs.style.opacity = (S.ins.handset && !S.ins.handsetArmed &&
-                                  Math.floor(S.t * 2) % 2) ? 0.15 : 1;
-            }
-          }
-        }
-      });
+      /* On a machine that cannot keep up, the displays take turns: one big one a
+         frame, starting after the last that had its turn. The needles all go. */
+      const now = performance.now();
+      this.pace += (Math.min(100, now - this.drawnAt) - this.pace) * .1;
+      this.drawnAt = now;
+      const slow = this.pace > 21, n = this.insts.length, first = this.turn;
+      let spent = 0;
+      for (let k = 0; k < n; k++) {
+        const i = (first + k) % n, it = this.insts[i], big = it.g.w * it.g.h > BIG;
+        const did = it.render(S, this.zoom, this.seen, slow && big && spent > 0);
+        if (big && did) { spent += did; this.turn = i + 1; }
+      }
+      new Set([this.cue, this.over, this.told, this.focused]).forEach(n => this.tag(n));
     },
   };
   return V;
-}
-
-/* the INS alignment page: caret walks a track and becomes a diamond at full fine */
-function insPanel() {
-  const p = el('div');
-  p.style.cssText = 'position:absolute;inset:0;font-family:var(--data);color:var(--phos);' +
-    'text-shadow:0 0 7px rgba(65,224,124,.65);pointer-events:none';
-  p.innerHTML =
-    // lat / long being aligned to, across the top of the TID
-    '<div class="insrow"><span>LN 25&deg;01\'4</span><span>LE 55&deg;22\'6</span></div>' +
-    '<div class="instrack">' +
-      '<u style="left:33.3%"></u><u style="left:66.6%"></u><u style="left:100%"></u>' +
-    '</div>' +
-    // full fine marker at the end of the track
-
-    // the progress caret walks the track; the number is minutes in tenths
-    '<div data-ins="caret" style="position:absolute;top:30%;left:7%;transform:translateX(-50%);' +
-      'text-align:center;line-height:1;transition:left .35s linear">' +
-      '<div data-ins="num" style="font-size:11px">00</div>' +
-      '<div data-ins="chev" style="font-size:15px;margin-top:1px">\u2304</div>' +
-      // hollow diamond at weapons employment; the dot arrives only at full fine
-      '<div data-ins="dia" style="display:none;width:11px;height:11px;margin:4px auto 0;' +
-        'border:1.5px solid currentColor;transform:rotate(45deg);position:relative">' +
-        '<span data-ins="dot" style="display:none;position:absolute;inset:2.5px;' +
-        'background:currentColor"></span></div>' +
-      // handset alignment, flashing between the two markers when CAINS is lost
-      '<div data-ins="hs" style="display:none;position:absolute;top:30%;left:50%;' +
-        'transform:translateX(-50%);font-size:13px;letter-spacing:.1em">HS</div>' +
-      '</div>';
-  p.dataset.insPanel = '1';
-  return p;
 }

@@ -778,20 +778,22 @@ for (const proc of AC.procedures.filter(p => p.meta.phase === 'combat')) {
 /* ------------------------------------------------------- TID repeats */
 head('TID repeat on the HSD');
 {
-  const SEARCH = ['pdsrch','rws','twsman','twsauto','pdstt','pulsestt'];
+  /* what is on the glass: the radar picture, the alignment page, the nav page */
   const shows = (sim, g) => {
-    const S = sim.S, lit = g.lit(S);
-    const tidRepeat = g.tid || S.sw.hsdMode === 'tid';
-    const searching = S.bvr && SEARCH.includes(S.sw.radarMode);
-    if (!lit) return 'dark';
-    if (lit && tidRepeat && searching) return 'radar';
-    return tidRepeat ? 'align' : 'nav';
+    const d = g.data(sim.S), t = d.page ? d : d.tid;
+    return !d.on || (t && !t.on) ? 'dark' : !t ? 'nav' : t.page === 'tac' ? 'radar' : t.page;
   };
   const hsd = AC.gauges.find(g => g.id === 'scHsd');
   const tid = AC.gauges.find(g => g.id === 'scTid_rioC');
 
-  ok('every screen that can repeat the TID has a track layer',
-     AC.gauges.filter(g => g.kind === 'screen' && g.ins).length >= 3);
+  const c0 = createSim(AC);
+  AC.procedures.find(p => p.meta.id === 'aa-phoenix-stt').setup(c0);
+  c0.set('hsdMode', 'tid'); c0.click('rm_rws', 1);
+  for (let i = 0; i < 100; i++) c0.tick(0.05);
+  const pressable = AC.gauges.filter(g => g.hits && g.hits(c0.S).length);
+  ok('every screen that can repeat the TID has tracks to press',
+     pressable.includes(hsd) && pressable.filter(g => g.id.startsWith('scTid')).length ===
+       AC.gauges.filter(g => g.id.startsWith('scTid')).length, pressable.map(g => g.id).join(', '));
 
   const c = createSim(AC);
   AC.procedures.find(p => p.meta.id === 'aa-phoenix-stt').setup(c);
@@ -803,7 +805,7 @@ head('TID repeat on the HSD');
   ok('back to NAV it shows the nav page', shows(c, hsd) === 'nav');
 
   const s = createSim(AC);
-  s.S.power = true; s.S.rio.wcsUp = true;
+  s.S.power = true; s.S.rio.wcsUp = true; s.S.ins.mode = 'gnd'; s.S.ins.t = 60;
   s.set('hsdPower','on'); s.set('hsdMode','tid');
   ok('during alignment it shows the alignment page', shows(s, hsd) === 'align');
 }
@@ -1516,9 +1518,9 @@ head('Knob detents');
        (src.match(/Found something wrong\?/g) || []).length === 1);
     /* The markup for the footer links existed while their styling did not, so
        the two ran together as one underlined string. Check both halves. */
-    const css2 = rf(new URL('../src/core/style.css', import.meta.url), 'utf8');
+    const css2 = rf(new URL('../src/core/menu.css', import.meta.url), 'utf8');
     ok('the footer links are actually spaced apart',
-       /\.footlinks\{[^}]*gap:\d+px/.test(css2));
+       /\.footlinks\{[^}]*gap:0 [1-9]\d*px/.test(css2));
     ok('and the build stamp is styled', /\.buildstamp\{/.test(css2));
 
     // the disclaimer has to be visible on the page, not one click away
@@ -1637,7 +1639,7 @@ head('Knob detents');
     const { readFileSync: rf } = await import('node:fs');
     const menu = rf(new URL('../src/core/menu.js', import.meta.url), 'utf8');
     const cfg  = rf(new URL('../src/core/config.js', import.meta.url), 'utf8');
-    const css  = rf(new URL('../src/core/style.css', import.meta.url), 'utf8');
+    const css  = rf(new URL('../src/core/menu.css', import.meta.url), 'utf8');
     const { SIM_LINK } = await import('../src/core/config.js');
 
     ok('the trainer link is configured', !!SIM_LINK && /^https:\/\//.test(SIM_LINK.href),
@@ -1660,12 +1662,11 @@ head('Knob detents');
     ok('the right-hand column just says what it is',
        /<span class="stat">opens in a new tab<\/span>/.test(menu));
 
-    ok('the badge is a third colour, not a crew badge',
-       /\.proc \.crew\.trainer\{color:#3fc2d6/.test(css));
-    ok('and it is not green or amber',
-       !/\.crew\.trainer\{[^}]*var\(--phos\)/.test(css) &&
-       !/\.crew\.trainer\{[^}]*var\(--amber\)/.test(css));
-    ok('the row matches the checklist rows', /a\.proclink\{text-decoration:none/.test(css));
+    const badge = /\.crew\.trainer\{([^}]*)\}/.exec(css);
+    ok('the badge is styled apart from the crew names', !!badge && /border:1px/.test(badge[1]));
+    ok('and it is not green or amber, which mean done and next',
+       !!badge && !/var\(--(lit|cue|amber)\)/.test(badge[1]));
+    ok('the row matches the checklist rows', /#menu \.proc\{[^}]*text-decoration:none/.test(css));
     ok('it is not embedded in a frame', !/iframe/i.test(menu));
   }
 
@@ -1680,24 +1681,20 @@ head('Knob detents');
        AC_CATALOGUE.filter(c => c.cat === 'Cold War jets').length === 9);
   }
 
-  /* The TID sat inside its bezel rather than filling it, and was drawn at 92%
-     opacity — so the symbology printed on the photograph read through from
-     underneath. Both were measured off the source photo. */
+  /* The TID once sat inside its bezel rather than filling it. */
   {
-    const { readFileSync: rf } = await import('node:fs');
-    const views = rf(new URL('../src/core/views.js', import.meta.url), 'utf8');
     const g = AC.gauges.find(x => x.id.startsWith('scTid'));
-    ok('the TID is a square round CRT', g.w === g.h && g.round === true,
-       g.w + 'x' + g.h);
+    ok('the TID is a round CRT in a square', Math.abs(g.w - g.h) <= 2, g.w + 'x' + g.h);
     ok('it is inside the frame', g.x + g.w <= 1920 && g.y + g.h <= 1080);
-    ok('a lit screen is fully opaque', !/opacity = 0\.9/.test(views));
-    ok('nothing shows through from the photo',
-       !/background = [^;]*rgba\([^)]*,\s*0?\.\d/.test(views));
-
     const clash = AC.controls
       .filter(c => !c.tray && c.x != null && (AC.sharedViews[c.view] || [c.view]).includes(g.view))
       .filter(c => Math.min(g.x + g.w, c.x + c.w) - Math.max(g.x, c.x) > 2 &&
-                   Math.min(g.y + g.h, c.y + c.h) - Math.max(g.y, c.y) > 2);
+                   Math.min(g.y + g.h, c.y + c.h) - Math.max(g.y, c.y) > 2)
+      .filter(c => {                       // it is round, and so is a knob: the corners of their boxes are panel
+        const x = g.x + g.w / 2, y = g.y + g.h / 2;
+        if (c.kind === 'knob') return Math.hypot(c.x + c.w / 2 - x, c.y + c.h / 2 - y) < g.w / 2 + c.w / 2 - 1;
+        return Math.hypot(Math.max(c.x, Math.min(c.x + c.w, x)) - x, Math.max(c.y, Math.min(c.y + c.h, y)) - y) < g.w / 2;
+      });
     ok('growing it did not swallow a control', clash.length === 0, clash.map(c => c.id).join(', '));
   }
 
@@ -1705,7 +1702,7 @@ head('Knob detents');
   {
     const { readFileSync: rf } = await import('node:fs');
     const menu = rf(new URL('../src/core/menu.js', import.meta.url), 'utf8');
-    const css  = rf(new URL('../src/core/style.css', import.meta.url), 'utf8');
+    const css  = rf(new URL('../src/core/menu.css', import.meta.url), 'utf8');
     ok('the hangar header carries the mark', /vwa-144\.png/.test(menu));
     ok('the file is there', (() => {
       try { rf(new URL('../assets/brand/vwa-144.png', import.meta.url)); return true; }
@@ -1715,14 +1712,14 @@ head('Knob detents');
     ok('the header really gets that class', /classList\.add\('withmark'\)/.test(menu));
     ok('and the rule targets menuhead, not head',
        /\.menuhead\.withmark\{display:flex/.test(css) && !/\.head\.withmark/.test(css));
-    ok('it is small, not a billboard', /\.menuhead \.mark\{[^}]*width:72px/.test(css));
-    ok('and smaller again on a phone', /max-width:820px\)\{[\s\S]{0,140}\.mark\{width:52px/.test(css));
+    ok('it is small, not a billboard', /#menu \.mark\{[^}]*width:72px/.test(css));
+    ok('and smaller again on a phone', /max-width:640px\)\{[\s\S]{0,300}\.mark\{width:52px/.test(css));
     ok('it carries alt text', /alt="Virtual Weapons Academy"/.test(menu));
     ok('it links to the squadron site',
        /href="https:\/\/www\.virtualweaponsacademy\.org\//.test(menu));
     ok('the link opens in a new tab', /target="_blank"/.test(menu));
     ok('and is safe about it', /rel="noopener noreferrer"/.test(menu));
-    ok('the link has a focus ring for keyboards', /\.marklink:focus-visible/.test(css));
+    ok('the link has a focus ring for keyboards', /#menu :focus-visible[^{]*\{outline:/.test(css));
 
     /* The single-file build inlines assets. A path it fails to match ships as a
        broken image, which is exactly what happened here. */

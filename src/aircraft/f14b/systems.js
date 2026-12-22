@@ -55,6 +55,7 @@ export function initState(S, sw) {
     afcsPitch:'off', afcsRoll:'off', afcsYaw:'off',
     antiSkid:'both', wingExtTrans:'auto', radAltKnob:'off', stbyAdi:'caged',
     swCool:'off', mslPrep:'off', gunRate:'low', masterArm:'off', modeStp:'norm',
+    qtySel:'feed', tidRange:'100',
   });
   S.air = parked({ alt:FIELD, ground:FIELD, units:true });
   Object.assign(S, {
@@ -112,7 +113,8 @@ export function setAirborne(sim, opts = {}) {
     gearHandle:'up', flapsLever:'up', hookHandle:'up',
     wingSweep:'detent', sweepThumb:'fwd', speedBrake:'in', dlc:'off',
     vdiPower:'on', hudPower:'on', hsdPower:'on',
-    uhfFunc:'both', tacanFunc:'tr', radAltKnob:'on', stbyAdi:'erect',
+    uhfFunc:'both', tacanFunc:'tr', radAltKnob:'on', stbyAdi:'erect', rioStbyAdi:'erect',
+    vuhfFunc:'trg', rioTacanFunc:'tr', alr67Power:'on',
     afcsPitch:'on', afcsRoll:'on', afcsYaw:'on',
     masterMode:'cruise', liquidCool:'awg9', wcsMode:'stby', navMode:'ins',
     antiSkid:'both', masterArm:'off',
@@ -166,6 +168,7 @@ export function bvrSetup(sim) {
       { id:4, name:'Trailer',  rng:72, az: 17, alt:28, iff:'unknown', tracked:false, prio:null, noAttack:false },
     ],
     hooked:null, shots:[], fired:0, sttLock:null, closure:420, tidBlind:false,
+    hdg:S.air.hdg, steady:false,
   };
   return S;
 }
@@ -190,6 +193,12 @@ export function bvrTick(sim, dt) {
     B.coolT += dt;
     if (B.coolT >= 8) { B.cooled = true; sim.emit('Sidewinder seekers cooled.','good'); }
   } else if (S.sw.swCool !== 'on') { B.coolT = 0; B.cooled = false; }
+
+  /* They hold their place in the world, not on the nose: turn towards one and
+     it slides to the middle of every scope. */
+  const turned = S.air.hdg - B.hdg;
+  B.hdg = S.air.hdg;
+  if (turned) B.contacts.forEach(c => { c.az = ((c.az - turned + 540) % 360 + 360) % 360 - 180; });
 
   const mode = S.sw.radarMode;
   const searching = ['pdsrch','pulsesrch','rws','twsman','twsauto'].includes(mode);
@@ -217,10 +226,11 @@ export function bvrTick(sim, dt) {
       const pick = B.hooked
         ? B.contacts.find(c => c.id === B.hooked)
         : B.contacts.filter(c => c.rng < 70).sort((a, b2) => a.rng - b2.rng)[0];
-      if (pick) { B.sttLock = pick.id; sim.emit('Single target track on ' + pick.name + '.','radio'); }
+      if (pick) { B.sttLock = pick.id; B.steady = false; sim.emit('Single target track on ' + pick.name + '.','radio'); }
     }
     B.contacts.forEach(c => { c.tracked = c.id === B.sttLock; });
   } else B.sttLock = null;
+  steer(S, dt);
 
   // priorities: hostile or unknown, nearest first, skipping anything told not to attack
   /* Anything already being shot at drops out, so pressing launch again steps to
@@ -248,6 +258,36 @@ export function bvrTick(sim, dt) {
   B.shots = B.shots.filter(s => s.tti > 0);
 }
 
+/* With one target locked, whoever is flying puts him on the nose, which is what
+   walks the steering T into the circle. A level turn, as fast as the bank gives
+   at that speed, rolling out as he comes round. */
+function steer(S, dt) {
+  const B = S.bvr, a = S.air, c = !B.steady && B.contacts.find(k => k.id === B.sttLock);
+  const bank = c ? Math.max(-45, Math.min(45, c.az * 5)) : 0;
+  if (!c && !(a.to && a.to.steer)) return;
+  a.to = c ? { ...a.to, bank, steer:true } : null;
+  if (c) a.hdg += 1091 * Math.tan(a.bank * Math.PI / 180) / Math.max(200, a.tas || a.ias) * dt;
+}
+
+/* Who the A/A LAUNCH button would shoot at this moment, or null. The button is
+   lit while there is somebody: that is the jet's hot trigger. */
+export function launchTarget(S) {
+  const B = S.bvr;
+  if (!B || !S.power || !S.rio.wcsUp || !B.armed || !B.prepped) return null;
+  const lock = B.contacts.find(c => c.id === B.sttLock) || null;
+  if (B.weapon === 'sp') return lock;
+  if (B.weapon !== 'ph') return null;
+  const c = lock || B.contacts.find(k => k.prio === 1);
+  return c && c.rng <= (lock ? 60 : 50) && !B.shots.some(s => s.target === c.id) ? c : null;
+}
+
+/* The pilot's side of it, HOT TRIG: the same checks bvrLaunch makes. */
+export function hotTrigger(S) {
+  const B = S.bvr;
+  if (!B || !S.power || !B.armed) return false;
+  return B.weapon === 'gun' ? S.sw.masterMode === 'aa' : B.weapon === 'sw' ? B.cooled : !!launchTarget(S);
+}
+
 /* fired from the launch button */
 export function bvrLaunch(sim, viaTrigger = false) {
   const S = sim.S, B = S.bvr;
@@ -255,6 +295,8 @@ export function bvrLaunch(sim, viaTrigger = false) {
   if (!B.armed) return sim.emit('Master arm is off.','bad');
 
   const w = B.weapon;
+  if (!viaTrigger && (w === 'gun' || w === 'sw'))
+    return sim.emit('The LAUNCH button only fires Sparrow and Phoenix. The pilot has ' + (w === 'gun' ? 'the gun' : 'Sidewinder') + ' selected.','bad');
   if (w === 'gun') {
     if (S.sw.masterMode !== 'aa') return sim.emit('HUD is not in A/A mode.','bad');
     B.gunFired = true; B.fired++;
@@ -391,6 +433,7 @@ export function onChange(sim, id, to) {
           if(S.jester.startupRequested) S.jester.canopyT = 0.01;
         }
         break;
+      case 'qtySel': S.qtyT = 0; break;
       case 'ics':
         if(to==='hot') sim.emit('ICS hot mic.','good'); break;
       case 'throttleL': case 'throttleR': {
@@ -545,6 +588,7 @@ export function radio(sim, act) {
         sim.emit('Pilot: master arm off, we are safe.','radio');
         break;
       case 'pSteady':
+        if (S.bvr) S.bvr.steady = true;
         sim.emit('Pilot: holding this heading and speed.','radio');
         break;
       case 'jLock':
@@ -660,6 +704,13 @@ export function tick(sim, dt, dtReal = dt) {
               : (cadc && S.sw.sweepThumb === 'aft' ? 68 : 20);
     S.sweep += Math.sign(swT - S.sweep) * Math.min(Math.abs(swT-S.sweep), 7*dt);
 
+    /* QTY SEL is sprung to FEED. It is let go a few seconds after you press it,
+       long enough to read the counters. */
+    if (S.sw.qtySel !== 'feed') {
+      S.qtyT = (S.qtyT || 0) + dtReal;
+      if (S.qtyT > 6) { S.sw.qtySel = 'feed'; S.qtyT = 0; }
+    }
+
     // fuel burn
     S.fuel = Math.max(0, S.fuel - ((S.eng.L.ff + S.eng.R.ff)/3600)*dt);
 
@@ -760,8 +811,10 @@ export function tick(sim, dt, dtReal = dt) {
     /* STBY / READY on the TID. Straight from the Heatblur manual table:
        both on for the first 45 s of initialisation, STBY alone while aligning,
        flashing when the parking brake is not set, READY alone once the second
-       marker is passed, both out when the system is happy. */
-    const A = S.ins, brakeSet = S.sw.parkBrake === 'set', flash = (S.t % 1) < 0.5;
+       marker is passed, both out when the system is happy. They belong to the
+       alignment, so off an align position the RIO has neither. */
+    const A = S.ins, onAlign = S.rioSeat ? ['gnd','align','cva'].includes(S.sw.navMode) : S.sw.navMode !== 'ins';
+    const brakeSet = S.sw.parkBrake === 'set', flash = (S.t % 1) < 0.5;
     /* A carrier alignment is fed by the datalink. Turn it off, put it in the
        wrong mode, or change the frequency and CAINS is gone: the alignment falls
        back to handset and starts from the beginning. Flashing HS says so.
@@ -798,21 +851,21 @@ export function tick(sim, dt, dtReal = dt) {
     }
 
     let stby = false, ready = false;
-    if (S.rio.wcsUp && A.mode) {
+    if (S.rio.wcsUp && A.mode && onAlign) {
       const weapons = insWeaponsReady(S);
       if (!brakeSet) {
         if (!weapons) { stby = flash; ready = A.t < 1 ? flash : false; }
         else          { stby = false; ready = flash; }
       } else if (A.t < 48)   { stby = true;  ready = true; }   // 0.8 min
       else if (!weapons)     { stby = true;  ready = false; }
-      else if (!A.complete)  { stby = false; ready = true; }
-      else                   { stby = false; ready = S.sw.navMode !== 'ins'; }
+      else                   { stby = false; ready = true; }
     }
     S.rio.stbyLight = stby;
     S.rio.readyLight = ready;
 
     // cautions
     const C=S.caution, P=S.power;
+    C.stbyLight = stby; C.readyLight = ready;       // the two lamps by the TID look here
     C.startValve = P && S.sw.engCrank!=='off';
     C.lGen = P && !(S.eng.L.gen && S.sw.masterGenL==='norm');
     C.rGen = P && !(S.eng.R.gen && S.sw.masterGenR==='norm');

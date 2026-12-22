@@ -24,8 +24,8 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 /* Copy that already appears on the site. */
 const TAGLINE = 'Practise DCS F-14B and F/A-18C cockpit procedures on real cockpit photos, ' +
   'from cold start and alignment to combat, landing and shutdown.';          // meta description
-const LIVE = 'Every switch is live, and the checklist ticks itself off when the ' +
-  'aircraft actually gets there.';                                           // the hangar screen
+const LIVE = 'Every switch is live, the dials and displays read what the aircraft is ' +
+  'doing, and the checklist ticks itself off when it actually gets there.';                                           // the hangar screen
 const UNOFFICIAL = 'An unofficial, non-commercial fan project. Not affiliated with or ' +
   'endorsed by Eagle Dynamics, Heatblur Simulations or any other developer. Cockpit ' +
   'imagery belongs to them and is used here to teach switch positions.';     // the hangar footer
@@ -108,16 +108,16 @@ ${list.map(p => `      <li><a href="${esc(trainerUrl(ac, p))}">${esc(p.meta.name
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#080c0d">
+<meta name="theme-color" content="#1b1e20">
 <style>
   /* the colours and lettering of src/core/menu.css, in the little this page needs */
   *{box-sizing:border-box}
-  body{margin:0;background:#1b1e20;color:#b4bbbd;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  body{margin:0;background:#1b1e20;color:#c6ccce;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
   main{max-width:820px;margin:0 auto;padding:28px 20px 56px}
   a{color:#eceee9;text-underline-offset:3px}
   a:focus-visible{outline:3px solid #eceee9;outline-offset:2px}
   .site{margin:0 0 16px;font-size:14px;color:#979fa2}
-  .photo{display:block;overflow:hidden;aspect-ratio:21/9;border:1px solid #3d4347;border-radius:4px;background:#0d0f10}
+  .photo{display:block;overflow:hidden;aspect-ratio:21/9;border:1px solid #474e53;border-radius:4px;background:#0d0f10}
   .photo img{display:block;width:100%;height:auto}
   h1,h2,.cta{font-family:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow",Impact,system-ui,sans-serif}
   h1{margin:20px 0 8px;font-size:38px;line-height:1.05;letter-spacing:.03em;text-transform:uppercase;color:#eceee9}
@@ -125,14 +125,14 @@ ${list.map(p => `      <li><a href="${esc(trainerUrl(ac, p))}">${esc(p.meta.name
   .cta{display:inline-block;margin:8px 0 6px;padding:12px 20px;border-radius:3px;background:#f2b134;color:#191407;
        font-size:18px;font-weight:700;text-decoration:none}
   .cta:hover{background:#ffc552}
-  h2{margin:22px 0 0;padding:9px 16px;border:1px solid #3d4347;border-bottom-color:#0a0c0d;border-radius:4px 4px 0 0;
+  h2{margin:22px 0 0;padding:9px 16px;border:1px solid #474e53;border-bottom-color:#0a0c0d;border-radius:4px 4px 0 0;
      background:#101213;color:#eceee9;font-size:17px;letter-spacing:.06em;text-transform:uppercase}
-  .procs{list-style:none;margin:0;padding:0;border:1px solid #3d4347;border-top:0;border-radius:0 0 4px 4px;background:#25292c}
+  .procs{list-style:none;margin:0;padding:0;border:1px solid #474e53;border-top:0;border-radius:0 0 4px 4px;background:#25292c}
   .procs li{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 16px;padding:10px 16px}
   .procs li+li{border-top:1px solid #30353a}
   .procs a{font-weight:600}
   .procs p{grid-column:1/-1;margin:0;font-size:14.5px}
-  .procs span{grid-column:2;grid-row:1;color:#b4bbbd;font-size:14.5px;white-space:nowrap}
+  .procs span{grid-column:2;grid-row:1;color:#c6ccce;font-size:14.5px;white-space:nowrap}
   .fine{font-size:13.5px;color:#979fa2;margin-top:24px}
   @media (max-width:600px){h1{font-size:29px}.procs a{display:inline-block;padding:4px 0}}
 </style>

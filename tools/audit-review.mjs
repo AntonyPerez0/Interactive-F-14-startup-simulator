@@ -2,10 +2,13 @@
    verified claim rather than a remembered one. Run: node tools/audit-review.mjs */
 import { readFileSync } from 'node:fs';
 import { byId } from '../src/aircraft/registry.js';
+import { createSim } from '../src/core/sim.js';
+import { insWeaponsReady } from '../src/aircraft/f14b/systems.js';
+import { tidData } from '../src/aircraft/f14b/instruments/tid.js';
 
 const ac = byId('f14b');
 const sys  = readFileSync(new URL('../src/aircraft/f14b/systems.js', import.meta.url), 'utf8');
-const view = readFileSync(new URL('../src/core/views.js', import.meta.url), 'utf8');
+const tid  = readFileSync(new URL('../src/aircraft/f14b/instruments/tid.js', import.meta.url), 'utf8');
 const C = id => ac.controls.find(c => c.id === id);
 const steps = id => ac.procedures.find(p => p.meta.id === id).steps;
 // match on the title only unless asked otherwise, so a passing mention elsewhere
@@ -23,8 +26,19 @@ console.log('RIO startup');
 chk('1  AWG-9/AIM-54 forward, AWG-9 aft',
     C('liquidCool').states.at(-1) === 'awg9aim54' && C('liquidCool').states[0] === 'awg9');
 chk('2a both lights for the first 0.8 min', /A\.t < 48/.test(sys));
-chk('2b READY holds until NAV MODE goes to INS', /ready = S\.sw\.navMode !== 'ins'/.test(sys));
-chk('3  dot only once fine alignment completes', /data-ins="dot"[\s\S]{0,240}ins\.complete/.test(view));
+{ // run one and watch it
+  const sim = createSim(ac), S = sim.S, run = s => { for (let i = 0; i < s * 20; i++) sim.tick(0.05); };
+  S.rioSeat = S.frontSeater = true;
+  run(150);
+  sim.set('liquidCool', 'awg9aim54'); sim.set('wcsMode', 'stby'); run(35);
+  sim.set('navMode', 'gnd');
+  let early = false;
+  for (let n = 0; n < 900 && !S.ins.complete; n++) { run(1); if (tidData(S).dot && !S.ins.complete) early = true; }
+  const held = S.ins.complete && S.rio.readyLight, dot = tidData(S).dot;
+  sim.set('navMode', 'ins'); run(1);
+  chk('2b READY holds until NAV MODE goes to INS', held && !S.rio.readyLight);
+  chk('3  dot only once fine alignment completes', !early && dot);
+}
 chk('4  cooling risks a casualty, does not gate',
     !/wcsOk[^;]*liquidCool/.test(sys) && /Overheat casualty/.test(sys));
 
@@ -44,7 +58,7 @@ chk('8b no AUTO needed, 1,000 / 2,000 ft lead',
 chk('9a Sidewinder slaves to PLM / PAL / VSL / RIO',
     /PLM, PAL, VSL/.test(step('aa-sidewinder', /seeker onto him/).note));
 chk('9b SEAM still acquires the lock', !!step('aa-sidewinder', /^<b>SEAM<\/b>|SEAM<\/b> to acquire/));
-chk('10 PD and pulse search stay off the TID', /tidBlind/.test(sys) && /tidBlind/.test(view));
+chk('10 PD and pulse search stay off the TID', /tidBlind/.test(sys) && /tidBlind/.test(tid));
 chk('11 Jester never offers PD Search',
     !ac.menus.jester.radar.some(m => /PD ?SRCH|PD Search/i.test(m.t)));
 
@@ -61,7 +75,7 @@ console.log('\nRIO carrier alignment');
 chk('14a datalink off drops to handset', /dlPower === 'on'/.test(sys));
 chk('14b wrong mode drops to handset', /dlModeSw === 'cains'/.test(sys));
 chk('14c frequency change drops to handset', /dlFreq === '209'/.test(sys));
-chk('14d flashing HS between the two markers', /data-ins="hs"/.test(view) && /left:50%/.test(view));
+chk('14d flashing HS between the two markers', /d\.hs = [^;]*handset[^;]*% 2/.test(tid) && /write\(c, 'HS', first \+ tick \/ 2/.test(tid));
 chk('14e option A, regain the signal', /Datalink back/.test(sys));
 chk('14f option B, manual position, heading, speed', /E\.hdg && E\.spd/.test(sys));
 chk('14g either way it restarts completely', /A\.t = 0/.test(sys));

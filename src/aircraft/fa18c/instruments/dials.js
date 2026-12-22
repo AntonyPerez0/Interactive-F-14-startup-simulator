@@ -53,10 +53,9 @@ const poly = (c, pts) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineT
    on the line; the battery alone does not run them. */
 const generating = S => !!S.power && ((S.eng.L.gen && S.sw.lGen !== 'off') || (S.eng.R.gen && S.sw.rGen !== 'off'));
 
-/* Low altitude index, feet. No control on this photo turns it, so it stands
-   where the checklist has just asked for it unless the state says otherwise. */
-const radIndex = S => S.radAlt?.idx ?? (S.sw.altSw === 'rdr' ? 370 : 200);
-const radOn = S => generating(S) && S.radAlt?.on !== false;
+/* One knob turns the radar altimeter on and then runs its low altitude index up. */
+const radIndex = S => +S.sw.radAltKnob || 0;                  // OFF leaves it at nought
+const radOn = S => generating(S) && S.sw.radAltKnob !== 'off';
 const height = S => Math.max(0, S.air.alt - S.air.ground);
 
 /* Nothing on the bus with the battery switch off. The batteries sag slowly
@@ -66,14 +65,6 @@ function volts(S) {
   if (generating(S)) return { e: 28, u: 27.6 };
   const sag = Math.min(5, S.t / 420);
   return { e: tenth(24.6 - sag), u: tenth(25 - sag * .8) };
-}
-
-/* The cabin is not pressurised below 8,000 ft, holds that up to 24,500 and then
-   keeps 5 psi over the outside. With no air conditioning it climbs with the jet. */
-function cabin(S) {
-  const h = Math.max(0, S.air.alt);
-  if (h <= 8000 || !S.ecs) return h;
-  return h <= 24500 ? 8000 : 8000 + (h - 24500) * .55;
 }
 
 /* ---------------- standby attitude indicator ---------------- */
@@ -358,12 +349,12 @@ const cabAngle = scale([[0, 114.8], [5, 149.7], [10, 183.2], [15, 215.2], [20, 2
 
 const cabinAlt = {
   id: 'dgCabinAlt', view: 'rcon', kind: 'inst', x: 66, y: 929, w: 117, h: 107, name: 'CABIN PRESSURE ALTITUDE', art,
-  data: S => ({ a: tenth(cabAngle(cabin(S) / 1000)) }), smooth: { a: 2 },
+  data: S => ({ a: tenth(cabAngle(S.cabinAlt / 1000)) }), smooth: { a: 2 },
   draw(c, d, A) {
     A.face('cab');
     turned(c, 'cab', d.a - 114.8, () => { A.put('cabTail'); A.put('cab'); });
   },
-  read: S => `${n0(cabin(S), 100)} ft`,
+  read: S => `${n0(S.cabinAlt, 100)} ft`,
 };
 
 export const gauges = [

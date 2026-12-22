@@ -13,6 +13,8 @@
 
 import { clamp, approach } from '../../core/sim.js';
 import { parked } from '../../core/flight.js';
+import { scale } from '../../core/glyphs.js';
+import { pressButton, KNOB, POWER_UP } from './pushbuttons.js';
 
 /* ---------------- engine constants ---------------- */
 const MOTOR_N2   = 25;    // what the ATS can motor to on APU air
@@ -20,6 +22,12 @@ const LIGHT_MIN  = 24;    // below this a throttle to IDLE is a hung start
 const IDLE_N2    = 65;    // ground idle, guide says 60-65
 const MIL_N2     = 98;
 const GEN_ONLINE = 55;    // generator picks up here, and its caution goes out
+/* What the engine page of NATOPS allows, warm and at sea level: 420 to 900 lb an
+   hour and 190 to 590 degrees at idle, 6,000 to 12,500 and 715 to 880 at MIL.
+   Main engine flow only; the afterburner is not shown. */
+const FLOW = scale([[0, 0], [20, 300], [60, 620], [65, 700], [80, 2300], [95, 5200], [98, 7000], [100, 7800]]);
+const HEAT = scale([[60, 320], [65, 320], [80, 560], [95, 760], [98, 800], [100, 830]]);
+const BURNER = 24000;     // what the afterburner drinks on top of that, at sea level
 const EGT_LIMIT  = 750;   // guide: do not exceed until it stabilises
 
 /* ---------------- APU ---------------- */
@@ -30,11 +38,14 @@ const APU_COOL  = 60;     // it shuts itself down this long after the second eng
    Guide: a normal alignment is about 8 minutes, a stored-heading one about 90
    seconds. CV is the carrier alignment and takes its position off the ship. */
 const INS_TIME = { gnd: 480, cv: 480, stored: 90 };
+const insNeeds = S => INS_TIME[S.ins.stored ? 'stored' : S.ins.mode];
 
 /* ---------------- spring-loaded tests ---------------- */
 const TAPE_REWIND = 10;   // seconds the fire test tape needs before channel B plays
 const FIRE_HOLD   = 2;    // the FIRE TEST switch springs back to NORM after this
 const LT_HOLD     = 3;    // and the LT TEST switch to OFF after this
+const FCS_BIT     = 45;   // flight control test; NATOPS only says under two minutes
+const BIT_HOLD    = 15;   // and how long the student's finger stays on its switch
 const LT_CAPTIONS = ['ckSeat', 'apuAcc', 'battSw', 'fcsHot', 'genTie', 'fuelLo',
                      'fces', 'lGen', 'rGen', 'stbyPanel'];
 /* What turns MASTER CAUTION on. */
@@ -69,9 +80,11 @@ export function initState(S, sw) {
        the honest answer for a trainer that does not fly. Airspeed, height and
        the rest are in S.air (core/flight.js), which follows the checklist. */
     cabinAlt: 0,
-    ins: { mode: null, t: 0, complete: false, aligned: false },
+    ins: { mode: null, t: 0, complete: false, aligned: false, stored: false },
     insLeft,
-    fcsBit: { run: false, t: 0, done: false },
+    fcsOk: false,                 // until then the flaps and ailerons are Xd out on the FCS page
+    fcsBit: { run: false, t: 0, go: false, restart: false }, fcsHoldT: 0,
+    ddiPage: { ...POWER_UP },     // what is on the displays: see pushbuttons.js
     fireTest: { held: 0, tapeT: 0, doneA: false, doneB: false },
     ltTestT: 0,
     cautionAck: {},               // captions MASTER CAUTION has been pressed for
@@ -85,7 +98,7 @@ export function initState(S, sw) {
          too — the green APU READY, the HOOK light, READY/DISCH, the FLAPS
          advisory and the standby caution panel as a whole. */
       apuReady: false, hookDown: false, ready: false, flapsOut: false, gearDown: false,
-      stbyPanel: false, fireL: false, fireR: false,
+      stbyPanel: false, alr67On: false, fireL: false, fireR: false,
     },
   });
 }
@@ -105,13 +118,33 @@ export function setRunning(sim, sw = {}, air = {}) {
     ejectSeat: 'armed', harness: 'locked', canopy: 'closed',
     obogs: 'on', insKnob: 'ifa', ddiLBright: 'day', ddiRBright: 'day',
     ampcdBright: 'brt', hudBright: 'on', gearHandle: 'down', attSw: 'auto',
+    stbyAdiCage: 'uncaged', radAltKnob: '200', stabTrim: '12',
   }, sw);
   S.power = true;
-  for (const k of ['L', 'R']) Object.assign(S.eng[k], { n2: IDLE_N2, egt: 430, ff: 1380, lit: true, gen: true });
-  if (air.ias) for (const k of ['L', 'R']) Object.assign(S.eng[k], { n2: MIL_N2, ff: 1776 });   // already at the power it is set to
-  S.ins = { mode: 'cv', t: INS_TIME.cv, complete: true, aligned: true };
-  S.fcsBit.done = true;
+  const n2 = air.ias ? MIL_N2 : IDLE_N2;                  // already at the power it is set to
+  for (const k of ['L', 'R']) Object.assign(S.eng[k], { n2, egt: HEAT(n2), ff: flow(S, n2), lit: true, gen: true });
+  S.ecs = true;
+  S.cabinAlt = cabinWants(S);
+  S.ins = { mode: 'cv', t: INS_TIME.cv, complete: true, aligned: true, stored: false };
+  S.fcsOk = true;
+  S.fcsBit.go = true;
+  S.ddiPage = { ...POWER_UP, l: 'hud', r: 'fcs' };         // how the guide has you taxi and fly
 }
+
+/* Thinner air, less fuel: about half at 22,000 feet. */
+const flow = (S, n2) => FLOW(n2) * (n2 > IDLE_N2 + 5 ? Math.max(.25, 1 - S.air.alt * 2.2e-5) : 1);
+
+/* The cabin is not pressurised below 8,000 ft, holds that up to 24,500 and then
+   keeps 5 psi over the outside. With no air conditioning it climbs with the jet. */
+function cabinWants(S) {
+  const h = Math.max(0, S.air.alt);
+  if (h <= 8000 || !S.ecs || S.sw.cabinPressSw !== 'norm') return h;
+  return h <= 24500 ? 8000 : 8000 + (h - 24500) * .55;
+}
+
+/* Gross weight, and the nose-up trim the catapult wants for it. */
+export const weight = S => 32500 + Math.round(S.fuel);
+export const catTrim = S => weight(S) <= 44000 ? 16 : weight(S) <= 48000 ? 17 : 19;
 
 /* ---------------- vetoes and side effects on a click ---------------- */
 
@@ -130,6 +163,9 @@ export function beforeChange(sim, c, dir) {
     if (S.sw.bleedAir === 'norm') return false;     // the full turn, back where it began
   }
 
+  /* what these do is on the display, not in the button */
+  if (c.pb) { pressButton(sim, c.display, c.pb); return false; }
+
   if (c.id === 'ifeiUp')   S.bingo = Math.min(20000, S.bingo + 1000);
   if (c.id === 'ifeiDown') S.bingo = Math.max(0, S.bingo - 1000);
 
@@ -147,7 +183,10 @@ export function onChange(sim, id, to) {
 
   if (id === 'battSw') {
     S.power = to === 'on' || to === 'oride';
-    if (to === 'off') S.fireTest.tapeT = 0;          // cycling the battery rewinds the tape
+    if (to === 'off') {
+      S.fireTest.tapeT = 0;                          // cycling the battery rewinds the tape
+      S.ddiPage = { ...POWER_UP };
+    }
   }
 
   if (id === 'apuSw' && to === 'on' && !S.power) {
@@ -155,6 +194,8 @@ export function onChange(sim, id, to) {
   }
   /* Note what is NOT here: nothing latches whether the APU is running. See the
      APU block in tick(). */
+
+  if (to === 'off') for (const d in KNOB) if (KNOB[d] === id) S.ddiPage[d] = POWER_UP[d];
 
   /* The fire and bleed air test is spring-loaded, and closing both bleed air
      valves is its real consequence. */
@@ -173,16 +214,17 @@ export function onChange(sim, id, to) {
      through GND on the way from CV to NAV or IFA; only OFF throws it away. */
   if (id === 'insKnob') {
     if (to === 'gnd' || to === 'cv') {
-      if (S.ins.mode !== to && !S.ins.complete) { S.ins.mode = to; S.ins.t = 0; S.ins.complete = false; }
+      if (S.ins.mode !== to && !S.ins.complete) { S.ins.mode = to; S.ins.t = 0; S.ins.complete = false; S.ins.stored = false; }
     } else if (to === 'nav' || to === 'ifa') {
       S.ins.aligned = S.ins.complete;
       if (!S.ins.complete) sim.emit('The INS has not finished aligning.', 'warn');
     } else if (to === 'off') {
-      S.ins.mode = null; S.ins.t = 0; S.ins.complete = false; S.ins.aligned = false;
+      S.ins.mode = null; S.ins.t = 0; S.ins.complete = false; S.ins.aligned = false; S.ins.stored = false;
     }
   }
 
-  if (id === 'fcsReset') S.fcsBit.done = true;
+  if (id === 'fcsReset') S.fcsOk = true;
+  if (id === 'toTrim' && to === 'in') sim.set('stabTrim', '12');
 
   /* A press puts the light out until something NEW lights up. */
   if (id === 'masterCaution') {
@@ -193,6 +235,8 @@ export function onChange(sim, id, to) {
   /* The two weapon master modes are alternatives. */
   if (id === 'masterModeAA' && to === 'aa') S.sw.masterModeAG = 'off';
   if (id === 'masterModeAG' && to === 'ag') S.sw.masterModeAA = 'off';
+  /* and either one calls up the stores on the left and the radar on the right */
+  if (to === 'aa' || to === 'ag') Object.assign(S.ddiPage, { l: 'stores', r: 'radar' });
 
   /* One ON/OFF button serves every UFC system, so choosing another one asks
      for it again. */
@@ -263,6 +307,20 @@ export function tick(sim, dt, real) {
     if ((S.ltTestT += real) >= LT_HOLD) { S.ltTestT = 0; sim.set('ltTest', 'off'); }
   } else S.ltTestT = 0;
 
+  /* The flight control test. Its switch is let go once the test is running. */
+  const B = S.fcsBit;
+  if (sw.fcsBitSw === 'on') {
+    if (B.run || (S.fcsHoldT += real) >= BIT_HOLD) { S.fcsHoldT = 0; sim.set('fcsBitSw', 'off'); }
+  } else S.fcsHoldT = 0;
+  if (B.run) {
+    B.t += dt;
+    if (!S.power || S.hyd.a < 1500 || S.hyd.b < 1500) { B.run = false; B.restart = true; }
+    else if (B.t >= FCS_BIT) {
+      B.run = false; B.go = true;
+      sim.emit('FCSA and FCSB read GO: the flight controls have passed.', 'good');
+    }
+  }
+
   /* Engines */
   for (const side of ['L', 'R']) {
     const e = S.eng[side];
@@ -280,11 +338,11 @@ export function tick(sim, dt, real) {
 
     /* EGT overshoots on light-off and settles back — that hump is the thing a
        pilot is watching for, so it is modelled rather than faded in. */
-    const peak = e.lit ? (e.n2 < IDLE_N2 - 5 ? 560 + (IDLE_N2 - e.n2) * 6 : 430) : 15;
+    const peak = e.lit ? (e.n2 < IDLE_N2 - 5 ? 560 + (IDLE_N2 - e.n2) * 6 : HEAT(e.n2)) : 15;
     e.egt = approach(e.egt, peak, e.lit ? 0.5 : 0.25, dt);
-    if (e.egt > EGT_LIMIT && e.lit) sim.fault('hot start — EGT above 750 °C');
+    if (e.egt > EGT_LIMIT && e.lit && e.n2 < IDLE_N2) sim.fault('hot start — EGT above 750 °C');
 
-    e.ff = e.lit ? 600 + e.n2 * 12 : 0;
+    e.ff = e.lit ? flow(S, e.n2) : 0;
     e.gen = e.n2 >= GEN_ONLINE;
 
     /* The crank switch is held on magnetically, and lets go once the generator
@@ -309,7 +367,7 @@ export function tick(sim, dt, real) {
   /* Hydraulics follow the engines; the brake accumulator does not. */
   S.hyd.a = clamp(S.eng.L.n2 / IDLE_N2, 0, 1) * 3000;
   S.hyd.b = clamp(S.eng.R.n2 / IDLE_N2, 0, 1) * 3000;
-  S.brakePsi = Math.max(S.hyd.b, 3000 - (sw.parkBrake === 'engaged' ? 0 : 0));
+  S.brakePsi = Math.max(S.hyd.b, 3000);
 
   /* ECS, once the valves are open and there is air to move. */
   S.ecs = !S.bleedClosed && sw.bleedAir === 'norm' && (S.eng.L.lit || S.eng.R.lit || S.apu.ready);
@@ -317,19 +375,19 @@ export function tick(sim, dt, real) {
   /* INS alignment */
   if (S.ins.mode && S.power) {
     S.ins.t += dt;
-    if (!S.ins.complete && S.ins.t >= INS_TIME[S.ins.mode]) {
+    if (!S.ins.complete && S.ins.t >= insNeeds(S)) {
       S.ins.complete = true;
       sim.emit('INS alignment complete — OK next to GRND QUAL.', 'good');
     }
   }
 
-  /* Fuel burns while the engines run, so the IFEI quantity is not a printed
-     number that never changes. About 60 lb a minute at idle, per engine. */
-  const burning = (S.eng.L.lit ? 1 : 0) + (S.eng.R.lit ? 1 : 0);
-  if (burning) S.fuel = Math.max(0, S.fuel - burning * dt * (60 / 60));
+  /* Fuel burns at the rate the IFEI shows, and the afterburner on top. */
+  for (const [e, thr] of [[S.eng.L, sw.throttleL], [S.eng.R, sw.throttleR]]) {
+    const ab = e.lit && thr === 'max' && e.n2 > 96 ? BURNER * flow(S, e.n2) / FLOW(100) : 0;
+    S.fuel = Math.max(0, S.fuel - (e.ff + ab) * dt / 3600);
+  }
 
-  /* Cabin altitude follows the ECS once there is air to move. */
-  S.cabinAlt = approach(S.cabinAlt, S.ecs ? 8000 : 0, 0.15, dt);
+  S.cabinAlt = approach(S.cabinAlt, cabinWants(S), 0.15, dt);
 
   /* Cautions. On battery alone the standby panel is all you have, which is
      exactly why the checklist reads it before the APU goes on. */
@@ -341,7 +399,7 @@ export function tick(sim, dt, real) {
   C.rGen = S.power && !S.eng.R.gen;
   C.fuelLo = S.power && S.fuel < 1500;
   C.genTie = S.power && sw.genTie === 'reset';
-  C.fces = S.power && !S.fcsBit.done && (S.eng.L.lit || S.eng.R.lit);
+  C.fces = S.power && !S.fcsOk && (S.eng.L.lit || S.eng.R.lit);
   C.fcsHot = false;
   for (const k of MASTER_KEYS) if (!C[k]) S.cautionAck[k] = false;
   C.masterCaution = MASTER_KEYS.some(k => C[k] && !S.cautionAck[k]);
@@ -353,6 +411,7 @@ export function tick(sim, dt, real) {
   C.ready = S.power && (sw.fireExtgh === 'in' || sw.fireExtghR === 'in');
   C.flapsOut = S.power && sw.flapSw !== 'auto';
   C.gearDown = S.power && sw.gearHandle === 'down';
+  C.alr67On = sw.alr67Power === 'on' && S.power && (S.apu.ready || S.eng.L.gen || S.eng.R.gen);
   C.stbyPanel = C.ckSeat || C.apuAcc || C.battSw || C.genTie || C.fuelLo
              || C.fces || C.lGen || C.rGen;
   C.fireL = false;
@@ -391,13 +450,13 @@ export function radio(sim, act) {
 /** Seconds left on the alignment, for the chip over the AMPCD. */
 export function insLeft(S) {
   if (!S.ins.mode || S.ins.complete) return 0;
-  return Math.max(0, INS_TIME[S.ins.mode] - S.ins.t);
+  return Math.max(0, insNeeds(S) - S.ins.t);
 }
 
 /** Alignment progress, 0..1. */
 export function insPct(S) {
   if (!S.ins.mode) return 0;
-  return clamp(S.ins.t / INS_TIME[S.ins.mode], 0, 1);
+  return clamp(S.ins.t / insNeeds(S), 0, 1);
 }
 
 /** True once the jet is genuinely ready to taxi. */

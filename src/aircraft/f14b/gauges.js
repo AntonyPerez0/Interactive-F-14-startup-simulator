@@ -7,6 +7,7 @@ import { gauges as engine } from './instruments/engine.js';
 import { gauges as flight } from './instruments/flight.js';
 import { gauges as displays } from './instruments/displays.js';
 import { gauges as rio } from './instruments/rio.js';
+import { gauges as noLabels } from './instruments/labels.js';
 
-export const TAPE_CH = { l: 0, r: 37, w: 10 };
-export const gauges = [...engine, ...flight, ...displays, ...rio];
+/* the painted out labels are part of the photo, so they go under everything */
+export const gauges = [...noLabels, ...engine, ...flight, ...displays, ...rio];

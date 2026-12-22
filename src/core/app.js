@@ -3,7 +3,7 @@
    Wires everything together. Reads its whole layout from the
    aircraft module, so adding a jet needs no changes in here.
    ============================================================ */
-import { $, $$, el, media, toast, smallScreen } from './dom.js';
+import { $, $$, el, media, put, toast, smallScreen } from './dom.js';
 import { createSim } from './sim.js';
 import { createViews, webpOf } from './views.js';
 import { createChecklist } from './checklist.js';
@@ -290,10 +290,12 @@ function startProcedure(procedure) {
   current = procedure;
   menu.running = true;
   crew = procedure.meta.crew;
-  /* Keep the address in step, so a reload comes back to this procedure. A
-     sandboxed frame refuses, which costs nothing but the convenience. */
+  /* Keep the address in step, so a reload comes back to this procedure. Started
+     from the list, the list stays behind it for the Back button. A sandboxed
+     frame refuses, which costs nothing but the convenience. */
   try {
-    history.replaceState(null, '',
+    const at = new URLSearchParams(location.search);
+    history[at.get('aircraft') && !at.get('proc') ? 'pushState' : 'replaceState'](null, '',
       '?' + new URLSearchParams({ aircraft: ac.id, proc: procedure.meta.id }));
   } catch (e) { /* no history here */ }
   V.setEdit(false);
@@ -360,7 +362,7 @@ const onClick = (e, dir) => {
   if (!hs || V.edit) return;
   e.preventDefault();
   const c = ac.controls.find(x => x.id === hs.dataset.id);
-  if (!c || !c.states) return;
+  if (!c || !c.states || c.live && !c.live(sim.S)) return;
   let frac = null;
   if (c.stack === 'v') {
     const r = hs.getBoundingClientRect();
@@ -372,6 +374,8 @@ const onClick = (e, dir) => {
 $('#world').addEventListener('click', e => {
   const trk = e.target.closest('[data-trk]');
   if (trk) { e.preventDefault(); ac.hook(sim, +trk.dataset.trk); return; }
+  const dial = e.target.closest('.inst');
+  V.tell(dial && !V.edit ? dial.dataset.id : null);
   onClick(e, tapDir);
 });
 $('#world').addEventListener('contextmenu', e => onClick(e, -1));
@@ -399,7 +403,7 @@ $('#dock').addEventListener('contextmenu', e => {
 let pushed = null;
 stage.addEventListener('pointerdown', e => {
   const hs = e.target.closest('.hs');
-  if (!hs || !V.art || V.edit || !e.isPrimary) return;
+  if (!hs || !V.art || V.edit || !e.isPrimary || hs.classList.contains('ro')) return;
   const r = $('#world').getBoundingClientRect();
   V.art.press(pushed = hs.dataset.id, [(e.clientX - r.left) / V.zoom, (e.clientY - r.top) / V.zoom]);
 });
@@ -413,7 +417,7 @@ let drag = null;
 stage.addEventListener('pointerdown', e => {
   if (!e.isPrimary) { drag = null; return; }   // a second finger is a pinch, not a pan
   if (V.edit) {
-    const hs = e.target.closest('.hs, .gauge, .digi');
+    const hs = e.target.closest('.hs, .gauge:not(.deco)');
     if (hs) {
       drag = { mode:'edit', node:hs, sx:e.clientX, sy:e.clientY,
                ox:parseFloat(hs.style.left) || 0, oy:parseFloat(hs.style.top) || 0 };
@@ -535,6 +539,7 @@ dataHide.onclick        = () => setData(false);
     ['A', ac.menus.jester ? 'Jester menu' : 'Cockpit menu'],
     ['Shift K', 'Kneeboard, then [ and ] to turn the page'],
     ['Enter', 'Done, for a step you fly'],
+    ['Tab, arrows', 'Read the instruments one by one'],
     ['T', 'Clock speed'],
     ['L', 'Name every switch'],
     ['G', 'Point out the next switch, on or off'],
@@ -848,7 +853,11 @@ function cueMoved(tgt) {
   V.shutTray(false);
   V.nodes['tray:' + c.id]?.scrollIntoView({ block:'center', inline:'center' });
 }
+let tabsWas = '';
 const paintTabs = tgt => {
+  const now = [tgt, V.view, V.guided].join();
+  if (now === tabsWas) return;
+  tabsWas = now;
   const c = V.guided && tgt && (ac.controls.find(x => x.id === tgt) || ac.gauges.find(x => x.id === tgt));
   const on = !c || c.tray ? [] : V.viewsOf(c).length ? V.viewsOf(c) : [c.view];
   const here = on.includes(V.view);
@@ -856,6 +865,7 @@ const paintTabs = tgt => {
     b.classList.toggle('want', !here && on.includes(b.dataset.view)));
 };
 function frame(now) {
+  requestAnimationFrame(frame);    // first, so one bad frame cannot be the last
   const dt = (now - last) / 1000;
   last = now;
   if (!menu.isOpen) {              // the run waits while you are in the menu
@@ -864,9 +874,11 @@ function frame(now) {
   }
   const tgt = K.completed ? null : K.target();        // finished: nothing left to point at
   if (tgt !== lastCue) { lastCue = tgt; cueMoved(tgt); }
-  V.render(isMenuTarget(tgt) ? null : tgt);
-  V.paintTray();
-  paintTabs(tgt);
+  if (!menu.isOpen) {              // it covers all of this
+    V.render(isMenuTarget(tgt) ? null : tgt);
+    V.paintTray();
+    paintTabs(tgt);
+  }
   K.render();
 
   const S = sim.S;
@@ -909,7 +921,6 @@ function frame(now) {
   const seeker = S.sw.weaponSel === 'sw' && S.sw.masterArm === 'on'
     ? (S.sw.cageSeam === 'seam' ? 'lock' : 'growl') : null;
   if (seeker !== lastSeeker) { A.growl(seeker); lastSeeker = seeker; }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
@@ -925,15 +936,17 @@ try {
 
     /* The worker no longer downloads every cockpit photo at install. Once this
        page has finished loading and sat quiet for a while, hand it the rest of
-       the photos, in the format this browser picked for the first one, so
-       every view still works with no signal. Skipped under Save-Data. */
+       the photos, in the format this browser picked for the first one, and the
+       switches and needles cut from them, so every view still works with no
+       signal. Skipped under Save-Data. */
     const warm = () => {
       if (navigator.connection && navigator.connection.saveData) return;
       const first = V.imgs[ac.views[0].id];
       const webp = /\.webp$/.test((first && first.currentSrc) || '');
       const urls = catalogue.filter(c => c.module)
         .flatMap(c => c.module.views.flatMap(v => [v.src, v.altSrc])
-          .concat(Object.values(c.module.parts || {}).map(p => p.src)))      // and the switches cut from them
+          .concat(Object.values(c.module.parts || {}).map(p => p.src),
+                  [...new Set(c.module.gauges.map(g => g.art && g.art.src))]))
         .filter(Boolean)
         .map(s => (webp && webpOf(s)) || s);
       navigator.serviceWorker.ready

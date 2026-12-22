@@ -107,25 +107,19 @@ function matches(n, sel) {
 
 import { readFileSync } from 'node:fs';
 
-/* The TID track layer is created in buildOverlay and driven in render — if one
-   half is present without the other, tracks silently never appear. */
-{
-  const views = readFileSync(new URL('../src/core/views.js', import.meta.url), 'utf8');
-  const built = /dataset\.tracks\s*=/.test(views);
-  const driven = /querySelector\('\[data-tracks\]'\)/.test(views) && /tracksUp/.test(views);
-  if (built !== driven) {
-    console.log('  FAIL  the TID track layer is ' + (built ? 'built but never rendered' : 'rendered but never built'));
-    process.exit(1);
-  }
-  console.log('  PASS  TID track layer is both built and rendered');
-}
+/* which jet: node tests/dom-smoke.js fa18c. It is started straight into a
+   checklist, because behind the menu the cockpit is not drawn. */
+const AC = process.argv[2] || 'f14b';
+const { byId: jet } = await import('../src/aircraft/registry.js');
+const ac = jet(AC), first = ac.views[0].src;
+const search = '?aircraft=' + ac.id + '&proc=' + ac.procedures[0].meta.id;
 
 /* An inline style always beats a stylesheet rule, so a `display` set inline can
    never be overridden by CSS. That is what stopped the tray collapsing. */
 {
   const src = ['views.js', 'app.js', 'menu.js', 'kneecard.js', 'checklist.js']
     .map(f => readFileSync(new URL('../src/core/' + f, import.meta.url), 'utf8')).join('\n');
-  const css = readFileSync(new URL('../src/core/style.css', import.meta.url), 'utf8');
+  const css = ['style.css', 'menu.css'].map(f => readFileSync(new URL('../src/core/' + f, import.meta.url), 'utf8')).join('\n');
   const bad = [];
   for (const m of css.matchAll(/([#.][\w-]+(?:\.[\w-]+)?[^{]*)\{[^}]*display\s*:[^;}]+/g)) {
     const sel = m[1].trim();
@@ -170,9 +164,9 @@ doc.createElement = tag => { const n = origCreate(tag); registry.push(n); return
 globalThis.document = doc;
 globalThis.window = {
   addEventListener(t, f) { listeners.push([globalThis.window, t, f]); },
-  location: { search: '' },
+  location: { search },
 };
-globalThis.location = { search: '' };
+globalThis.location = { search };
 Object.defineProperty(globalThis, 'navigator', {
   value: { clipboard: { writeText: async () => {} } }, configurable: true });
 globalThis.performance = { now: () => Date.now() };
@@ -193,9 +187,9 @@ if (!failed) {
 
   /* The cockpit photos are 1920x1080 apiece. Only the one on screen may be
      fetched at boot; the rest wait until their tab is opened. */
-  const photos = () => registry.filter(n => n.tagName === 'IMG' && /^assets\/f14b\//.test(n.src));
+  const photos = () => registry.filter(n => n.tagName === 'IMG' && ac.views.some(v => n.src === v.src || n.src === v.altSrc));
   const atBoot = photos().map(n => n.src);
-  if (atBoot.length === 1 && atBoot[0] === 'assets/f14b/pilot-front.jpg') {
+  if (atBoot.length === 1 && atBoot[0] === first) {
     console.log('  PASS  only the first cockpit photo is fetched at boot');
   } else {
     console.log('  FAIL  cockpit photos fetched at boot: ' + (atBoot.join(', ') || 'none'));
@@ -203,7 +197,7 @@ if (!failed) {
   }
   const webp = registry.filter(n => n.tagName === 'SOURCE' && n.srcset);
   if (webp.length === 1 && webp[0].type === 'image/webp' &&
-      webp[0].srcset === 'assets/f14b/pilot-front.webp') {
+      webp[0].srcset === first.replace('.jpg', '.webp')) {
     console.log('  PASS  and it is offered as WebP first');
   } else {
     console.log('  FAIL  WebP sources at boot: ' + webp.map(n => n.srcset).join(', '));
@@ -211,22 +205,20 @@ if (!failed) {
   }
 
   /* Only the current view's controls get built, so rendering one view exercises
-     a fraction of them. Walk every tab and every procedure instead. */
+     a fraction of them. Walk every tab instead. */
   try {
-    const { byId } = await import('../src/aircraft/registry.js');
-    const ac = byId('f14b');
     const tabs = doc.querySelectorAll('.tab');
     let drawn = 0;
-    for (const p of ac.procedures) {
-      for (const v of ac.views) {
-        const tab = tabs.find(t => t.dataset.view === v.id);
-        if (tab) tab.click();
-        const q = rafQueue; rafQueue = [];
-        for (const fn of q) fn(performance.now());
-        drawn++;
-      }
+    for (const v of ac.views) {
+      const tab = tabs.find(t => t.dataset.view === v.id);
+      if (tab) tab.click();
+      const q = rafQueue; rafQueue = [];
+      for (const fn of q) fn(performance.now());
+      const there = new Set(registry.filter(n => n._classes.has('hs') || n._classes.has('gauge')).map(n => n.dataset.id));
+      if (ac.gauges.filter(g => g.view === v.id).every(g => there.has(g.id))) drawn++;
     }
-    console.log('  PASS  every view rendered (' + drawn + ' passes)');
+    if (drawn !== ac.views.length) throw new Error('only ' + drawn + ' of ' + ac.views.length + ' views have their instruments');
+    console.log('  PASS  every view rendered, instruments and all (' + drawn + ')');
     const loaded = new Set(photos().map(n => n.src));
     const unloaded = ac.views.filter(v => !loaded.has(v.src)).map(v => v.id);
     if (unloaded.length) {

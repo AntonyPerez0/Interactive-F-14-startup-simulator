@@ -18,7 +18,7 @@ export const meta = { id:'case1-landing', crew:'pilot', phase:'landing', variant
 /* Inbound to the ship: clean, wings locked, engines at MIL. */
 export const setup = sim => setRunning(sim, {
   gearHandle:'up', wingFold:'spreadlocked', antiSkid:'on', parkBrake:'released',
-  throttleL:'mil', throttleR:'mil',
+  throttleL:'mil', throttleR:'mil', harness:'unlocked',
 }, { ias:350, alt:800, aoa:3 });
 
 export const steps = stamp([
@@ -26,9 +26,9 @@ export const steps = stamp([
    note:'Pull the knob to put COMM 1 on the UFC; the M position lets you type a frequency rather than pick a preset.',
    tgt:'comm1Vol', done:s=>s.sw.comm1Vol==='up'},
   {g:'1 · Inbound', t:'UFC — CLR, type 127500, ENT (carrier on 127.5 FM)',
-   note:'Select FM with the option button first — ":FM" appears when it takes. Then check in, and the deck lights come on.',
-   tgt:s=>nextOf(s,[['ufcClr','in'],['ufcKeypad','in'],['ufcEnt','in']]),
-   done:s=>s.sw.ufcClr==='in'&&s.sw.ufcKeypad==='in'&&s.sw.ufcEnt==='in'},
+   note:'Select FM with the option button first, the fourth one down — ":FM" appears when it takes. Then check in, and the deck lights come on.',
+   tgt:s=>nextOf(s,[['ufcOsb','in'],['ufcClr','in'],['ufcKeypad','in'],['ufcEnt','in']]),
+   done:s=>s.sw.ufcOsb==='in'&&s.sw.ufcClr==='in'&&s.sw.ufcKeypad==='in'&&s.sw.ufcEnt==='in'},
   {g:'1 · Inbound', t:'ECM selector — STBY',
    tgt:'ecmKnob', done:s=>s.sw.ecmKnob==='stby'},
   {g:'2 · The landing checklist', t:'ANTI SKID — OFF',
@@ -43,11 +43,12 @@ export const steps = stamp([
    tgt:'ldgTaxiLight', done:s=>s.sw.ldgTaxiLight==='on'},
   {g:'2 · The landing checklist', t:'ALT switch — RDR',
    tgt:'altSw', done:s=>s.sw.altSw==='rdr'},
-  {g:'2 · The landing checklist', t:'Radar altimeter index — SET 370 ft (or 320 ft)',
-   note:'370 reminds you to call the ball. 320 is the altitude you should be at three-quarters of a mile out. Pick one and be consistent.',
-   tgt:'radarAlt', ack:true},
+  {g:'2 · The landing checklist', t:'Radar altimeter index — SET 370 ft',
+   note:'370 reminds you to call the ball. Some set 320 instead, the altitude you should be at three-quarters of a mile out. Pick one and be consistent. The knob is on the lower corner of the gauge.',
+   tgt:'radAltKnob', ctx:['dgRadAlt'], done:s=>s.sw.radAltKnob==='370'},
   {g:'2 · The landing checklist', t:'Harness — LOCKED',
-   note:'Fifth on the placard. Nothing on this layout to click; it is the lever by your left hip.', ack:true},
+   note:'Fifth on the placard. It is the lever by your left hip, so it is with the levers under the photo.',
+   tgt:'harness', done:s=>s.sw.harness==='locked'},
   {g:'2 · The landing checklist', t:'DISPENSER — ON',
    note:'Sixth item on the placard, and the one everybody forgets.',
    tgt:'dispenser', done:s=>s.sw.dispenser==='on'},

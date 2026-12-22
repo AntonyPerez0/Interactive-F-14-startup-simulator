@@ -15,10 +15,21 @@
        draw: (c, d, A) => …  paints it, in photo coordinates
        read: S => '62 %',   the reading in words, for the hover label
        smooth: {key: rate}, numbers in data that trail behind, per second
-       hits: S => [{id, x, y, w, h, label}] }   what can be clicked on it
-   It is painted only when what data() returns has changed.
+       hits: S => [{id, x, y, w, h, label}],   what can be clicked on it
+       deco: true }         only a picture: no label, nothing to point at
+   It is painted only when what data() returns has changed, and only while
+   it is on the screen. If one of its functions throws, that instrument is
+   marked lost and the rest of the cockpit carries on.
    ============================================================ */
 import { el } from './dom.js';
+
+/* No finger can hit a track a few pixels across, so on a small screen it is
+   given this much room, in screen pixels, wherever there is that much to give. */
+const FINGER = 24;
+/* The most pixels one canvas may hold. The biggest display at four times life
+   size is under this; a mistake in a record is not. */
+const MOST = 4e6;
+const WORDS = 250;                        // ms between readings in words: nobody reads faster
 
 /* ---------------- the cut-outs ---------------- */
 const sheets = new Map();                 // src -> { img, ready: null | true | false }
@@ -87,71 +98,117 @@ function painter(c, art, sheet) {
 
 const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ---------------- one instrument ---------------- */
-export function mountInstrument(g) {
-  const node = el('div', 'gauge inst');
+/* ---------------- one instrument ----------------
+   `settled` is called when its cut-outs arrive, or turn out not to be coming. */
+export function mountInstrument(g, settled = () => {}) {
+  const node = el('div', 'gauge inst' + (g.deco ? ' deco' : ''));
   node.dataset.id = g.id;
   node.style.cssText = `left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px`;
-  const val = el('div', 'val');
-  val.textContent = g.name;
   const canvas = el('canvas');
   canvas.style.cssText = `width:${g.w}px;height:${g.h}px`;
   node.appendChild(canvas);
-  node.appendChild(val);
+  let val = null;
+  if (g.deco) node.setAttribute('aria-hidden', 'true');
+  else {
+    val = node._val = el('div', 'val');
+    val.textContent = g.name;
+    node.appendChild(val);
+    // one picture with its reading as its name; a group if there is something in it to press
+    node.setAttribute('role', g.hits ? 'group' : 'img');
+    node.setAttribute('aria-label', g.name);
+  }
   /* no canvas in the tests' stand-in for a browser */
   const c = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
   const x0 = g.x, y0 = g.y;                 // where it was drawn for, whatever Calibrate does
 
-  let key = null, scale = 0, at = 0, eased = null, words = null, hitKey = null;
-  const sheet = sheetOf(g.art, () => { key = null; });
+  let key = null, scale = 0, at = 0, eased = null, words = null, saidAt = -Infinity, hitKey = null;
+  let broken = false, told = false;
+  const sheet = sheetOf(g.art, () => { key = null; settled(); });
 
-  return {
+  const it = {
     node, g,
     get ready() { return sheet.ready; },
-    render(S, zoom) {
-      if (g.read) {
-        const w = g.read(S);
-        if (w !== words) { words = w; val.textContent = w ? g.name + ' \u25b8 ' + w : g.name; }
+    get lost() { return broken || sheet.ready === false; },
+    /* `seen` is the part of the photo on the screen, or nothing for all of it.
+       With `wait` it leaves a picture it already has for a later frame. Returns
+       how much it painted, in photo pixels. */
+    render(S, zoom, seen, wait) {
+      let done = 0;
+      try {
+        done = paint(S, zoom, seen, wait);
+        broken = false;
+      } catch (e) {
+        /* Not worth stopping the aircraft for. The photo is left to show, with
+           the name over it, and it is tried again next frame. */
+        broken = true;
+        it.drop();
+        if (!told) { told = true; console.error('instrument ' + g.id + ':', e); }
       }
-      if (g.hits) hits(S);
-      if (sheet.ready === false) node.classList.add('lost');
-      if (!c || sheet.ready !== true) return;
-
-      let d = g.data(S);
-      const now = performance.now(), dt = Math.min(.25, (now - at) / 1000);
-      at = now;
-      if (g.smooth) {
-        d = { ...d };
-        if (eased && !still()) for (const k in g.smooth) {
-          const gap = d[k] - eased[k];
-          if (Math.abs(gap) > 1e-3) d[k] = eased[k] + gap * (1 - Math.exp(-g.smooth[k] * dt));
-        }
-        eased = d;
-      }
-      /* sharp at whatever size it is on the screen, within reason */
-      const want = zoom * (globalThis.devicePixelRatio || 1);
-      const z = want <= 1 ? 1 : want <= 2 ? 2 : want <= 3 ? 3 : 4;
-      const k = JSON.stringify(d);
-      if (k === key && z === scale) return;
-      key = k;
-      if (z !== scale) {
-        scale = z;
-        canvas.width = Math.round(g.w * z);
-        canvas.height = Math.round(g.h * z);
-      }
-      c.setTransform(1, 0, 0, 1, 0, 0);
-      c.clearRect(0, 0, canvas.width, canvas.height);
-      c.setTransform(z, 0, 0, z, -x0 * z, -y0 * z);
-      c.imageSmoothingQuality = 'high';
-      c.save();
-      g.draw(c, d, painter(c, g.art, sheet));
-      c.restore();
+      node.classList.toggle('lost', it.lost);
+      return done;
+    },
+    /* Give the canvas memory back. It is painted afresh if it is wanted again. */
+    drop() {
+      if (scale) canvas.width = canvas.height = 0;
+      scale = 0; key = null;
     },
   };
+  return it;
+
+  function paint(S, zoom, seen, wait) {
+    const now = performance.now();
+    if (val && g.read && now - saidAt >= WORDS) {
+      saidAt = now;
+      const w = g.read(S);
+      if (w !== words) {
+        words = w;
+        val.textContent = w ? g.name + ': ' + w : g.name;
+        node.setAttribute('aria-label', val.textContent);
+      }
+    }
+    if (g.hits) hits(S, zoom);
+    if (!c || sheet.ready !== true) return 0;
+    if (seen && (x0 > seen.x + seen.w || y0 > seen.y + seen.h || x0 + g.w < seen.x || y0 + g.h < seen.y)) {
+      if (scale > 2) it.drop();             // zoomed in and panned away: that is a big canvas to keep
+      return 0;
+    }
+
+    let d = g.data(S);
+    const gone = now - at, dt = gone / 1000;
+    at = now;
+    if (g.smooth) {
+      d = { ...d };
+      // back after being out of sight, it is simply where it should be by now
+      if (eased && gone < 250 && !still()) for (const k in g.smooth) {
+        const gap = d[k] - eased[k];
+        if (Math.abs(gap) > 1e-3) d[k] = eased[k] + gap * (1 - Math.exp(-g.smooth[k] * dt));
+      }
+      eased = d;
+    }
+    /* sharp at whatever size it is on the screen, within reason */
+    const want = zoom * (globalThis.devicePixelRatio || 1);
+    const z = Math.min(want <= 1 ? 1 : want <= 2 ? 2 : want <= 3 ? 3 : 4, Math.sqrt(MOST / (g.w * g.h)));
+    const k = JSON.stringify(d);
+    if ((k === key && z === scale) || (wait && scale)) return 0;
+    if (z !== scale) {
+      scale = z;
+      canvas.width = Math.round(g.w * z);
+      canvas.height = Math.round(g.h * z);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    c.setTransform(z, 0, 0, z, -x0 * z, -y0 * z);
+    c.imageSmoothingQuality = 'high';
+    c.save();
+    g.draw(c, d, painter(c, g.art, sheet));
+    c.restore();
+    key = k;
+    return g.w * g.h;
+  }
 
   /* Things on a display you can point at: a radar track, say. Buttons laid over
      the drawing, so they can be tapped, tabbed to and read out. */
-  function hits(S) {
+  function hits(S, zoom) {
     const list = g.hits(S) || [];
     const k = list.map(h => h.id).join();
     if (k !== hitKey) {
@@ -164,10 +221,25 @@ export function mountInstrument(g) {
         return b;
       });
     }
-    list.forEach((h, i) => {
-      const b = node._hits[i], css = `left:${h.x - x0}px;top:${h.y - y0}px;width:${h.w}px;height:${h.h}px`;
+    grown(list, zoom).forEach((h, i) => {
+      const b = node._hits[i];
+      const css = `left:${h.x - x0}px;top:${h.y - y0}px;width:${h.w}px;height:${h.h}px`;
       if (b._css !== css) b.style.cssText = b._css = css;
-      if (h.label && b._label !== h.label) { b._label = h.label; b.setAttribute('aria-label', h.label); b.title = h.label; }
+      const l = list[i].label;
+      if (l && b._label !== l) { b._label = l; b.setAttribute('aria-label', l); b.title = l; }
     });
   }
+}
+
+/* The same boxes, made big enough for a finger at this zoom. Where two would
+   meet, each gets half of what is between them, so neither covers the other. */
+export function grown(list, zoom, least = FINGER) {
+  const half = least / 2 / zoom, r = v => Math.round(v * 10) / 10;
+  const mid = list.map(h => [h.x + h.w / 2, h.y + h.h / 2]);
+  return list.map((h, i) => {
+    const apart = mid.map((m, j) => j === i ? Infinity : Math.max(Math.abs(m[0] - mid[i][0]), Math.abs(m[1] - mid[i][1])));
+    const room = Math.max(5, Math.min(...apart) / 2);
+    const w = Math.min(room, Math.max(h.w / 2, half)), t = Math.min(room, Math.max(h.h / 2, half));
+    return { x: r(mid[i][0] - w), y: r(mid[i][1] - t), w: r(w * 2), h: r(t * 2) };
+  });
 }

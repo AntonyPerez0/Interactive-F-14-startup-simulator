@@ -426,16 +426,55 @@
   }
  },
  "launchBtn": {
-  "home": "out",
-  "push": {
-   "ellipse": [
-    363,
-    955,
-    18.6,
-    19.4,
-    0
-   ]
-  }
+  "clean": [
+   {
+    "op": "clone",
+    "photo": "rio-centre",
+    "mask": {
+     "rect": [
+      344,
+      936,
+      39,
+      39
+     ]
+    },
+    "from": [
+     0,
+     0
+    ]
+   }
+  ],
+  "layers": [
+   {
+    "mask": {
+     "ellipse": [
+      363,
+      955,
+      18.6,
+      19.4,
+      0
+     ]
+    },
+    "feather": 0.6,
+    "press": 1,
+    "lit": true
+   },
+   {
+    "photo": "rio-centre",
+    "mask": {
+     "ellipse": [
+      363,
+      955,
+      18.6,
+      19.4,
+      0
+     ]
+    },
+    "feather": 0.6,
+    "press": 1,
+    "under": true
+   }
+  ]
  },
  "irtvPower": {
   "home": "on",

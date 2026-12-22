@@ -6,7 +6,7 @@
    ============================================================ */
 
 import { controls } from './controls.js';
-import { gauges, TAPE_CH } from './gauges.js';
+import { gauges } from './gauges.js';
 import * as systems from './systems.js';
 import { parts } from './parts.js';
 
@@ -37,13 +37,12 @@ export default {
     { id:'rioC',     crew:'rio',   label:'Centre',        src:'assets/f14b/rio-centre.jpg' },
     { id:'rioR',     crew:'rio',   label:'Right Console', src:'assets/f14b/rio-right.jpg' },
   ],
-  /* controls tagged with this pseudo-view appear on every view of that crew */
-  sharedViews: { pilotBoth: ['front', 'consoles'] },
+  /* a control on one of these pseudo-views is in all of the photos listed */
+  sharedViews: { pilotBoth: ['front', 'consoles'], rioAll: ['rioL', 'rioC', 'rioR'] },
 
   controls,
   parts,
   gauges,
-  TAPE_CH,
 
   /* systems hooks used by core/sim.js */
   initState:    systems.initState,
@@ -166,7 +165,8 @@ export default {
     ],
   },
 
-  /* switches a cockpit check should catch, used by the Scramble button */
+  /* what "Start again with switches left wrong" picks from: positions a cockpit
+     check should catch. None of them may be the answer to a step. */
   scramble: {
     parkBrake:'off', wingSweep:'fwd', airSource:'both', wingExtTrans:'off',
     swCool:'on', mslPrep:'on', emergFltHyd:'high', hydTransfer:'shutoff', masterGenL:'off',

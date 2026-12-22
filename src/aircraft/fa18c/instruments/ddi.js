@@ -4,17 +4,15 @@
    is the photo's own with the page taken off it; what is on it is
    drawn (ddi-pages.js), because the photo can only show one page.
 
-   Nobody presses the pushbuttons yet, so each display picks the page the
-   checklist is about to look at, from the state of the jet:
-     left    TAC menu, then FCS once the INS is aligned, the HUD when taxiing
-             or flying, STORES in a weapon mode or up at altitude
-     right   BIT, FCS-MC for the flight control test, CHKLST when taxiing (weight and
-             trim for the cat), FCS in the pattern, the radar where STORES is on the left
-     AMPCD   the HSI; its map comes up when the alignment is complete, as in DCS
+   Which page is on which display is S.ddiPage, set by the pushbuttons
+   (../pushbuttons.js). The HSI's map comes up when the alignment is complete,
+   as in DCS.
    ============================================================ */
 import { art } from './ddi.art.js';
 import { pen } from './ddi-pen.js';
 import * as pages from './ddi-pages.js';
+import { KNOB } from '../pushbuttons.js';
+import { weight } from '../systems.js';
 
 const GREEN = 'rgb(80,212,18)', YELLOW = 'rgb(226,214,66)';
 const WARM = 4;                             // seconds from the knob to a picture
@@ -44,27 +42,14 @@ const dimmer = pos => (pos === 'night' ? .5 : 1);
 /* ---------------- what the jet is doing ---------------- */
 const flying = S => S.air.ias > 60;
 const running = S => S.eng.L.gen && S.eng.R.gen;
-const taxi = S => running(S) && S.sw.parkBrake === 'released';
-const fighting = S => S.sw.masterModeAA === 'aa' || S.sw.masterModeAG === 'ag' || (flying(S) && S.air.alt > 5000);
 /* the platform knows which way is up and north a few seconds into an alignment */
 const level = S => S.ins.complete || (!!S.ins.mode && S.ins.t > 12);
 
 const PAGES = { tac: 'TAC menu', supt: 'SUPT menu', fcs: 'FCS page', bit: 'BIT page', fcsmc: 'FCS-MC BIT page', chklst: 'CHKLST page',
-                hud: 'HUD page', stores: 'STORES page', radar: 'RDR ATTK page', map: 'RDR ATTK page, ground map' };
+                hud: 'HUD page', stores: 'STORES page', radar: 'RDR ATTK page', map: 'RDR ATTK page, ground map', hsi: 'HSI page' };
 
-/* S.ddiPage = { l:'supt', r:'fcs' } overrides the choice, for when the pushbuttons work */
-function leftPage(S) {
-  if (S.ddiPage && S.ddiPage.l) return S.ddiPage.l;
-  return fighting(S) ? 'stores' : flying(S) || taxi(S) ? 'hud' : S.ins.aligned || S.fcsBit.done ? 'fcs' : 'tac';
-}
-function rightPage(S) {
-  if (S.ddiPage && S.ddiPage.r) return S.ddiPage.r;
-  if (fighting(S)) return S.sw.masterModeAG === 'ag' ? 'map' : 'radar';
-  if (flying(S)) return 'fcs';
-  if (taxi(S)) return 'chklst';
-  /* the cold start has pressed FCS RESET, and runs this test once the radar is on */
-  return S.sw.fcsReset === 'in' && running(S) && S.sw.radarKnob === 'opr' ? 'fcsmc' : 'bit';
-}
+/* the radar page is the ground map in the air to ground mode */
+const shown = (S, side) => { const p = S.ddiPage[side]; return p === 'radar' && S.sw.masterModeAG === 'ag' ? 'map' : p; };
 
 /* ---------------- cautions ---------------- */
 function cautionList(S) {
@@ -75,11 +60,11 @@ function cautionList(S) {
   add(C.battSw, 'BATT SW');
   add(C.fuelLo, 'FUEL LO');
   add(S.sw.wingFold !== 'spreadlocked', 'WING UNLK');
-  add(S.sw.canopy !== 'closed' && !flying(S), 'CANOPY');
+  add(S.sw.canopy !== 'closed', 'CANOPY');
   add(S.bleedClosed, 'L BLD OFF', 'R BLD OFF');
   add(!S.eng.L.gen, 'L AMAD PR');
   add(!S.eng.R.gen, 'R AMAD PR');
-  add(!S.fcsBit.done, 'FCS', 'FLAPS OFF', 'AIL OFF');
+  add(!S.fcsOk, 'FCS', 'FLAPS OFF', 'AIL OFF');
   add(!level(S), 'INS ATT');
   add(hyd('a'), 'HYD 1A', 'HYD 1B');
   add(hyd('b'), 'HYD 2A', 'HYD 2B');
@@ -93,13 +78,17 @@ function cautionList(S) {
 /* Before the FCS is reset the surfaces hang where they drooped. */
 function surfaces(S) {
   const a = S.air, f = S.sw.flapSw;
-  if (!S.fcsBit.done) return { lef: 12, tef: 45, ail: 42, rud: 30 };
+  if (!S.fcsOk) return { lef: 12, tef: 45, ail: 42, rud: 30 };
+  if (S.fcsBit.run) {                               // the test drives each of them out and back in turn
+    const k = Math.floor(S.fcsBit.t / 3), go = i => (k % 5 === i ? (k % 2 ? -1 : 1) : 0);
+    return { lef: 17 + 17 * go(0), tef: 18 + 18 * go(1), ail: 25 * go(2), rud: 30 * go(3) };
+  }
   if (f !== 'auto' && a.ias < 250) return f === 'half' ? { lef: 12, tef: 30, ail: 30, rud: flying(S) ? 0 : 30 } : { lef: 12, tef: 45, ail: 42, rud: flying(S) ? 0 : 30 };
   if (!flying(S)) return { lef: 0, tef: 0, ail: 0, rud: 0 };
   return { lef: Math.max(0, Math.min(25, n0(a.aoa * 1.4))), tef: Math.max(0, Math.min(17, n0(a.aoa * .9))), ail: 0, rud: 0 };
 }
-const stab = S => (!S.fcsBit.done || S.hyd.a + S.hyd.b < 1500 ? 0 : flying(S) ? 2 : S.sw.toTrim === 'in' || S.ins.aligned && taxi(S) ? 12 : 2);
-const weight = S => 32500 + n0(S.fuel);
+const stab = S => (!S.fcsOk || S.hyd.a + S.hyd.b < 1500 ? 0 : S.fcsBit.run ? (Math.floor(S.fcsBit.t / 3) % 5 === 4 ? 24 : 0) : flying(S) ? 2 : +S.sw.stabTrim);
+const bitWord = B => (B.run ? 'IN TEST' : B.restart ? 'RESTRT' : B.go ? 'GO' : 'PBIT GO');
 const gLimit = S => r1(Math.max(5.5, Math.min(7.5, 7.5 * 32357 / weight(S))));
 const minutes = t => pad(Math.floor(t / 60) % 100) + pad(t % 60);
 const menu = S => (flying(S) ? minutes(Math.floor(S.t)) : 'MENU');    // a clock once airborne
@@ -111,7 +100,7 @@ const heading = S => (level(S) ? n0(around(S.air.hdg)) % 360 : 0);
 const CONTENT = {
   tac: S => ({ flir: S.sw.flirSw !== 'off' }),
   supt: () => ({}),
-  fcs: S => ({ ...surfaces(S), stab: stab(S), x: !S.fcsBit.done, glim: gLimit(S), aoaL: r1(aoa(S)), aoaR: r1(aoa(S) - .2),
+  fcs: S => ({ ...surfaces(S), stab: stab(S), x: !S.fcsOk, glim: gLimit(S), aoaL: r1(aoa(S)), aoaR: r1(aoa(S) - .2),
                aoaBox: flying(S) ? r1(aoa(S)) : '-99.9' }),
   bit: S => {
     const sw = S.sw, ew = sw.alr67Power === 'on' && sw.dispenser !== 'off', hmd = sw.hmdKnob !== 'off';
@@ -119,9 +108,9 @@ const CONTENT = {
     const list = [['WPNS', 'DEGD'], ['IFF', sw.ufcIFF === 'in' ? '' : 'NOT RDY'], ['D/L', sw.ufcDL === 'link16' ? '' : 'NOT RDY'],
       ['MIDS', sw.ufcDL === 'link16' ? '' : 'NOT RDY'], ['INS', S.ins.complete ? '' : 'NOT RDY'], ['BCN', 'OFF'], ['AUG', 'DEGD'], ['DMS', 'NOT RDY'],
       ['HMD', hmd ? '' : 'NOT RDY'], ['RWR', sw.alr67Power === 'on' ? '' : 'NOT RDY'], ['ALE-47', sw.dispenser !== 'off' ? '' : 'NOT RDY']];
-    return { groups: ['GO', 'GO', 'DEGD', go(comm), go(S.ins.complete), go(hmd), 'GO', go(ew)], list: list.filter(l => l[1]).map(l => l.join('=')) };
+    return { groups: [bitWord(S.fcsBit), 'GO', 'DEGD', go(comm), go(S.ins.complete), go(hmd), 'GO', go(ew)], list: list.filter(l => l[1]).map(l => l.join('=')) };
   },
-  fcsmc: S => ({ fcsBit: S.sw.toTrim === 'in' ? 'GO' : 'PBIT GO' }),
+  fcsmc: S => ({ fcsBit: bitWord(S.fcsBit) }),
   chklst: S => ({ wt: Math.round(weight(S) / 10) * 10, stab: stab(S) }),
   hud: S => {
     const a = S.air, up = flying(S), r = v => Math.round(v * 10) / 10 || 0, flat = level(S);
@@ -142,6 +131,7 @@ const CONTENT = {
              bra: '102\u00b0/31.4', floor: Math.max(0, n0(a.alt / 1000 - 13)) };
   },
   map: S => ({ ...CONTENT.radar(S), sweep: 0 }),
+  hsi: S => ({ ...hsiData(S), map: false }),          // only the AMPCD has the map
 };
 
 function content(S, name) {
@@ -152,12 +142,11 @@ function advisories(S) {
 }
 
 const DRAW = { tac: pages.tac, supt: pages.supt, fcs: pages.fcs, bit: pages.bit, fcsmc: pages.fcsmc, chklst: pages.chklst, hud: pages.hud,
-               stores: pages.stores, radar: pages.radar, map: pages.groundMap };
+               stores: pages.stores, radar: pages.radar, map: pages.groundMap, hsi: pages.hsi };
 
 /* ---------------- a DDI ---------------- */
-function tube(c, d, A, face, ox, oy) {
-  A.face(face);
-  if (!d.up) return;
+/* one page, its middle at ox, oy */
+function picture(c, d, ox, oy) {
   const ink = { alpha: d.up, mode: 'screen' };       // the light of the tube adds to the light on the glass
   const p = pen(c, ox, oy);
   if (d.page === 'map' && d.look) pages.groundEcho(c, ox, oy, 'rgb(70,200,40)', d.up);
@@ -168,41 +157,51 @@ function tube(c, d, A, face, ox, oy) {
     pages.radarTdc(p, d); p.ink(YELLOW, ink);
   }
   if (d.page === 'map' && d.look) { pages.mapTdc(p); p.ink(YELLOW, ink); }
+}
+function tube(c, d, A, face, ox, oy) {
+  A.face(face);
+  if (!d.up) return;
+  picture(c, d, ox, oy);
   if (!d.cautions) return;
   const [x, y, w, h] = pages.cautionStrip(d);
   c.save();
   c.beginPath(); c.rect(ox + x, oy + y, w, h); c.clip();
   A.face(face);
   c.restore();
-  pages.cautions(p, d);
-  p.ink(GREEN, ink);
+  pages.cautions(pen(c, ox, oy), d).ink(GREEN, { alpha: d.up, mode: 'screen' });
 }
 const FACES = { l: ['glassL', 630, 345], r: ['glassR', 1253, 345] };
 
-function ddi(id, x, y, w, h, name, knob, side, pick) {
+/* the page in words */
+function words(S, n, cautions) {
+  const d = CONTENT[n](S);
+  const more = {
+    fcs: () => (d.x ? 'X in the flap and aileron channels' : S.fcsBit.run ? 'surfaces moving, FCS IN TEST' : `no X, LEF ${d.lef} TEF ${d.tef} STAB ${d.stab}`),
+    bit: () => 'FCS-MC ' + d.groups[0] + ', NAV ' + d.groups[4] + ', EW ' + d.groups[7], fcsmc: () => 'FCSA and FCSB ' + d.fcsBit,
+    chklst: () => `A/C WT ${d.wt}, STAB POS ${d.stab} NU`,
+    hud: () => `${d.ias} kt, ${d.alt} ft, heading ${pad(heading(S), 3)}, AOA ${d.alpha}`,
+    stores: () => (d.arm ? 'ARM' : 'SAFE') + (d.aa ? ', A/A' : d.ag ? ', A/G' : ''),
+    radar: () => d.mode, map: () => d.mode, hsi: () => hsiWords(S),
+  }[n];
+  const c = cautions ? cautionList(S) : [];
+  return PAGES[n] + (more ? ', ' + more() : '') + (c.length ? '. Cautions: ' + c.slice(-4).join(', ') + (c.length > 4 ? ` and ${c.length - 4} more` : '') : '');
+}
+
+function ddi(id, x, y, w, h, name, side) {
+  const knob = KNOB[side];
   return {
     id, view: 'front', kind: 'inst', x, y, w, h, name, art,
     smooth: { lef: 1.4, tef: 1.4, ail: 1.4, rud: 2, stab: 2 },
     data(S) {
       const up = lit(S, knob) * dimmer(S.sw[knob]);
       if (!up) return { up };
-      const d = { up, ...content(S, pick(S)) };
+      const d = { up, ...content(S, shown(S, side)) };
       return side === 'l' ? { ...d, cautions: cautionList(S), adv: advisories(S) } : d;
     },
     draw(c, d, A) { tube(c, round(d), A, ...FACES[side]); },
     read(S) {
       if (!S.power || S.sw[knob] === 'off') return 'OFF';
-      const n = pick(S), d = CONTENT[n](S);
-      const more = {
-        fcs: () => (d.x ? 'X in the flap and aileron channels' : `no X, LEF ${d.lef} TEF ${d.tef} STAB ${d.stab}`),
-        bit: () => 'NAV ' + d.groups[4] + ', EW ' + d.groups[7], fcsmc: () => 'FCSA and FCSB ' + d.fcsBit,
-        chklst: () => `A/C WT ${d.wt}, STAB POS ${d.stab} NU`,
-        hud: () => `${d.ias} kt, ${d.alt} ft, heading ${pad(heading(S), 3)}, AOA ${d.alpha}`,
-        stores: () => (d.arm ? 'ARM' : 'SAFE') + (d.aa ? ', A/A' : d.ag ? ', A/G' : ''),
-        radar: () => d.mode, map: () => d.mode,
-      }[n];
-      const c = side === 'l' ? cautionList(S) : [];
-      return PAGES[n] + (more ? ', ' + more() : '') + (c.length ? '. Cautions: ' + c.slice(-4).join(', ') + (c.length > 4 ? ` and ${c.length - 4} more` : '') : '');
+      return words(S, shown(S, side), side === 'l');
     },
   };
 }
@@ -226,10 +225,11 @@ function hsiData(S) {
   return {
     hdg: level(S) ? Math.round(around(a.hdg) * 5) / 5 : 0, track: Math.round((level(S) ? around(a.hdg) : 0) + (up ? 0 : 7)),
     map: S.ins.complete, sea: S.ins.complete && atSea(S), night: S.sw.ampcdDayNgt === 'ngt',
-    pos: S.ins.aligned && knob === 'ifa' ? 'POS/AINS' : 'POS/INS', menu: 'MENU', clock: clock(S.t), wp: up ? '1' : '0',
+    pos: S.ins.aligned && knob === 'ifa' ? 'POS/AINS' : 'POS/INS', menu: menu(S), clock: clock(S.t), wp: up ? '1' : '0',
     wpt, brg: pad(wpt === null ? 0 : wpt, 3) + '\u00b0', rng: r1(rng), ete: `${pad(Math.floor(ete / 3600))}:${pad(Math.floor(ete / 60) % 60)}:${pad(Math.floor(ete % 60))}`,
     tas: Math.max(70, gs), gs, align, qual: align ? quality(S).padStart(quality(S).length > 4 ? 0 : 5) : '',
     time: align ? ` ${Math.floor(S.ins.t / 60)}:${pad(Math.floor(S.ins.t % 60))}` : '', ok: S.ins.complete,
+    std: aligning && !S.ins.complete ? (S.ins.stored ? 'boxed' : 'yes') : '',
   };
 }
 
@@ -272,32 +272,44 @@ function chart(c, d, A) {
   c.restore();
 }
 
+function hsiWords(S) {
+  const d = hsiData(S), left = S.insLeft(S);
+  if (!S.ins.mode && !S.ins.complete) return 'INS not aligning';
+  if (d.align) return `${S.ins.mode === 'cv' ? 'CV' : 'GRND'} QUAL ` + (d.ok ? '0.5 OK, aligned' : `${quality(S).trim()}, ${Math.floor(left / 60)}:${pad(Math.floor(left % 60))} to go`);
+  return `${d.pos}, heading ${pad(heading(S), 3)}`;
+}
+
 const ampcd = {
   id: 'scAmpcd', view: 'front', kind: 'inst', x: 840, y: 592, w: 205, h: 204, name: 'AMPCD', art,
+  smooth: { lef: 1.4, tef: 1.4, ail: 1.4, rud: 2, stab: 2 },
   data(S) {
-    const up = lit(S, 'ampcdBright');
-    return up ? { up, ...hsiData(S) } : { up };
+    const up = lit(S, KNOB.m), n = shown(S, 'm');
+    return !up ? { up } : n === 'hsi' ? { up, page: n, ...hsiData(S) } : { up, ...content(S, n) };
   },
   draw(c, d, A) {
     glass(c, d.up > 0);
     if (d.up && d.map) { c.save(); c.globalAlpha = d.up; chart(c, d, A); c.restore(); }
     recess(c);
     if (!d.up) return;
+    if (d.page !== 'hsi') {                          // a DDI's page, on a slightly smaller screen
+      c.save();
+      c.beginPath(); c.rect(...SCR); c.clip();
+      c.translate(AX, AY); c.scale(.92, .92);
+      picture(c, round(d), 0, 0);
+      c.restore();
+      return;
+    }
     const p = pen(c, AX, AY);
+    /* a little shade behind the lettering, which the map would otherwise swallow */
+    if (d.map) { pages.hsi(p, d); p.ink('rgb(12,22,10)', { alpha: d.up * .5, width: 1.7, halo: .3 }); }
     pages.hsi(p, d);
     p.ink(d.map ? 'rgb(86,226,30)' : GREEN, { alpha: d.up, width: d.map ? .84 : .76 });
   },
-  read(S) {
-    if (!S.power || S.sw.ampcdBright === 'off') return 'OFF';
-    const d = hsiData(S), left = S.insLeft(S);
-    if (!S.ins.mode && !S.ins.complete) return 'HSI, INS not aligning';
-    if (d.align) return `HSI, ${S.ins.mode === 'cv' ? 'CV' : 'GRND'} QUAL ` + (d.ok ? '0.5 OK, aligned' : `${quality(S)}, ${Math.floor(left / 60)}:${pad(Math.floor(left % 60))} to go`);
-    return `HSI, ${d.pos}, heading ${pad(heading(S), 3)}`;
-  },
+  read: S => (!S.power || S.sw.ampcdBright === 'off' ? 'OFF' : words(S, shown(S, 'm'), false)),
 };
 
 export const gauges = [
-  ddi('scDdiL', 516, 233, 225, 225, 'LEFT DDI', 'ddiLBright', 'l', leftPage),
-  ddi('scDdiR', 1142, 233, 223, 224, 'RIGHT DDI', 'ddiRBright', 'r', rightPage),
+  ddi('scDdiL', 516, 233, 225, 225, 'LEFT DDI', 'l'),
+  ddi('scDdiR', 1142, 233, 223, 224, 'RIGHT DDI', 'r'),
   ampcd,
 ];

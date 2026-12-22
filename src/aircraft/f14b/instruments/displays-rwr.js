@@ -38,7 +38,7 @@ export function drawRwr(c, d, cx, cy, r, lean = [-6, -6.5]) {
   const k = r / 86, x0 = cx + lean[0] * k, y0 = cy + lean[1] * k;
   c.save();
   c.strokeStyle = '#2b8a3a'; c.lineCap = c.lineJoin = 'round';
-  const put = (s, x, y) => text(c, s, x - .3 * k, y - 5 * k, { h: 10 * k, w: 5.1 * k, gap: 1.8 * k, width: 1.15 * k, align: 'center' });
+  const put = (s, x, y) => text(c, s, x - .3 * k, y - 5 * k, { h: 10 * k, w: 5.1 * k, gap: 1.8 * k, width: 1.2 * Math.max(k, 1), align: 'center' });
   put('N', x0, y0);
   for (const [s, az, band, lit] of d.seen) {
     const q = [38, 55, 74][band] * k;

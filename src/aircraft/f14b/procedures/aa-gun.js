@@ -22,7 +22,7 @@ export const steps = [
   note:'The knob is right of the display power switches, above the STEER CMD row, with the ELEV LEAD window above it. You do not need it for air to air: the default gun mode already leads, pipper at 1,000 ft and diamond at 2,000 ft. It is worth knowing where it lives.',
   tgt:'gunLead', view:'front', ack:true, done:()=>false },
 { g:'2 · Employ', t:'Weapon selector — hold it in and cycle to <b>GUN</b>',
-  note:'On the throttle grip, so it lives in the tray at the top left.',
+  note:'It is on the control stick, so it is in the panel under the photo.',
   tgt:'weaponSel', done:s=>s.sw.weaponSel==='gun' },
 { g:'2 · Employ', t:'Put the <b>pipper on the target</b> and pull the lead',
   note:'The pipper is the 1,000 ft solution and the diamond the 2,000 ft one. Put the right one on him for the range you are shooting at.',

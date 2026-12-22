@@ -18,7 +18,7 @@ export const meta = { id:'shutdown', crew:'pilot', phase:'shutdown', variant:'ca
 /* Just clear of the wires, everything still on. */
 export const setup = sim => setRunning(sim, {
   parkBrake:'released', masterArm:'arm', wingFold:'spreadlocked', hookLever:'down',
-  launchBar:'extend', flapSw:'full', radarKnob:'opr', flirSw:'on', ltdr:'arm',
+  launchBar:'extend', flapSw:'full', radAltKnob:'370', radarKnob:'opr', flirSw:'on', ltdr:'arm',
   alr67Power:'on', ecmKnob:'stby', dispenser:'on', strobeLt:'brt',
   ldgTaxiLight:'on', positionLt:'brt', formationLt:'brt',
 });
@@ -61,7 +61,7 @@ export const steps = stamp([
   {g:'3 · Lights and engines', t:'FORMATION lights — OFF',
    tgt:'formationLt', done:s=>s.sw.formationLt==='off'},
   {g:'3 · Lights and engines', t:'Both throttles — OFF (below the IDLE detent)',
-   note:'Let them run at idle a moment first if you have just come off a hot cycle. The throttles are in the tray, top left.',
+   note:'Let them run at idle a moment first if you have just come off a hot cycle. The throttles are among the levers under the photo.',
    tgt:s=>nextOf(s,[['throttleR','off'],['throttleL','off']]),
    done:s=>s.sw.throttleL==='off'&&s.sw.throttleR==='off'},
   {g:'4 · Dark', t:'OBOGS — OFF',

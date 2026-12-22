@@ -157,6 +157,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
          reads the page without running it (tools/build-pages.mjs writes it).
          Take it in, so the hangar shows people the same words. */
       this.about = $('#about');
+      if (this.about) this.about.remove();
       this.mountDone();
       window.addEventListener('popstate', () => this.arrive());
       if (here().get('page') === 'privacy') this.screen = 'privacy';     // reloaded there
@@ -214,7 +215,12 @@ export function createMenu(catalogue, onPick, stats, presence) {
     arrive() {
       const q = here();
       const c = built.find(x => x.module.id === q.get('aircraft'));
-      if (q.get('proc') && this.running) { this.close(); return; }
+      const p = c && c.module.procedures.find(x => x.meta.id === q.get('proc'));
+      if (p && !this.running) { location.reload(); return; }          // another jet's cockpit: start it
+      if (p && this.current()?.p === p) { this.close(); return; }
+      /* Back past the start of this run, to one that was dropped for it. This one is
+         not thrown away for that: show the list, with the way back to it on top. */
+      if (p) past('replace', null, '?' + new URLSearchParams({ aircraft: c.module.id }));
       if (c) this.entry = c;
       this.open(c ? 'procs' : q.get('page') === 'privacy' ? 'privacy' : 'hangar');
     },
@@ -273,8 +279,8 @@ export function createMenu(catalogue, onPick, stats, presence) {
         '<div class="headtext">' +
           '<p class="site"><b>SortiePrep</b> DCS cockpit trainer</p>' +
           '<h1>Choose your aircraft</h1>' +
-          '<p class="lede">Every switch works. The checklist ticks itself off, and Show me ' +
-          'points to the next control.</p>' +
+          '<p class="lede">Every switch works and every dial moves. The checklist ticks itself ' +
+          'off, and Show me points to the next control.</p>' +
         '</div>' +
         // the squadron the procedures were reviewed by
         '<a class="marklink" href="https://www.virtualweaponsacademy.org/" ' +
@@ -606,7 +612,8 @@ export function createMenu(catalogue, onPick, stats, presence) {
         'the Clear button on the aircraft screen.</p>' +
 
         '<h2>Your settings, kept on your device</h2>' +
-        '<p>Whether sound and crew voices are on, how loud, and whether you ' +
+        '<p>Whether sound and crew voices are on, how loud, whether the line of ' +
+        'engine readings is showing, and whether you ' +
         'have turned the visitor count off. These are never sent anywhere ' +
         'either.</p>' +
 

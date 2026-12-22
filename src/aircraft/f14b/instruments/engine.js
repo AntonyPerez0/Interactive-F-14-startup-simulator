@@ -10,6 +10,7 @@
    ============================================================ */
 import { scale } from '../../../core/glyphs.js';
 import { art } from './engine.art.js';
+import { hotTrigger } from '../systems.js';
 import { bar, counter, ghost, clamp, to } from './engine-bits.js';
 
 const pair = (l, r, u = '') => Math.round(l) + ' / ' + Math.round(r) + u;
@@ -252,6 +253,19 @@ const station = view => ([n, x, y, face, flag, dx, dy]) => ({
   read: S => ['not ready', 'ready', 'selected, ready to fire'][flags(S)[n] || 0],
 });
 
+/* The three lights beside MASTER CAUTION. SEAM LOCK is the Sidewinder looking, and
+   stays on when it has him. HOT TRIG means a pull of the trigger sends something.
+   COLLISION wants collision steering, which nothing in the trainer selects. */
+const seamLock = S => !!S.power && !!S.bvr && S.sw.weaponSel === 'sw' && S.bvr.cooled && S.sw.cageSeam === 'seam';
+const acm = view => ({ id: 'dgAcm' + (view === 'front' ? '' : 'C'), view, kind: 'inst', x: 774, y: 81, w: 74, h: 79, name: 'ACM PANEL LIGHTS', art,
+  data: S => ({ s: seamLock(S), h: hotTrigger(S) }),
+  draw(c, d, A) {
+    if (view === 'consoles') A.face('acmOff');              // photographed with all three on
+    if (d.s) A.put('seamLock');
+    if (d.h) A.put('hotTrig');
+  },
+  read: S => [seamLock(S) && 'SEAM LOCK', hotTrigger(S) && 'HOT TRIG'].filter(Boolean).join(' and ') || 'out' });
+
 /* The turn needle moves its own width for a turn of 360 degrees in four minutes. */
 const turnRate = S => !S.power || S.air.tas < 60 ? 0 : 1091 * Math.tan(clamp(S.air.bank, -80, 80) * Math.PI / 180) / S.air.tas;
 const turnSlip = view => ({ id: 'dgTurn' + (view === 'front' ? '' : 'C'), view, kind: 'inst', x: 920, y: 167, w: 82, h: 53, name: 'TURN AND SLIP', art,
@@ -296,7 +310,7 @@ const radios = [
 
 export const gauges = [
   ...tapes, ...small, hyd, fuel, ...counters, position, surface,
-  ...STATIONS.map(station('front')), turnSlip('front'),
-  ...STATIONS.slice(1).map(station('consoles')), turnSlip('consoles'),       // the canopy handle hides 1A there
+  ...STATIONS.map(station('front')), turnSlip('front'), acm('front'),
+  ...STATIONS.slice(1).map(station('consoles')), turnSlip('consoles'), acm('consoles'),       // the canopy handle hides 1A there
   ...radios,
 ];

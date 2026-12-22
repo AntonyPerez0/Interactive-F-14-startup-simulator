@@ -31,7 +31,13 @@
            (tools/parts/).
    latch   a push button that stays in once pressed.
    watch   the key in S.caution that lights the control.
+   place   for a control no photo shows: where it is, its short name, its handle.
+
+   What only shows something is not here: the dials and displays are drawn
+   live, in instruments/, and say their own readings.
    ============================================================ */
+
+import { pushbuttons } from './pushbuttons.js';
 
 export const controls = [
 
@@ -61,8 +67,6 @@ export const controls = [
   { id:'ddiLBright', view:'front', kind:'knob', x:599, y:166, w:51, h:51,
     name:'Left DDI brightness knob', states:['off','night','day'],
     lab:{off:'OFF', night:'NIGHT', day:'DAY'}, init:'off', angles:[-90,-62,62] },
-  { id:'ddiL', view:'front', kind:'lamp', x:517, y:235, w:222, h:221,
-    name:'Left DDI (Digital Display Indicator)' },
 
   /* ===== FRONT · Up-Front Controller =================================== */
   { id:'ufcIP', view:'front', kind:'push', x:783, y:139, w:21, h:22,
@@ -92,10 +96,11 @@ export const controls = [
     name:'UFC ENT key',
     states:['out','in'],
     lab:{out:'\u2014', in:'PRESSED'}, init:'out' },
-  { id:'ufcOsb', view:'front', kind:'push', x:939, y:130, w:26, h:184,
-    name:'UFC option select buttons',
+  /* five in a column; the fourth, beside AM or FM, is the one that does something */
+  { id:'ufcOsb', view:'front', kind:'push', x:940, y:248, w:25, h:25,
+    name:'UFC option button 4, AM or FM',
     states:['out','in'],
-    lab:{out:'\u2014', in:'PRESSED'}, init:'out' },
+    lab:{out:'AM', in:'FM'}, init:'out' },
   { id:'ufcBrt', view:'front', kind:'knob', x:1075, y:145, w:25, h:25,
     name:'UFC brightness knob (BRT / DIM)',
     states:['min','set'],
@@ -171,8 +176,6 @@ export const controls = [
   { id:'ddiRBright', view:'front', kind:'knob', x:1235, y:167, w:50, h:49,
     name:'Right DDI brightness knob', states:['off','night','day'],
     lab:{off:'OFF', night:'NIGHT', day:'DAY'}, init:'off', angles:[-90,-62,62] },
-  { id:'ddiR', view:'front', kind:'lamp', x:1146, y:235, w:220, h:217,
-    name:'Right DDI (Digital Display Indicator)' },
   { id:'fireExtghR', latch:true, view:'front', kind:'push', x:1227, y:122, w:42, h:42,
     name:'FIRE / EXTGH pushbutton (right engine / APU)',
     states:['out','in'],
@@ -186,12 +189,8 @@ export const controls = [
   { id:'spinRcvy', view:'front', kind:'sw', x:1452, y:444, w:48, h:68,
     name:'SPIN RCVY switch (NORM / RCVY)', states:['norm','rcvy'],
     lab:{norm:'NORM', rcvy:'RCVY'}, init:'norm' },
-  { id:'stbyCompass', view:'front', kind:'lamp', x:1560, y:304, w:92, h:100,
-    name:'Standby magnetic compass' },
 
   /* ===== FRONT · IFEI & Video Record =================================== */
-  { id:'ifei', view:'front', kind:'lamp', x:598, y:554, w:192, h:121,
-    name:'IFEI (Integrated Fuel / Engine Indicator)' },
   { id:'ifeiMode', view:'front', kind:'push', x:695, y:556, w:18, h:14,
     name:'IFEI MODE button',
     states:['out','in'],
@@ -253,8 +252,6 @@ export const controls = [
     name:'Gear down lights', watch:'gearDown', color:'green' },
 
   /* ===== FRONT · AMPCD ================================================= */
-  { id:'ampcd', view:'front', kind:'lamp', x:839, y:588, w:209, h:209,
-    name:'AMPCD (Advanced Multi-Purpose Colour Display)' },
   { id:'ampcdBright', view:'front', kind:'knob', x:927, y:531, w:30, h:30,
     name:'AMPCD brightness knob (OFF / BRT)', states:['off','brt'],
     lab:{off:'OFF', brt:'BRT'}, init:'off', angles:[-129,119] },
@@ -283,23 +280,13 @@ export const controls = [
     lab:{min:'\u2014', set:'SET'}, init:'min' },
 
   /* ===== FRONT · Standby Instruments =================================== */
-  { id:'stbyAdi', view:'front', kind:'lamp', x:1113, y:536, w:105, h:96,
-    name:'Standby attitude indicator' },
   { id:'stbyAdiCage', view:'front', kind:'knob', x:1192, y:611, w:33, h:33,
     name:'Standby ADI cage / TEST knob', states:['caged','uncaged'],
     lab:{caged:'CAGED', uncaged:'UNCAGED'}, init:'caged', angles:[-50,50] },
-  { id:'rwrAzimuth', view:'front', kind:'lamp', x:1239, y:533, w:100, h:103,
-    name:'RWR azimuth indicator (ALR-67)' },
   { id:'rwrInt', view:'front', kind:'knob', x:1319, y:612, w:26, h:26,
     name:'RWR INT (intensity) knob',
     states:['min','set'],
     lab:{min:'\u2014', set:'SET'}, init:'min', angles:[-50,50] },
-  { id:'stbyAsi', view:'front', kind:'lamp', x:1100, y:649, w:64, h:64,
-    name:'Standby airspeed indicator' },
-  { id:'stbyAlt', view:'front', kind:'lamp', x:1186, y:649, w:67, h:65,
-    name:'Standby barometric altimeter' },
-  { id:'stbyVvi', view:'front', kind:'lamp', x:1279, y:647, w:67, h:67,
-    name:'Vertical velocity indicator' },
 
   /* ===== PANELS · Landing Gear Panel =================================== */
   { id:'gearHandle', view:'front', kind:'lever', x:315, y:750, w:65, h:68,
@@ -341,8 +328,6 @@ export const controls = [
   { id:'hookBypass', view:'front', kind:'sw', x:201, y:1016, w:38, h:41,
     name:'HOOK BYPASS switch (FIELD / CARRIER)', states:['carrier','field'],
     lab:{field:'FIELD', carrier:'CARRIER'}, init:'field' },
-  { id:'brakePress', view:'front', kind:'lamp', x:287, y:994, w:72, h:72,
-    name:'Hydraulic brake pressure gauge' },
 
   /* ===== PANELS · Hook & Wing Fold ===================================== */
   { id:'hookLever', view:'front', kind:'lever', x:1478, y:650, w:70, h:108,
@@ -350,22 +335,19 @@ export const controls = [
     lab:{up:'UP', down:'DOWN'}, init:'up' },
   { id:'hookLight', view:'front', kind:'lamp', x:1455, y:637, w:43, h:20,
     name:'HOOK indicator light', watch:'hookDown', color:'green' },
-  { id:'radarAlt', view:'front', kind:'lamp', x:1377, y:834, w:90, h:88,
-    name:'Radar altimeter and warning index' },
   { id:'buno', view:'front', kind:'lamp', x:1484, y:860, w:75, h:51,
     name:'BUNO plate' },
+  { id:'radAltKnob', view:'front', kind:'knob', x:1458, y:900, w:27, h:27,
+    name:'Radar altimeter knob, power and low altitude index', states:['off','80','200','370'],
+    lab:{off:'OFF', 80:'80 FT', 200:'200 FT', 370:'370 FT'}, init:'off', angles:[-150,-75,-25,35] },
   { id:'wingFold', view:'front', kind:'lever', axis:'x', x:1601, y:855, w:130, h:52,
     name:'WING FOLD handle (FOLD / SPREAD, PULL–PUSH to lock)', states:['fold','spread','spreadlocked'],
     lab:{fold:'FOLD', spread:'SPREAD', spreadlocked:'SPREAD & LOCKED'}, init:'fold' },
   { id:'landingChecklist', view:'front', kind:'lamp', x:1539, y:726, w:75, h:72,
     name:'LANDING checklist placard' },
-  { id:'stbyCaution', view:'front', kind:'lamp', x:1488, y:940, w:179, h:77,
-    name:'Standby caution panel', watch:'stbyPanel' },
   { id:'avCool', view:'front', kind:'sw', x:1716, y:966, w:42, h:35,
     name:'AV COOL switch (NORM / EMERG)', states:['norm','emerg'],
     lab:{norm:'NORM', emerg:'EMERG'}, init:'norm' },
-  { id:'hydPress', view:'front', kind:'lamp', x:1386, y:944, w:75, h:76,
-    name:'Hydraulic pressure gauge (HYD 1 / HYD 2)' },
 
   /* ===== PANELS · Countermeasures ====================================== */
   { id:'ecmJett', view:'front', kind:'push', x:835, y:894, w:34, h:30,
@@ -373,7 +355,7 @@ export const controls = [
     lab:{stowed:'STOWED', pressed:'PRESSED'}, init:'stowed' },
   { id:'alr67Power', view:'front', kind:'push', x:1016, y:863, w:24, h:25,
     name:'ALR-67 POWER button', states:['off','on'],
-    lab:{off:'OFF', on:'ON'}, init:'off' },
+    lab:{off:'OFF', on:'ON'}, init:'off', watch:'alr67On' },
   { id:'cmdsDisType', view:'front', kind:'knob', x:911, y:900, w:26, h:26,
     name:'DIS TYPE knob (A / U / F / N / I)', states:['off','a','u','f','n','i'],
     lab:{off:'OFF', a:'A', u:'U', f:'F', n:'N', i:'I'}, init:'off', angles:[-170,-66,-36,-8,-140,-101] },
@@ -386,8 +368,6 @@ export const controls = [
   { id:'auxRel', tray:true, kind:'sw', 
     name:'AUX REL switch (NORM / ENABLE)', states:['norm','enable'],
     lab:{norm:'NORM', enable:'ENABLE'}, init:'norm' },
-  { id:'cabinPressAlt', view:'rcon', kind:'lamp', x:62, y:922, w:132, h:118,
-    name:'Cabin pressure altimeter' },
 
   /* ===== PANELS · Left Console — Power & Exterior Lights =============== */
   /* FIRE & BLEED AIR TEST: hidden behind the throttle grip in the idle
@@ -534,8 +514,6 @@ export const controls = [
     lab:{norm:'NORM', mc1off:'MC 1 OFF', mc2off:'MC 2 OFF'}, init:'norm' },
 
   /* ===== PANELS · Right Console — Electrical =========================== */
-  { id:'battVolt', view:'rcon', kind:'lamp', x:478, y:472, w:99, h:84,
-    name:'Battery voltage gauge' },
   { id:'lGen', view:'rcon', kind:'sw', x:580, y:519, w:56, h:55,
     name:'L GEN switch (NORM / OFF)', states:['off','norm'],
     lab:{norm:'NORM', off:'OFF'}, init:'norm' },
@@ -633,6 +611,9 @@ export const controls = [
     name:'KY-58 TD switch (ON / OFF)', states:['off','on'],
     lab:{off:'OFF', on:'ON'}, init:'off', angles:[166,200] },
 
+  /* ===== FRONT · Round the DDIs and the AMPCD ========================== */
+  ...pushbuttons,
+
   /* ===== NOT IN ANY VIEW ================================================
      Hand controls and the canopy: real, needed by the start-up model, and not
      drawn on a panel layout. That is what `tray` is for. */
@@ -650,5 +631,10 @@ export const controls = [
     states:['unlocked','locked'], lab:{unlocked:'UNLOCKED', locked:'LOCKED'}, init:'unlocked' },
   { id:'fingerLifts', tray:true, kind:'lever', name:'THROTTLE FINGER LIFTS',
     states:['down','up'], lab:{down:'DOWN', up:'UP'}, init:'down' },
+  { id:'fcsBitSw', tray:true, kind:'sw', name:'FCS BIT switch, held up', place:['Right canopy sill', 'FCS BIT, hold', 'bat'],
+    states:['off','on'], lab:{off:'OFF', on:'HOLD'}, init:'off' },
+  /* the hat on the stick, by the settings the catapult asks for */
+  { id:'stabTrim', tray:true, kind:'sw', name:'PITCH TRIM (stick), degrees nose up', place:['Control stick', 'Pitch trim, nose up', 'thumb'],
+    states:['0','12','16','17','19'], lab:{0:'0\u00b0', 12:'12\u00b0', 16:'16\u00b0', 17:'17\u00b0', 19:'19\u00b0'}, init:'0' },
   { id:'hudGlass', tray:true, kind:'lamp', name:'HUD combiner glass' },
 ];

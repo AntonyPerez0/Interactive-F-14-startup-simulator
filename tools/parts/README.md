@@ -3,6 +3,7 @@
 The trainer does not draw switches, it moves the ones in the photos.
 `tools/build-parts.py` cuts the lever, knob or button out of the cockpit photo,
 repairs the panel behind it, and packs the pieces into one image per photo.
+Needles, counters and displays are in [tools/instruments](../instruments/README.md).
 
 Each `<aircraft>/*.json` holds specs by control id. All coordinates are photo
 pixels (1920x1080), x right, y down. Angles are degrees clockwise; for a knob 0 is up.

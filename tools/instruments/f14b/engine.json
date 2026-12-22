@@ -1,5 +1,6 @@
 { "photo":"pilot-front",
   "faces": {
+  "acmOff": {"photo":"pilot-consoles", "clean":[{"op":"clone", "photo":"pilot-front", "mask":{"rect":[776, 83, 70, 75]}, "from":[0, 0], "feather":1}]},
     "rpm": {"clean":[
       {"op": "clone", "mask": {"rect": [485.75, 842, 7.5, 95]}, "from": [0, 0], "feather": 0.35, "about": [0, 828], "scale": [1, 0.12]},
       {"op": "clone", "mask": {"rect": [522.75, 843, 7.5, 94.5]}, "from": [0, 0], "feather": 0.35, "about": [0, 795], "scale": [1, 0.12]} ]},
@@ -215,6 +216,8 @@
       {"op": "clone", "mask": {"rect": [1201.7, 196.7, 27.200000000000003, 15.4]}, "from": [0, 0], "feather": 0.3},
       {"op": "fill", "mask": [{"rect": [1202.0, 204.4, 6.65, 7.4]}, {"rect": [1208.65, 197.0, 6.65, 7.4]}, {"rect": [1215.3, 204.4, 6.65, 7.4]}, {"rect": [1221.95, 197.0, 6.65, 7.4]}], "color": [14, 15, 17], "alpha": 0.95, "feather": 0.45} ]} },
   "sprites": {
+  "seamLock": {"photo":"pilot-consoles", "mask":{"rect":[779.5, 86.5, 63.5, 19.5, 2]}, "feather":0.8},
+  "hotTrig": {"photo":"pilot-consoles", "mask":{"rect":[779.5, 134, 63.5, 22, 2]}, "feather":0.8},
     "rpmL": {"mask": {"rect": [486, 844.5, 7, 91]}, "feather": 0.35, "pivot": [486, 935.5]},
     "rpmR": {"mask": {"rect": [523, 845.5, 7, 90.5]}, "feather": 0.35, "pivot": [523, 936.0]},
     "ffR": {"mask": {"rect": [675, 795, 7, 144.5]}, "feather": 0.35, "pivot": [675, 939.5]},

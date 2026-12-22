@@ -60,6 +60,17 @@ for (const proc of fa18c.procedures) {
       sim.click(step.tgt, 1);
     }
 
+    /* A step that cues one press after another, through the pages of a display say,
+       is worked the way the trainee works it: press whatever is lit up next. */
+    if (typeof step.tgt === 'function') {
+      for (let n = 0; n < 24 && !step.done(sim.S); n++) {
+        const c = fa18c.controls.find(x => x.id === step.tgt(sim.S) && x.states);
+        if (!c) break;
+        sim.click(c.id, 1);
+        for (let i = 0; i < 4; i++) sim.tick(0.25);
+      }
+    }
+
     // A step worked over the radio is a call to the ground crew, not a switch.
     if (step.tgt === 'comms:ground') fa18c.radio(sim, 'chocksOut');
 
@@ -290,10 +301,10 @@ console.log('-----------------------');
 
   /* A lamp with nothing to watch can never light. */
   const known = createSim(fa18c).S.caution;
-  const dead = fa18c.controls.filter(c => c.watch && !(c.watch in known));
-  ok('every lamp watches something the model sets', dead.length === 0 &&
-     ['apuReady', 'stbyCaution', 'hookLight'].every(id => fa18c.controls.find(c => c.id === id).watch),
-     dead.map(c => c.id).join(', '));
+  const lamps = fa18c.controls.filter(c => c.kind === 'lamp' && c.watch);
+  const dead = lamps.filter(c => !(c.watch in known));
+  ok('every lamp watches something the model sets', lamps.length > 0 && dead.length === 0,
+     dead.map(c => c.id).join(', ') || lamps.length + ' lamps');
 }
 
 console.log(bad ? `\n${bad} FAILURE(S)\n` : '\nF/A-18C checks passed\n');

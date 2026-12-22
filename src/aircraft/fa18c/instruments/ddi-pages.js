@@ -304,11 +304,24 @@ export function groundEcho(c, ox, oy, color, alpha) {
 }
 
 /* ---------------- cautions and advisories, at the foot of the left DDI ---------------- */
-/* The strip they take up: whatever is under it is blanked. */
+/* The strip they take up: whatever is under it is blanked. A line of the page is
+   blanked whole, never through the middle of its letters. */
+const LINES = {
+  fcs: [...Array(11)].map((_, i) => [-14.6 + i * 8.07 - .6, -14.6 + (i + 1) * 8.07 - .6]),
+  bit: [[28, 47], [64, 84]].concat([...Array(9)].map((_, i) => [-34.7 + i * 7.4, -27.3 + i * 7.4])),
+  fcsmc: [[-31, 0]],
+  chklst: [[25, 35], [42.4, 52.6]].concat([...Array(10)].map((_, i) => [-84.5 + i * 9.1, -75.4 + i * 9.1])),
+  hsi: [[39.5, 46.2], [46.2, 53.4], [53.4, 61]],
+  stores: [[35, 45.5]].concat([0, 1, 2, 3].map(i => [47.6 + i * 6.8, 54.4 + i * 6.8])),
+};
 export function cautionStrip(d) {
-  const n = d.cautions.length, y = n ? 79.6 - Math.ceil(n / 3) * 10.6 : 78;
-  /* on the FCS page the AOA row goes too, rather than showing its lower half */
-  return n ? [-96.5, y, 184, (d.page === 'fcs' ? 89.6 : 84.2) - y] : [-96.5, y, 74.9, 11];
+  const n = d.cautions.length;
+  if (!n) return [-96.5, 78, 74.9, 11];
+  let y = 79.6 - Math.ceil(n / 3) * 10.6;
+  for (let k = 0; k < 3; k++) for (const [from, to] of LINES[d.page] || []) if (y > from && y < to) y = from;
+  /* and as far left and down as the lines it runs into */
+  const x = { bit: -105, hsi: -99 }[d.page] || -96.5, end = { fcs: 90.4, hsi: 88.4 }[d.page] || 84.2;
+  return [x, y, (d.page === 'hsi' ? 94 : 87.5) - x, end - y];
 }
 export function cautions(p, d) {
   const n = d.cautions.length, first = n % 3;        // three to a row, the odd ones on top
@@ -317,6 +330,7 @@ export function cautions(p, d) {
     p.text(s, [-94, -34, 28][col], 73.4 - (Math.ceil(n / 3) - 1 - r) * 10.6, LARGE);
   });
   if (d.adv) p.text('ADV-', -93, n ? 81.4 : 82.4).text(d.adv, -58.4, n ? 81.4 : 82.4);
+  return p;
 }
 
 /* ---------------- HSI, on the AMPCD ---------------- */
@@ -327,7 +341,8 @@ export function hsi(p, d) {
   ['TCN', 'ILS', 'MODE', 'VEC', 'ACL'].forEach((s, i) => p.down(s, -96.6, [-59, -30, 6.6, 38.6, 71][i], 5.7, H));
   p.down('WYPT', 96.6, -60.6, 5.7, H).line(96.6, -20.6, 96.6, -33.4).line(94.8, -31, 96.6, -33.4, 98.4, -31).centre(d.wp, 96.6, -11.4, H)
    .line(96.6, -2, 96.6, 11).line(94.8, 8.6, 96.6, 11, 98.4, 8.6).down('WPDSG', 95.6, 37, 5.7, H).down('SEQ1', 95.6, 71, 5.7, H);
-  ['SENSORS', d.align ? 'STD HDG' : '', d.menu, d.align === 'CV CBL' ? 'MAN' : 'TIMEUFC', 'AUTO'].forEach((s, i) => s && t(s, MAPX[i], 95, H));
+  ['SENSORS', d.std ? 'STD HDG' : '', d.menu, d.align === 'CV CBL' ? 'MAN' : 'TIMEUFC', 'AUTO'].forEach((s, i) => s && t(s, MAPX[i], 95, H));
+  if (d.std === 'boxed') p.box(MAPX[1] - 15.4, 91, 30.8, 8);
   p.text(d.clock + 'EI', -91, 76.6, { ...H, p: 4.2 }).text('HSEL', -94.4, 84.4, H).line(-94.4, 87.9, -79, 87.9).text('000\u00b0', -94.4, 91.4, H).text('CSEL', 79, 84.4, H);
   p.right(d.brg + '/' + d.rng.padStart(5), 89.6, -76.6, { h: 5.5, w: 3.3, p: 4.3 }).right(d.ete, 89.6, -70.2, { h: 5.3, w: 3.2, p: 4.2 });
 

@@ -6,10 +6,13 @@
    view    'front' | 'consoles'      pilot
            'pilotBoth'               the centre panel, in both pilot photos
            'rioL' | 'rioC' | 'rioR'  RIO
+           'rioAll'                  the middle of his panel, in all three
            tray:true                 not visible in any photo
    states  listed bottom-to-top, so a left-click moves the switch
            up / forward.
    ============================================================ */
+
+import { launchTarget } from './systems.js';
 
 export const controls = [
 
@@ -42,6 +45,10 @@ export const controls = [
   { id:'wingExtTrans', view:'front', kind:'sw', x:260, y:1013, w:36, h:52,
     name:'WING/EXT TRANS', states:['off','auto','oride'],
     lab:{oride:'ORIDE',auto:'AUTO',off:'OFF'}, init:'auto' },
+  /* rocker, sprung to FEED: it goes back by itself a few seconds after a press */
+  { id:'qtySel', view:'front', kind:'sw', x:346, y:1008, w:42, h:58,
+    name:'FUEL QTY SEL', states:['ext','feed','wing'],
+    lab:{wing:'WING',feed:'FEED',ext:'EXT'}, init:'feed' },
   // ---- landing configuration ----
   { id:'hookHandle', view:'front', kind:'lever', x:1658, y:610, w:36, h:115,
     name:'ARRESTING HOOK', states:['up','down'], lab:{up:'UP',down:'DOWN'}, init:'up' },
@@ -166,7 +173,7 @@ export const controls = [
     states:['pulsesrch','pdsrch','rws','twsman','twsauto','pulsestt','pdstt'],
     lab:{pulsesrch:'PULSE SRCH', pdsrch:'PD SRCH', rws:'RWS', twsman:'TWS MAN',
          twsauto:'TWS AUTO', pulsestt:'PULSE STT', pdstt:'PD STT'}, init:'pdsrch' },
-  { id:'weaponSel', tray:true, kind:'lever', name:'WEAPON SELECTOR (throttle)',
+  { id:'weaponSel', tray:true, kind:'lever', name:'WEAPON SELECTOR (stick)',
     states:['gun','sw','sp','ph'],
     lab:{gun:'GUN', sw:'SW \u00b7 Sidewinder', sp:'SP \u00b7 Sparrow', ph:'PH \u00b7 Phoenix'}, init:'gun' },
   { id:'trigger', tray:true, kind:'lever', name:'TRIGGER, SECOND STAGE (stick)',
@@ -186,7 +193,7 @@ export const controls = [
     states:['kneel','off','extd'],
     lab:{ kneel:'KNEEL \u00b7 launch bar unlocked', off:'OFF', extd:'EXTD \u00b7 bar up and locked' },
     init:'off' },
-  { id:'sweepThumb', tray:true, kind:'lever', name:'WING SWEEP THUMB SWITCH (stick)',
+  { id:'sweepThumb', tray:true, kind:'lever', name:'WING SWEEP THUMB SWITCH (throttle)',
     states:['fwd','aft'], lab:{fwd:'FWD · 20°',aft:'AFT · 68°'}, init:'fwd' },
   { id:'ejectSeat', tray:true, kind:'lever', name:'EJECTION SEAT',
     states:['safe','armed'], lab:{safe:'SAFE',armed:'ARMED'}, init:'safe' },
@@ -305,14 +312,20 @@ export const controls = [
   { id:'nextLaunch', view:'rioR', kind:'push', x:188, y:1002, w:40, h:36,
     name:'NEXT LAUNCH', states:['out','in'], lab:{out:'NEXT LAUNCH',in:'\u2014'}, init:'out' },
   { id:'launchBtn', view:'rioR', kind:'push', x:334, y:925, w:60, h:60,
-    name:'A/A LAUNCH', states:['out','in'], lab:{out:'LAUNCH',in:'FIRING'}, init:'out' },
+    name:'A/A LAUNCH', states:['out','in'], lab:{out:'LAUNCH',in:'FIRING'}, init:'out',
+    watch: s => !!launchTarget(s) },         // the light is the hot trigger
 
   /* ================= RIO · centre panel =================================== */
   { id:'lampStby', view:'rioC', kind:'lamp', x:714, y:422, w:54, h:16,
     name:'STBY', color:'green', watch:'stbyLight' },
   { id:'lampReady', view:'rioC', kind:'lamp', x:713, y:440, w:54, h:16,
     name:'READY', color:'green', watch:'readyLight' },
-  { id:'navMode', view:'rioC', kind:'knob', x:732, y:486, w:64, h:64, reverse:true,
+  /* the scale of the TID, 45 degrees to a detent */
+  { id:'tidRange', view:'rioAll', kind:'knob', x:1036, y:986, w:58, h:58,
+    name:'TID RANGE', states:['25','50','100','200','400'],
+    lab:{'25':'25 NM','50':'50 NM','100':'100 NM','200':'200 NM','400':'400 NM'},
+    angles:[-90, -45, 0, 45, 90], init:'100' },
+  { id:'navMode', view:'rioAll', kind:'knob', x:732, y:486, w:64, h:64, reverse:true,
     name:'NAV MODE SELECTOR', states:['off','gnd','cva','cat','ins','ahrs','imu'],
     lab:{off:'OFF',gnd:'GND ALIGN',cva:'CVA',cat:'CAT',ins:'INS',ahrs:'AHRS',imu:'IMU/AM'},
     angles:[-114, -88, -63, -34, -4, 27, 53], init:'off' },

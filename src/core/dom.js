@@ -15,6 +15,14 @@ export function el(tag, cls, props) {
   return n;
 }
 
+/* Write text only when it is new. Writing the same words again still makes the
+   browser lay the page out, and the frame loop would do that all day. */
+export function put(node, text) {
+  if (node._text === text) return;
+  node._text = text;
+  node.textContent = text;
+}
+
 /* A message goes to two places: it shows for a few seconds beside the
    checklist, and it stays in the list under the photo, where there is room for
    one, so a call from the crew can be read again. */

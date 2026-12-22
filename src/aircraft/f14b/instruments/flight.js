@@ -277,10 +277,8 @@ for (const v of ['rioC', 'rioR']) gauges.push(
       ten:[473.4, 500.2, 12, 14.6], one:[487.4, 500.2, 12, 14.6], hun:[503.3, 490, 12, 33.4], mid:507.6, mid2:506.7, flag:[480.4, 470.3] }) });
 
 /* The back seat's clock and BDHI, made the same way as the pilot's so that the two
-   agree. Not in `gauges`: rio.js has a pair of its own in the same place. To use
-   these, take `clock` and `bdhi` out of rio.js and add ...rearPair to gauges. */
-export const rearPair = [];
-for (const v of ['rioL', 'rioC']) rearPair.push(
+   always agree. */
+for (const v of ['rioL', 'rioC']) gauges.push(
   { id:'inBdhi_' + v, view:v, kind:'inst', x:1390, y:454, w:160, h:159, name:'BEARING / HEADING', art,
     data: bdhi.data, smooth: bdhi.smooth, read: bdhi.read,
     draw(c, d, A) { clip(c, () => hose(c), () => rioBdhi(c, d, A)); } },

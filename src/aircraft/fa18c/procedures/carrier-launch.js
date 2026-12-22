@@ -9,7 +9,8 @@
    than when you claim it has.
    ============================================================ */
 import { stamp } from './_common.js';
-import { setRunning } from '../systems.js';
+import { nextOf, setRunning, catTrim } from '../systems.js';
+import { toPage, pageUp } from '../pushbuttons.js';
 
 export const meta = { id:'carrier-launch', crew:'pilot', phase:'takeoff', variant:'carrier',
                       name:'Carrier launch', view:'front',
@@ -18,7 +19,7 @@ export const meta = { id:'carrier-launch', crew:'pilot', phase:'takeoff', varian
 /* Aligned and running, still chocked and in the cold-start configuration, with
    the canopy open so the ground crew can hear you. */
 export const setup = sim => setRunning(sim, {
-  flapSw:'half', altSw:'rdr', antiSkid:'on', launchBar:'extend', canopy:'open',
+  flapSw:'half', altSw:'rdr', antiSkid:'on', launchBar:'extend', canopy:'open', radAltKnob:'80',
 }, { alt:62, ground:62 });
 
 export const steps = stamp([
@@ -39,6 +40,10 @@ export const steps = stamp([
    tgt:'hookBypass', done:s=>s.sw.hookBypass==='carrier'},
   {g:'1 · Off the chocks', t:'Wings — FOLDED for taxi',
    tgt:'wingFold', done:s=>s.sw.wingFold==='fold'},
+  {g:'1 · Off the chocks', t:'Canopy — CLOSE',
+   note:'The chocks are away and you are done shouting to the ground crew. It is fully open or fully closed for taxi, never half way, and it has to be down before the catapult: the CANOPY caution on the left DDI goes out when it locks. The switch is with the levers under the photo.',
+   key:'LCTRL + C',
+   tgt:'canopy', done:s=>s.sw.canopy==='closed'},
   {g:'1 · Off the chocks', t:'Parking brake — RELEASED, taxi',
    tgt:'parkBrake', done:s=>s.sw.parkBrake==='released'},
   {g:'2 · Onto the catapult', t:'Nosewheel steering — HIGH GAIN for the deck',
@@ -60,14 +65,18 @@ export const steps = stamp([
    note:'Counter-intuitive but correct: hydraulic pressure pulls the bar up against the shuttle, which holds it mechanically.',
    tgt:'launchBar', done:s=>s.sw.launchBar==='retract'},
   {g:'3 · Ready for launch', t:'Trim — SET by weight (16° / 17° / 19° nose up)',
-   note:'T/O TRIM alone gives about 12°, which is not enough off a catapult. Weight is on the SUPT CHKLST page, stabilator angle on SUPT FCS.', ack:true},
+   note:'T/O TRIM alone gives about 12°, which is not enough off a catapult: 16° up to 44,000 lb, 17° to 48,000, 19° above. Bring up CHKLST on the right DDI (MENU until SUPT, then the top button on the right): it shows A/C WT, and STAB POS as you trim. The trim switch is on the stick, so it is with the levers under the photo.',
+   tgt:s=>pageUp(s,'l','chklst')||pageUp(s,'r','chklst')||pageUp(s,'m','chklst')||s.sw.stabTrim===String(catTrim(s))?'stabTrim':toPage(s,'r','chklst'),
+   ctx:['scDdiR'], done:s=>s.sw.stabTrim===String(catTrim(s))},
   {g:'3 · Ready for launch', t:'Speed brake — IN. Control wipeout — stick and rudder to all four stops.', ack:true},
   {g:'3 · Ready for launch', t:'MASTER ARM — as briefed',
    note:'Armed on the cat only if the mission calls for it. Deck crew are standing inside the weapons envelope.',
    tgt:'masterArm', done:s=>s.sw.masterArm==='arm'},
   {g:'3 · Ready for launch', t:'Finger lifts — UP, throttle to MAX',
    note:'With the hook or launch bar down there is an afterburner lockout. Raise the finger lifts or the throttles stop at MIL.',
-   key:'0 and 9', ack:true},
+   key:'0 and 9',
+   tgt:s=>nextOf(s,[['fingerLifts','up'],['throttleL','max'],['throttleR','max']]),
+   done:s=>s.sw.fingerLifts==='up'&&s.sw.throttleL==='max'&&s.sw.throttleR==='max'},
   {g:'3 · Ready for launch', t:'SALUTE the shooter',
    key:'LCTRL + LSHIFT + S', ack:true},
   {g:'4 · Airborne', fly:{ ias:200, alt:900, aoa:7 }, t:'Positive rate — GEAR UP before 240 kt',

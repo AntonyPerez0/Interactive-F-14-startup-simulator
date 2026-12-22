@@ -50,12 +50,9 @@ export function antenna(S) {
   return { az: dir * (2 * at - 1) * w, el: centre + (bars > 1 ? -step : 0), centre, half: cover / 2, dir };
 }
 
-/* Miles across the scope. Nobody can reach the RANGE knob, so it is kept on the
-   tightest setting that still holds the whole picture. */
-export function tidRange(S) {
-  const far = S.bvr ? Math.max(...S.bvr.contacts.map(c => c.rng)) : 100;
-  return far > 42 ? 100 : far > 21 ? 50 : 25;
-}
+/* Miles across the scope, as the RANGE knob has it. Own ship is near the foot, so
+   what is ahead is seen out to about four fifths of that. */
+export const tidRange = S => +S.sw.tidRange || 100;
 
 /* ---------------- what is on it ---------------- */
 
@@ -271,12 +268,18 @@ function track(c, t, { x, y }) {
 }
 
 /* ---------------- what can be hooked ---------------- */
+
+/* On the glass, rather than off the end of the scale. */
+const inside = p => Math.hypot(p.x, p.y) < 186 && p.y > -172;
 export function tidHits(S, box) {
   const d = tidData(S);
   if (!d.on || !d.trk || !d.trk.length) return [];
-  const k = Math.min(box.w, box.h) / 392, s = Math.round(34 * k);
-  return d.trk.map(t => {
-    const p = spot(t, d.range), name = S.bvr.contacts.find(q => q.id === t.id).name;
+  const k = Math.min(box.w, box.h) / 392;
+  const seen = d.trk.map(t => ({ t, p: spot(t, d.range) })).filter(q => inside(q.p));
+  return seen.map(({ t, p }) => {
+    /* wound out, they crowd together: none may cover its neighbour */
+    const room = Math.min(...seen.map(q => q.t === t ? 34 : Math.max(Math.abs(q.p.x - p.x), Math.abs(q.p.y - p.y))));
+    const s = Math.round(Math.max(9, Math.min(34, room)) * k), name = S.bvr.contacts.find(q => q.id === t.id).name;
     return { id: t.id, w: s, h: s, x: Math.round(box.x + box.w / 2 + p.x * k - s / 2), y: Math.round(box.y + box.h / 2 + (p.y - 2) * k - s / 2),
              label: `${name} · ${Math.round(t.rng)} nm · ${t.iff}${t.hook ? ' · hooked' : ''}` };
   });
@@ -296,6 +299,6 @@ export function tidWords(S) {
   const mode = { pdsrch: 'PD search, returns on the DDD only', pulsesrch: 'pulse search, returns on the DDD only', rws: 'RWS',
                  twsman: 'TWS manual', twsauto: 'TWS auto', pdstt: 'PD STT', pulsestt: 'pulse STT' }[S.sw.radarMode] || '';
   if (S.bvr.tidBlind) return mode;
-  const h = d.trk.find(t => t.hook), n = d.trk.length;
-  return `${mode}, ${n} track${n === 1 ? '' : 's'}` + (h ? `, ${S.bvr.contacts.find(q => q.id === h.id).name} ${Math.round(h.rng)} nm` : '');
+  const h = d.trk.find(t => t.hook), n = d.trk.length, off = n - d.trk.filter(t => inside(spot(t, d.range))).length;
+  return `${mode}, ${d.range} nm scale, ${n} track${n === 1 ? '' : 's'}` + (off ? `, ${off} beyond the scale` : '') + (h ? `, ${S.bvr.contacts.find(q => q.id === h.id).name} ${Math.round(h.rng)} nm` : '');
 }

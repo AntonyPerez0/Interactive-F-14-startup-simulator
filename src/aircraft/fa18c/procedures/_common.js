@@ -1,12 +1,13 @@
 /* Shared helper for the F/A-18C procedure files.
 
-   Stamps each step with the view its target control lives on, so "show me"
-   switches to the right tab instead of hunting on whichever one is open. The
-   test suite checks this agreement for the F-14B; doing it here keeps the two
-   aircraft honest in the same way. */
+   Stamps each step with the view its target lives on, so "show me" switches to
+   the right tab instead of hunting on whichever one is open. A target can be a
+   switch or an instrument to read. The test suite checks this agreement for the
+   F-14B; doing it here keeps the two aircraft honest in the same way. */
 import { controls } from '../controls.js';
+import { gauges } from '../gauges.js';
 
-const VIEW = Object.fromEntries(controls.filter(c => !c.tray).map(c => [c.id, c.view]));
+const VIEW = Object.fromEntries([...gauges, ...controls.filter(c => !c.tray)].map(c => [c.id, c.view]));
 
 export const stamp = steps => steps.map(s => ({
   ...s,

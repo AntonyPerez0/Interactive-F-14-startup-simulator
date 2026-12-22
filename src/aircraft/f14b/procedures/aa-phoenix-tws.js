@@ -40,10 +40,10 @@ export const steps = [
   tgt:'capCategory', view:'rioL', done:s=>s.sw.capCategory==='tgtdata' },
 
 { g:'3 · Sort', t:'<b>Hook a track</b> on the TID — click the symbol',
-  note:'The hooked track gets a box round it. Priority number sits to its right, altitude in thousands to its left.',
-  tgt:'scTid_rioC', view:'rioC', done:s=>!!s.bvr && s.bvr.hooked!==null },
+  note:'The hooked track goes bright. The figure on its right is its launch priority, the one on its left its altitude in tens of thousands of feet: 3 is somewhere in the thirties. If the scope is empty, check the RANGE knob below it. On 100 all four fit; on 50 they are still off the top.',
+  tgt:'scTid_rioC', ctx:['tidRange'], view:'rioC', done:s=>!!s.bvr && s.bvr.hooked!==null },
 { g:'3 · Sort', t:'Designate it <b>HOSTILE</b>',
-  note:'The system prioritises hostile and unknown automatically, nearest first. A hostile diamond replaces the unknown circle.',
+  note:'The system prioritises hostile and unknown automatically, nearest first. The symbol changes with it: a flat-topped bracket over the dot is unknown, a caret is hostile, an arc is friendly.',
   tgt:'designate', done:s=>!!s.bvr && s.bvr.contacts.some(c=>c.iff==='hostile') },
 { g:'3 · Sort', t:'Hook another and set <b>DO NOT ATTACK</b>',
   note:'Tells the computer you know what it is but leave it alone. It drops out of the priority list, and the numbers behind it move up.',
@@ -54,7 +54,7 @@ export const steps = [
   ctx:['nextLaunch'], view:'rioR', done:s=>!!s.bvr && (!!s.bvr.bump || s.bvr.fired>0) },
 
 { g:'4 · Shoot', t:'<b>A/A launch button</b> — press and hold three seconds',
-  note:'No lock needed in TWS. Priority one gets the missile.',
+  note:'No lock needed in TWS. Priority one gets the missile. The button lights when the shot is there: missiles ready, and priority one inside 50 nm.',
   tgt:'launchBtn', view:'rioR', done:s=>!!s.bvr && s.bvr.fired>0 },
 { g:'4 · Shoot', t:'Press it again for the <b>next priority</b>',
   note:'Repeat and you have the six shooter — six targets engaged almost at once.',

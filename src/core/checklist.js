@@ -5,7 +5,7 @@
    whose condition happens to hold on a cold jet still waits its
    turn rather than passing for free.
    ============================================================ */
-import { $, el, media, toast } from './dom.js';
+import { $, el, media, put, toast } from './dom.js';
 import { flyTo } from './flight.js';
 
 export function createChecklist(sim, ac) {
@@ -232,8 +232,8 @@ export function createChecklist(sim, ac) {
         g.node.classList.toggle('all', got === g.steps.length);
         g.fill.style.width = (got / g.steps.length * 100) + '%';
       });
-      $('#phaseName').textContent = all ? 'Complete' : (here ? here.name : '—');
-      $('#stepcount').textContent = all ? `${total} steps` : `Step ${this.curStep + 1} of ${total}`;
+      put($('#phaseName'), all ? 'Complete' : (here ? here.name : '—'));
+      put($('#stepcount'), all ? `${total} steps` : `Step ${this.curStep + 1} of ${total}`);
 
       /* A flown step counts itself down on its own button. */
       const flown = !!(cs && cs.ack && !all);
@@ -242,8 +242,7 @@ export function createChecklist(sim, ac) {
       ok.classList.toggle('gone', !flown);
       $('#btnHint').classList.toggle('gone', flown && !cs.tgt);
       $('#btnHint').classList.toggle('go', !flown);
-      if (flown) ok.textContent = hold > 0
-        ? 'Done (' + Math.max(1, Math.ceil(hold - this.ackT)) + ')' : 'Done';
+      if (flown) put(ok, hold > 0 ? 'Done (' + Math.max(1, Math.ceil(hold - this.ackT)) + ')' : 'Done');
 
       const row = this.rows[this.curStep];
       const where = !all && this.whereIs ? this.whereIs() : '';
@@ -287,8 +286,8 @@ export function createChecklist(sim, ac) {
                          combat:'Weapon Away', shutdown:'Secured' };
       const end = M.ending || { title: fallback[M.phase] || 'Complete', sub:'' };
       $('#doneTitle').firstChild.textContent = end.title;
-      $('#doneSub').textContent = (end.sub ? end.sub + '  ·  ' : '') +
-        M.name + ' · ' + this.steps().length + ' steps';
+      $('#doneSub').textContent = (end.sub ? end.sub + ' ' : '') +
+        M.name + ', ' + this.steps().length + ' steps.';
       const res = this.onFinish
         ? this.onFinish({ seconds: secs, skips: this.skips, faults: S.faults.length })
         : null;
