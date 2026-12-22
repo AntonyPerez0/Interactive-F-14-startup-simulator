@@ -54,13 +54,13 @@ export function createPresence(url) {
 
   const show = n => {
     if (!chip) {
-      chip = el('button', 'chip presence');
+      chip = el('span', 'chip presence');        // a readout, not a button
       chip.id = 'presencechip';
       chip.title = 'People using the trainer right now';
       $('#topright').insertBefore(chip, $('#topright').firstChild);
     }
     chip.textContent = n === 1 ? '1 here' : n + ' here';
-    chip.style.display = '';
+    chip.style.display = countingOff() ? 'none' : '';
   };
 
   const stop = reason => {
@@ -71,6 +71,7 @@ export function createPresence(url) {
   };
 
   const beat = async (wantStats = false) => {
+    if (countingOff()) return;                          // turned off since the page loaded
     if (dead || inFlight) return;                       // guard 1
     const now = Date.now();
     if (now - lastAt < MIN_GAP) return;                 // guard 2

@@ -49,7 +49,9 @@ export const steps = [
   note:'Tells the computer you know what it is but leave it alone. It drops out of the priority list, and the numbers behind it move up.',
   tgt:'noAttack', done:s=>!!s.bvr && s.bvr.contacts.some(c=>c.noAttack) },
 { g:'3 · Sort', t:'Reorder with <b>NEXT LAUNCH</b> if you want a different one first',
-  tgt:'nextLaunch', view:'rioR', done:s=>!!s.touched.nextLaunch },
+  note:'Hook the one you want first. A track set to DO NOT ATTACK is out of the list, so it cannot be moved.',
+  tgt:s=>s.bvr&&s.bvr.contacts.some(c=>c.id===s.bvr.hooked&&c.prio!=null)?'nextLaunch':'scTid_rioR',
+  ctx:['nextLaunch'], view:'rioR', done:s=>!!s.bvr && (!!s.bvr.bump || s.bvr.fired>0) },
 
 { g:'4 · Shoot', t:'<b>A/A launch button</b> — press and hold three seconds',
   note:'No lock needed in TWS. Priority one gets the missile.',
@@ -59,5 +61,5 @@ export const steps = [
   tgt:'launchBtn', view:'rioR', done:s=>!!s.bvr && s.bvr.fired>1 },
 { g:'4 · Shoot', t:'Watch the <b>TTI</b>. When it flashes, that missile has gone active',
   note:'Pitbull. From there it is on its own and you can think about the next one.',
-  ack:true, done:()=>false },
+  ack:true, hold:0, done:()=>false },
 ];

@@ -40,7 +40,7 @@ export const steps = [
   note:'68° so it does not clip anyone on a packed deck. Do this before the engines go, because the sweep runs off the hydraulic system.',
   tgt:'wingSweep', view:'consoles', done:s=>s.sw.wingSweep==='oversweep'&&s.sweep>=67.5 },
 { g:'2 · On The Line', t:'Chocks in, and the ground crew clear',
-  tgt:'comms:ground', ack:true, done:()=>false },
+  ack:true, done:()=>false },
 
 /* ---------------- secure the cockpit ---------------- */
 

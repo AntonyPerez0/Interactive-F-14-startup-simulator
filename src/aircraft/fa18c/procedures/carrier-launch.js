@@ -9,18 +9,27 @@
    than when you claim it has.
    ============================================================ */
 import { stamp } from './_common.js';
+import { setRunning } from '../systems.js';
 
 export const meta = { id:'carrier-launch', crew:'pilot', phase:'takeoff', variant:'carrier',
                       name:'Carrier launch', view:'front',
                       ending:{ title:'Off the Cat', sub:'Gear up, flaps auto, clearing turn.' } };
 
+/* Aligned and running, still chocked and in the cold-start configuration, with
+   the canopy open so the ground crew can hear you. */
+export const setup = sim => setRunning(sim, {
+  flapSw:'half', altSw:'rdr', antiSkid:'on', launchBar:'extend', canopy:'open',
+});
+
 export const steps = stamp([
   {g:'1 · Off the chocks', t:'INS knob — confirm IFA (or NAV) after the CV alignment',
    note:'Left in CV, the platform keeps taking its position from a ship you are about to leave.',
-   tgt:'insKnob', done:s=>s.sw.insKnob==='ifa'},
+   tgt:'insKnob', done:s=>s.sw.insKnob==='ifa'||s.sw.insKnob==='nav'},
   {g:'1 · Off the chocks', t:'Ground crew — REMOVE WHEEL CHOCKS',
    note:'Canopy has to be open for them to hear you.',
-   key:'\\ → F8 → F4 → F2', ack:true},
+   key:'\\ → F8 → F4 → F2',
+   first:s=>s.sw.parkBrake==='engaged'||!s.chocks?false:'parkBrake',
+   tgt:'comms:ground', done:s=>!s.chocks},
   {g:'1 · Off the chocks', t:'ANTI SKID — OFF',
    tgt:'antiSkid', done:s=>s.sw.antiSkid==='off'},
   {g:'1 · Off the chocks', t:'LAUNCH BAR — RETRACT',
@@ -36,7 +45,7 @@ export const steps = stamp([
    note:'Hold the undesignate/NWS button. Low gain gives ±16°, high gain ±75°, and the deck is tight.',
    key:'S', ack:true},
   {g:'2 · Onto the catapult', t:'On the cat, on the director’s signal — WING FOLD to SPREAD',
-   note:'Right-click to spread, wait for them to come all the way out, then push the lever in to lock. WING UNLK on the HUD repeater until you do.',
+   note:'Left-click to spread, wait for them to come all the way out, then left-click again to push the lever in and lock. WING UNLK on the HUD repeater until you do.',
    tgt:'wingFold', done:s=>s.sw.wingFold==='spread'},
   {g:'2 · Onto the catapult', t:'WING FOLD handle — PUSH IN to lock',
    note:'Spread is not locked. The caution stays up until the actuators are pinned.',

@@ -10,7 +10,6 @@
 import { setAirborne, nextOf } from '../systems.js';
 
 /* This one starts in the air, not cold and dark. */
-/* This one starts in the air, not cold and dark. */
 export const setup = sim => setAirborne(sim);
 
 export const meta = { id:'landing-carrier', crew:'pilot', phase:'landing',
@@ -21,7 +20,7 @@ export const steps = [
 /* ============ 1. three miles behind the boat: 800 ft, 350 kt ============ */
 { g:'1 · Three Miles', t:'Contact the carrier — get the <b>BRC</b> and turn the deck lights on',
   note:'Base Recovery Course. You fly the ship\u2019s heading, so the lines on the HSD should point exactly the way you are going.',
-  tgt:'comms:ground', ack:true, done:()=>false },
+  ack:true, done:()=>false },
 { g:'1 · Three Miles', t:'Altimeter — set the carrier\u2019s <b>QFE</b>, 29.92 in Hg',
   tgt:'altBaro', view:'front', done:s=>!!s.touched.altBaro },
 { g:'1 · Three Miles', t:'TACAN — <b>T/R</b> on the ship\u2019s channel',
@@ -39,7 +38,7 @@ export const steps = [
 { g:'1 · Three Miles', t:'ANTI-SKID / SPOILER BK — <b>OFF</b> (middle)',
   note:'Off for the boat. BOTH is a runway setting.',
   tgt:'antiSkid', view:'front', done:s=>s.sw.antiSkid==='off' },
-{ g:'1 · Configure', t:'Landing lights — <b>OFF</b>',
+{ g:'1 · Three Miles', t:'Landing lights — <b>OFF</b>',
   note:'Lights stay off on the boat. The deck is lit, and the LSO needs to see you rather than be dazzled. Lights showing on deck mean a radio failure.',
   tgt:'landingLights', view:'consoles', done:s=>s.sw.landingLights==='off' },
 { g:'1 · Three Miles', t:'HOOK BYPASS — <b>CARRIER</b> (aft)',
@@ -49,7 +48,7 @@ export const steps = [
   tgt:'hookHandle', view:'front', done:s=>s.sw.hookHandle==='down' },
 { g:'1 · Three Miles', t:'Wings back to <b>68°</b> on the <b>thumb switch</b>',
   note:'Sweeping is to shed lift, not to add drag — at 350 kt swept wings actually cut drag and help you accelerate. Less lift means your trim ends up much closer to the landing condition than entering the break wings forward. Once you are in the break let them come back out as you slow through the turn. The thumb switch is on the throttle, handle stowed and CADC working; the emergency handle is only for a failure.',
-  tgt:'sweepThumb', ctx:['wingSweep'], view:'consoles',
+  tgt:'sweepThumb', first:s=>s.sw.wingSweep!=='detent'&&'wingSweep', ctx:['wingSweep'], view:'consoles',
   done:s=>s.sw.wingSweep==='detent'&&s.sweep>=67.5 },
 { g:'1 · Three Miles', t:'<b>Trim</b> for level flight — it wants to nose down as the wings go back',
   note:'The trim switch is your best friend. If you cannot get all of this done before three miles, do not proceed — go round and set up again.',
@@ -75,7 +74,7 @@ export const steps = [
 /* ============ 4. configure on the downwind ============ */
 { g:'4 · Configure', t:'At <b>300 kt</b> — wings to <b>AUTO</b>, let them come forward',
   note:'Thumb switch forward — the CADC takes them back to 20° on its own. Any slower with the wings back and you will fall like a brick.',
-  tgt:'sweepThumb', ctx:['wingSweep'], view:'consoles',
+  tgt:'sweepThumb', first:s=>s.sw.wingSweep!=='detent'&&'wingSweep', ctx:['wingSweep'], view:'consoles',
   done:s=>s.sw.wingSweep==='detent'&&s.sweep<=20.5 },
 { g:'4 · Configure', t:'At <b>250 kt</b> — <b>gear down</b>',
   tgt:'gearHandle', view:'front', done:s=>s.sw.gearHandle==='down' },

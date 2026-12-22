@@ -1472,7 +1472,8 @@ head('Knob detents');
 
     const readme = has('README.md');
     ok('the README describes what actually ships',
-       /twelve procedures/.test(readme) && /six shooter/.test(readme));
+       readme.includes(['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen']
+         [AC.procedures.length - 10] + ' procedures') && /six shooter/.test(readme));
     ok('it does not still claim three procedures',
        !/the pilot cold start, and the RIO INS/.test(readme));
 

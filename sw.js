@@ -6,11 +6,16 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-f51a3753';
+const CACHE = 'dcs-trainer-6c20b189';
 const SHELL = [
   "./assets/brand/og-card.png",
   "./assets/brand/vwa-144.png",
   "./assets/brand/vwa-72.png",
+  "./assets/f14b/parts-pilot-consoles-3e0fd126.webp",
+  "./assets/f14b/parts-pilot-front-04bfc1f5.webp",
+  "./assets/f14b/parts-rio-centre-ccf1c35b.webp",
+  "./assets/f14b/parts-rio-left-00264c23.webp",
+  "./assets/f14b/parts-rio-right-b215a6a3.webp",
   "./assets/f14b/pilot-consoles.jpg",
   "./assets/f14b/pilot-consoles.webp",
   "./assets/f14b/pilot-front.jpg",
@@ -37,6 +42,10 @@ const SHELL = [
   "./assets/fa18c/lconM.webp",
   "./assets/fa18c/panels.jpg",
   "./assets/fa18c/panels.webp",
+  "./assets/fa18c/parts-front-e53dc37a.webp",
+  "./assets/fa18c/parts-lcon-9a5a4af6.webp",
+  "./assets/fa18c/parts-lconAlt-bac034d3.webp",
+  "./assets/fa18c/parts-rcon-9fbca272.webp",
   "./assets/fa18c/rcon.jpg",
   "./assets/fa18c/rcon.webp",
   "./assets/icons/apple-touch-icon.png",
@@ -53,6 +62,7 @@ const SHELL = [
   "./src/aircraft/f14b/controls.js",
   "./src/aircraft/f14b/gauges.js",
   "./src/aircraft/f14b/index.js",
+  "./src/aircraft/f14b/parts.js",
   "./src/aircraft/f14b/procedures/aa-gun.js",
   "./src/aircraft/f14b/procedures/aa-phoenix-stt.js",
   "./src/aircraft/f14b/procedures/aa-phoenix-tws.js",
@@ -72,6 +82,7 @@ const SHELL = [
   "./src/aircraft/fa18c/controls.js",
   "./src/aircraft/fa18c/gauges.js",
   "./src/aircraft/fa18c/index.js",
+  "./src/aircraft/fa18c/parts.js",
   "./src/aircraft/fa18c/procedures/_common.js",
   "./src/aircraft/fa18c/procedures/carrier-launch.js",
   "./src/aircraft/fa18c/procedures/case1-landing.js",
@@ -88,6 +99,7 @@ const SHELL = [
   "./src/core/dom.js",
   "./src/core/kneecard.js",
   "./src/core/menu.js",
+  "./src/core/parts.js",
   "./src/core/presence.js",
   "./src/core/sim.js",
   "./src/core/stats.js",

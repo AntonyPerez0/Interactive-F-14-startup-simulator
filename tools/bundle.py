@@ -125,7 +125,7 @@ def main():
 
     def datauri(rel):
         p = ROOT / rel
-        mime = 'image/jpeg' if p.suffix in ('.jpg', '.jpeg') else 'image/png'
+        mime = 'image/' + {'.jpg': 'jpeg', '.jpeg': 'jpeg', '.webp': 'webp'}.get(p.suffix, 'png')
         return 'data:%s;base64,%s' % (mime, base64.b64encode(p.read_bytes()).decode())
 
     # asset paths may be single or double quoted, so catch both

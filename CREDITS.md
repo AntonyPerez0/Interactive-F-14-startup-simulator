@@ -29,6 +29,17 @@ hotspots in `src/aircraft/fa18c/controls.js` were re-measured against the
 photographs; swapping imagery again means re-measuring, with no procedure,
 system or test changes.
 
+### The moving switches
+
+The levers, knobs and buttons that move (`assets/*/parts-*.webp`) are cut out of
+those same screenshots, with the panel behind them repaired, so they are altered
+copies of the same artwork and the same terms apply.
+
+Where a lever hid part of a printed legend, the legend is reprinted in **Inter**,
+copyright The Inter Project Authors, under the SIL Open Font License 1.1. The
+subset used is `tools/parts/legend.otf`, with its licence beside it in `OFL.txt`.
+It is needed only to rebuild the cut-outs; the site does not serve it as a font.
+
 ## Procedures
 
 Procedures follow **Chuck's DCS F-14B Guide**, with corrections from serving and

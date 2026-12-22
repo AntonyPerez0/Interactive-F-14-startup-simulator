@@ -13,6 +13,7 @@
 import { controls } from './controls.js';
 import { gauges, TAPE_CH } from './gauges.js';
 import * as systems from './systems.js';
+import { parts } from './parts.js';
 
 import * as coldStart     from './procedures/cold-start.js';
 import * as carrierLaunch from './procedures/carrier-launch.js';
@@ -50,6 +51,7 @@ export default {
   sharedViews: {},
 
   controls,
+  parts,
   gauges,
   TAPE_CH,
 
@@ -129,10 +131,11 @@ export default {
     ],
   },
 
-  /* what a cockpit check should catch */
+  /* what a cockpit check should catch: every one of these is the WRONG
+     position for its step in the cold start */
   scramble: {
-    parkBrake:'engaged', masterArm:'safe', hookBypass:'carrier', antiSkid:'off',
-    flapSw:'half', dispenser:'on', pitotHeat:'auto', obogs:'on',
+    parkBrake:'released', masterArm:'arm', antiSkid:'on',
+    flapSw:'full', dispenser:'bypass', pitotHeat:'on',
   },
 
   strip: [

@@ -7,17 +7,18 @@ say it has.
 
 Ships two aircraft: the **F-14B Tomcat** and the **F/A-18C Hornet**.
 
-## F-14B Tomcat — twelve procedures across four phases
+## F-14B Tomcat — thirteen procedures across four phases
 
 | phase | crew | procedure | steps |
 |---|---|---|---|
-| start-up | pilot | Cold start | 52 |
+| start-up | pilot | Cold start · shore | 52 |
+| start-up | pilot | Cold start · carrier | 53 |
 | start-up | RIO | INS alignment · shore | 36 |
 | start-up | RIO | INS alignment · carrier | 34 |
 | air to air | pilot | Guns · M61 | 8 |
 | air to air | pilot | AIM-9M Sidewinder | 9 |
-| air to air | pilot | AIM-7M Sparrow | 12 |
-| air to air | pilot | AIM-54 Phoenix · single target | 12 |
+| air to air | pilot | AIM-7M Sparrow | 13 |
+| air to air | pilot | AIM-54 Phoenix · single target | 13 |
 | air to air | RIO | AIM-54 Phoenix · six shooter | 16 |
 | landing | pilot | Landing · shore VFR | 20 |
 | landing | pilot | Landing · carrier Case I | 40 |
@@ -73,7 +74,7 @@ npm run bundle       # -> dist/trainer.html, one portable file
 npm test             # headless checks, no browser needed
 ```
 
-`npm test` runs two suites:
+`npm test` runs these, among others:
 
 - **`tests/run.js`** — drives every procedure to completion through the real sim,
   checks idle engine parameters against the guide's numbers, exercises the failure
@@ -85,6 +86,10 @@ npm test             # headless checks, no browser needed
   throws on load. Its `classList.toggle` also refuses a non-boolean, because
   passing `undefined` there flips the class every frame.
 
+- **`tests/audit.mjs`** — faults that were once live while the rest was green: a
+  procedure the menu never listed, a checklist that opened already ticked, a
+  Scramble that solved steps, one control buried under another.
+
 ## Layout
 
 ```
@@ -95,6 +100,7 @@ src/core/                      everything aircraft-agnostic
   checklist.js                 step gating, progress, completion card
   kneecard.js                  the in-game kneeboard (RSHIFT+K, page with [ and ])
   menu.js                      home screen: aircraft, then procedure by phase
+  parts.js                     the switches cut from the photos: moves, presses, lights them
   app.js                       bootstrap, tabs, radio menus, frame loop
   dom.js  style.css
 src/aircraft/
@@ -102,12 +108,14 @@ src/aircraft/
   f14b/
     index.js                   manifest: views, procedures, menus, status strip
     controls.js                every switch, with its photo coordinates
+    parts.js                   written by tools/build-parts.py
     gauges.js                  tapes, readouts, display covers
     systems.js                 engines, hydraulics, electrics, INS, CAP entry
     procedures/*.js            one file per checklist
 assets/f14b/*.jpg              cockpit photos
 .nojekyll                      stops GitHub Pages running Jekyll over the source
 tools/bundle.py                single-file build
+tools/build-parts.py           cuts the switches out of the photos, per tools/parts/
 tests/run.js                   headless test suite
 ```
 
@@ -151,9 +159,22 @@ condition already holds on a cold jet still waits its turn instead of passing
 for free.
 
 A rotary may declare `angles`, one entry per state, giving the angle of each
-printed detent in degrees with 0 pointing up and clockwise positive. Without it
-the pointer sweeps a generic arc, which moves but will not line up with the
-labels. Measure them off the photo rather than guessing.
+printed detent in degrees with 0 pointing up and clockwise positive. Measure them
+off the photo rather than guessing. They are what the knob is turned by when its
+cut-out is built (next paragraph), so rebuild after changing one.
+
+Switches are not drawn: each is cut out of the cockpit photo and moved. A new or
+moved control therefore needs a short spec in `tools/parts/<aircraft>/*.json`
+([how to write one](tools/parts/README.md)), then:
+
+```bash
+pip install numpy pillow opencv-python-headless   # once
+python3 tools/build-parts.py --ac f14b --ids gearHandle --sheet /tmp/look.png  # every position
+python3 tools/build-parts.py                      # writes parts-*.webp and parts.js
+python3 tools/build-sw.py                         # last, as always
+```
+
+`npm test` fails for a control in a photo that has no cut-out.
 
 A momentary button may declare `sets`, selecting a state on another control —
 that is how the seven WCS MODE buttons drive one `radarMode`:
@@ -246,7 +267,8 @@ they are large and never change.
 The photos are left out of the worker's install step, so the first visit does not
 download all of them at once. The page fetches only the view on screen; others
 load when their tab is first opened. About 15 seconds after the page has loaded,
-it asks the worker to cache the remaining photos (skipped under Save-Data), so
+it asks the worker to cache the remaining photos and the switches cut from them
+(skipped under Save-Data), so
 every view still works offline.
 
 Every cockpit JPEG has a WebP twin beside it, offered first through `<picture>`
@@ -334,7 +356,8 @@ a tray control the tray would not have offered.
 
 Getting a switch onto its photo coordinate is the fiddly part. Hit **Calibrate**,
 drag any ring or gauge onto the real control, then **Copy layout JSON** and paste
-the numbers back into `controls.js`.
+the numbers back into `controls.js`. The box is only what can be clicked; how the
+switch itself moves is in its cut-out spec (above).
 
 Controls whose name ends in **(est)** were positioned by feature detection
 without visual confirmation — check those first.

@@ -9,10 +9,16 @@
    than when you claim it has.
    ============================================================ */
 import { stamp } from './_common.js';
+import { setRunning } from '../systems.js';
 
 export const meta = { id:'combat', crew:'pilot', phase:'combat', variant:'shore',
                       name:'Combat systems', view:'front',
                       ending:{ title:'Armed and Safed', sub:'Master arm back to SAFE before the break.' } };
+
+/* Airborne and clean. */
+export const setup = sim => setRunning(sim, {
+  gearHandle:'up', wingFold:'spreadlocked', parkBrake:'released',
+});
 
 export const steps = stamp([
   {g:'1 · Air to air', t:'MASTER ARM — ARM',

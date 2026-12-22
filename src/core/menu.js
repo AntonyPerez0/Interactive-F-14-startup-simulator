@@ -16,17 +16,32 @@ import { BUILD, BUILT } from './build.js';
 const VWA_1X = 'assets/brand/vwa-72.png';
 const VWA_2X = 'assets/brand/vwa-144.png';
 
-const PHASES = [
+export const PHASES = [
   { id:'startup',  label:'Start-up',  blurb:'Cold and dark to ready to taxi' },
+  { id:'takeoff',  label:'Takeoff',   blurb:'Spotted, spread and off the cat' },
   { id:'landing',  label:'Landing',   blurb:'Configure, break, pattern and groove' },
-  { id:'combat',   label:'Air to air', blurb:'Guns, Sidewinder, Sparrow and Phoenix' },
+  { id:'combat',   label:'Air to air', blurb:'Weapons, radar and master arm' },
   { id:'shutdown', label:'Shutdown',  blurb:'Securing the aircraft' },
 ];
+
+/* A phase nobody has listed above still gets a heading of its own, under its
+   own name, so a procedure can never be built and then not be reachable. */
+const phasesOf = procedures => {
+  const known = PHASES.map(p => p.id);
+  const extra = [...new Set(procedures.map(p => p.meta.phase))].filter(id => !known.includes(id));
+  return PHASES.concat(extra.map(id => ({ id, label: id || 'Other', blurb:'' })));
+};
+
+/* Everything the menu covers. While it is up these are inert, so the Tab key
+   does not walk through a cockpit you cannot see. */
+const BEHIND = ['#top', '#main', '#stepbar', '#strip'];
 
 export function createMenu(catalogue, onPick, stats, presence) {
   const M = {
     screen: 'hangar',
     entry: catalogue.find(c => c.module) || catalogue[0],
+    isOpen: false,
+    running: false,         // a procedure is under way, so there is something to go back to
 
     mount() {
       const box = el('div');
@@ -46,15 +61,27 @@ export function createMenu(catalogue, onPick, stats, presence) {
 
     open(screen) {
       if (screen) this.screen = screen;
+      this.isOpen = true;
       this.box.classList.add('open');
+      BEHIND.forEach(s => { $(s).inert = true; });
       this.render();
     },
-    close() { this.box.classList.remove('open'); },
+    close() {
+      this.isOpen = false;
+      this.box.classList.remove('open');
+      BEHIND.forEach(s => { $(s).inert = false; });
+    },
 
     render() {
       this.inner.innerHTML = '';
       const screens = { procs:'renderProcs', privacy:'renderPrivacy' };
       this[screens[this.screen] || 'renderHangar']();
+      if (this.running) {
+        const resume = el('button', 'menuback resume');
+        resume.textContent = '\u2190  Back to the cockpit';
+        resume.onclick = () => this.close();
+        this.inner.insertBefore(resume, this.inner.firstChild);
+      }
       this.box.scrollTop = 0;
     },
 
@@ -189,7 +216,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
       head.innerHTML =
         '<div class="kick">Privacy</div>' +
         '<h1>What this site keeps<small>There are no cookies, no analytics, ' +
-        'no third parties. Two things are stored, both described below.</small></h1>';
+        'no third parties. What is stored is described below.</small></h1>';
       this.inner.appendChild(head);
 
       const wrap = el('div', 'privacy');
@@ -199,6 +226,11 @@ export function createMenu(catalogue, onPick, stats, presence) {
         'browser under <code>dcs-trainer-stats-v1</code>. It is never sent ' +
         'anywhere. Clearing your browser data removes it, and so does the ' +
         'Clear button on the aircraft screen.</p>' +
+
+        '<h4>Your settings, kept on your device</h4>' +
+        '<p>Whether sound and crew voices are on, how loud, and whether you ' +
+        'have turned the visitor count off. These are never sent anywhere ' +
+        'either.</p>' +
 
         '<h4>The visitor count</h4>' +
         '<p>Your browser makes up a random string — no name, no address, ' +
@@ -235,7 +267,12 @@ export function createMenu(catalogue, onPick, stats, presence) {
         row.querySelector('.state').textContent = off ? 'OFF' : 'ON';
       };
       row.innerHTML = '<span>Visitor counting <b class="state"></b></span>';
-      btn.onclick = () => { setCounting(countingOff()); paint(); };
+      btn.onclick = () => {
+        setCounting(countingOff());
+        paint();
+        const chip = $('#presencechip');
+        if (chip) chip.style.display = countingOff() ? 'none' : '';
+      };
       row.appendChild(btn);
       wrap.appendChild(row);
       paint();
@@ -261,7 +298,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
         `<h1>${ac.name}<small>${ac.source}</small></h1>`;
       this.inner.appendChild(head);
 
-      PHASES.forEach(ph => {
+      phasesOf(ac.procedures).forEach(ph => {
         const list = ac.procedures.filter(p => p.meta.phase === ph.id);
         const sec = el('div', 'phase' + (list.length ? '' : ' empty'));
         const h = el('div', 'phasehead');

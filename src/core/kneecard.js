@@ -30,6 +30,14 @@ export function createKneecard(sim, ac) {
       sim.S.kb.open = true;
       this.render();
     },
+    /* Put the card away if it is lying on top of something you have just been
+       sent to. On a phone it is as wide as the cockpit. */
+    clear(node) {
+      if (!this.open || !node) return;
+      const a = this.box.getBoundingClientRect(), b = node.getBoundingClientRect();
+      if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+        this.toggle(false);
+    },
     step(dir) {
       if (!pages.length) return;
       sim.S.kb.page = (sim.S.kb.page + dir + pages.length) % pages.length;
@@ -45,10 +53,10 @@ export function createKneecard(sim, ac) {
         '<div class="kbbody" data-kb="body"></div>' +
         '<div class="kbfoot" data-kb="foot"></div>' +
         '<div class="kbkeys">' +
-          '<button data-kb="prev">[</button>' +
+          '<button data-kb="prev" aria-label="Previous page">[</button>' +
           '<span>page</span>' +
-          '<button data-kb="next">]</button>' +
-          '<button data-kb="close">RSHIFT+K</button></div>';
+          '<button data-kb="next" aria-label="Next page">]</button>' +
+          '<button data-kb="close" title="RSHIFT+K">Close</button></div>';
       $('#stage').appendChild(box);
       this.box = box;
       box.querySelector('[data-kb="prev"]').onclick  = () => this.step(-1);

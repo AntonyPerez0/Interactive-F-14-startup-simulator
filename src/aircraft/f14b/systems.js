@@ -81,6 +81,9 @@ const CAP_FIELD_KEY = { lat:'cap1', lon:'cap6', alt:'cap4', mag:'cap8' };
 export function capCue(S, field, digits) {
   const R = S.rio;
   if (field === 'mag' && R.msg !== 'magvar') return 'msgMagVar';
+  // a wrong field, sign or digit can only be taken back with CLEAR
+  if (R.capField && (R.capField !== field || (R.capSign && R.capSign !== 'NE') ||
+                     !digits.startsWith(R.capDigits))) return 'capClear';
   if (field !== 'mag' && !R.cleared) return 'capClear';
   if (R.capField !== field) return CAP_FIELD_KEY[field];
   if (!R.capSign) return 'capNE';
@@ -229,7 +232,8 @@ export function bvrTick(sim, dt) {
     const c = B.contacts.find(x => x.id === s.target);
     s.tti = Math.max(0, s.tti - dt);
     s.rng = c ? c.rng : s.rng;
-    s.active = s.rng <= PITBULL[S.sw.tgtSize];
+    // the missile's own distance to run, not the jet's range to the target
+    s.active = s.rng0 * s.tti / s.tti0 <= PITBULL[S.sw.tgtSize];
   });
   B.shots = B.shots.filter(s => s.tti > 0);
 }
@@ -264,8 +268,10 @@ export function bvrLaunch(sim, viaTrigger = false) {
   if (!tgt)            return sim.emit('No target — nothing has priority one.','bad');
   if (B.shots.some(s => s.target === tgt.id)) return sim.emit('Already a missile on that one.','radio');
   const max = B.sttLock ? 60 : 50;
-  if (tgt.rng > max)   return sim.emit('Outside maximum range — ' + max + ' nm in this mode.','bad');
-  B.shots.push({ target: tgt.id, tti: Math.round(tgt.rng * 4.5), rng: tgt.rng, active: false });
+  if (tgt.rng > max)   return sim.emit('Outside maximum range — ' + max + ' nm in this mode. ' +
+    tgt.name + ' is at ' + Math.ceil(tgt.rng) + ' and closing, so wait.','bad');
+  const tti0 = Math.round(tgt.rng * 4.5);
+  B.shots.push({ target: tgt.id, tti: tti0, tti0, rng: tgt.rng, rng0: tgt.rng, active: false });
   (B.spent ||= []).push(tgt.id);
   B.fired++;
   sim.emit('Fox 3 on ' + tgt.name + ' at ' + tgt.rng.toFixed(0) + ' nm.','good');
@@ -277,6 +283,8 @@ export function bvrHook(sim, id) {
   const c = B.contacts.find(x => x.id === id);
   if (!c || !c.tracked) return;
   B.hooked = B.hooked === id ? null : id;
+  // the lever reads the hooked track, so designating the next one is always a fresh move
+  sim.S.sw.designate = B.hooked ? c.iff : 'unknown';
 }
 
 export function bvrDesignate(sim, iff) {
@@ -307,6 +315,7 @@ export function shutdownSetup(sim) {
     irtvPower:'on', alr67Power:'on', decmMode:'stby', ale39Mode:'man',
     dlPower:'on', dlModeSw:'tac', iffMode4:'on', ara63:'on',
     wcsMode:'xmt', hookHandle:'up',
+    rioTacanFunc:'tr', vuhfFunc:'trg', rioOxygen:'on',
   }});
   const S = sim.S;
   S.shuttingDown = true;
@@ -395,7 +404,7 @@ export function onChange(sim, id, to) {
         break;
       case 'stbyAdi':
         if(to==='erect') sim.emit('Standby ADI erected, cage flag out.','good'); break;
-      case 'capClear': case 'capSW': case 'capNE': case 'capEnter': case 'msgMagVar':
+      case 'capClear': case 'capSW': case 'capNE': case 'capEnter': case 'msgMagVar': case 'msgOwnAC':
       case 'cap0': case 'cap1': case 'cap2': case 'cap3': case 'cap4':
       case 'cap5': case 'cap6': case 'cap7': case 'cap8': case 'cap9':
         if(to==='in'){ S.sw[id]='out'; cap(sim, id); }
@@ -406,6 +415,7 @@ export function onChange(sim, id, to) {
         break;
       case 'designate':
         bvrDesignate(sim, to);
+        if(S.bvr && !S.bvr.hooked) S.sw.designate='unknown';
         break;
       case 'noAttack':
         if(to==='set'){ S.sw.noAttack='clear'; bvrNoAttack(sim); }
@@ -416,7 +426,10 @@ export function onChange(sim, id, to) {
       case 'nextLaunch':
         if(to==='in'){
           S.sw.nextLaunch='out';
-          if(S.bvr && S.bvr.hooked){ S.bvr.bump = S.bvr.hooked; sim.emit('Priority moved to the hooked track.','radio'); }
+          const c = S.bvr && S.bvr.contacts.find(x => x.id === S.bvr.hooked);
+          if(!c) sim.emit('Hook a track first.','bad');
+          else if(c.prio == null) sim.emit(c.name+' is not in the priority list — hook another track.','radio');
+          else { S.bvr.bump = c.id; sim.emit('Priority moved to the hooked track.','radio'); }
         }
         break;
       case 'masterReset':
@@ -446,6 +459,7 @@ export function cap(sim, id) {
     const NAME ={lat:'LAT', lon:'LONG', alt:'ALT', mag:'MAG VAR HDG'};
 
     if(id==='msgMagVar'){ R.msg='magvar'; sim.emit('CAP message — MAG VAR HDG.','radio'); }
+    else if(id==='msgOwnAC'){ R.msg='ownac'; sim.emit('CAP message — OWN A/C.','radio'); }
     else if(id==='capClear'){ R.capField=null; R.capSign=null; R.capDigits=''; R.cleared=true; }
     else if(id==='capNE'){ R.capSign='NE'; }
     else if(id==='capSW'){ R.capSign='SW'; }
@@ -453,6 +467,10 @@ export function cap(sim, id) {
       const f=R.capField;
       if(!f){ sim.emit('Nothing selected — press the field button first (1 LAT, 6 LONG, 4 ALT, 8 HDG).','bad'); }
       else if(!R.capSign){ sim.emit('Select N-E or S-W before entering the value.','bad'); }
+      else if(R.capSign!=='NE'){
+        sim.fault('CAP entry rejected — wrong sign for '+NAME[f]);
+        sim.emit('CAP rejects '+NAME[f]+' — expected N-E, got S-W.','bad');
+      }
       else if(R.capDigits!==NEED[f]){
         sim.fault('CAP entry rejected — wrong value for '+NAME[f]);
         sim.emit('CAP rejects '+NAME[f]+' — expected '+NEED[f]+', got '+(R.capDigits||'nothing')+'.','bad');
@@ -735,8 +753,9 @@ export function tick(sim, dt, dtReal = dt) {
     const A = S.ins, brakeSet = S.sw.parkBrake === 'set', flash = (S.t % 1) < 0.5;
     /* A carrier alignment is fed by the datalink. Turn it off, put it in the
        wrong mode, or change the frequency and CAINS is gone: the alignment falls
-       back to handset and starts from the beginning. Flashing HS says so. */
-    if (A.mode === 'cva') {
+       back to handset and starts from the beginning. Flashing HS says so.
+       Once the selector has moved on to INS the link no longer matters. */
+    if (A.mode === 'cva' && S.sw.navMode === 'cva') {
       /* Fed over CAINS/WAYPT on the ship's own frequency. Power off, wrong
          mode, or dialling the wheels somewhere else all lose it. */
       const linkOk = S.sw.dlPower === 'on' && S.sw.dlModeSw === 'cains' &&

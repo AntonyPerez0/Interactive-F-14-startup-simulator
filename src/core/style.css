@@ -38,9 +38,11 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
   border-bottom:1px solid var(--seam);
   min-height:46px;
 }
-#brand{display:flex;align-items:center;gap:10px;padding:0 14px;border-right:1px solid var(--seam)}
+#brand{display:flex;align-items:center;gap:10px;padding:0 14px;border-right:1px solid var(--seam);
+  white-space:nowrap}
 #brand b{font-size:17px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:#e6ecec}
 #brand span{font-size:10px;letter-spacing:.22em;color:var(--txt-dim);text-transform:uppercase}
+@media (max-width:1100px){ #brand span{display:none} }
 .seats{display:flex;border-right:1px solid var(--seam)}
 .seat{padding:0 15px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--txt-dim);
   border-right:1px solid #1b2427}
@@ -49,12 +51,13 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
 .tab{
   padding:0 12px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;
   border-right:1px solid var(--seam);color:var(--txt-dim);display:flex;align-items:center;
+  white-space:nowrap;
 }
 .tab.on{color:var(--phos);background:#0b1a12;box-shadow:inset 0 -2px 0 var(--phos)}
 #topright{margin-left:auto;display:flex;align-items:center;gap:6px;padding:0 10px}
 .chip{
   font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:6px 9px;
-  border:1px solid var(--seam-hi);border-radius:2px;color:var(--txt-dim);
+  border:1px solid var(--seam-hi);border-radius:2px;color:var(--txt-dim);white-space:nowrap;
 }
 .chip.on{color:var(--phos);border-color:var(--phos-dim);background:#0d1f14}
 .chip.warn{color:var(--amber);border-color:#5a4415;background:#221a09}
@@ -65,6 +68,7 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
   flex:1 1 auto;position:relative;overflow:hidden;background:#05070800;
   background-image:radial-gradient(ellipse at 50% 40%,#141b1e,#05080a 70%);
   touch-action:none;
+  -webkit-user-select:none;user-select:none;   /* a drag here pans, it does not select text */
 }
 #viewport{position:absolute;inset:0;overflow:hidden}
 #world{position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform}
@@ -82,15 +86,39 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
 #overlay{position:absolute;top:0;left:0;width:1920px;height:1080px}
 
 /* ---------- hotspots ---------- */
-.hs{position:absolute;border:1.5px solid rgba(65,224,124,.38);border-radius:3px;
-    background:rgba(65,224,124,.04);transition:background .12s,border-color .12s,box-shadow .12s}
-.hs:hover{background:rgba(65,224,124,.2);border-color:var(--phos);box-shadow:0 0 0 3px rgba(65,224,124,.12)}
+/* the switches: pixels of the photo, put back where the switch is set (parts.js) */
+.parts{position:absolute;inset:0;pointer-events:none}
+.parts.wait{visibility:hidden}
+/* until the cut-outs arrive the photo may show a switch where it is not set */
+#world.waiting img{filter:brightness(.6)}
+#world.blank .part,#world.blank .gauge{visibility:hidden}
+#world.blank img{background:none}
+.part{position:absolute;background-image:var(--atlas);background-repeat:no-repeat;
+  transition:transform .13s cubic-bezier(.3,1.35,.5,1),opacity 0s}
+.part.home{opacity:0;transition:transform .13s cubic-bezier(.3,1.35,.5,1),opacity .06s linear .15s}
+.part.gone{opacity:0}
+.part.button{transition:transform .07s ease-out,filter .07s ease-out}
+.part.button.in{transform:translateY(.6px) scale(.93);filter:brightness(.72)}
+
+/* what you can click. Nothing shows on the panel until you point at it, are
+   being shown it, or ask for the labels: the switch is there to be seen */
+.hs{position:absolute;border:1.5px solid transparent;border-radius:5px;cursor:pointer;
+    transition:background .12s,border-color .12s,box-shadow .12s}
+body.labels .hs,#overlay.flash .hs:not(.ro),.noart .hs:not(.ro){border-color:rgba(65,224,124,.38)}
+.hs:hover,body.labels .hs:hover{border-color:rgba(65,224,124,.55);box-shadow:0 0 10px rgba(65,224,124,.18)}
+.hs.ro{cursor:help}
+.hs.ro:hover{border-color:transparent;box-shadow:none}
 .hs.hidden{opacity:0;pointer-events:auto}
 .hs.hidden:hover{opacity:1}
 .cue{animation:cue 1.05s ease-in-out infinite}
-.hs.cue{border-color:var(--amber);background:rgba(255,176,46,.16)}
 @keyframes cue{0%,100%{box-shadow:0 0 0 0 rgba(255,176,46,.55)}50%{box-shadow:0 0 0 10px rgba(255,176,46,0)}}
-.hs.ok{border-color:rgba(65,224,124,.9)}
+body.labels .hs.ok,.noart .hs.ok,.hs.plain.ok{border-color:rgba(65,224,124,.9)}
+/* the ring is measured on the screen, not the photo, or it vanishes zoomed out */
+.hs.cue,body.labels .hs.cue,.hs.cue:hover{border-color:transparent;animation-name:cueHs;
+  outline:calc(2px / var(--z,1)) solid var(--amber);outline-offset:calc(1px / var(--z,1));
+  box-shadow:0 0 calc(12px / var(--z,1)) calc(3px / var(--z,1)) rgba(255,176,46,.55)}
+@keyframes cueHs{0%,100%{box-shadow:0 0 0 0 rgba(255,176,46,.6)}
+  50%{box-shadow:0 0 0 calc(11px / var(--z,1)) rgba(255,176,46,0)}}
 .hs .val{
   position:absolute;left:50%;bottom:100%;transform:translateX(-50%);
   margin-bottom:3px;white-space:nowrap;font-family:var(--data);font-size:11px;
@@ -99,20 +127,13 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
   pointer-events:none;opacity:0;transition:opacity .12s;z-index:5;
 }
 .hs:hover .val,.hs.cue .val,body.labels .hs .val{opacity:1}
-.hs.lit{border-color:rgba(255,176,46,.55)}
-.hs.cue .val{color:var(--amber);border-color:rgba(255,176,46,.5)}
-/* animated switch stick drawn inside a hotspot */
-.stick{position:absolute;left:50%;width:6px;margin-left:-3px;border-radius:3px;
-  background:linear-gradient(180deg,#f2f5f5,#8b989a);box-shadow:0 0 5px #000,0 0 0 1px rgba(0,0,0,.6);
-  transition:transform .18s cubic-bezier(.2,1.4,.4,1)}
-.stick:after{content:"";position:absolute;left:-2px;right:-2px;top:-3px;height:7px;border-radius:4px;
-  background:linear-gradient(180deg,#fff,#b9c4c6)}
-.knob{position:absolute;left:50%;top:50%;width:70%;height:70%;transform:translate(-50%,-50%);
-  border-radius:50%;border:2px solid rgba(230,236,236,.85);transition:transform .25s ease}
-.knob:after{content:"";position:absolute;left:50%;top:3px;width:3px;height:42%;margin-left:-1.5px;
-  background:#fff;border-radius:2px}
+body.labels .hs.lit{border-color:rgba(255,176,46,.55)}
+.hs.cue .val{color:var(--amber);border-color:rgba(255,176,46,.5);font-size:max(11px,calc(11px / var(--z,1)));
+  margin-bottom:calc(6px / var(--z,1));z-index:6;width:max-content;max-width:calc(260px / var(--z,1))}
 .lamp{position:absolute;inset:0;border-radius:2px;pointer-events:none;opacity:0;transition:opacity .15s}
 .lamp.on{opacity:1}
+.hs.art .lamp{display:none}                  /* the photo's own light comes on instead */
+.noart .hs.art .lamp{display:block}
 .lamp.amber{background:rgba(255,168,30,.5);mix-blend-mode:screen;
   box-shadow:0 0 14px 4px rgba(255,176,46,.45),0 0 0 1px rgba(255,200,110,.5) inset}
 .lamp.red{background:rgba(255,60,44,.5);mix-blend-mode:screen;
@@ -136,11 +157,15 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
 .gchip.dim{color:#546466;border-color:rgba(120,140,140,.22);text-shadow:none;background:rgba(4,9,8,.7)}
 .gchip.hot{color:var(--amber);border-color:rgba(255,176,46,.55);text-shadow:0 0 6px rgba(255,176,46,.5)}
 .gchip.bad{color:var(--red);border-color:rgba(255,74,58,.6);text-shadow:0 0 6px rgba(255,74,58,.5)}
-/* A readout drawn straight into a window that the artwork already provides —
-   the IFEI, whose printed digits are painted out of the photo so these can take
-   their place. No box of its own: the window is the box. */
-.gchip.bare,.gchip.bare.dim{background:none;border:0;border-radius:0}
+/* A readout drawn straight into a window that the artwork already provides: the
+   IFEI. No border of its own, because the window is the box, only a patch of
+   the LCD's own dark brown to cover the digits printed on the photo. With the
+   power off the patch is as dark as the dead screen around it. */
+.gchip.bare{background:#24130f;border:0;border-radius:0}
+.gchip.bare.dim{background:#0f0706}
 .gchip.bare{text-shadow:0 0 5px rgba(65,224,124,.45)}
+/* one that has to hide the number printed underneath it */
+.gchip.solid,.gchip.solid.dim{background:#070b0a}
 
 /* ---------- right rail ---------- */
 #rail{
@@ -168,7 +193,7 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
 .step{display:flex;gap:9px;padding:7px 14px;font-size:13px;line-height:1.35;color:#93a2a6;
   border-left:2px solid transparent;position:relative}
 /* fixed width and clipped, so the tick cannot be pushed off station */
-.step .n{overflow:hidden;flex:0 0 22px;font-family:var(--data);font-size:11px;color:#4d5c60;padding-top:2px}
+.step .n{overflow:hidden;flex:0 0 22px;font-family:var(--data);font-size:11px;color:var(--txt-dim);padding-top:2px}
 .step .t b{color:#c9d4d6;font-weight:600}
 .step.done{color:#4f6a5c}
 .step.done .n:after{content:"✓";color:var(--phos);margin-left:-1px}
@@ -181,10 +206,14 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
 .step.now .n{color:var(--phos)}
 .step .note{display:block;color:var(--txt-dim);font-size:11.5px;margin-top:3px;font-style:italic}
 .step.now .note{color:#8fb69f}
+.step .keys{display:block;margin-top:3px;font-family:var(--data);font-size:11px;color:var(--txt-dim)}
+.step.now .keys{color:#8fb69f}
 
 /* rail footer */
 #railfoot{flex:0 0 auto;border-top:1px solid var(--seam);background:#0b1113;padding:9px 10px;
-  display:flex;flex-wrap:wrap;gap:6px}
+  display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#railfoot .btn{padding-left:4px;padding-right:4px;text-align:center}
+#btnHint{grid-column:1/-1}      /* the one people press, over two rows of three */
 .btn{font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:8px 11px;
   border:1px solid var(--seam-hi);border-radius:2px;color:var(--txt);background:#141d20}
 .btn:hover{border-color:var(--phos-dim);color:var(--phos)}
@@ -196,7 +225,7 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
   flex:0 0 auto;display:flex;gap:0;background:#0a0f11;border-top:1px solid var(--seam);
   overflow-x:auto;
 }
-.cell{flex:1 0 auto;min-width:86px;padding:7px 10px;border-right:1px solid #1a2427;text-align:left}
+.cell{flex:1 0 auto;min-width:86px;padding:7px 8px;border-right:1px solid #1a2427;text-align:left}
 .cell .k{font-size:9px;letter-spacing:.2em;color:var(--txt-dim);text-transform:uppercase}
 .cell .v{font-family:var(--data);font-size:15px;color:var(--phos);text-shadow:0 0 8px rgba(65,224,124,.45)}
 .cell .v.off{color:#3a4649;text-shadow:none}
@@ -204,15 +233,19 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
 .cell .v.bad{color:var(--red)}
 
 /* ---------- caution repeater ---------- */
-#cautions{display:flex;gap:4px;padding:0 10px;align-items:center}
-.cl{font-size:9px;letter-spacing:.08em;padding:4px 6px;border:1px solid #263033;border-radius:2px;
-   color:#2f3a3d;background:#0c1113}
+#cautions{display:flex;gap:4px;margin-top:2px;align-items:center}
+.cl{flex:0 0 auto;white-space:nowrap;font-size:9px;letter-spacing:.04em;padding:4px 5px;
+   border:1px solid #263033;border-radius:2px;color:#2f3a3d;background:#0c1113}
 .cl.on{color:#1a1206;background:var(--amber);border-color:#ffce74;box-shadow:0 0 10px rgba(255,176,46,.55)}
 .cl.on.r{color:#180806;background:var(--red);border-color:#ff8f84;box-shadow:0 0 10px rgba(255,74,58,.55)}
 
 /* ---------- toast / comms ---------- */
-#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:40;
-  display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:max-content;max-width:80%}
+/* Along the bottom, between the radio menu and the zoom pad, which is the one
+   strip of the cockpit nothing else is laid over. A phone has no such strip, so
+   there it goes under the tray's pill instead, see the mobile block. */
+#toast{position:absolute;left:296px;right:60px;bottom:14px;z-index:40;
+  display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+body.edit #toast{bottom:64px}   /* clear of the calibrate bar */
 .tst{font-size:12.5px;letter-spacing:.05em;padding:8px 14px;border-radius:2px;
   background:rgba(8,12,13,.93);border:1px solid var(--seam-hi);color:var(--txt);
   animation:tin .2s ease}
@@ -228,6 +261,8 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
 #comms.open{display:block}
 #comms h3{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--txt-dim);
   padding:9px 11px;border-bottom:1px solid var(--seam)}
+#commsClose{position:absolute;top:0;right:0;width:40px;height:32px;font-size:16px;color:var(--txt-dim)}
+#commsClose:hover{color:var(--phos)}
 #comms .row{display:block;width:100%;text-align:left;padding:9px 11px;font-size:12.5px;
   border-bottom:1px solid #141c1e;color:#a9b6b9}
 #comms .row:hover{background:#122019;color:var(--phos)}
@@ -244,7 +279,7 @@ button{font-family:inherit;color:inherit;background:none;border:none;cursor:poin
 /* edit mode */
 body.edit .hs{cursor:move;border-style:dashed;border-color:var(--amber)}
 body.edit .gauge,body.edit .digi{pointer-events:auto;cursor:move;outline:1px dashed rgba(255,176,46,.7)}
-.gauge.cue,.digi.cue{outline:1.5px solid var(--amber);outline-offset:2px;animation:cue 1.05s ease-in-out infinite}
+.gauge.cue,.digi.cue{outline:calc(2px / var(--z,1)) solid var(--amber);outline-offset:2px;animation:cue 1.05s ease-in-out infinite}
 #editbar{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;z-index:36;
   background:rgba(9,13,14,.95);border:1px solid var(--amber);border-radius:3px;padding:8px 10px;
   display:none;gap:6px;align-items:center}
@@ -258,7 +293,10 @@ body.edit #editbar{display:flex}
 #gate{position:absolute;inset:0;z-index:60;background:rgba(4,7,8,.94);display:flex;
   align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
 #gate.gone{display:none}
-.card{max-width:560px;border:1px solid var(--seam-hi);background:linear-gradient(180deg,#141c1f,#0c1214);
+@media (max-height:500px){ #done{position:fixed;padding:8px} }   /* the whole screen, it needs it */
+/* scrolls when it has to, with the buttons always in reach along the bottom */
+#done .gaterow{position:sticky;bottom:-20px;margin:0 -26px -20px;padding:10px 26px 20px;background:#0c1214}
+.card{max-width:560px;max-height:100%;overflow-y:auto;border:1px solid var(--seam-hi);background:linear-gradient(180deg,#141c1f,#0c1214);
   padding:26px 26px 20px;border-radius:3px}
 .card .kick{font-size:10px;letter-spacing:.36em;color:var(--phos);text-transform:uppercase}
 .card h2{font-size:34px;line-height:1;letter-spacing:.06em;text-transform:uppercase;margin:8px 0 4px;color:#eef3f3;font-weight:700}
@@ -268,6 +306,7 @@ body.edit #editbar{display:flex}
 .card ul b{color:var(--phos);font-family:var(--data);font-size:11px;border:1px solid var(--phos-dim);
   border-radius:2px;padding:1px 5px;margin-right:8px}
 .gaterow{display:flex;gap:8px;flex-wrap:wrap}
+.gaterow .btn{flex:1 1 auto}
 #doneStats{margin:16px 0 20px;border-top:1px solid var(--seam);border-bottom:1px solid var(--seam)}
 #doneStats div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;
   padding:8px 0;border-bottom:1px solid #141c1e;font-size:13px}
@@ -290,7 +329,7 @@ body.edit #editbar{display:flex}
 #kneecard{position:absolute;right:16px;top:16px;z-index:38;width:330px;display:none;
   background:linear-gradient(180deg,#e7e6dd,#d2d1c6);color:#1a1d1a;border-radius:3px;
   box-shadow:0 12px 30px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.5);
-  font-family:var(--data);overflow:hidden}
+  font-family:var(--data);max-height:calc(100% - 32px);overflow-y:auto}
 #kneecard.open{display:block}
 .kbhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
   padding:9px 12px;background:#2b2f2a;color:#e7e6dd;font-family:var(--stencil);
@@ -303,22 +342,23 @@ body.edit #editbar{display:flex}
 .kbrow:last-child{border-bottom:none}
 .kbk{letter-spacing:.1em;color:#4a4f48;font-size:10.5px;text-transform:uppercase;padding-top:2px}
 .kbv{font-weight:700;letter-spacing:.04em;text-align:right}
-.kbtable{width:100%;border-collapse:collapse;font-size:11.5px}
+.kbtable{width:100%;margin-top:10px;border-collapse:collapse;font-size:11.5px}
 .kbtable th{text-align:left;font-weight:400;font-size:9.5px;letter-spacing:.14em;
   text-transform:uppercase;color:#4a4f48;border-bottom:1px solid rgba(0,0,0,.3);padding:0 6px 4px 0}
+.kbtable th:not(:first-child){text-align:right}
 .kbtable td{padding:5px 6px 5px 0;border-bottom:1px dashed rgba(0,0,0,.18)}
 .kbtable td:not(:first-child){font-weight:700;text-align:right}
 .kbfoot{padding:0 12px 10px;font-size:10.5px;line-height:1.5;color:#4a4f48;font-style:italic}
-.kbkeys{display:flex;align-items:center;gap:6px;padding:7px 12px;background:#c4c3b7;
+.kbkeys{position:sticky;bottom:0;   /* in reach however far the page above has to scroll */
+  display:flex;align-items:center;gap:6px;padding:7px 12px;background:#c4c3b7;
   border-top:1px solid rgba(0,0,0,.25);font-size:10px;letter-spacing:.12em;color:#4a4f48;
   text-transform:uppercase}
 .kbkeys button{font-family:var(--data);font-size:11px;background:#2b2f2a;color:#e7e6dd;
-  border-radius:2px;padding:3px 8px}
+  border-radius:2px;padding:3px 8px;min-width:36px;min-height:28px}
 .kbkeys button:last-child{margin-left:auto}
 @media (max-width:900px){#kneecard{right:8px;left:8px;width:auto}}
 
-.hs.sel{border-color:var(--phos);background:rgba(65,224,124,.28);
-  box-shadow:0 0 12px rgba(65,224,124,.45)}
+.hs.sel{box-shadow:inset 0 0 9px rgba(120,255,170,.55),0 0 9px rgba(65,224,124,.4)}
 
 /* a step you fly rather than switch — tap the line to confirm it */
 .ackbadge{display:none;margin-left:8px;font-size:9px;letter-spacing:.18em;text-transform:uppercase;
@@ -352,10 +392,10 @@ body.edit #editbar{display:flex}
 a.proclink{text-decoration:none;box-sizing:border-box}
 a.proclink:hover{background:#0b1a1f}
 a.proclink:hover .crew.trainer{color:#63d8e8;border-color:#2a7c88}
-a.proclink .n{color:#3f4f53}
+a.proclink .n{color:var(--txt-dim)}
 .proc b{flex:1;font-size:15px;letter-spacing:.04em;color:#dbe6e4;font-weight:600}
 .proc .crew{font-size:9px;letter-spacing:.18em;text-transform:uppercase;padding:4px 8px;
-  border-radius:2px;border:1px solid var(--seam-hi);color:var(--txt-dim);min-width:52px;text-align:center}
+  border-radius:2px;border:1px solid var(--seam-hi);color:var(--txt-dim);min-width:70px;text-align:center}
 .proc .crew.rio{color:var(--amber);border-color:#5a4415}
 .proc .crew.pilot{color:var(--phos);border-color:var(--phos-dim)}
 /* A third accent for the thing that is not a checklist. Cyan reads as
@@ -366,6 +406,13 @@ a.proclink .n{color:#3f4f53}
 .soon{padding:15px 16px;font-size:12px;color:var(--txt-dim);font-style:italic}
 @media (max-width:700px){.menuhead h1{font-size:26px}.menuinner{padding:28px 16px 48px}}
 
+/* A small tablet held upright keeps the desktop layout but needs a tighter bar. */
+@media (max-width:1000px){
+  #presencechip{display:none}
+  .tab{padding:0 9px;letter-spacing:.08em}
+  .chip{padding:6px 7px;letter-spacing:.08em}
+}
+
 /* ============================================================
    MOBILE: the checklist becomes a bottom sheet
    The bar that opens it is covered by the sheet, so the sheet
@@ -374,14 +421,15 @@ a.proclink .n{color:#3f4f53}
    ============================================================ */
 #stepbar{display:none}   /* laid out in the mobile block at the foot of this file */
 
-@media (max-width:820px){
+@media (max-height:500px),(max-width:820px){
   #brand span{display:none}
+  #presencechip{display:none}   /* no room, and the hangar shows the same number */
   #brand{padding:0 10px}
   #brand b{font-size:14px;letter-spacing:.1em}
   #top{min-height:42px}
   #tabs{overflow-x:auto;scrollbar-width:none}
   #tabs::-webkit-scrollbar{display:none}
-  .tab{padding:0 11px;font-size:11px;white-space:nowrap}
+  .tab{padding:0 11px;font-size:11px}
   #topright{padding:0 6px;gap:4px}
   .chip{padding:6px 7px;font-size:9px;letter-spacing:.1em}
 
@@ -394,38 +442,55 @@ a.proclink .n{color:#3f4f53}
 
   body.rail-open #stepbar{display:none}
 
-  /* tap it or swipe it down */
-
   #railfoot{padding:8px}
-  #railfoot .btn{flex:1 1 auto;padding:11px 10px;font-size:11px}
+  #railfoot .btn{padding:11px 4px;font-size:11px}
+  #btnHint{grid-column:auto}
   .step{padding:10px 14px;font-size:13.5px}
 
   #strip{font-size:11px}
   .cell{min-width:74px;padding:6px 9px}
   .cell .v{font-size:13px}
 
+  #toast{left:8px;right:8px;top:52px;bottom:auto;z-index:46}   /* over the sheet, not behind it */
+  /* and off the tray's rows, or the kneeboard's figures, while either is open */
+  #stage:has(#tray:not(.shut)) #toast,#stage:has(#kneecard.open) #toast{top:auto;bottom:8px;right:60px}
   #zoompad{bottom:8px;right:8px}
   #zoompad button{width:42px;height:38px}
   #comms{width:auto;left:8px;right:8px;bottom:8px}
   #tray{padding:6px;gap:3px}
   #tray button{font-size:10px;padding:5px 6px}
-  .hs .val{font-size:12px}
-  #kneecard{right:8px;left:8px;width:auto}
+  .hs .val{font-size:12px;white-space:normal;width:max-content;max-width:240px;text-align:center}
   .menuhead h1{font-size:26px}
   .menuinner{padding:28px 16px 48px}
 }
 
-@media (max-width:820px) and (orientation:landscape){
+/* A phone held upright has no room for the tabs beside the chips, so they take
+   a row of their own underneath. */
+@media (max-width:560px){
+  #top{flex-wrap:wrap}
+  #brand{padding:0 8px;min-height:40px}
+  #tabs{order:3;flex:1 0 100%;height:36px;border-top:1px solid var(--seam)}
+  .tab{flex:1 0 auto;justify-content:center;padding:0 8px;letter-spacing:.1em}
+}
+
+@media (max-width:380px){
+  .chip{padding:6px 5px;letter-spacing:.05em}
+  #topright #soundchip{min-width:54px}
+}
+
+@media (max-width:820px) and (orientation:landscape),(max-height:500px) and (orientation:landscape){
   #rail{height:86vh}
   #strip{display:none}
 }
+@media (max-height:500px){ #railfoot{grid-template-columns:repeat(6,1fr)} }
 
 /* ---------- closing the checklist sheet on mobile ---------- */
 #railgrab{display:none;width:100%;align-items:center;justify-content:center;gap:10px;
-  padding:9px 0 8px;background:#0d1518;border-bottom:1px solid var(--seam)}
+  padding:9px 0 8px;background:#0d1518;border-bottom:1px solid var(--seam);
+  touch-action:none}   /* or the browser takes the swipe for a scroll */
 .grabpill{width:44px;height:4px;border-radius:3px;background:#3d5158}
 .grabtext{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--txt-dim)}
-@media (max-width:820px){
+@media (max-height:500px),(max-width:820px){
   #railgrab{display:flex}
   .deskonly{display:none}
   #railgrab:active{background:#12211a}
@@ -437,18 +502,20 @@ a.proclink .n{color:#3f4f53}
   font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--txt-dim);
   padding:2px 2px 4px}
 .trayhead b{color:var(--phos);font-size:13px;line-height:1}
-#tray{position:absolute;left:12px;top:12px;z-index:25;display:flex;flex-direction:column;gap:5px;
+#tray{position:absolute;left:12px;top:12px;z-index:25;max-width:280px;
+  display:flex;flex-direction:column;gap:5px;
   background:rgba(9,13,14,.9);border:1px solid var(--seam-hi);border-radius:3px;padding:8px}
-.trayitem{display:flex;justify-content:space-between;gap:14px;font-size:11px;letter-spacing:.08em;
+.trayitem{display:flex;justify-content:space-between;gap:14px;text-align:left;font-size:11px;letter-spacing:.08em;
   padding:6px 8px;border:1px solid #242f32;border-radius:2px;background:#111819;text-transform:uppercase}
 .trayitem span{color:#8fa0a4}
-.trayitem b{font-family:var(--data);color:var(--phos)}
+.trayitem b{flex-shrink:0;font-family:var(--data);color:var(--phos)}
 #tray.shut .trayitem{display:none}
 #tray.shut{padding:6px 8px;gap:0}
 
 /* ---------- mobile: the current-step bar ---------- */
-@media (max-width:820px){
-  #stepbar{display:flex;align-items:stretch;background:#0d1518;
+@media (max-height:500px),(max-width:820px){
+  #stepbar{display:flex;align-items:stretch;min-height:53px;   /* two lines, whether it has them or not */
+    background:#0d1518;
     border-top:1px solid var(--seam-hi);border-bottom:1px solid var(--seam)}
   #stepbarOpen{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;
     padding:9px 10px;text-align:left;color:#cfdad9}
@@ -464,8 +531,7 @@ a.proclink .n{color:#3f4f53}
 }
 
 /* ---------- mobile: shrink the tray to a pill until it is wanted ---------- */
-@media (max-width:820px){
-  #tray{max-width:none}
+@media (max-height:500px),(max-width:820px){
   #tray.shut{padding:0;background:rgba(9,13,14,.92)}
   #tray.shut .trayhead{padding:7px 11px;gap:8px}
   #tray.shut .trayhead span{font-size:9px}
@@ -478,6 +544,7 @@ a.proclink .n{color:#3f4f53}
 .menuback{display:inline-flex;align-items:center;gap:8px;margin-bottom:22px;padding:8px 12px;
   border:1px solid var(--seam-hi);border-radius:2px;color:var(--txt-dim);
   font-size:10px;letter-spacing:.2em;text-transform:uppercase}
+.menuback.resume{margin-right:10px;color:var(--phos);border-color:var(--phos-dim);background:#0d1f14}
 .menuback:hover{color:var(--phos);border-color:var(--phos-dim)}
 .planegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;
   margin-top:12px}
@@ -491,7 +558,7 @@ a.proclink .n{color:#3f4f53}
 .planecard.soonplane{opacity:.34;background:#0b1113;cursor:not-allowed}
 .planecard.soonplane:hover{border-color:var(--seam-hi);background:#0b1113}
 .planecard.soonplane .tag{color:var(--txt-dim)}
-@media (max-width:820px){
+@media (max-height:500px),(max-width:820px){
   .planegrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
   .planecard{padding:10px 11px}
   .planecard b{font-size:12.5px}
@@ -505,15 +572,15 @@ a.proclink .n{color:#3f4f53}
 .wipe{margin-left:auto;font-size:10px;letter-spacing:.18em;text-transform:uppercase;
   color:var(--txt-dim);border:1px solid var(--seam-hi);border-radius:2px;padding:5px 10px}
 .wipe:hover{color:var(--warn);border-color:#5a2626}
-.proc .stat{font-family:var(--data);font-size:10px;letter-spacing:.08em;color:#3f4f53;
-  min-width:96px;text-align:right}
+.proc .stat{font-family:var(--data);font-size:10px;letter-spacing:.08em;color:var(--txt-dim);
+  min-width:176px;text-align:right}
 .proc .stat.on{color:var(--phos)}
 /* Fixed width and tabular digits, so the number changing cannot reflow the top
    bar or make the chip look like it is blinking. */
 .chip.presence{color:var(--phos);border-color:var(--phos-dim);
   min-width:74px;text-align:center;font-variant-numeric:tabular-nums;
-  animation:none!important}
-@media (max-width:820px){
+  animation:none!important;cursor:default}
+@media (max-height:500px),(max-width:820px){
   .proc{flex-wrap:wrap;row-gap:5px}
   .proc b{flex:1 1 100%;order:2}
   .proc .crew{order:1}
@@ -524,12 +591,11 @@ a.proclink .n{color:#3f4f53}
 
 /* ---------- a pointer drawn over a real dial ---------- */
 .gauge.needle{pointer-events:none;border-radius:50%;transition:opacity .2s}
-.gauge.needle i{position:absolute;left:50%;bottom:50%;width:3px;height:43%;
-  background:linear-gradient(180deg,#f2f4ef,#b9bfb6);border-radius:2px;
-  transform-origin:50% 100%;transform:translateX(-50%);
-  box-shadow:0 0 5px rgba(0,0,0,.85)}
+.gauge.needle i{position:absolute;left:50%;bottom:50%;width:4px;height:43%;
+  background:linear-gradient(90deg,#c9ccc4,#f1f2ec 45%,#a9ada4);clip-path:polygon(50% 0,72% 12%,100% 100%,0 100%,28% 12%);
+  transform-origin:50% 100%;transform:translateX(-50%);filter:drop-shadow(1px 1px 1px rgba(0,0,0,.7))}
 .gauge.needle b{position:absolute;left:50%;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;
-  border-radius:50%;background:#d7dbd3;box-shadow:0 0 4px rgba(0,0,0,.8)}
+  border-radius:50%;background:radial-gradient(circle at 40% 35%,#4a4d4e,#1b1d1e 65%,#0c0d0e);box-shadow:0 1px 2px rgba(0,0,0,.8)}
 
 /* ---------- tracks drawn on the TID ---------- */
 .tidtracks{position:absolute;inset:0;display:none;font-family:var(--data);color:var(--phos)}
@@ -555,7 +621,7 @@ a.proclink .n{color:#3f4f53}
   font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--txt-dim)}
 .visitors b{display:block;font-family:var(--data);font-size:19px;letter-spacing:.02em;
   color:var(--phos);text-transform:none;margin-bottom:2px}
-@media (max-width:820px){ .visitors{gap:18px;padding:10px 12px} .visitors b{font-size:16px} }
+@media (max-height:500px),(max-width:820px){ .visitors{gap:18px;padding:10px 12px} .visitors b{font-size:16px} }
 
 /* ---------- squadron mark on the hangar header ---------- */
 .menuhead.withmark{display:flex;align-items:flex-start;gap:26px}
@@ -566,7 +632,7 @@ a.proclink .n{color:#3f4f53}
   transition:opacity .2s}
 .menuhead .marklink:hover .mark{opacity:1;transform:translateY(-1px)}
 .menuhead .marklink:focus-visible{outline:2px solid var(--phos);outline-offset:3px}
-@media (max-width:820px){
+@media (max-height:500px),(max-width:820px){
   .menuhead.withmark{gap:16px}
   .menuhead .mark{width:52px}
 }
@@ -614,8 +680,8 @@ body > #about{position:fixed;inset:0;z-index:90;max-width:none;margin:0;overflow
 .footlinks{display:flex;gap:30px;justify-content:center;align-items:baseline;flex-wrap:wrap}
 .footlinks .privlink{background:none;text-decoration:none;display:inline-block}
 .buildstamp{margin-top:14px;font-family:var(--data);font-size:10px;letter-spacing:.08em;
-  color:#394743}
-@media (max-width:820px){ .footlinks{gap:20px;row-gap:10px} }
+  color:var(--txt-dim)}
+@media (max-height:500px),(max-width:820px){ .footlinks{gap:20px;row-gap:10px} }
 
 /* ---------- the sound toggle ---------- */
 #soundchip{min-width:62px;text-align:center}
@@ -639,9 +705,9 @@ button.srow:disabled:hover{background:none;color:var(--txt-dim)}
 .srow.yes b{color:var(--phos)}
 #sp_vol{flex:1 1 auto;max-width:104px;accent-color:var(--phos);background:transparent}
 #sp_vol:disabled{opacity:.35}
-.sfine{margin:6px 10px 4px;font-size:10px;letter-spacing:.06em;color:#3f4f4b;
+.sfine{margin:6px 10px 4px;font-size:10px;letter-spacing:.06em;color:var(--txt-dim);
   text-transform:none}
-@media (max-width:820px){
+@media (max-height:500px),(max-width:820px){
   #soundpanel{right:6px;width:196px}
   .sfine{display:none}   /* no keyboard to press M with */
 }
