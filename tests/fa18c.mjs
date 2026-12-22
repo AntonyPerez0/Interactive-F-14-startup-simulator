@@ -296,5 +296,19 @@ console.log('-----------------------');
      dead.map(c => c.id).join(', '));
 }
 
+/* The walk above takes quarter-second steps. A screen does not: at 60 frames a
+   second the crank once added less than the engine rounded away, and it never
+   turned. So start both engines at the frame rates people really have. */
+for (const fps of [30, 60, 144]) {
+  const s = createSim(fa18c), run = t => { for (let i = 0; i < t * fps; i++) s.tick(1 / fps); };
+  s.set('battSw', 'on'); s.set('apuSw', 'on'); run(60);
+  for (const [side, crank, thr] of [['R', 'r', 'throttleR'], ['L', 'l', 'throttleL']]) {
+    s.set('engCrank', crank); run(30);
+    s.set(thr, 'idle'); run(60);
+    const e = s.S.eng[side];
+    ok(`${side} engine starts at ${fps} frames a second`, e.lit && e.n2 > 60, 'N2 ' + e.n2.toFixed(1));
+  }
+}
+
 console.log(bad ? `\n${bad} FAILURE(S)\n` : '\nF/A-18C checks passed\n');
 process.exit(bad ? 1 : 0);
