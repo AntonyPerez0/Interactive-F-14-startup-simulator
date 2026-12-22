@@ -53,10 +53,9 @@ export function createKneecard(sim, ac) {
         '<div class="kbbody" data-kb="body"></div>' +
         '<div class="kbfoot" data-kb="foot"></div>' +
         '<div class="kbkeys">' +
-          '<button data-kb="prev" aria-label="Previous page">[</button>' +
-          '<span>page</span>' +
-          '<button data-kb="next" aria-label="Next page">]</button>' +
-          '<button data-kb="close" title="RSHIFT+K">Close</button></div>';
+          '<button data-kb="prev" title="Key [">Previous</button>' +
+          '<button data-kb="next" title="Key ]">Next</button>' +
+          '<button data-kb="close" title="Shift K">Close</button></div>';
       $('#stage').appendChild(box);
       this.box = box;
       box.querySelector('[data-kb="prev"]').onclick  = () => this.step(-1);
@@ -74,7 +73,7 @@ export function createKneecard(sim, ac) {
 
       this.box.querySelector('[data-kb="title"]').textContent = p.title;
       this.box.querySelector('[data-kb="num"]').textContent =
-        (S.kb.page + 1) + ' / ' + pages.length;
+        'Page ' + (S.kb.page + 1) + ' of ' + pages.length;
 
       const body = this.box.querySelector('[data-kb="body"]');
       body.innerHTML = '';

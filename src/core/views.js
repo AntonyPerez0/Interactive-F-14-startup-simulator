@@ -47,6 +47,44 @@ function fetchPhoto(img) {
   go();
 }
 
+/* Controls no photo shows, as [where it is, name, kind of handle]. `modes` are
+   separate buttons, so picking one does not run through its neighbours. */
+const OFF_PHOTO = {
+  f14b: {
+    ejectSeat:  ['Ejection seat', 'Arming handle', 'stripe'],
+    weaponSel:  ['Control stick', 'Weapon selector', 'thumb'],
+    trigger:    ['Control stick', 'Trigger', 'press'],
+    dlc:        ['Control stick', 'DLC', 'wheel'],
+    cageSeam:   ['Throttle grips', 'CAGE / SEAM', 'thumb'],
+    speedBrake: ['Throttle grips', 'Speed brake', 'thumb'],
+    sweepThumb: ['Throttle grips', 'Wing sweep', 'thumb'],
+    noseStrut:  ['Landing gear panel', 'Nose strut', 'bat'],
+    radarMode:  ['Radar, RIO seat', 'WCS mode', 'modes'],
+    designate:  ['Radar, RIO seat', 'Hooked track is', 'modes'],
+    noAttack:   ['Radar, RIO seat', 'Do not attack', 'press'],
+    canopy:     ['Right cockpit wall', 'Canopy handle', 'lever'],
+  },
+  fa18c: {
+    harness:    ['Left of the seat', 'Harness lock', 'lever'],
+    throttleL:  ['Throttle quadrant', 'Left', 'throttle'],
+    throttleR:  ['Throttle quadrant', 'Right', 'throttle'],
+    fingerLifts:['Throttle quadrant', 'Finger lifts', 'thumb'],
+    fireTest:   ['Behind the throttles', 'Fire and bleed air test', 'bat'],
+    gndPwr1:    ['Behind the throttles', 'GND PWR 1', 'bat'],
+    auxRel:     ['Elsewhere in the cockpit', 'AUX REL', 'bat'],
+    canopy:     ['Right canopy sill', 'Canopy switch', 'bat'],
+    ejectSeat:  ['Right of the seat', 'Seat arming handle', 'stripe'],
+  },
+};
+
+/* What is printed at a position: 'SW · Sidewinder' is SW on the panel, and the
+   rest is for the tooltip. A dash is a button at rest, which prints nothing. */
+const legend = (c, st) => String((c.lab && c.lab[st]) ?? st);
+/* A control's name without the list of positions some carry: 'BATT switch (ON /
+   OFF / ORIDE)' is the BATT switch, and its position is printed after it. */
+const nameOf = c => c.name.replace(/\s*\([^)]*\/[^)]*\)\s*$/, '');
+const placard = (c, st) => legend(c, st).split(' \u00b7 ')[0];
+
 export function createViews(sim, ac) {
   const V = {
     sim, ac,
@@ -121,38 +159,117 @@ export function createViews(sim, ac) {
 
     hasArt(c) { return !!this.art && this.art.has(c.id); },
 
+    /* The controls the photos do not show, drawn as levers in the dock under the
+       photo and grouped by where they are in the jet. Each is a slot with its
+       positions printed along it, and either way of working it is there: press a
+       position to go to it, or press the handle to move it one along (right
+       click for one back), like every other switch. */
     buildTray(only) {
       if (this.tray) { this.tray.remove(); this.tray = null; }
-      const wanted = ac.controls.filter(c => (c.tray || c.peek) && (!only || only.has(c.id)));
+      Object.keys(this.nodes).filter(k => k.startsWith('tray:')).forEach(k => { delete this.nodes[k]; });
+      this.levers = [];
+      const places = OFF_PHOTO[ac.id] || {}, order = Object.keys(places);
+      const rank = c => (order.indexOf(c.id) + 1) || 99;
+      const wanted = ac.controls.filter(c => (c.tray || c.peek) && (!only || only.has(c.id)))
+        .sort((p, q) => rank(p) - rank(q));
       if (!wanted.length) return;
       const tray = el('div');
       tray.id = 'tray';
 
       const h = el('button', 'trayhead');
-      const small = smallScreen();
-      h.innerHTML = '<span>' + (small ? 'Not in photos' : 'Not in these photos') +
-                    '</span><b>–</b>';
+      h.innerHTML = '<span></span><b></b>';
       h.onclick = () => this.shutTray(!tray.classList.contains('shut'));
       tray.appendChild(h);
+      const row = el('div', 'tgroups');
+      tray.appendChild(row);
+
+      const groups = {};
       wanted.forEach(c => {
-        const b = el('button', 'trayitem');
-        b.dataset.tray = c.id;
-        const label = el('span');
-        label.textContent = c.name + (c.peek ? ' (behind the throttle)' : '');
-        const value = el('b');
-        b.appendChild(label); b.appendChild(value);
-        tray.appendChild(b);
-        b._value = value;
-        this.nodes['tray:' + c.id] = b;
+        const [place, name, kind] = c.place || places[c.id] || ['Elsewhere in the cockpit', c.name, 'bat'];
+        if (!groups[place]) {
+          const g = groups[place] = el('section', 'tgroup');
+          const t = el('h4'); t.textContent = place;
+          g.appendChild(t);
+          row.appendChild(g);
+        }
+        const states = c.states || [];
+        const box = el('div', 'tctl k-' + kind);
+        const title = el('span', 'tname'); title.textContent = name;
+        box.appendChild(title);
+        const gate = el('div', 'gate');
+        box.appendChild(gate);
+
+        const handle = el('button', 'handle');
+        handle.dataset.tray = c.id;
+        handle.title = c.name;
+        handle.appendChild(el('span', 'sr', { textContent: place + ', ' + name + ': ' }));
+        if (kind === 'press') handle.appendChild(el('i', 'cap', { textContent: placard(c, states[states.length - 1]) }));
+        const value = el('b', 'sr');
+        handle._value = value;
+        handle.appendChild(value);
+
+        const spots = kind === 'press' ? [] : states.map(st => {
+          const d = el('button', 'det');
+          d.dataset.lever = c.id;
+          d.dataset.to = st;
+          d.textContent = placard(c, st);
+          d.title = name + ': ' + legend(c, st);
+          gate.appendChild(d);
+          return d;
+        });
+        gate.appendChild(handle);
+        groups[place].appendChild(box);
+        this.levers.push({ c, kind, handle, spots, at: null });
+        this.nodes['tray:' + c.id] = handle;
       });
-      $('#stage').appendChild(tray);
+      const dock = $('#dock');
+      dock.insertBefore(tray, dock.firstChild);
       this.tray = tray;
-      if (small) this.shutTray(true);      // start collapsed where the screen is small
+      this.shutTray(smallScreen());      // start folded where the screen is small
+      this.paintTray();
     },
     shutTray(shut) {
       if (!this.tray) return;
-      this.tray.classList.toggle('shut', shut);
-      this.tray.querySelector('.trayhead').querySelector('b').textContent = shut ? '+' : '–';
+      this.tray.classList.toggle('shut', !!shut);
+      const h = this.tray.querySelector('.trayhead');
+      h.setAttribute('aria-expanded', String(!shut));
+      h.querySelector('span').textContent = smallScreen() && shut ? 'Levers' : 'Controls not in the photos';
+    },
+
+    /* Put every handle at the position its control is in. */
+    paintTray() {
+      (this.levers || []).forEach(l => {
+        const v = sim.S.sw[l.c.id];
+        if (l.at === v) return;
+        l.at = v;
+        const i = Math.max(0, (l.c.states || []).indexOf(v));
+        l.spots.forEach((d, n) => {
+          d.classList.toggle('on', n === i);
+          d.setAttribute('aria-pressed', String(n === i));
+        });
+        if (l.spots.length) l.handle.style.left = ((i + 0.5) / l.spots.length * 100) + '%';
+      });
+    },
+
+    /* Take a lever to a position, through every one on the way as a real one
+       goes, so whatever each one sets off still happens. It stops where the
+       aircraft stops it. */
+    moveLever(id, to) {
+      const c = ac.controls.find(x => x.id === id);
+      const l = (this.levers || []).find(x => x.c.id === id);
+      if (!c || !c.states || !c.states.includes(to)) return;
+      if (l && l.kind === 'modes') {           // buttons, one each: nothing in between
+        sim.S.touched[id] = true;
+        sim.set(id, to);
+        return;
+      }
+      for (let n = c.states.length; n > 0; n--) {
+        const was = c.states.indexOf(sim.S.sw[id]), want = c.states.indexOf(to);
+        if (was === want) return;
+        const up = want > was;
+        sim.click(id, up !== !!c.reverse ? 1 : -1);
+        if (sim.S.sw[id] !== c.states[was + (up ? 1 : -1)]) return;
+      }
     },
 
     /* The switches cut out of this photo (see parts.js), made when it is first
@@ -274,8 +391,12 @@ export function createViews(sim, ac) {
         if (c.peek && !this.altOn) n.style.display = 'none';
         n.title = c.name;
         const v = el('div', 'val');
-        v.textContent = c.name;
+        v.textContent = nameOf(c);
         n.appendChild(v);
+        // near an edge of the photo the name goes on the side that has room
+        n.classList.toggle('low', c.y < 45);
+        n.classList.toggle('atl', c.x + c.w / 2 < 110);
+        n.classList.toggle('atr', c.x + c.w / 2 > 1810);
         const art = this.hasArt(c) || !!c.peek;
         n.classList.toggle('art', art);
         n.classList.toggle('plain', !art && !!c.states);     // works, but nothing in the photo moves
@@ -426,12 +547,12 @@ export function createViews(sim, ac) {
           const on = !!S.caution?.[c.watch];
           n.querySelector('.lamp')?.classList.toggle('on', on);
           n.classList.toggle('lit', on);
-          n.querySelector('.val').textContent = c.name + (on ? ' ▸ LIT' : '');
+          n.querySelector('.val').textContent = nameOf(c) + (on ? ': lit' : '');
           return;
         }
         const idx = c.states.indexOf(S.sw[c.id]);
         const lbl = (c.lab && c.lab[S.sw[c.id]]) ?? S.sw[c.id];
-        n.querySelector('.val').textContent = c.name + ' \u25b8 ' + lbl;
+        n.querySelector('.val').textContent = nameOf(c) + ': ' + lbl;
 
         n.classList.toggle('ok', idx > 0);
         if (c.watch) {

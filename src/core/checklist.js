@@ -5,7 +5,7 @@
    whose condition happens to hold on a cold jet still waits its
    turn rather than passing for free.
    ============================================================ */
-import { $, el, toast } from './dom.js';
+import { $, el, media, toast } from './dom.js';
 import { flyTo } from './flight.js';
 
 export function createChecklist(sim, ac) {
@@ -47,36 +47,70 @@ export function createChecklist(sim, ac) {
       $('#done').classList.add('gone');
     },
 
+    /* Sections fold. The one you are in is open and the rest show how far they
+       have got, until you open another to read ahead. */
     build() {
       this.sync();
       const b = $('#board');
+      $('#rail').appendChild($('#nowacts'));     // out of the step first, or it goes with it
       b.innerHTML = '';
       b.dataset.key = this.key();
+      this.groups = [];
+      this.rows = [];
+      this._lastNow = -1;
       let group = null;
       this.steps().forEach((st, i) => {
-        if (st.g !== group) {
-          group = st.g;
-          const g = el('div', 'grp');
-          g.textContent = group;
-          b.appendChild(g);
+        if (!group || st.g !== group.g) {
+          const m = /^\d+ · (.*)$/.exec(st.g || '');
+          // without its number: the steps are numbered too, and two counts side by side confuse
+          group = { g: st.g, name: m ? m[1] : (st.g || 'Checklist'), steps: [], open: false };
+          const h = group.node = el('button', 'grp');
+          h.appendChild(el('span', 'gname', { textContent: group.name }));
+          h.appendChild(group.count = el('span', 'gcount'));
+          const mine = group;
+          h.onclick = () => this.unfold(mine, !mine.open);
+          b.appendChild(h);
+          this.groups.push(group);
         }
+        group.steps.push(i);
         const d = el('div', 'step');
         d.dataset.i = i;
-        const hold = st.ack ? (st.hold ?? this.ackHold) : 0;
-        d.innerHTML = `<div class="n">${st.n ?? i + 1}</div><div class="t">${st.t}` +
-          (st.note ? `<span class="note">${st.note}</span>` : '') +
-          (st.key ? `<span class="keys">DCS keys: ${st.key}</span>` : '') +
-          (st.ack ? `<span class="ackbadge" data-ack>${hold ? 'confirm' : 'tap to confirm'}</span>` : '') +
-          `</div>`;
-        if (st.ack) d.classList.add('ack');
+        const keys = st.key && st.key.split(/( \+ | and | → )/)
+          .map((k, n) => n % 2 ? k : `<kbd>${k}</kbd>`).join('');
+        d.innerHTML = `<div class="n">${st.n ?? i + 1}</div><div class="t">` +
+          `<div class="do">${st.ack && st.tgt ? 'Check this now' : 'Do this now'}</div>` +
+          `<div class="what">${st.t}</div>` +
+          (st.note ? `<div class="note">${st.note}</div>` : '') +
+          (keys ? `<div class="keys">In DCS: ${keys}</div>` : '') +
+          `<div class="where" data-where></div></div>`;
+        d.classList.toggle('ack', !!st.ack);
         d.addEventListener('click', () => {
           // a step that is flown rather than switched is confirmed by tapping it
-          if (st.ack && i === this.curStep) { this.sync()[i] = true; return; }
+          if (st.ack && i === this.curStep) { this.confirm(); return; }
+          this.rows.forEach(r => r.classList.toggle('peek', r === d));   // its note, to read ahead
           this.curStep = i;
           this.onHint?.();
         });
         b.appendChild(d);
+        this.rows.push(d);
       });
+
+      /* one bar per section, as wide as the section is long */
+      const bar = $('#progwrap');
+      bar.innerHTML = '';
+      this.groups.forEach(g => {
+        const seg = el('div', 'seg');
+        seg.style.flexGrow = g.steps.length;
+        seg.appendChild(g.fill = el('i'));
+        bar.appendChild(seg);
+      });
+    },
+
+    unfold(group, open) {
+      group.open = open;
+      group.node.classList.toggle('open', open);
+      group.node.setAttribute('aria-expanded', String(open));
+      group.steps.forEach(i => this.rows[i].classList.toggle('shut', !open));
     },
 
     check(dtReal = 0) {
@@ -111,6 +145,12 @@ export function createChecklist(sim, ac) {
     },
 
     current() { return this.steps()[this.curStep]; },
+
+    /* You say a flown step is done. */
+    confirm() {
+      const st = this.current();
+      if (st && st.ack && !this.completed) this.sync()[this.curStep] = true;
+    },
 
     /* Every control this procedure has anything to do with — what a step points
        at, what it lists as context, what has to come first, and whatever its
@@ -165,45 +205,74 @@ export function createChecklist(sim, ac) {
       if (this.completed || this.sync()[this.curStep]) return;   // nothing left to skip
       this.sync()[this.curStep] = true;
       this.skips++;
-      toast('Step skipped.', 'bad');
+      toast('Step skipped.');
     },
 
     render() {
       const done = this.sync();
       const board = $('#board');
-      let rows = board.querySelectorAll('.step');
-      if (board.dataset.key !== this.key() || rows.length !== this.steps().length) {
+      if (board.dataset.key !== this.key() || !this.rows || this.rows.length !== this.steps().length) {
         this.build();
-        rows = board.querySelectorAll('.step');
         this._lastNow = -1;
       }
-      rows.forEach(d => {
-        const i = +d.dataset.i;
+      this.rows.forEach((d, i) => {
         d.classList.toggle('done', !!done[i]);
         d.classList.toggle('now', i === this.curStep && !done[i]);
-        const badge = d.querySelector('[data-ack]');
-        if (badge) {
-          const st = this.steps()[i];
-          const hold = st.hold ?? this.ackHold;
-          badge.textContent = (i === this.curStep && !done[i] && hold > 0)
-            ? 'tap, or ' + Math.max(1, Math.ceil(hold - this.ackT)) + 's'
-            : (hold > 0 ? 'confirm' : 'tap to confirm');
-        }
       });
 
       const n = done.filter(Boolean).length, total = this.steps().length;
-      $('#prog').style.width = (n / total * 100) + '%';
       const all = n === total;
       const cs = this.current();
-      $('#phaseName').textContent = all ? 'Complete' : (cs ? cs.g.replace(/^\d+ · /, '') : '—');
+      const here = this.groups.find(g => g.steps.includes(this.curStep));
+      this.groups.forEach(g => {
+        const got = g.steps.filter(i => done[i]).length;
+        if (g.got === got) return;
+        g.got = got;
+        g.count.textContent = got + ' of ' + g.steps.length;
+        g.node.classList.toggle('all', got === g.steps.length);
+        g.fill.style.width = (got / g.steps.length * 100) + '%';
+      });
+      $('#phaseName').textContent = all ? 'Complete' : (here ? here.name : '—');
+      $('#stepcount').textContent = all ? `${total} steps` : `Step ${this.curStep + 1} of ${total}`;
+
+      /* A flown step counts itself down on its own button. */
+      const flown = !!(cs && cs.ack && !all);
+      const hold = flown ? (cs.hold ?? this.ackHold) : 0;
+      const ok = $('#btnOk');
+      ok.classList.toggle('gone', !flown);
+      $('#btnHint').classList.toggle('gone', flown && !cs.tgt);
+      $('#btnHint').classList.toggle('go', !flown);
+      if (flown) ok.textContent = hold > 0
+        ? 'Done (' + Math.max(1, Math.ceil(hold - this.ackT)) + ')' : 'Done';
+
+      const row = this.rows[this.curStep];
+      const where = !all && this.whereIs ? this.whereIs() : '';
+      if (row && (where !== this._where || this._lastNow !== this.curStep)) {
+        this._where = where;
+        row.querySelector('[data-where]').textContent = where;
+      }
 
       if (all && !this.completed) { this.completed = true; this.showComplete(); }
 
       if (this._lastNow !== this.curStep) {
         this._lastNow = this.curStep;
-        const now = board.querySelector('.step.now');
-        if (now) now.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        this.rows.forEach(r => r.classList.remove('peek'));
+        this.groups.forEach(g => this.unfold(g, g === here));
+        if (row) row.querySelector('.t').appendChild($('#nowacts'));
+        this.follow();
       }
+    },
+
+    /* Bring the current step to the top of the list, with the one just finished
+       above it. Measured from the row before: the current one is sticky, so its
+       own position is wherever it is stuck. */
+    follow() {
+      const board = $('#board');
+      if (!board.scrollTo) return;
+      let up = this.rows[this.curStep];
+      do up = up && up.previousElementSibling; while (up && up.classList.contains('shut'));
+      board.scrollTo({ top: up ? up.offsetTop : 0,
+        behavior: media('(prefers-reduced-motion:reduce)') ? 'auto' : 'smooth' });
     },
 
     showComplete() {

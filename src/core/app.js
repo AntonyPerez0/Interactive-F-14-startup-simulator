@@ -3,7 +3,7 @@
    Wires everything together. Reads its whole layout from the
    aircraft module, so adding a jet needs no changes in here.
    ============================================================ */
-import { $, el, toast, smallScreen } from './dom.js';
+import { $, $$, el, media, toast, smallScreen } from './dom.js';
 import { createSim } from './sim.js';
 import { createViews, webpOf } from './views.js';
 import { createChecklist } from './checklist.js';
@@ -40,12 +40,16 @@ ac.views.forEach((v, i) => {
   b.dataset.view = v.id;
   b.dataset.crew = v.crew;
   b.textContent = v.label;
-  b.style.display = v.crew === crew ? '' : 'none';
+  b.classList.toggle('away', v.crew !== crew);      // the other seat's
   b.addEventListener('click', () => showView(v.id));
   tabs.appendChild(b);
 });
 
-/* keep references rather than re-querying the DOM every frame */
+/* ---------------- the flight data line ----------------
+   The dials in the photo are live now, so this is not a second instrument
+   panel. It is for watching a figure while you work on a photo that does not
+   have its dial: the throttle on one, the rpm on another. References are kept
+   rather than re-querying the DOM every frame. */
 const strip = $('#strip');
 const stripCells = ac.strip.map(c => {
   const cell = el('div', 'cell');
@@ -53,13 +57,28 @@ const stripCells = ac.strip.map(c => {
   const v = el('div', 'v');
   cell.appendChild(k); cell.appendChild(v);
   strip.appendChild(cell);
-  return { read: c.read, node: v };
+  return { read: c.read, node: v, ins: /^INS/.test(c.k), was: null };
 });
 
-const cautionCell = el('div', 'cell');
-cautionCell.style.cssText = 'flex:1 0 auto;border-right:none';
-const cautionLabel = el('div', 'k'); cautionLabel.textContent = 'Caution panel';
+/* How long the alignment still has to run, on the aircraft's clock, from how
+   far it moved since the last look. */
+const align = { t: 0, pct: 0, left: null };
+function insLeft(S) {
+  const pct = ac.insPct ? ac.insPct(S) : 0;
+  if (S.ins.complete || pct <= 0 || pct >= 1 || S.t < align.t) { align.left = null; align.t = S.t; align.pct = pct; return ''; }
+  if (S.t - align.t >= 1) {
+    align.left = pct > align.pct ? (1 - pct) * (S.t - align.t) / (pct - align.pct) : null;
+    align.t = S.t; align.pct = pct;
+  }
+  return align.left === null ? '' : '  ' + mmss(align.left) + ' to go';
+}
+
+/* Only the lamps that are lit. A row of dark ones said nothing. */
+const cautionCell = el('div', 'cell cautioncell');
+const cautionLabel = el('div', 'k'); cautionLabel.textContent = 'Cautions';
 const cautionBox = el('div'); cautionBox.id = 'cautions';
+const cautionNone = el('span', 'clnone'); cautionNone.textContent = 'none';
+cautionBox.appendChild(cautionNone);
 cautionCell.appendChild(cautionLabel); cautionCell.appendChild(cautionBox);
 strip.appendChild(cautionCell);
 const cautionLamps = ac.cautions.map(([id, label]) => {
@@ -67,8 +86,20 @@ const cautionLamps = ac.cautions.map(([id, label]) => {
   d.dataset.c = id;
   d.textContent = label;
   cautionBox.appendChild(d);
-  return { id, node: d };
+  return { id, label, node: d };
 });
+const cautionMore = el('span', 'clmore gone');
+cautionBox.appendChild(cautionMore);
+let cautionRoom = 8, cautionWas = '';                 // how many fit in two rows: see layout()
+const dataHide = el('button', 'striphide');
+dataHide.textContent = '×';
+dataHide.title = 'Hide the flight data line (D)';
+dataHide.setAttribute('aria-label', 'Hide the flight data line');
+strip.appendChild(dataHide);
+
+/* A small thing to remember between visits. Private mode refuses, and that is fine. */
+const remember = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
+const recall = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
 /* ---------------- procedures, chosen from the home screen ---------------- */
 const A = createAudio();
@@ -86,6 +117,25 @@ function soundFor(id) {
   return 'click';
 }
 
+/* The panels that drop from the top bar and the checklist's foot: one open at a
+   time, and a click anywhere else, or Escape, shuts it. The button that opens
+   one says so in aria-expanded. */
+const pops = [];
+function popup(button, panel, onOpen) {
+  const open = want => {
+    panel.hidden = !want;
+    button.setAttribute('aria-expanded', want ? 'true' : 'false');
+    if (want) { shutPops(panel); if (onOpen) onOpen(); }
+  };
+  button.onclick = e => { e.stopPropagation(); open(!!panel.hidden); };
+  panel.addEventListener('click', e => e.stopPropagation());
+  pops.push({ panel, open });
+  return open;
+}
+function shutPops(except) {
+  pops.forEach(p => { if (p.panel !== except && !p.panel.hidden) p.open(false); });
+}
+
 /* Sound settings. One chip instead of three, because the top bar is already
    full on a phone. Browsers will not start audio outside a click, so enabling
    has to happen inside these handlers. */
@@ -97,9 +147,10 @@ function soundFor(id) {
   const vol = $('#sp_vol');
 
   const paint = () => {
-    chip.textContent = A.on ? 'SOUND' : 'MUTED';
-    chip.setAttribute('aria-label', chip.textContent + ', sound settings');   /* WCAG 2.5.3 */
-    chip.classList.toggle('on', A.on);
+    const word = A.on ? 'Sound on' : 'Sound off';
+    $('#soundword').textContent = word;
+    chip.setAttribute('aria-label', word + ', sound settings');   /* WCAG 2.5.3 */
+    chip.classList.toggle('muted', !A.on);
     $('#sp_onv').textContent = A.on ? 'ON' : 'OFF';
     onBtn.classList.toggle('yes', A.on);
 
@@ -116,9 +167,10 @@ function soundFor(id) {
   const open = want => {
     panel.hidden = !want;
     chip.setAttribute('aria-expanded', want ? 'true' : 'false');
-    if (want) paint();
+    if (want) { paint(); shutPops(panel); }
   };
 
+  pops.push({ panel, open });
   chip.onclick = e => { e.stopPropagation(); open(panel.hidden); };
   onBtn.onclick = () => { A.enable(!A.on); paint(); };
   crewBtn.onclick = () => { A.setSpeaking(!A.speaking); paint(); };
@@ -247,8 +299,9 @@ function startProcedure(procedure) {
   V.setEdit(false);
   V.setAlt(false);
   document.querySelectorAll('.tab').forEach(b => {
-    b.style.display = b.dataset.crew === crew ? '' : 'none';
+    b.classList.toggle('away', b.dataset.crew !== crew);
   });
+  $('#procname').textContent = $('#procname').title = procedure.meta.name;
   sim.reset();
   sim.S.rioSeat = (crew === 'rio');
   if (procedure.setup) procedure.setup(sim);
@@ -257,12 +310,12 @@ function startProcedure(procedure) {
   V.buildTray(K.touches());     // only the off-panel controls this one uses
   K.runStart = sim.S.t;
   ST.started(procedure.meta.id);
-  setRateChip(1);
+  setRate(1);
   closeComms();
   KB.render();
   V.view = null;
+  layout();
   openingView();
-  toast(procedure.meta.name, 'radio');
 }
 
 /* The photo a procedure starts on, whole, with nothing over it. */
@@ -283,7 +336,7 @@ function hardReset() {
   K.resetProgress();
   K.build();
   if (current) ST.started(current.meta.id);
-  setRateChip(1);
+  setRate(1);
   closeComms();
   KB.render();
   openingView();
@@ -294,13 +347,13 @@ const stage = $('#stage');
 stage.addEventListener('contextmenu', e => e.preventDefault());
 
 let tapDir = 1;                       // touch has no right button
-$('#dirchip').onclick = () => {
-  tapDir = -tapDir;
-  $('#dirchip').textContent = tapDir > 0 ? 'Tap ▲' : 'Tap ▼';
-  $('#dirchip').classList.toggle('warn', tapDir < 0);
-  toast(tapDir > 0 ? 'A tap now moves switches up / forward.'
-                   : 'A tap now moves switches down / aft — the right-click direction.', 'radio');
+const setTap = dir => {
+  tapDir = dir;
+  $('#tapup').setAttribute('aria-pressed', String(dir > 0));
+  $('#tapdown').setAttribute('aria-pressed', String(dir < 0));
 };
+$('#tapup').onclick   = () => setTap(1);
+$('#tapdown').onclick = () => setTap(-1);
 
 const onClick = (e, dir) => {
   const hs = e.target.closest('.hs');
@@ -325,14 +378,21 @@ $('#world').addEventListener('contextmenu', e => onClick(e, -1));
 
 V.mount();
 KB.mount();
-/* the tray is rebuilt per procedure, so listen on the stage instead of on it */
-$('#stage').addEventListener('click', e => {
+/* The levers under the photo. They are rebuilt per procedure, so listen on the
+   dock instead of on them. A position goes to it; the handle goes one along. */
+$('#dock').addEventListener('click', e => {
+  const to = e.target.closest('button[data-lever]');
+  if (to) { A.play(soundFor(to.dataset.lever)); V.moveLever(to.dataset.lever, to.dataset.to); return; }
   const b = e.target.closest('button[data-tray]');
   if (b) { A.play(soundFor(b.dataset.tray)); sim.click(b.dataset.tray, tapDir); }
 });
-$('#stage').addEventListener('contextmenu', e => {
-  const b = e.target.closest('button[data-tray]');
-  if (b) { e.preventDefault(); A.play(soundFor(b.dataset.tray)); sim.click(b.dataset.tray, -1); }
+$('#dock').addEventListener('contextmenu', e => {
+  const b = e.target.closest('button[data-tray], button[data-lever]');
+  if (!b) return;
+  e.preventDefault();
+  const id = b.dataset.tray || b.dataset.lever;
+  A.play(soundFor(id));
+  sim.click(id, -1);
 });
 
 /* a button goes in under the finger and comes out when it lifts */
@@ -361,7 +421,7 @@ stage.addEventListener('pointerdown', e => {
       return;
     }
   }
-  if (e.target.closest('#comms,#zoompad,#tray,#editbar,#kneecard,#done')) return;
+  if (e.target.closest('#comms,#zoompad,#tapdir,#databack,#editbar,#kneecard,#done')) return;
   drag = { mode:'pan', sx:e.clientX, sy:e.clientY, ox:V.panX, oy:V.panY, moved:false };
 });
 window.addEventListener('pointermove', e => {
@@ -396,7 +456,7 @@ window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
 
 stage.addEventListener('wheel', e => {
-  if (e.target.closest('#kneecard,#comms,#tray,#done')) return;   // these scroll themselves
+  if (e.target.closest('#kneecard,#comms,#done')) return;   // these scroll themselves
   e.preventDefault();
   const r = stage.getBoundingClientRect();
   V.zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.12 : 1 / 1.12);
@@ -425,31 +485,114 @@ stage.addEventListener('touchend', () => { pinch = null; });
 $('#zin').onclick  = () => V.zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1.25);
 $('#zout').onclick = () => V.zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 0.8);
 $('#zfit').onclick = () => V.fit();
-window.addEventListener('resize', () => V.reset());
+window.addEventListener('resize', () => { layout(); V.reset(); });
 
 /* ---------------- chips and buttons ---------------- */
-$('#timechip').onclick = () => {
-  const r = sim.S.rate;
-  sim.S.rate = r === 1 ? 4 : r === 4 ? 16 : 1;
-  setRateChip(sim.S.rate);
-};
-/* the accessible name has to contain the visible text (WCAG 2.5.3) */
-function setRateChip(rate) {
-  const chip = $('#timechip');
-  chip.textContent = rate + '×';
-  chip.setAttribute('aria-label', rate + '× time compression');
-  chip.classList.toggle('warn', rate > 1);
+$$('#speed button').forEach(b => { b.onclick = () => setRate(+b.dataset.rate); });
+function setRate(rate) {
+  sim.S.rate = rate;
+  $$('#speed button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.rate === rate)));
 }
-$('#labelchip').onclick = () => {
-  V.labels = !V.labels;
-  document.body.classList.toggle('labels', V.labels);
-  $('#labelchip').classList.toggle('on', V.labels);
+
+const openView = popup($('#viewchip'), $('#viewpanel'));
+const openAgain = popup($('#btnAgain'), $('#againmenu'));
+document.addEventListener('click', () => shutPops());
+
+/* a row that is on or off, and says which */
+const flip = (sel, on) => {
+  const b = $(sel);
+  b.setAttribute('aria-pressed', String(on));
+  b.classList.toggle('yes', on);
+  $(sel.replace('chip', 'v')).textContent = on ? 'ON' : 'OFF';
 };
-$('#modechip').onclick = () => {
-  V.guided = !V.guided;
-  $('#modechip').textContent = V.guided ? 'Guided' : 'Free play';
-  $('#modechip').classList.toggle('on', V.guided);
+const setLabels = on => {
+  V.labels = on;
+  document.body.classList.toggle('labels', on);
+  flip('#labelchip', on);
 };
+const setGuided = on => { V.guided = on; flip('#modechip', on); };
+const setData = on => {
+  document.body.classList.toggle('nodata', !on);
+  remember('data-line', on ? '1' : '0');
+  flip('#datachip', on);
+  layout();
+  V.reset();
+};
+$('#labelchip').onclick = () => setLabels(!V.labels);
+$('#modechip').onclick  = () => setGuided(!V.guided);
+$('#datachip').onclick  = () => setData(document.body.classList.contains('nodata'));
+$('#databack').onclick  = () => setData(true);
+dataHide.onclick        = () => setData(false);
+
+/* ---------------- the help card ---------------- */
+{
+  const seats = ac.views.filter(v => v.crew === ac.views[0].crew).length;
+  const keys = [
+    ['H', 'Show me the switch'],
+    ['1 – ' + seats, 'Change photo'],
+    ['F', 'Fit the whole photo'],
+    ['\\', 'Ground crew radio menu'],
+    ['A', ac.menus.jester ? 'Jester menu' : 'Cockpit menu'],
+    ['Shift K', 'Kneeboard, then [ and ] to turn the page'],
+    ['Enter', 'Done, for a step you fly'],
+    ['T', 'Clock speed'],
+    ['L', 'Name every switch'],
+    ['G', 'Point out the next switch, on or off'],
+    ['D', 'Flight data line'],
+    ['M', 'Mute'],
+    ['?', 'This card'],
+    ['Esc', 'Close whatever is open'],
+  ];
+  const dl = $('#keylist');
+  keys.forEach(([k, what]) => {
+    const row = el('div'), dt = el('dt'), dd = el('dd');
+    dt.appendChild(el('kbd', '', { textContent: k }));
+    dd.textContent = what;
+    row.appendChild(dt); row.appendChild(dd);
+    dl.appendChild(row);
+  });
+}
+const setHelp = open => {
+  if ($('#helppanel').hidden === !open) return;
+  $('#helppanel').hidden = !open;
+  $('#helpchip').setAttribute('aria-expanded', String(open));
+  (open ? $('#helpclose') : $('#helpchip')).focus();
+};
+$('#helpchip').onclick  = () => setHelp(true);
+$('#helprow').onclick   = () => { openView(false); setHelp(true); };
+$('#helpclose').onclick = () => setHelp(false);
+$('#helppanel').addEventListener('click', e => { if (e.target === $('#helppanel')) setHelp(false); });
+
+/* ---------------- fitting the page round the photo ----------------
+   The photo is as wide as the space beside the checklist, so on most screens
+   there is height left over. If the levers fit in it they live there, with the
+   messages beside them. If not, they fold to a tab and open over the photo only
+   when a step wants one. The photo never gives anything up for them. */
+let docked = false;
+function layout() {
+  const small = smallScreen(), body = document.body;
+  /* on a wide bar the zoom buttons sit by the tabs, off the photo altogether */
+  const inBar = !small && window.innerWidth >= 1100;
+  if (inBar) $('#top').insertBefore($('#zoompad'), $('#topright'));
+  else $('#stage').appendChild($('#zoompad'));
+
+  const dock = $('#dock'), left = $('#left');
+  dock.style.height = '';
+  body.classList.toggle('docked', true);
+  body.classList.toggle('nolog', false);
+  body.classList.toggle('roomy', true);                // full-size levers if they go in
+  const free = left.offsetHeight - strip.offsetHeight - left.offsetWidth * 1080 / 1920;
+  if (dock.offsetHeight > free) body.classList.toggle('roomy', false);
+  const need = dock.offsetHeight;
+  docked = !small && need <= free + 1;
+  body.classList.toggle('docked', docked);
+  if (!docked) body.classList.toggle('roomy', false);
+  if (docked) dock.style.height = Math.floor(Math.min(free, need + 70)) + 'px';
+  if (!docked) V.shutTray(true);
+  cautionRoom = small ? 99 : window.innerWidth <= 1200 ? 1 : window.innerWidth < 1700 ? 4 : 8;
+  // no room for the message list: they show beside the checklist instead
+  body.classList.toggle('nolog', !docked || $('#logbox').offsetWidth < 200);
+}
 
 const isMenuTarget = t => !!t && (t.startsWith('comms:') || t.startsWith('kb:'));
 
@@ -463,7 +606,7 @@ const hint = () => {
   const c = ac.controls.find(x => x.id === tgt) || ac.gauges.find(x => x.id === tgt);
   if (!c && !isMenuTarget(tgt)) {      // the sheet stays: the step to tap is on it
     const st = K.current();
-    toast(st && st.ack ? 'Nothing to click for this one. Tap the step to confirm it.'
+    toast(st && st.ack ? 'Nothing to click for this one. Fly it, then press Done.'
                        : 'Nothing to click for this one. It ticks itself.', 'radio');
     return;
   }
@@ -479,11 +622,11 @@ const hint = () => {
     row.scrollIntoView({ block:'nearest' });
     KB.clear(row);
     row.animate(
-      [{ boxShadow:'0 0 0 0 rgba(255,176,46,.7)' }, { boxShadow:'0 0 0 14px rgba(255,176,46,0)' }],
+      [{ boxShadow:'0 0 0 0 rgba(242,177,52,.7)' }, { boxShadow:'0 0 0 14px rgba(242,177,52,0)' }],
       { duration:900, iterations:2 });
     return;
   }
-  if (smallScreen()) V.shutTray(true);       // open, it covers half the cockpit
+  if (!docked) V.shutTray(true);             // open, it covers part of the cockpit
   const views = V.viewsOf(c).length ? V.viewsOf(c) : [c.view];
   if (!views.includes(V.view)) V.setView(views[0]);
   V.setAlt(!!c.peek);                  // show the photo the switch actually lives on
@@ -509,30 +652,50 @@ const hint = () => {
 };
 K.onHint = hint;
 
-$('#btnHint').onclick  = hint;
-$('#btnSkip').onclick  = () => K.skip();
+/* Where the current step's switch is, for the line on its card. */
+K.whereIs = () => {
+  const t = K.target(), st = K.current();
+  if (!t) return st && st.ack ? '' : 'Ticks itself when the aircraft gets there.';
+  if (t === 'comms:ground') return 'On the radio menu, key \\';
+  if (t.startsWith('comms:')) return 'On the ' + (ac.menus[t.split(':')[1]]?.title || 'radio').replace(/\s*\(.*/, '') + ' menu, key A';
+  if (t.startsWith('kb:')) return 'On the kneeboard, key Shift K';
+  const c = ac.controls.find(x => x.id === t) || ac.gauges.find(x => x.id === t);
+  if (!c) return '';
+  if (c.tray) return 'Not in the photos: use the levers under them.';
+  const on = V.viewsOf(c).length ? V.viewsOf(c) : [c.view];
+  if (on.includes(V.view)) return 'On this photo.';
+  const v = ac.views.find(x => x.id === on[0]);
+  return v ? 'On the ' + v.label + ' photo.' : '';
+};
+
+/* The step's buttons sit on the step, so a press must not also count as a tap on it. */
+const press = (id, fn) => { $(id).onclick = e => { e.stopPropagation(); fn(); }; };
+press('#btnHint', hint);
+press('#btnOk',   () => K.confirm());
+press('#btnSkip', () => K.skip());
 $('#btnReset').onclick = () => {
+  openAgain(false);
   hardReset();
   toast({ landing:'Back to the start of the approach.', startup:'Cold and dark.' }
         [current && current.meta.phase] || 'Back to the start.', 'good');
 };
 $('#btnScramble').onclick = () => {
+  openAgain(false);
   hardReset();
   const wrong = ac.scramble || {};
   const usable = Object.keys(wrong).filter(id => sim.S.sw[id] !== wrong[id] && !K.solvedBy(id, wrong[id]));
   const picked = usable.filter(() => Math.random() < 0.6);
   (picked.length ? picked : usable.slice(0, 2)).forEach(k => { sim.S.sw[k] = wrong[k]; });
-  toast('Cockpit scrambled — check before you start.', 'radio');
+  toast('Some switches are in the wrong position. Check the cockpit before you start.', 'radio');
 };
 const setRail = open => {
   document.body.classList.toggle('rail-open', open);
-  $('#stepbarC').textContent = open ? '▼' : '▲';
 };
 // three separate targets: the text and the chevron open the sheet, Show me does not
 const toggleRail = () => setRail(!document.body.classList.contains('rail-open'));
 $('#stepbarOpen').onclick = toggleRail;
 $('#stepbarC').onclick    = toggleRail;
-$('#stepbarShow').onclick = e => { e.stopPropagation(); hint(); };
+$('#stepbarShow').onclick = e => { e.stopPropagation(); stepbarFlown ? K.confirm() : hint(); };
 $('#railgrab').onclick = () => setRail(false);
 
 // swipe the handle down to dismiss
@@ -548,27 +711,58 @@ $('#railgrab').onclick = () => setRail(false);
 }
 $('#btnMenu').onclick = () => { menu.entry = ownEntry; menu.open('procs'); };
 $('#btnKnee').onclick = () => { setRail(false); KB.toggle(); };
-$('#btnEdit').onclick = () => { closeComms(); V.setEdit(true); };
+$('#btnRadio').onclick = () => { setRail(false); toggleComms(commsFor()); };
+$('#btnEdit').onclick = () => { openView(false); closeComms(); V.setEdit(true); };
 $('#edDone').onclick  = () => V.setEdit(false);
 $('#edCopy').onclick  = () => V.copyLayout();
 $('#doneStay').onclick  = () => $('#done').classList.add('gone');
 $('#doneAgain').onclick = () => { $('#done').classList.add('gone'); $('#btnReset').click(); };
 
 /* ---------------- radio menus ---------------- */
-let commsMenu = null;
+let commsMenu = null, commsPath = 0;
+
+/* The crew you can talk to from this seat, and the one the step is waiting for. */
+const crewMenus = () => Object.keys(ac.menus)
+  .filter(m => m === 'ground' || m === (crew === 'rio' ? 'pilot' : ac.menus.jester ? 'jester' : 'pilot'));
+const commsFor = () => {
+  const t = K.target() || '';
+  return t.startsWith('comms:') ? t.split(':')[1] : 'ground';
+};
+/* 'Ground Crew  ( \\ )' is a name with its key after it */
+const crewName = m => ac.menus[m].title.replace(/\s*\(.*/, '');
+
+/* The keys the step's note gives, in order: F8, then F2, then F1. The next one is
+   picked out in the menu, the same way the next switch is in the cockpit. */
+const saidKeys = menu => {
+  const st = K.current(), t = K.target() || '';
+  if (!V.guided || !st || t !== 'comms:' + menu) return [];
+  return ((st.key || '') + ' ' + (st.key ? '' : st.note || '')).match(/\bF\d{1,2}\b|\bC\+\d+/g) || [];
+};
+
 function openComms(menu, page = 'root') {
   const m = ac.menus[menu];
   if (!m) return;
+  if (commsMenu !== menu || page === 'root') commsPath = 0;
   commsMenu = menu;
-  $('#commsTitle').textContent = m.title;
+  $('#commsTitle').textContent = 'Radio menu';
+  const tabs = $('#commsTabs');
+  tabs.innerHTML = '';
+  crewMenus().forEach(id => {
+    const b = el('button', 'ctab' + (id === menu ? ' on' : ''));
+    b.textContent = crewName(id);
+    b.setAttribute('aria-pressed', String(id === menu));
+    b.onclick = () => openComms(id);
+    tabs.appendChild(b);
+  });
+  const next = saidKeys(menu)[commsPath];
   const body = $('#commsBody');
   body.innerHTML = '';
-  m[page].forEach((item, i) => {
-    const r = el('button', 'row' + (item.back ? ' back' : ''));
-    r.innerHTML = `<kbd>${item.k}</kbd>${item.t}`;
+  m[page].forEach(item => {
+    const r = el('button', 'row' + (item.back ? ' back' : '') + (item.k === next ? ' next' : ''));
+    r.innerHTML = `<kbd>${item.k}</kbd><span>${item.t}</span>${item.go && !item.back ? '<i aria-hidden="true">›</i>' : ''}`;
     r.onclick = () => {
       if (item.act) { ac.radio(sim, item.act); closeComms(); }
-      else if (item.go) openComms(menu, item.go);
+      else if (item.go) { commsPath += item.back ? -1 : 1; openComms(menu, item.go); }
     };
     body.appendChild(r);
   });
@@ -603,6 +797,7 @@ window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && menu.running) menu.close();
     return;
   }
+  if (!$('#helppanel').hidden) { if (e.key === 'Escape' || e.key === '?') setHelp(false); return; }
   if (!$('#done').classList.contains('gone')) return;
   if (commsKey(e)) return;
   // Ctrl+F and the rest belong to the browser; AltGr is how some layouts type a backslash
@@ -611,7 +806,13 @@ window.addEventListener('keydown', e => {
   if (k === '\\') { e.preventDefault(); toggleComms('ground'); }
   else if (k === 'a') toggleComms(ac.menus.jester ? 'jester' : 'pilot');
   else if (k === 'h') hint();
-  else if (k === 'escape') { closeComms(); KB.toggle(false); V.setEdit(false); setRail(false); }
+  else if (k === 'escape') { shutPops(); closeComms(); KB.toggle(false); V.setEdit(false); setRail(false); }
+  else if (k === '?') setHelp(true);
+  else if (k === 'l') setLabels(!V.labels);
+  else if (k === 'g') setGuided(!V.guided);
+  else if (k === 'd') setData(document.body.classList.contains('nodata'));
+  else if (k === 't') setRate(sim.S.rate === 1 ? 4 : sim.S.rate === 4 ? 16 : 1);
+  else if (k === 'enter' && !(e.target.closest && e.target.closest('button, a, input'))) K.confirm();
   else if (k === 'k' && e.shiftKey) { e.preventDefault(); KB.toggle(); }
   else if (k === '[') KB.step(-1);
   else if (k === ']') KB.step(1);
@@ -624,7 +825,8 @@ window.addEventListener('keydown', e => {
 
 /* ---------------- frame loop ---------------- */
 K.build();
-V.reset();
+setGuided(true);
+setData(recall('data-line') !== '0');
 menu.mount();
 /* Arriving with ?proc= means we have just reloaded to change aircraft: go
    straight to the procedure the pilot picked, rather than making them find it
@@ -636,6 +838,23 @@ if (wanted) startProcedure(wanted);
 else menu.open(arrival.get('aircraft') === ac.id ? 'procs' : undefined);
 let last = performance.now();
 let lastStepLabel = '';
+let lastCue = null, stepbarFlown = false;
+
+/* The cue has moved on. If the switch is on another photo its tab says so, and
+   if it is a lever folded away, the levers come out for it. */
+function cueMoved(tgt) {
+  const c = tgt && ac.controls.find(x => x.id === tgt) || ac.gauges.find(x => x.id === tgt);
+  if (!V.guided || !c || !c.tray) { if (!docked) V.shutTray(true); return; }
+  V.shutTray(false);
+  V.nodes['tray:' + c.id]?.scrollIntoView({ block:'center', inline:'center' });
+}
+const paintTabs = tgt => {
+  const c = V.guided && tgt && (ac.controls.find(x => x.id === tgt) || ac.gauges.find(x => x.id === tgt));
+  const on = !c || c.tray ? [] : V.viewsOf(c).length ? V.viewsOf(c) : [c.view];
+  const here = on.includes(V.view);
+  document.querySelectorAll('.tab').forEach(b =>
+    b.classList.toggle('want', !here && on.includes(b.dataset.view)));
+};
 function frame(now) {
   const dt = (now - last) / 1000;
   last = now;
@@ -643,14 +862,25 @@ function frame(now) {
     sim.tick(dt);
     K.check(Math.min(0.25, dt));   // real seconds, for the flown-step dwell
   }
-  const tgt = K.target();
+  const tgt = K.completed ? null : K.target();        // finished: nothing left to point at
+  if (tgt !== lastCue) { lastCue = tgt; cueMoved(tgt); }
   V.render(isMenuTarget(tgt) ? null : tgt);
+  V.paintTray();
+  paintTabs(tgt);
   K.render();
 
   const S = sim.S;
-  stripCells.forEach(c => { c.node.textContent = c.read(S); });
+  stripCells.forEach(c => {
+    const now = c.read(S) + (c.ins ? insLeft(S) : '');
+    if (now !== c.was) c.node.textContent = c.was = now;
+  });
   const cur = K.current();
   const stepN = cur && !K.completed ? String(cur.n ?? '') : '';
+  const flown = !!(cur && cur.ack && !cur.tgt && !K.completed);
+  if (flown !== stepbarFlown) {
+    stepbarFlown = flown;
+    $('#stepbarShow').textContent = flown ? 'Done' : 'Show me';
+  }
   const stepT = K.completed ? 'Complete' : (cur ? cur.t.replace(/<[^>]+>/g, '') : '—');
   const stepLabel = `Current step: ${[stepN, stepT].filter(Boolean).join(" ")}. Open the checklist`;
   if (stepLabel !== lastStepLabel) {   /* name carries the visible text (WCAG 2.5.3) */
@@ -659,7 +889,16 @@ function frame(now) {
     $('#stepbarT').textContent = stepT;
     $('#stepbarOpen').setAttribute('aria-label', stepLabel);
   }
-  cautionLamps.forEach(c => { c.node.classList.toggle('on', !!S.caution[c.id]); });
+  const lit = cautionLamps.filter(c => S.caution[c.id]);
+  const litNow = cautionRoom + ' ' + lit.map(c => c.id).join();
+  if (litNow !== cautionWas) {
+    cautionWas = litNow;
+    cautionLamps.forEach(c => c.node.classList.toggle('on', lit.indexOf(c) >= 0 && lit.indexOf(c) < cautionRoom));
+    cautionNone.classList.toggle('gone', lit.length > 0);
+    cautionMore.classList.toggle('gone', lit.length <= cautionRoom);
+    cautionMore.textContent = '+' + (lit.length - cautionRoom) + ' more';
+    cautionCell.title = lit.map(c => c.label).join(', ');
+  }
 
   /* The bed rises with the engines: nothing cold and dark, a little on
      electrical power, more once they are turning. */

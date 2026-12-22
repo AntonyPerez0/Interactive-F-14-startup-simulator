@@ -52,24 +52,32 @@
 <meta name="apple-mobile-web-app-title" content="Cockpit Trainer">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="src/core/style.css">
+<link rel="stylesheet" href="src/core/menu.css">
 </head>
 <body>
 
 <header id="top">
-  <div id="brand"><b data-brand>F-14B</b><span>Cockpit Trainer</span></div>
-  <div class="tabs" id="tabs"></div>
+  <button id="btnMenu" title="Choose another procedure or aircraft" aria-label="Procedures: choose another procedure or aircraft"><i aria-hidden="true"></i><span>Procedures</span></button>
+  <div id="brand"><b data-brand>F-14B</b><span id="procname"></span></div>
+  <div class="tabs" id="tabs" role="group" aria-label="Cockpit photos"></div>
   <div id="topright">
-    <button class="chip" id="soundchip" title="Sound settings" aria-label="SOUND, sound settings"
-            aria-expanded="false" aria-controls="soundpanel">SOUND</button>
-    <button class="chip" id="timechip" title="Time compression" aria-label="1× time compression">1×</button>
-    <button class="chip" id="dirchip" title="Which way a tap moves a switch">Tap ▲</button>
-    <button class="chip" id="labelchip">Labels</button>
-    <button class="chip on" id="modechip">Guided</button>
+    <div id="speed" role="group" aria-label="Clock speed" title="Run the aircraft's clock faster, for the long waits">
+      <span aria-hidden="true">Clock</span>
+      <button data-rate="1" aria-pressed="true" aria-label="1× real time">1×</button>
+      <button data-rate="4" aria-pressed="false" aria-label="4× faster">4×</button>
+      <button data-rate="16" aria-pressed="false" aria-label="16× faster">16×</button>
+    </div>
+    <button class="chip" id="soundchip" title="Sound settings" aria-label="Sound off, sound settings"
+            aria-expanded="false" aria-controls="soundpanel"><i aria-hidden="true"></i><span id="soundword">Sound off</span></button>
+    <button class="chip" id="viewchip" title="What is shown over the cockpit" aria-label="View options"
+            aria-expanded="false" aria-controls="viewpanel"><i aria-hidden="true"></i><span>View</span></button>
+    <button class="chip" id="helpchip" title="How to use the cockpit, and the keys" aria-label="Help, and the list of keys"
+            aria-expanded="false" aria-controls="helppanel"><i aria-hidden="true"></i><span>Help</span></button>
   </div>
 </header>
 
 <main id="main">
-  <div id="soundpanel" hidden role="dialog" aria-label="Sound settings">
+  <div id="soundpanel" class="pop" hidden role="dialog" aria-label="Sound settings">
     <button class="srow" id="sp_on" aria-label="Toggle cockpit sound"><span>Cockpit sound</span><b id="sp_onv">OFF</b></button>
     <div class="srow"><span>Volume</span>
       <input type="range" id="sp_vol" min="0" max="100" step="5" value="70"
@@ -78,37 +86,57 @@
     <p class="sfine">Press M to mute.</p>
   </div>
 
-  <div id="stage">
-    <div id="viewport"><div id="world"><div id="overlay"></div></div></div>
-    <div id="toast"></div>
-    <div id="comms">
-      <button id="commsClose" aria-label="Close the radio menu">×</button>
-      <h3>Radio · <span id="commsTitle">Menu</span></h3>
-      <div id="commsBody"></div>
-    </div>
-    <div id="zoompad">
-      <button id="zin" title="Zoom in">+</button>
-      <button id="zout" title="Zoom out">−</button>
-      <button id="zfit" title="Fit" style="font-size:10px">FIT</button>
-    </div>
-    <div id="editbar">
-      <span>Calibrate</span>
-      <button class="btn sm" id="edCopy">Copy layout JSON</button>
-      <button class="btn sm" id="edDone">Done</button>
-    </div>
+  <div id="viewpanel" class="pop" hidden role="dialog" aria-label="View options">
+    <button class="srow" id="modechip" aria-label="Point out the next switch"><span>Point out the next switch<small>An amber ring on what the step wants. Turn it off to test yourself.</small></span><b id="modev">ON</b></button>
+    <button class="srow" id="labelchip" aria-label="Name every switch"><span>Name every switch<small>Prints the name and position beside each one.</small></span><b id="labelv">OFF</b></button>
+    <button class="srow" id="datachip" aria-label="Flight data line"><span>Flight data line<small>Engine, hydraulic and INS figures under the photo.</small></span><b id="datav">ON</b></button>
+    <button class="srow" id="helprow" aria-label="Help and keys"><span>Help and keys<small>How to use the cockpit.</small></span></button>
+    <button class="srow deskonly" id="btnEdit" aria-label="Calibrate the hotspots"><span>Calibrate<small>For fixing this site: drag a hotspot onto its switch.</small></span></button>
+  </div>
 
-    <div id="done" class="gone">
-      <div class="card">
-        <div class="kick">Procedure complete</div>
-        <h2 id="doneTitle">Ready to Taxi<small id="doneSub"></small></h2>
-        <dl id="doneStats"></dl>
-        <div class="gaterow">
-          <button class="btn pri" id="doneAgain">Run it again</button>
-          <button class="btn" id="doneStay">Stay in the cockpit</button>
+  <div id="left">
+    <div id="stage">
+      <div id="viewport"><div id="world"><div id="overlay"></div></div></div>
+      <div id="comms" role="dialog" aria-labelledby="commsTitle">
+        <button id="commsClose" aria-label="Close the radio menu">×</button>
+        <h3 id="commsTitle">Radio</h3>
+        <div id="commsTabs"></div>
+        <div id="commsBody"></div>
+      </div>
+      <div id="tapdir" role="group" aria-label="Which way a tap moves a switch">
+        <button id="tapup" aria-pressed="true" aria-label="Up, or clockwise"><i aria-hidden="true">▲</i> Up</button>
+        <button id="tapdown" aria-pressed="false" aria-label="Down, or anticlockwise"><i aria-hidden="true">▼</i> Down</button>
+      </div>
+      <button id="databack" title="Show the flight data line (D)">Flight data</button>
+      <div id="zoompad" role="group" aria-label="Zoom">
+        <button id="zout" title="Zoom out" aria-label="Zoom out">−</button>
+        <button id="zfit" title="Fit the whole photo (F)">Fit</button>
+        <button id="zin" title="Zoom in" aria-label="Zoom in">+</button>
+      </div>
+      <div id="editbar">
+        <span>Calibrate</span>
+        <button class="btn sm" id="edCopy">Copy layout JSON</button>
+        <button class="btn sm" id="edDone">Done</button>
+      </div>
+
+      <div id="done" class="gone">
+        <div class="card">
+          <div class="kick">Procedure complete</div>
+          <h2 id="doneTitle">Ready to Taxi<small id="doneSub"></small></h2>
+          <dl id="doneStats"></dl>
+          <div class="gaterow">
+            <button class="btn pri" id="doneAgain">Run it again</button>
+            <button class="btn" id="doneStay">Stay in the cockpit</button>
+          </div>
         </div>
       </div>
     </div>
 
+    <!-- under the photo: the controls it does not show, and what the crew said -->
+    <div id="dock">
+      <div id="logbox"><h4>Messages</h4><div id="log" role="log" tabindex="0" aria-label="Messages"></div></div>
+    </div>
+    <div id="strip" tabindex="0" role="region" aria-label="Flight data"></div>
   </div>
 
   <div id="rail">
@@ -117,19 +145,48 @@
       <span class="grabtext">Close</span>
     </button>
     <div class="railhead">
-      <div class="eyebrow">Checklist</div>
       <h2 id="phaseName">—</h2>
-      <div id="progwrap"><div id="prog"></div></div>
+      <span id="stepcount"></span>
+      <div id="progwrap" aria-hidden="true"></div>
     </div>
     <div id="board" tabindex="0" role="region" aria-label="Checklist"></div>
+    <!-- lives inside the current step, checklist.js moves it along -->
+    <div id="nowacts">
+      <button class="btn go" id="btnOk">Done</button>
+      <button class="btn go" id="btnHint" title="Show me where (H)">Show me</button>
+      <button class="btn quiet" id="btnSkip" title="Leave this step and go on">Skip</button>
+    </div>
+    <div id="againmenu" class="pop" hidden role="dialog" aria-label="Start again">
+      <button class="srow" id="btnReset" aria-label="Start this procedure again"><span>Start this procedure again<small>Everything back where it was at step 1.</small></span></button>
+      <button class="srow" id="btnScramble" aria-label="Start again with switches left wrong"><span>Start again with switches left wrong<small>A few are in the wrong position, and nobody says which. Find them, as you would in a cockpit check.</small></span></button>
+    </div>
     <div id="railfoot">
-      <button class="btn pri" id="btnHint">Show me (H)</button>
-      <button class="btn" id="btnSkip">Skip step</button>
-      <button class="btn" id="btnReset">Restart</button>
-      <button class="btn" id="btnScramble" title="Reset, then mis-set switches you are meant to check">Scramble</button>
-      <button class="btn" id="btnMenu">Menu</button>
-      <button class="btn" id="btnKnee">Kneeboard</button>
-      <button class="btn deskonly" id="btnEdit">Calibrate</button>
+      <button class="btn" id="btnRadio" title="Ground crew and radio menus (\)">Radio</button>
+      <button class="btn" id="btnKnee" title="The card on your knee (Shift K)">Kneeboard</button>
+      <button class="btn" id="btnAgain" aria-expanded="false" aria-controls="againmenu">Start again</button>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="helppanel" hidden role="dialog" aria-modal="true" aria-label="Help and keys">
+    <div class="helpcard">
+      <button id="helpclose" aria-label="Close help">×</button>
+      <h3>Using the cockpit</h3>
+      <div class="helpcols">
+        <ul>
+          <li class="mouse"><b>Left-click</b> moves a switch up, forward or clockwise.</li>
+          <li class="mouse"><b>Right-click</b> moves it down, aft or anticlockwise.</li>
+          <li class="touch"><b>Tap</b> moves a switch. <b>Up</b> and <b>Down</b> at the bottom of the photo set which way.</li>
+          <li class="mouse"><b>Drag</b> to look around, <b>scroll</b> to zoom.</li>
+          <li class="touch"><b>Drag</b> to look around, <b>pinch</b> to zoom.</li>
+          <li>A step ticks itself when the aircraft gets there. Steps you fly have a <b>Done</b> button.</li>
+          <li>Pick any step in the list to see where its switch is.</li>
+          <li><b>Clock</b> runs the aircraft faster. Use it for the INS alignment.</li>
+          <li>Levers the photos do not show, such as the seat and canopy, are in the panel under the photo.</li>
+        </ul>
+        <dl id="keylist"></dl>
+      </div>
     </div>
   </div>
 </main>
@@ -140,10 +197,8 @@
     <span id="stepbarT">—</span>
   </button>
   <button id="stepbarShow">Show me</button>
-  <button id="stepbarC" aria-label="Open the checklist">▲</button>
+  <button id="stepbarC" aria-label="Open the checklist"><i aria-hidden="true"></i><span>List</span></button>
 </div>
-
-<div id="strip" tabindex="0" role="region" aria-label="Flight data"></div>
 
 <!-- about:start  generated by tools/build-pages.mjs, edit that rather than this -->
 <section id="about" aria-labelledby="about-h">

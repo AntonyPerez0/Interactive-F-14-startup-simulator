@@ -32,13 +32,18 @@ export function createStats() {
   const rec = id => (data.procs[id] ||= {
     runs: 0, completed: 0, clean: 0, best: null, last: null, lastAt: null,
   });
+  const told = [];                 // who wants to hear that a run has ended
 
   return {
     get available() { return live; },
 
-    /* a run begins */
+    /* a run begins. `open` stays set until it is finished, so the menu can tell
+       a run you walked away from. Records saved before it existed lack it. */
     started(id) {
-      rec(id).runs++;
+      const r = rec(id);
+      r.runs++;
+      r.startedAt = Date.now();
+      r.open = true;
       live = write(data);
     },
 
@@ -48,16 +53,28 @@ export function createStats() {
       r.completed++;
       r.last = seconds;
       r.lastAt = Date.now();
+      r.open = false;
+      r.skips = skips;               // how the last one went, for the menu
+      r.faults = faults;
       const clean = skips === 0 && faults === 0;
       if (clean) r.clean++;
       // only a clean run counts for a best time — otherwise skipping wins
       const isBest = clean && (r.best === null || seconds < r.best);
       if (isBest) r.best = seconds;
       live = write(data);
+      told.forEach(fn => fn(id));
       return { isBest, clean, best: r.best };
     },
+    onFinish(fn) { told.push(fn); },
 
     of(id) { return data.procs[id] || null; },
+
+    /* which of these was used most recently, or null if none has been */
+    latest(ids) {
+      const when = id => { const r = data.procs[id]; return Math.max(r.startedAt || 0, r.lastAt || 0); };
+      return ids.filter(id => data.procs[id])
+        .reduce((a, b) => (a === null || when(b) >= when(a) ? b : a), null);
+    },
 
     /* totals for the hangar */
     summary() {

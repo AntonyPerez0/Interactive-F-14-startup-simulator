@@ -1,41 +1,303 @@
-const TAPE_CH = { l: 0, r: 0, w: 0 };   // no vertical tapes on this jet
+/* ============================================================
+   F/A-18C HORNET · THE THREE DISPLAYS
+   Left and right DDI and the AMPCD. The glass, with its reflections,
+   is the photo's own with the page taken off it; what is on it is
+   drawn (ddi-pages.js), because the photo can only show one page.
 
-const n0 = v => Math.round(v);
-const pad = (v, n) => String(n0(v)).padStart(n, '0');
+   Nobody presses the pushbuttons yet, so each display picks the page the
+   checklist is about to look at, from the state of the jet:
+     left    TAC menu, then FCS once the INS is aligned, the HUD when taxiing
+             or flying, STORES in a weapon mode or up at altitude
+     right   BIT, FCS-MC for the flight control test, CHKLST when taxiing (weight and
+             trim for the cat), FCS in the pattern, the radar where STORES is on the left
+     AMPCD   the HSI; its map comes up when the alignment is complete, as in DCS
+   ============================================================ */
+import { art } from './ddi.art.js';
+import { pen } from './ddi-pen.js';
+import * as pages from './ddi-pages.js';
 
-/* Zulu-ish clock, driven by the sim's own elapsed time so it ticks while you
-   sit there and resets with the procedure. */
-function clock(s) {
-  const t = Math.floor(s.t);
-  return `${pad((8 + Math.floor(t / 3600)) % 24, 2)}:${pad(Math.floor(t / 60) % 60, 2)}:${pad(t % 60, 2)}`;
+const GREEN = 'rgb(80,212,18)', YELLOW = 'rgb(226,214,66)';
+const WARM = 4;                             // seconds from the knob to a picture
+
+const n0 = v => Math.round(v) || 0;
+const r1 = v => (Math.round(v * 10) / 10 || 0).toFixed(1);
+const pad = (v, n = 2) => String(n0(v)).padStart(n, '0');
+const around = v => ((v % 360) + 360) % 360;
+
+/* ---------------- power ---------------- */
+/* A tube takes a few seconds to light. When it was switched on is not part of the
+   jet's state, so it is noticed here; one that is on when first seen is warm. */
+const seen = new WeakMap();
+function lit(S, id) {
+  const on = !!S.power && S.sw[id] !== 'off';
+  let m = seen.get(S);
+  if (!m) seen.set(S, m = {});
+  const k = m[id];
+  if (!k) m[id] = { on, t: on ? -99 : S.t };
+  else if (k.on !== on) { k.on = on; k.t = S.t; }
+  if (!on) return 0;
+  const up = Math.min(1, Math.max(0, (S.t - m[id].t - 1.2) / (WARM - 1.2)));
+  return Math.round(up * 20) / 20;
+}
+const dimmer = pos => (pos === 'night' ? .5 : 1);
+
+/* ---------------- what the jet is doing ---------------- */
+const flying = S => S.air.ias > 60;
+const running = S => S.eng.L.gen && S.eng.R.gen;
+const taxi = S => running(S) && S.sw.parkBrake === 'released';
+const fighting = S => S.sw.masterModeAA === 'aa' || S.sw.masterModeAG === 'ag' || (flying(S) && S.air.alt > 5000);
+/* the platform knows which way is up and north a few seconds into an alignment */
+const level = S => S.ins.complete || (!!S.ins.mode && S.ins.t > 12);
+
+const PAGES = { tac: 'TAC menu', supt: 'SUPT menu', fcs: 'FCS page', bit: 'BIT page', fcsmc: 'FCS-MC BIT page', chklst: 'CHKLST page',
+                hud: 'HUD page', stores: 'STORES page', radar: 'RDR ATTK page', map: 'RDR ATTK page, ground map' };
+
+/* S.ddiPage = { l:'supt', r:'fcs' } overrides the choice, for when the pushbuttons work */
+function leftPage(S) {
+  if (S.ddiPage && S.ddiPage.l) return S.ddiPage.l;
+  return fighting(S) ? 'stores' : flying(S) || taxi(S) ? 'hud' : S.ins.aligned || S.fcsBit.done ? 'fcs' : 'tac';
+}
+function rightPage(S) {
+  if (S.ddiPage && S.ddiPage.r) return S.ddiPage.r;
+  if (fighting(S)) return S.sw.masterModeAG === 'ag' ? 'map' : 'radar';
+  if (flying(S)) return 'fcs';
+  if (taxi(S)) return 'chklst';
+  /* the cold start has pressed FCS RESET, and runs this test once the radar is on */
+  return S.sw.fcsReset === 'in' && running(S) && S.sw.radarKnob === 'opr' ? 'fcsmc' : 'bit';
 }
 
-/* The IFEI is dead until the battery is on: every window reads blank, which is
-   what the drawing now shows underneath. */
-const on = s => !!s.power;
-
-/* Elapsed time, the second line under TIME — what the ET button runs. */
-function et(s) {
-  const t = Math.floor(s.t);
-  return `${pad(Math.floor(t / 60) % 60, 2)}:${pad(t % 60, 2)}`;
+/* ---------------- cautions ---------------- */
+function cautionList(S) {
+  const C = S.caution, out = [], add = (on, ...t) => { if (on) out.push(...t); };
+  const hyd = k => S.hyd[k] < 1500;
+  add(C.ckSeat, 'CK SEAT');
+  add(C.apuAcc, 'APU ACC');
+  add(C.battSw, 'BATT SW');
+  add(C.fuelLo, 'FUEL LO');
+  add(S.sw.wingFold !== 'spreadlocked', 'WING UNLK');
+  add(S.sw.canopy !== 'closed' && !flying(S), 'CANOPY');
+  add(S.bleedClosed, 'L BLD OFF', 'R BLD OFF');
+  add(!S.eng.L.gen, 'L AMAD PR');
+  add(!S.eng.R.gen, 'R AMAD PR');
+  add(!S.fcsBit.done, 'FCS', 'FLAPS OFF', 'AIL OFF');
+  add(!level(S), 'INS ATT');
+  add(hyd('a'), 'HYD 1A', 'HYD 1B');
+  add(hyd('b'), 'HYD 2A', 'HYD 2B');
+  add(C.genTie, 'GEN TIE');
+  add(C.lGen, 'L GEN');
+  add(C.rGen, 'R GEN');
+  return out;
 }
 
-/* Oil pressure is not separately modelled — it is a function of engine speed on
-   a real one too, roughly 40 psi at motoring and a little over 100 at idle, and
-   a window reading a live number that tracks the engine teaches more than a
-   window reading nothing. */
-const oil = e => (e.n2 <= 0 ? 0 : 38 + e.n2 * 1.05);
+/* ---------------- numbers the pages share ---------------- */
+/* Before the FCS is reset the surfaces hang where they drooped. */
+function surfaces(S) {
+  const a = S.air, f = S.sw.flapSw;
+  if (!S.fcsBit.done) return { lef: 12, tef: 45, ail: 42, rud: 30 };
+  if (f !== 'auto' && a.ias < 250) return f === 'half' ? { lef: 12, tef: 30, ail: 30, rud: flying(S) ? 0 : 30 } : { lef: 12, tef: 45, ail: 42, rud: flying(S) ? 0 : 30 };
+  if (!flying(S)) return { lef: 0, tef: 0, ail: 0, rud: 0 };
+  return { lef: Math.max(0, Math.min(25, n0(a.aoa * 1.4))), tef: Math.max(0, Math.min(17, n0(a.aoa * .9))), ail: 0, rud: 0 };
+}
+const stab = S => (!S.fcsBit.done || S.hyd.a + S.hyd.b < 1500 ? 0 : flying(S) ? 2 : S.sw.toTrim === 'in' || S.ins.aligned && taxi(S) ? 12 : 2);
+const weight = S => 32500 + n0(S.fuel);
+const gLimit = S => r1(Math.max(5.5, Math.min(7.5, 7.5 * 32357 / weight(S))));
+const minutes = t => pad(Math.floor(t / 60) % 100) + pad(t % 60);
+const menu = S => (flying(S) ? minutes(Math.floor(S.t)) : 'MENU');    // a clock once airborne
+const clock = t => { t = Math.floor(t); return `${pad((8 + Math.floor(t / 3600)) % 24)}:${pad(Math.floor(t / 60) % 60)}:${pad(t % 60)}`; };
+const speed = S => Math.max(48, n0(S.air.ias));                       // the air data computer does not read below that
+const aoa = S => (flying(S) ? S.air.aoa : -3.3);                      // the vanes hang down when nothing blows on them
+const heading = S => (level(S) ? n0(around(S.air.hdg)) % 360 : 0);
+
+const CONTENT = {
+  tac: S => ({ flir: S.sw.flirSw !== 'off' }),
+  supt: () => ({}),
+  fcs: S => ({ ...surfaces(S), stab: stab(S), x: !S.fcsBit.done, glim: gLimit(S), aoaL: r1(aoa(S)), aoaR: r1(aoa(S) - .2),
+               aoaBox: flying(S) ? r1(aoa(S)) : '-99.9' }),
+  bit: S => {
+    const sw = S.sw, ew = sw.alr67Power === 'on' && sw.dispenser !== 'off', hmd = sw.hmdKnob !== 'off';
+    const comm = sw.ufcIFF === 'in' && sw.ufcDL === 'link16', go = v => (v ? 'GO' : 'NOT RDY');
+    const list = [['WPNS', 'DEGD'], ['IFF', sw.ufcIFF === 'in' ? '' : 'NOT RDY'], ['D/L', sw.ufcDL === 'link16' ? '' : 'NOT RDY'],
+      ['MIDS', sw.ufcDL === 'link16' ? '' : 'NOT RDY'], ['INS', S.ins.complete ? '' : 'NOT RDY'], ['BCN', 'OFF'], ['AUG', 'DEGD'], ['DMS', 'NOT RDY'],
+      ['HMD', hmd ? '' : 'NOT RDY'], ['RWR', sw.alr67Power === 'on' ? '' : 'NOT RDY'], ['ALE-47', sw.dispenser !== 'off' ? '' : 'NOT RDY']];
+    return { groups: ['GO', 'GO', 'DEGD', go(comm), go(S.ins.complete), go(hmd), 'GO', go(ew)], list: list.filter(l => l[1]).map(l => l.join('=')) };
+  },
+  fcsmc: S => ({ fcsBit: S.sw.toTrim === 'in' ? 'GO' : 'PBIT GO' }),
+  chklst: S => ({ wt: Math.round(weight(S) / 10) * 10, stab: stab(S) }),
+  hud: S => {
+    const a = S.air, up = flying(S), r = v => Math.round(v * 10) / 10 || 0, flat = level(S);
+    const radar = S.sw.altSw === 'rdr' && a.alt < 5000;
+    return { gear: S.sw.gearHandle === 'down', hdg: Math.round((level(S) ? around(a.hdg) : 0) * 5) / 5, bank: flat ? r(a.bank) : 0,
+             /* on the wheels the velocity vector sits on the horizon */
+             aoa: up ? r(a.aoa) : -.4, gamma: up ? r(Math.atan2(a.vs, Math.max(a.tas, 60) * 101.3) * 57.3) : 0, trueAoa: aoa(S), alpha: r1(aoa(S)),
+             ias: speed(S), alt: Math.max(0, Math.round(a.alt / 10) * 10), vs: Math.round(a.vs / 10) * 10 || 0, radar,
+             mach: a.mach.toFixed(2), g: r1(a.g), nws: !up && running(S) && S.sw.launchBar !== 'extend' };
+  },
+  stores: S => ({ aa: S.sw.masterModeAA === 'aa', ag: S.sw.masterModeAG === 'ag', arm: S.sw.masterArm === 'arm' }),
+  radar: S => {
+    const k = S.sw.radarKnob, look = k === 'opr' || k === 'emerg', a = S.air;
+    /* the antenna goes across and back: 140 degrees in a little over two seconds */
+    const u = (Math.floor(S.t * 15) / 15 / 2.3) % 2, x = u < 1 ? u : 2 - u;
+    return { mode: look ? 'OPR' : k === 'stby' ? 'STBY' : 'OFF', look, sweep: look ? n0(-80 + 160 * x) : 0, aa: S.sw.masterModeAA === 'aa',
+             hdg: pad(heading(S), 3) + '\u00b0', ias: speed(S), mach: 'M ' + a.mach.toFixed(2), alt: Math.round(a.alt / 10) * 10,
+             bra: '102\u00b0/31.4', floor: Math.max(0, n0(a.alt / 1000 - 13)) };
+  },
+  map: S => ({ ...CONTENT.radar(S), sweep: 0 }),
+};
+
+function content(S, name) {
+  return { page: name, menu: menu(S), ...CONTENT[name](S) };
+}
+function advisories(S) {
+  return ['BIT', S.sw.antiSkid === 'off' && 'SKID'].filter(Boolean).join(',') + ',';
+}
+
+const DRAW = { tac: pages.tac, supt: pages.supt, fcs: pages.fcs, bit: pages.bit, fcsmc: pages.fcsmc, chklst: pages.chklst, hud: pages.hud,
+               stores: pages.stores, radar: pages.radar, map: pages.groundMap };
+
+/* ---------------- a DDI ---------------- */
+function tube(c, d, A, face, ox, oy) {
+  A.face(face);
+  if (!d.up) return;
+  const ink = { alpha: d.up, mode: 'screen' };       // the light of the tube adds to the light on the glass
+  const p = pen(c, ox, oy);
+  if (d.page === 'map' && d.look) pages.groundEcho(c, ox, oy, 'rgb(70,200,40)', d.up);
+  DRAW[d.page](p, d);
+  p.ink(GREEN, ink);
+  if (d.page === 'radar' && d.look) {
+    pages.radarHits(p); p.ink(GREEN, ink);
+    pages.radarTdc(p, d); p.ink(YELLOW, ink);
+  }
+  if (d.page === 'map' && d.look) { pages.mapTdc(p); p.ink(YELLOW, ink); }
+  if (!d.cautions) return;
+  const [x, y, w, h] = pages.cautionStrip(d);
+  c.save();
+  c.beginPath(); c.rect(ox + x, oy + y, w, h); c.clip();
+  A.face(face);
+  c.restore();
+  pages.cautions(p, d);
+  p.ink(GREEN, ink);
+}
+const FACES = { l: ['glassL', 630, 345], r: ['glassR', 1253, 345] };
+
+function ddi(id, x, y, w, h, name, knob, side, pick) {
+  return {
+    id, view: 'front', kind: 'inst', x, y, w, h, name, art,
+    smooth: { lef: 1.4, tef: 1.4, ail: 1.4, rud: 2, stab: 2 },
+    data(S) {
+      const up = lit(S, knob) * dimmer(S.sw[knob]);
+      if (!up) return { up };
+      const d = { up, ...content(S, pick(S)) };
+      return side === 'l' ? { ...d, cautions: cautionList(S), adv: advisories(S) } : d;
+    },
+    draw(c, d, A) { tube(c, round(d), A, ...FACES[side]); },
+    read(S) {
+      if (!S.power || S.sw[knob] === 'off') return 'OFF';
+      const n = pick(S), d = CONTENT[n](S);
+      const more = {
+        fcs: () => (d.x ? 'X in the flap and aileron channels' : `no X, LEF ${d.lef} TEF ${d.tef} STAB ${d.stab}`),
+        bit: () => 'NAV ' + d.groups[4] + ', EW ' + d.groups[7], fcsmc: () => 'FCSA and FCSB ' + d.fcsBit,
+        chklst: () => `A/C WT ${d.wt}, STAB POS ${d.stab} NU`,
+        hud: () => `${d.ias} kt, ${d.alt} ft, heading ${pad(heading(S), 3)}, AOA ${d.alpha}`,
+        stores: () => (d.arm ? 'ARM' : 'SAFE') + (d.aa ? ', A/A' : d.ag ? ', A/G' : ''),
+        radar: () => d.mode, map: () => d.mode,
+      }[n];
+      const c = side === 'l' ? cautionList(S) : [];
+      return PAGES[n] + (more ? ', ' + more() : '') + (c.length ? '. Cautions: ' + c.slice(-4).join(', ') + (c.length > 4 ? ` and ${c.length - 4} more` : '') : '');
+    },
+  };
+}
+/* surfaces that are still moving read in whole degrees */
+const round = d => { const o = { ...d }; for (const k of ['lef', 'tef', 'ail', 'rud', 'stab']) if (o[k] !== undefined) o[k] = n0(o[k]); return o; };
+
+/* ---------------- the AMPCD ---------------- */
+const SCR = [841.4, 593.4, 202.2, 201.7], AX = 942, AY = 693.5;
+
+/* The quality is the drift you could expect, so it falls fast and then slowly to 0.5. */
+const quality = S => (S.ins.complete ? '0.5' : S.ins.t < 12 ? 'NO ATT' : r1(Math.max(.6, 99 * Math.exp(-5.2 * S.ins.t / (S.ins.t + S.insLeft(S))))));
+
+/* Which stretch of the map: over the water at the boat, inland otherwise. */
+const atSea = S => S.sw.insKnob === 'cv' || S.air.ground > 0 || (flying(S) && S.air.alt < 5000);
+
+function hsiData(S) {
+  const a = S.air, up = flying(S), knob = S.sw.insKnob, aligning = (knob === 'cv' || knob === 'gnd') && !!S.ins.mode;
+  const gs = n0(a.tas), rng = up ? Math.max(2, 42.6 - gs * S.t / 3600) : 0, ete = up && gs ? rng / gs * 3600 : 0;
+  const align = aligning ? (S.ins.mode === 'cv' ? 'CV CBL' : 'GRND') : '';
+  const wpt = align === 'CV CBL' ? null : up ? 118 : 311;
+  return {
+    hdg: level(S) ? Math.round(around(a.hdg) * 5) / 5 : 0, track: Math.round((level(S) ? around(a.hdg) : 0) + (up ? 0 : 7)),
+    map: S.ins.complete, sea: S.ins.complete && atSea(S), night: S.sw.ampcdDayNgt === 'ngt',
+    pos: S.ins.aligned && knob === 'ifa' ? 'POS/AINS' : 'POS/INS', menu: 'MENU', clock: clock(S.t), wp: up ? '1' : '0',
+    wpt, brg: pad(wpt === null ? 0 : wpt, 3) + '\u00b0', rng: r1(rng), ete: `${pad(Math.floor(ete / 3600))}:${pad(Math.floor(ete / 60) % 60)}:${pad(Math.floor(ete % 60))}`,
+    tas: Math.max(70, gs), gs, align, qual: align ? quality(S).padStart(quality(S).length > 4 ? 0 : 5) : '',
+    time: align ? ` ${Math.floor(S.ins.t / 60)}:${pad(Math.floor(S.ins.t % 60))}` : '', ok: S.ins.complete,
+  };
+}
+
+/* Dark glass: the cockpit's light falls on it from the upper left. */
+function glass(c, on) {
+  const [x, y, w, h] = SCR, g = c.createLinearGradient(x, y, x + w * .8, y + h);
+  const k = on ? 1.15 : 1;
+  const col = (r, q, b) => `rgb(${n0(r * k)},${n0(q * k)},${n0(b * k)})`;
+  g.addColorStop(0, col(35, 40, 44)); g.addColorStop(.38, col(27, 31, 35)); g.addColorStop(.62, col(15, 18, 20)); g.addColorStop(1, col(11, 13, 15));
+  c.fillStyle = g; c.fillRect(x, y, w, h);
+}
+/* the screen sits a little behind its frame */
+function recess(c) {
+  const [x, y, w, h] = SCR;
+  for (const [x1, y1, a] of [[x, y + 5, .5], [x + 4, y, .4]]) {
+    const g = c.createLinearGradient(x, y, x1, y1);
+    g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.fillRect(x, y, w, h);
+  }
+}
+
+/* The map turns under you, track up. It is one screenful, photographed heading 133;
+   past its edges it carries on as its own reflection. */
+const TILE = 196, SHOT = 133;
+function chart(c, d, A) {
+  const [x, y, w, h] = SCR, rot = SHOT - d.hdg, k = rot * Math.PI / 180;
+  c.save();
+  c.beginPath(); c.rect(x, y, w, h); c.clip();
+  const px = d.sea ? -76 : 0, py = d.sea ? 12 : 0;   // what is under the aircraft, from the middle of the sheet
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+    const u = i * TILE + px, v = j * TILE + py - 4.5;
+    if (Math.hypot(u, v) > 290) continue;
+    A.put('map', { rot, sx: i % 2 ? -1 : 1, sy: j % 2 ? -1 : 1,
+                   dx: AX + u * Math.cos(k) - v * Math.sin(k) - 547, dy: AY + 4.5 + u * Math.sin(k) + v * Math.cos(k) - 98.5 });
+  }
+  /* turned down, or nothing could be read over it */
+  c.globalCompositeOperation = 'multiply';
+  c.fillStyle = d.night ? 'rgb(70,72,80)' : 'rgb(128,130,136)';
+  c.fillRect(x, y, w, h);
+  c.restore();
+}
+
+const ampcd = {
+  id: 'scAmpcd', view: 'front', kind: 'inst', x: 840, y: 592, w: 205, h: 204, name: 'AMPCD', art,
+  data(S) {
+    const up = lit(S, 'ampcdBright');
+    return up ? { up, ...hsiData(S) } : { up };
+  },
+  draw(c, d, A) {
+    glass(c, d.up > 0);
+    if (d.up && d.map) { c.save(); c.globalAlpha = d.up; chart(c, d, A); c.restore(); }
+    recess(c);
+    if (!d.up) return;
+    const p = pen(c, AX, AY);
+    pages.hsi(p, d);
+    p.ink(d.map ? 'rgb(86,226,30)' : GREEN, { alpha: d.up, width: d.map ? .84 : .76 });
+  },
+  read(S) {
+    if (!S.power || S.sw.ampcdBright === 'off') return 'OFF';
+    const d = hsiData(S), left = S.insLeft(S);
+    if (!S.ins.mode && !S.ins.complete) return 'HSI, INS not aligning';
+    if (d.align) return `HSI, ${S.ins.mode === 'cv' ? 'CV' : 'GRND'} QUAL ` + (d.ok ? '0.5 OK, aligned' : `${quality(S)}, ${Math.floor(left / 60)}:${pad(Math.floor(left % 60))} to go`);
+    return `HSI, ${d.pos}, heading ${pad(heading(S), 3)}`;
+  },
+};
 
 export const gauges = [
-  { id:'scDdiL', view:'front', kind:'screen', x:517, y:235, w:222, h:221,
-    name:'LEFT DDI',  lit: s => s.power && s.sw.ddiLBright !== 'off' },
-  { id:'scDdiR', view:'front', kind:'screen', x:1143, y:234, w:220, h:217,
-    name:'RIGHT DDI', lit: s => s.power && s.sw.ddiRBright !== 'off' },
-  { id:'scAmpcd', view:'front', kind:'screen', x:839, y:588, w:209, h:209,
-    name:'AMPCD', lit: s => s.power && s.sw.ampcdBright !== 'off' },
-  { id:'dgIns', view:'front', kind:'chip', x:841, y:779, w:205, h:17, name:'INS ALIGNMENT',
-    read: s => !s.power ? ''
-             : !s.ins.mode ? 'INS  OFF'
-             : s.ins.complete ? 'GRND QUAL   OK'
-             : `GRND QUAL   ${Math.max(0, n0(s.insLeft(s)))}` },
+  ddi('scDdiL', 516, 233, 225, 225, 'LEFT DDI', 'ddiLBright', 'l', leftPage),
+  ddi('scDdiR', 1142, 233, 223, 224, 'RIGHT DDI', 'ddiRBright', 'r', rightPage),
+  ampcd,
 ];

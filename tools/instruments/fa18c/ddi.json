@@ -1,1 +1,11 @@
-{ "photo":"front", "faces":{}, "sprites":{} }
+{
+  "note": "ddi-glass.png is the glass of the two DDIs and the AMPCD's map with the page that was photographed on them taken off: 224 px each, side by side, at photo scale",
+  "photo": "front",
+  "faces": {
+    "glassL": { "clean": [ { "op":"clone", "photo":"tools/instruments/fa18c/ddi-glass.png", "from":[-517,-235], "mask":{"rect":[517.6,235,221.6,220.8,27]}, "feather":0.6 } ] },
+    "glassR": { "clean": [ { "op":"clone", "photo":"tools/instruments/fa18c/ddi-glass.png", "from":[-919,-234], "mask":{"rect":[1144,235,218.6,219.8,27]}, "feather":0.6 } ] }
+  },
+  "sprites": {
+    "map": { "photo":"tools/instruments/fa18c/ddi-glass.png", "mask":{"rect":[448,0,198,197]}, "feather":0, "pivot":[547,98.5] }
+  }
+}
