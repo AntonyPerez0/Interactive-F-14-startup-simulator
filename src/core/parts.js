@@ -63,6 +63,8 @@ export function buildParts(sheet, controls, settled = () => {}) {
     const buttons = a.move.filter(x => x.m.press);
     buttons.forEach((x, i) =>
       x.n.classList.toggle('in', a.down === i || held === true || (held === i && !x.m.show)));
+    /* at rest the photo shows through; a button going down needs its cut-out back */
+    if (a.base && buttons.length) a.base.classList.toggle('in', buttons.some(x => x.n.classList.contains('in')));
   };
 
   return {
