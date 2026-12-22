@@ -334,7 +334,7 @@ export function tick(sim, dt, real) {
     else target = 0;
 
     e.n2 = approach(e.n2, target, e.lit ? 0.28 : 0.42, dt);
-    if (e.n2 < 0.4) e.n2 = 0;
+    if (!e.lit && !crankingThis && e.n2 < 0.4) e.n2 = 0;     // it stops; it must not be stopped from starting
 
     /* EGT overshoots on light-off and settles back — that hump is the thing a
        pilot is watching for, so it is modelled rather than faded in. */

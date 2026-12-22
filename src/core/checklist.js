@@ -6,7 +6,7 @@
    turn rather than passing for free.
    ============================================================ */
 import { $, el, media, put, toast } from './dom.js';
-import { flyTo } from './flight.js';
+import { flyTo, arrived } from './flight.js';
 
 export function createChecklist(sim, ac) {
   const K = {
@@ -31,6 +31,7 @@ export function createChecklist(sim, ac) {
       this.procedure = p;
       this.completed = false;
       this.skips = 0;
+      this.said = false;
       this.runStart = sim.S.t;
       $('#done').classList.add('gone');
       this.build();
@@ -43,6 +44,7 @@ export function createChecklist(sim, ac) {
       this.curStep = 0;
       this.completed = false;
       this.skips = 0;
+      this.said = false;
       this.runStart = sim.S.t;
       $('#done').classList.add('gone');
     },
@@ -120,24 +122,26 @@ export function createChecklist(sim, ac) {
         if (done[i]) continue;
         if (L[i].ack) break;                 // waits for you to confirm it
         let ok = false;
-        try { ok = L[i].done(S); } catch (e) {}
+        try { ok = L[i].done(S) && !this.waiting(L[i]); } catch (e) {}
         if (ok) { done[i] = true; continue; }
         break;
       }
       const i = done.findIndex(d => !d);
       this.curStep = i < 0 ? L.length - 1 : i;
-      if (this.curStep !== was) this.ackT = 0;
+      if (this.curStep !== was) { this.ackT = 0; this.said = false; }
       flyTo(S, L, this.curStep);
 
       /* A step that is flown rather than switched can be tapped, or it confirms
-         itself after a short dwell so the pattern keeps moving. Real seconds,
-         not aircraft seconds, so time compression does not blitz through it. */
+         itself after a short dwell so the pattern keeps moving, counted from when
+         the jet has got to where the step wants it. Real seconds, not aircraft
+         seconds, so time compression does not blitz through it. */
       const cur = L[this.curStep];
       if (cur && cur.ack && !done[this.curStep]) {
         const hold = cur.hold ?? this.ackHold;
-        if (hold > 0) {
+        if (this.waiting(cur) || !arrived(S)) this.ackT = 0;
+        else if (hold > 0 || this.said) {
           this.ackT += dtReal;
-          if (this.ackT >= hold) { done[this.curStep] = true; this.ackT = 0; }
+          if (this.said || this.ackT >= hold) { done[this.curStep] = true; this.ackT = 0; }
         }
       } else {
         this.ackT = 0;
@@ -146,10 +150,18 @@ export function createChecklist(sim, ac) {
 
     current() { return this.steps()[this.curStep]; },
 
-    /* You say a flown step is done. */
+    /* What a step is still waiting on that is not yours to do, in words: `wait`
+       on a step returns them, or nothing once it can go ahead. "At 250 kt, gear
+       down" is not done at 300. */
+    waiting(st) { return (st.wait && st.wait(sim.S)) || ''; },
+
+    /* You say a flown step is done. If the jet is not there yet it hurries. */
     confirm() {
       const st = this.current();
-      if (st && st.ack && !this.completed) this.sync()[this.curStep] = true;
+      if (!st || !st.ack || this.completed) return;
+      this.said = true;
+      if (arrived(sim.S)) this.sync()[this.curStep] = true;
+      else sim.S.air.rush = true;
     },
 
     /* Every control this procedure has anything to do with — what a step points

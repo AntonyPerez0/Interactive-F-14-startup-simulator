@@ -6,38 +6,79 @@
    agree with the checklist while you work the switches.
 
    S.air = { ias kt, alt ft, hdg deg (runs on past 360), pitch deg, bank deg,
-             aoa deg, or units if `units` (the Tomcat's gauge), vs ft/min, g, mach, tas, ground ft }
+             aoa deg, or units if `units` (the Tomcat's gauge), vs ft/min, g, mach, tas,
+             ground ft under the wheels, rng nm and brg deg to the ship or field (null until
+             a step gives them) }
+
+   fly takes ias, alt, hdg, bank, pitch, aoa, ground, rng, brg, and three that shape
+   how it gets there and hold for that step only:
+     vs     ft/min to climb or descend at
+     turn   bank to turn with, instead of 45
+     accel  kt a second at most, instead of 25: a catapult, or the wire
+   Everything else carries on into the steps after it.
    ============================================================ */
 
 export const parked = (over = {}) => ({
   ias: 0, alt: 0, hdg: 70, pitch: 0, bank: 0, aoa: 0, vs: 0, g: 1, mach: 0, tas: 0, ground: 0,
-  units: false,   to: null, ...over,
+  rng: null, brg: null,
+  units: false,   to: null, rush: false, ...over,
 });
 
 /* The last thing a step at or before this one asked for. */
 export function flyTo(S, steps, i) {
   if (!S.air) return;
   let want = null;
-  for (let k = 0; k <= i; k++) if (steps[k] && steps[k].fly) want = { ...want, ...steps[k].fly };
+  for (let k = 0; k <= i; k++) if (steps[k] && steps[k].fly)
+    want = { ...want, vs: undefined, turn: undefined, accel: undefined, ...steps[k].fly };
   S.air.to = want;
+}
+
+/* Is the jet where the step wants it, near enough for the dials to say so? */
+export function arrived(S) {
+  const a = S.air, t = a && a.to;
+  if (!t) return true;
+  const near = (k, by) => t[k] === undefined || Math.abs(a[k] - t[k]) <= by;
+  const landing = t.alt !== undefined && t.alt <= (t.ground ?? a.ground) + 5;
+  return near('ias', 5) && near('alt', landing ? 2 : 20) && near('aoa', .6) && near('rng', .1) &&
+    (a.ias < 100 || (near('hdg', 3) && Math.abs(a.bank - (t.bank || 0)) < 5));
 }
 
 const toward = (v, to, step) => v + Math.max(-step, Math.min(step, to - v));
 
+/* `rush` is you saying "done" before the jet has got there: it hurries the rest. */
 export function flyTick(S, dt) {
+  if (!S.air) return;
+  if (S.air.rush && arrived(S)) S.air.rush = false;
+  for (let i = S.air.rush ? 8 : 1; i > 0; i--) step(S, dt);
+}
+
+function step(S, dt) {
   const a = S.air;
-  if (!a) return;
   const t = a.to || {};
   const was = a.alt;
-  if (t.ias !== undefined) a.ias = toward(a.ias, t.ias, Math.max(2, Math.min(25, Math.abs(t.ias - a.ias) * .5)) * dt);
-  if (t.alt !== undefined) a.alt = toward(a.alt, t.alt, Math.max(4, Math.min(100, Math.abs(t.alt - a.alt) * .4)) * dt);
+  if (t.ias !== undefined)
+    a.ias = toward(a.ias, t.ias, Math.max(2, Math.min(t.accel ?? 25, Math.abs(t.ias - a.ias) * (t.accel ? 2 : .5))) * dt);
+  /* The rate is held until just short of the height, so the needle can be read.
+     Nothing climbs before it has flying speed. */
+  if (t.alt !== undefined && (t.alt < a.alt || a.ias > 120)) {
+    const most = Math.abs(t.vs ?? (a.alt < 2500 && a.ias < 260 ? 1000 : 6000)) / 60;
+    a.alt = toward(a.alt, t.alt, Math.min(most, Math.max(2, Math.abs(t.alt - a.alt) * .5)) * dt);
+  }
+  /* a deck is under you as you cross the ramp, and until you have left it */
+  if (t.ground !== undefined && (t.ground > a.ground || a.alt > a.ground + 10)) a.ground = t.ground;
+  if (t.rng !== undefined) a.rng = a.rng === null ? t.rng : toward(a.rng, t.rng, .5 * dt);
+  if (t.brg !== undefined) {
+    const off = a.brg === null ? 0 : ((t.brg - a.brg) % 360 + 540) % 360 - 180;
+    a.brg = a.brg === null ? t.brg : a.brg + Math.max(-45 * dt, Math.min(45 * dt, off));
+  }
   const vs = dt > 0 ? (a.alt - was) / dt * 60 : 0;
   a.vs += (vs - a.vs) * Math.min(1, 2 * dt);
   if (Math.abs(a.vs) < 1) a.vs = 0;
 
   /* a turn rolls in, holds its bank and rolls out on the heading */
   let bank = t.bank || 0;
-  if (t.hdg !== undefined) {
+  if (a.ias < 100) bank = 0;                         // on its wheels
+  else if (t.hdg !== undefined) {
     const left = t.hdg - a.hdg;
     if (Math.abs(left) > .05) {
       const rate = Math.min(12, Math.abs(left) * .6 + .2);
