@@ -26,7 +26,9 @@ export const setup = sim => setRunning(sim, {
 }, { ias:350, alt:800, aoa:3, rng:3, brg:70 }, { zfw:28200, fuel:4500, bingo:4000 });
 
 /* The ship steams 070 and her angled deck points 061. You go round to the left, so the
-   headings run down past nought: -110 is 250 on the compass, -299 is 061. */
+   headings run down past nought: -110 is 250 on the compass, -299 is 061. The rates down the
+   approach are what 28 degrees of bank needs to come round in the same time, and each step
+   there hands over a moment early, so that nothing levels off on the way to the deck. */
 export const steps = stamp([
   {g:'1 · Inbound', fly:{ ias:350, alt:800, aoa:3 }, t:'COMM 1 knob — PULL to select COMM 1, scroll to M (manual)',
    note:'Pull the knob to put COMM 1 on the UFC; the M position lets you type a frequency rather than pick a preset.',
@@ -72,7 +74,7 @@ export const steps = stamp([
    look:['scDdiL'],
    tgt:s=>nextOf(s,[['throttleL','idle'],['throttleR','idle']]),
    done:s=>s.sw.throttleL==='idle'&&s.sw.throttleR==='idle'},
-  {g:'3 · The break', t:'Hold the turn round to the downwind, 250, slowing below 250 kt',
+  {g:'3 · The break', fly:{ turn:-73 }, t:'Hold the turn round to the downwind, 250, slowing below 250 kt',
    look:['scDdiL','dgCompass'], ack:true},
   {g:'4 · Downwind', fly:{ ias:220, alt:600, vs:1000, aoa:6 }, t:'Below 250 kt — GEAR DOWN, and descend to 600 ft',
    key:'G', wait:slowTo(250), look:['scDdiL'],
@@ -89,15 +91,15 @@ export const steps = stamp([
   {g:'4 · Downwind', t:'Trim to on-speed AoA 8.1° — velocity vector centred in the E bracket',
    note:'About 140–150 kt at 600 ft. The HUD is repeated on the left DDI: the bracket is the E left of the velocity vector. Trim it properly on the downwind or you will fight the flight control system all the way to the ramp.',
    look:['scDdiL'], ack:true},
-  {g:'5 · The approach', fly:{ alt:480, hdg:-209, turn:-28, bank:-28, vs:450, rng:1.1, brg:101 }, t:'Wing on the rounddown — start the approach turn',
+  {g:'5 · The approach', fly:{ alt:480, hdg:-209, turn:-28, vs:430, through:true, rng:1.1, brg:101 }, hold:4.7, t:'Wing on the rounddown — start the approach turn',
    note:'27–30° of bank, holding on-speed and coming down gently, to pass about 480 ft at the 90, a quarter of the way round from final. The turn is where the pass is won.',
    look:['scDdiL'], ack:true},
-  {g:'5 · The approach', fly:{ alt:370, hdg:-299, turn:-28, bank:0, vs:500, rng:.9, brg:61 }, t:'From the 90 — keep turning, 370 ft as you roll out behind the ship',
+  {g:'5 · The approach', fly:{ alt:370, hdg:-299, turn:-28, vs:430, through:true, rng:.9, brg:61 }, t:'From the 90 — keep turning, 370 ft as you roll out behind the ship',
    note:'Final is 061: the landing deck is angled 9° left of the way the ship is going.',
    look:['scDdiL','dgCompass'], ack:true},
-  {g:'5 · The approach', fly:{ alt:320, vs:600, rng:.75 }, t:'Wings level, 3/4 mile — call the ball: side number, type, BALL, fuel state',
+  {g:'5 · The approach', fly:{ alt:320, vs:600, through:true, rng:.75 }, hold:4, t:'Wings level, 3/4 mile — call the ball: side number, type, BALL, fuel state',
    look:['scDdiL','dgIfeiFuel'], ack:true},
-  {g:'5 · The approach', fly:{ alt:130, vs:700, rng:.2 }, t:'Fly the ball — meatball, line-up, angle of attack',
+  {g:'5 · The approach', fly:{ alt:130, vs:700, through:true, rng:.2 }, hold:4.5, t:'Fly the ball — meatball, line-up, angle of attack',
    note:'About 700 ft/min down the whole way, on-speed, in small corrections. Never look at the deck.',
    look:['scDdiL'], ack:true},
   {g:'6 · In the wires', fly:{ alt:62, ground:62, vs:700, rng:0 }, t:'At touchdown — both throttles to MIL',

@@ -4,7 +4,8 @@
    Time runs in frames of a sixtieth of a second, because a jet that only starts when
    time comes in quarter seconds does not start for anybody. The student presses only
    what the step points at. Along the way the flying is watched: it has to get where
-   each step says, at the rate its note says, and to be over before the next one.
+   each step says, at the rate its note says, and to be over before the next one. Where
+   one step runs on into the next there is no levelling off between them.
 
    node tests/play.mjs [aircraft [procedure]]
    ============================================================ */
@@ -33,6 +34,7 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
     const who = proc.meta.name + (proc.meta.crew === 'rio' ? ', RIO' : '');
     const me = student(ac, proc), L = proc.steps;
     const lost = new Set(), wild = new Set(), hurried = new Set(), late = [], sink = L.map(() => []);
+    const flat = new Set();
     let was = 0, there = true, since = 0, got = null;
     const r = me.run({ watch(S, i, st) {
       const a = S.air;
@@ -46,6 +48,13 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
       if (t && !/^(comms|kb):/.test(t) && !known.has(t)) lost.add(`#${i + 1} ${t}`);
 
       sink[i].push(a.vs);
+      /* from the moment one of these is there until well into the next */
+      const on = k => L[k] && L[k].fly && L[k].fly.through && L[k + 1] && L[k + 1].fly && L[k + 1].fly.vs && L[k].fly.vs;
+      const joint = on(i) && there ? i : i && on(i - 1) && S.t - since < 3 ? i - 1 : -1;
+      if (joint >= 0) {
+        const least = Math.min(Math.abs(L[joint].fly.vs), Math.abs(L[joint + 1].fly.vs));
+        if (Math.abs(a.vs) < least * .6) flat.add(`#${joint + 1}`);
+      }
       const up = a.alt - a.ground;
       if (up < -1) wild.add(`#${i + 1} ${(-up).toFixed(0)} ft underground`);
       if (a.ias < 100 && a.vs > 200) wild.add(`#${i + 1} climbs at ${a.ias.toFixed(0)} kt`);
@@ -65,6 +74,7 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
       hurried.size && 'gone on before the jet was there: ' + [...hurried].join(', '),
       late.length && 'slow to get there: ' + late.join(', '),
       r.hints.length && 'the hint: ' + [...new Set(r.hints)].join(', '),
+      flat.size && 'levels off before the next step takes over: ' + [...flat].join(', '),
       wild.size && [...wild].slice(0, 5).join(', '),
     ].filter(Boolean);
 

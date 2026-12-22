@@ -35,7 +35,7 @@ export const BRIEFS = {
   'rio-shore':           'Type in your position, align the INS, set datalink and defences.',
   'rio-carrier':         'Align from the ship over datalink, then the same set-up.',
   'aa-gun':              'Master arm, gun rate and selector, then pull the lead and fire.',
-  'aa-sidewinder':       'Cool the seekers, acquire with SEAM, shoot when the growl turns high-pitched.',
+  'aa-sidewinder':       'Cool the seekers, acquire with SEAM, shoot when the growl turns to a high-pitched tone.',
   'aa-sparrow':          'Have Jester lock him, centre the steering T, hold it to impact.',
   'aa-phoenix-stt':      'Cooling and missile prep, one locked target, a held trigger.',
   'aa-phoenix-tws':      'Build the track-while-scan picture, sort it, launch at several.',
@@ -272,14 +272,15 @@ export function createMenu(catalogue, onPick, stats, presence) {
       if (!entry) return null;
       return { entry, p: entry.module.procedures.find(p => p.meta.id === key),
                total: document.querySelectorAll('#board .step').length,
-               done: document.querySelectorAll('#board .step.done').length };
+               done: document.querySelectorAll('#board .step.done').length,
+               skipped: document.querySelectorAll('#board .step.skipped').length };
     },
 
-    pausedBar({ p, entry, done, total }) {
+    pausedBar({ p, entry, done, total, skipped }) {
       const over = total > 0 && done === total;      // nothing to go back for, so no amber
-      const bar = el('div', over ? 'paused over' : 'paused');
+      const bar = el('div', !over ? 'paused' : skipped ? 'paused over part' : 'paused over');
       bar.innerHTML = `<p><b>${p.meta.name}</b><span>${entry.module.name}` +
-        (over ? ', finished' : total ? `, paused at step ${done + 1} of ${total}` : ', paused') + '</span></p>';
+        (over ? (skipped ? `, ended with ${skipped} skipped` : ', finished') : total ? `, paused at step ${done + 1} of ${total}` : ', paused') + '</span></p>';
       const resume = el('button', 'menuback resume');
       resume.textContent = 'Back to the cockpit';
       resume.onclick = () => this.close();

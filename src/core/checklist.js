@@ -10,7 +10,7 @@ import { flyTo, arrived } from './flight.js';
 
 /* A step that is already right when you get to it stays up this long, in real
    seconds, so you see where its switch is before the list moves on. */
-const DWELL = 1.3;
+const DWELL = 1.3, READ = 3;          // the longer one if there is a dial to look at
 const words = html => html.replace(/<[^>]+>/g, '');
 const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times';
 
@@ -43,7 +43,7 @@ export function createChecklist(sim, ac) {
 
     /* From the top, with nothing remembered. */
     fresh() {
-      this.completed = false;
+      this.completed = this.again = false;
       this.skips = 0;
       this.said = this.already = this.flush = false;
       this.wrong = [];
@@ -150,7 +150,7 @@ export function createChecklist(sim, ac) {
            instant and you would never be shown where it is. */
         if (this.seen !== i && !this.flush && dtReal > 0) {
           this.dwell += dtReal;
-          if (this.dwell < DWELL) { now = true; break; }
+          if (this.dwell < (L[i].look ? READ : DWELL)) { now = true; break; }
         }
         done[i] = true; this.dwell = 0;
       }
@@ -199,6 +199,8 @@ export function createChecklist(sim, ac) {
        on a step returns them, or nothing once it can go ahead. "At 250 kt, gear
        down" is not done at 300. */
     waiting(st) { return (st.wait && st.wait(sim.S)) || ''; },
+    /* Your part of it is done and the rest is only time: nothing to point at. */
+    idle() { const st = this.current(); return !!st && !this.completed && !!this.waiting(st) && !this.wants() && !this.tooSoon(); },
 
     /* You say a flown step is done. If the jet is not there yet it hurries. */
     confirm() {
@@ -261,17 +263,19 @@ export function createChecklist(sim, ac) {
       return this.wrong.length;
     },
 
-    /* Which way the control the step points at has to go: { to, dir, n }, the
-       position it wants, the click that takes it nearer (1 up, -1 down, 0 for
-       either) and how many. Nothing says so in the steps, so it is found by
-       trying: each position, and then each click, on a copy of the aircraft. */
+    /* Which way the control the step points at has to go: { to, via, dir, n,
+       stays }. `to` is the position it wants, `dir` the click (1 up, -1 down, 0
+       for either), `n` how many of those, and `via` where they leave it, which is
+       not yet `to` when the way there turns round. `stays` is a switch that is
+       back where it was by itself. Nothing says so in the steps, so it is found
+       by trying: each position, and then each click, on a copy of the aircraft. */
     wants() {
       const st = this.current(), S = sim.S, id = this.target();
       const c = id && ac.controls.find(x => x.id === id);
-      if (!c || !c.states || c.states.length < 2 || this.already) return null;
+      if (!c || !c.states || c.states.length < 2 || this.already) { this._want = null; return null; }
       const key = [this.key(), this.curStep, id, S.sw[id]].join(), old = this._want;
-      // no answer yet may only mean that the engine has not wound up far enough
-      if (old && old.key === key && (old.to !== undefined || Date.now() - old.at < (old.soon ? 300 : 2000))) return old.to === undefined ? null : old;
+      // looked at again now and then: no answer yet may only mean that the engine has not wound up far enough
+      if (old && old.key === key && Date.now() - old.at < (old.soon ? 300 : 2000)) return old.to === undefined ? null : old;
       const w = this._want = { key, at: Date.now(), to: undefined, dir: 0, n: 1 };
       try { this.work(c, st, w); } catch (e) { /* no hint, then */ }
       return w.to === undefined ? null : w;
@@ -285,23 +289,33 @@ export function createChecklist(sim, ac) {
         return t !== id || !!(st.done && !st.ack && st.done(s));
       };
       const near = c.states.filter(v => v !== cur).sort((a, b) => Math.abs(at(a) - at(cur)) - Math.abs(at(b) - at(cur)));
-      w.to = near.find(v => settled({ ...S, sw: { ...S.sw, [id]: v }, touched: { ...S.touched, [id]: true } }));
 
       /* the same aircraft, somewhere nobody can see or hear it */
-      const copy = () => ({ ...sim, S: structuredClone(S), listeners: [], emit() {} });
-      const go = { 1: copy(), [-1]: copy() };
-      const to = {};
-      [1, -1].forEach(d => { go[d].click(id, d); to[d] = go[d].S.sw[id]; });
-      if (w.to === undefined) {
-        const idle = copy();
-        const ends = x => { for (let i = 0; i < 80; i++) { if (settled(x.S)) return true; x.tick(0.25); } return false; };
-        if (!st.ack && ends(idle)) return;                 // it only wants time
-        const d = [1, -1].find(d => ends(go[d]));
-        // a trigger is back where it was by now: it went to the position next door
-        if (d) w.to = to[d] !== cur ? to[d] : c.states[at(cur) + d] || near[0];
+      const copy = (s = S) => ({ ...sim, S: structuredClone(s), listeners: [], emit() {} });
+      const press = (s, d, frac) => { const x = copy(s); x.click(id, d, frac); return { v: x.S.sw[id], S: x.S, path: [d] }; };
+      /* The presses that take it to each position. Not every switch goes through
+         them in line, and some positions it may not go to at all. */
+      const ways = new Map([[cur, { v: cur, S, path: [] }]]);
+      const reach = (x, from) => { if (!ways.has(x.v)) ways.set(x.v, { ...x, from, path: [...from.path, ...x.path] }); };
+      if (c.stack) c.states.forEach((v, i) => reach(press(S, 1, (i + .5) / c.states.length), ways.get(cur)));
+      else for (const from of ways.values()) for (const d of [1, -1]) reach(press(from.S, d), from);
+      w.to = near.find(v => ways.has(v) && settled({ ...S, sw: { ...S.sw, [id]: v }, touched: { ...S.touched, [id]: true } }));
+
+      const once = { 1: press(S, 1), [-1]: press(S, -1) };
+      let way = ways.get(w.to);
+      if (!way) {
+        const ends = s => { const x = copy(s); for (let i = 0; i < 80; i++) { if (settled(x.S)) return true; x.tick(0.25); } return false; };
+        if (!st.ack && ends(S)) return;                    // it only wants time
+        way = [once[1], once[-1], ...[...ways.values()].filter(x => x.path.length > 1)].find(x => ends(x.S));
+        /* A trigger, or a knob turned full circle, is back where it was by now. */
+        if (way && way.v === cur) {
+          const d = way.path[0];
+          w.stays = true;
+          w.dir = once[-d].v === cur && ends(once[-d].S) ? 0 : d;
+        }
       }
       /* what the step says, as a last resort */
-      if (w.to === undefined) {
+      if (!way) {
         const says = ' ' + words(st.t).toUpperCase().replace(/[^A-Z0-9/]+/g, ' ') + ' ';
         const name = v => String((c.lab && c.lab[v]) ?? v).split(' \u00b7 ')[0].toUpperCase().replace(/[^A-Z0-9/]+/g, ' ').trim();
         const first = v => name(v).split(' ')[0];
@@ -309,15 +323,20 @@ export function createChecklist(sim, ac) {
           || first(v).length > 3 && says.includes(' ' + first(v) + ' ') && c.states.filter(x => first(x) === first(v)).length === 1);
         const last = v => Math.max(says.lastIndexOf(' ' + name(v) + ' '), says.lastIndexOf(' ' + first(v) + ' '));
         said.sort((a, b) => last(b) - last(a));                  // 'OFF to IDLE': the last one named is where it ends up
-        if (said.length && said[0] !== cur) w.to = said[0];
+        if (said.length && said[0] !== cur) way = ways.get(said[0]);
       }
-      if (w.to === undefined) return;
-      const gap = v => Math.abs(at(v) - at(w.to)), up = gap(to[1]) < gap(cur), down = gap(to[-1]) < gap(cur);
-      w.dir = up && !down ? 1 : down && !up ? -1 : 0;
+      if (!way) return;
       /* right, but too soon: it would go down as a fault, so it is not suggested yet */
-      const did = go[w.dir || (to[1] !== cur ? 1 : -1)].S;
-      if (did.faults.length > S.faults.length) { w.to = undefined; w.soon = true; return; }
-      w.n = Math.max(1, to[w.dir || 1] === w.to ? 1 : gap(cur));
+      if (way.S.faults.length > S.faults.length) { w.soon = true; w.to = undefined; return; }
+      w.to = w.via = way.v;
+      if (w.stays) return;
+      // as far as the presses all go the same way
+      let first = way;
+      w.n = way.path.findIndex(d => d !== way.path[0]);
+      if (w.n < 0) w.n = way.path.length;
+      while (first.path.length > w.n) first = first.from;
+      w.via = first.v;
+      w.dir = c.stack || w.n === 1 && once[-way.path[0]].v === w.via ? 0 : way.path[0];
       w.times = times(w.n);
     },
 
@@ -344,9 +363,10 @@ export function createChecklist(sim, ac) {
       this.skips++;
       toast('Step skipped. Press it in the list to go back to it.');
     },
-    /* Take up a step you skipped. */
+    /* Take up a step you skipped, also from the end: the card comes up again
+       once it is done. */
     goBack(i) {
-      if (this.completed) return;
+      if (this.completed) { this.completed = false; this.again = true; }
       this.sync()[i] = this.skipped()[i] = false;
       this.skips--;
       this.seen = -1; this.dwell = 0;
@@ -392,22 +412,21 @@ export function createChecklist(sim, ac) {
       $('#btnNext').classList.toggle('gone', !all);
 
       /* A flown step counts itself down on its own button. */
-      const flown = !!(cs && cs.ack && !all);
+      const flown = !!(cs && cs.ack && !all), wait = all || !cs ? '' : this.waiting(cs);
       const hold = flown ? (cs.hold ?? this.ackHold) : 0;
       const ok = $('#btnOk');
       ok.classList.toggle('gone', !flown);
       $('#btnHint').classList.toggle('gone', flown && !cs.tgt && !cs.look);
-      $('#btnHint').classList.toggle('go', !flown);
+      $('#btnHint').classList.toggle('go', !flown && !this.idle());
       // the count only means something once the jet is where the step wants it
       if (flown) put(ok, this.said ? 'Nearly there' : hold > 0 && this.ackT > 0 ? 'Done (' + Math.max(1, Math.ceil(this.left(cs))) + ')' : 'Done');
 
       const row = this.rows[this.curStep];
       if (row) {
-        const wait = all || !cs ? '' : this.waiting(cs);
         put(row.querySelector('[data-where]'), !all && this.whereIs ? this.whereIs() : '');
         put(row.querySelector('[data-wait]'), wait);
         put(row.querySelector('[data-how]'), all || wait || !this.howTo ? '' : this.howTo());
-        put(row.querySelector('.do'), this.already ? 'Already set' : this.ask(cs));
+        put(row.querySelector('.do'), this.already ? 'Already set' : wait ? 'Wait' : this.ask(cs));
         row.classList.toggle('already', this.already && !all);
       }
 
@@ -455,7 +474,7 @@ export function createChecklist(sim, ac) {
         ? `${M.name}: ${total - n} of ${total} steps done. The ones you skipped have a dash in the list.`
         : (end.sub ? end.sub + ' ' : '') + M.name + ', ' + total + ' steps.';
       const res = this.onFinish
-        ? this.onFinish({ seconds: secs, skips: this.skips, faults: S.faults.length, missed: lost.length })
+        ? this.onFinish({ seconds: secs, skips: this.skips, faults: S.faults.length, missed: lost.length, again: this.again })
         : null;
       const rows = [
         ['Aircraft time', mmss + (res && res.isBest ? '   NEW BEST' : ''), false],

@@ -1,6 +1,6 @@
 /* F-14B · AIM-7M SPARROW — Chuck's guide Part 10 section 3.6.
    Semi-active, so the radar has to hold the lock all the way to impact. */
-import { bvrSetup } from '../systems.js';
+import { bvrSetup, warming, warmText } from '../systems.js';
 
 export const setup = sim => bvrSetup(sim, 'sparrow');
 export const meta = { id:'aa-sparrow', crew:'pilot', phase:'combat',
@@ -14,7 +14,8 @@ export const steps = [
   tgt:'masterMode', view:'front', done:s=>s.sw.masterMode==='aa' },
 { g:'1 · Set Up', t:'MSL PREP — <b>ON</b>, and wait for the missiles',
   note:'The WCS spins the missiles up. Around two minutes; the station windows on this panel turn white when they are ready.',
-  tgt:'mslPrep', view:'consoles', done:s=>!!s.bvr && s.bvr.prepped },
+  wait:warmText, look:['flSta3','flSta4'],
+  tgt:s=>warming(s) ? null : 'mslPrep', view:'consoles', done:s=>!!s.bvr && s.bvr.prepped },
 { g:'1 · Set Up', t:'Weapon selector — hold it in and cycle to <b>SP</b>',
   note:'SP and PH share a position — press the selector again to toggle between Sparrow and Phoenix.',
   tgt:'weaponSel', done:s=>s.sw.weaponSel==='sp' },

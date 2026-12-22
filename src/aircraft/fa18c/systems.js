@@ -19,6 +19,7 @@ import { pressButton, KNOB, POWER_UP, onLine } from './pushbuttons.js';
 /* ---------------- engine constants ---------------- */
 const MOTOR_N2   = 25;    // what the ATS can motor to on APU air
 const LIGHT_MIN  = 24;    // below this a throttle to IDLE is a hung start
+const BLOW_OUT   = 10;    // cranking that clears the fuel of a hung start; NATOPS 13.1 takes three minutes over it
 const IDLE_N2    = 65;    // ground idle, guide says 60-65
 const HALF_N2    = 82;    // what holds 350 kt level, or 8.1 degrees round the pattern
 const MIL_N2     = 98;
@@ -44,7 +45,7 @@ const insNeeds = S => INS_TIME[S.ins.stored ? 'stored' : S.ins.mode];
 
 /* ---------------- spring-loaded tests ---------------- */
 const TAPE_REWIND = 10;   // seconds the fire test tape needs before channel B plays
-const FIRE_HOLD   = 3;    // the FIRE TEST switch springs back to NORM after this
+const FIRE_HOLD   = 6;    // the FIRE TEST switch springs back to NORM after this: time to look at the lights
 const LT_HOLD     = 9;    // and the LT TEST switch to OFF after this: time to look at both photos
 const FCS_BIT     = 45;   // flight control test; NATOPS only says under two minutes
 const BIT_HOLD    = 15;   // and how long the student's finger stays on its switch
@@ -71,8 +72,8 @@ export function initState(S, sw) {
     power: false,                 // battery bus alive
     apu: { on: false, t: 0, ready: false },
     eng: {
-      L: { n2: 0, egt: 15, ff: 0, lit: false, gen: false, hung: false, cranking: false },
-      R: { n2: 0, egt: 15, ff: 0, lit: false, gen: false, hung: false, cranking: false },
+      L: { n2: 0, egt: 15, ff: 0, lit: false, gen: false, hung: false, blown: 0, cranking: false },
+      R: { n2: 0, egt: 15, ff: 0, lit: false, gen: false, hung: false, blown: 0, cranking: false },
     },
     bothIdleT: 0,
     /* The fire and bleed air test closes both engine bleed air valves and
@@ -235,6 +236,14 @@ function bus(S) {
   if (was && !S.power) { S.fireTest.tapeT = 0; S.ddiPage = { ...POWER_UP }; }
 }
 
+/* Said when the left engine starts to turn before the right: as the switch is put
+   there, or as the APU comes up with the switch there already. */
+function leftFirst(sim) {
+  const S = sim.S;
+  if (S.sw.engCrank === 'l' && S.apu.ready && !S.eng.L.lit && !S.eng.R.lit)
+    sim.emit('That is the left engine. Right first: it drives most of the brake pressure. ENG CRANK to R.', 'warn');
+}
+
 export function onChange(sim, id, to) {
   const S = sim.S;
 
@@ -298,8 +307,7 @@ export function onChange(sim, id, to) {
 
   if (id === 'launchBar' && to === 'extend') S.onCat = S.air.ground > 0 && onWheels(S) && S.sw.wingFold === 'spreadlocked';
 
-  if (id === 'engCrank' && to === 'l' && S.apu.ready && !S.eng.L.lit && !S.eng.R.lit)
-    sim.emit('That is the left engine. Right first: it drives most of the brake pressure.', 'warn');
+  if (id === 'engCrank') leftFirst(sim);
 
   /* A throttle out of the OFF detent is the fuel valve opening. Whether that
      lights the engine depends on how fast it is already turning. */
@@ -307,13 +315,14 @@ export function onChange(sim, id, to) {
     const side = id === 'throttleL' ? 'L' : 'R';
     const e = S.eng[side];
     if (to !== 'off' && !e.lit) {
-      if (e.n2 >= LIGHT_MIN) { e.lit = true; e.hung = false; }
+      if (e.n2 >= LIGHT_MIN && !e.hung) e.lit = true;
+      else if (e.hung) sim.emit('It is still full of fuel from the last try and will not light. Throttle OFF, crank it out, then IDLE.', 'warn');
       else {
         e.hung = true; sim.fault('hung start — throttle to IDLE below 25% N2');
-        sim.emit('Too early: below 25% RPM it will not light. Raise the finger lifts, throttle back to OFF, crank to 25%, then IDLE.', 'warn');
+        sim.emit('Too early: below 25% RPM it will not light. Raise the finger lifts, throttle back to OFF, keep cranking, then IDLE again.', 'warn');
       }
     }
-    if (to === 'off') { e.lit = false; e.hung = false; }
+    if (to === 'off') { e.lit = false; e.blown = 0; }
   }
 }
 
@@ -344,6 +353,7 @@ export function tick(sim, dt, real) {
     if (!S.apu.ready && S.apu.t >= APU_SPOOL) {
       S.apu.ready = true;
       sim.emit('APU READY — green light on the left console.', 'good');
+      leftFirst(sim);
     }
   }
 
@@ -359,7 +369,7 @@ export function tick(sim, dt, real) {
 
   /* Both of these are held, not set: let go and they spring back. In real
      seconds, because it is the student's finger that is on them. */
-  if (S.fireTest.tapeT > 0) S.fireTest.tapeT = Math.max(0, S.fireTest.tapeT - real);
+  if (S.fireTest.tapeT > 0 && sw.fireTest === 'norm') S.fireTest.tapeT = Math.max(0, S.fireTest.tapeT - real);   // it rewinds once let go
   if (sw.fireTest !== 'norm') {
     if ((S.fireTest.held += real) >= FIRE_HOLD) { S.fireTest.held = 0; sim.set('fireTest', 'norm'); }
   } else S.fireTest.held = 0;
@@ -411,9 +421,12 @@ export function tick(sim, dt, real) {
        comes online. */
     if (e.lit && e.gen && sw.engCrank === side.toLowerCase()) sim.set('engCrank', 'off');
 
-    /* A crank with the throttle still at OFF just motors, and if it is left
-       there the start hangs. */
-    if (crankingThis && !e.lit && e.n2 >= MOTOR_N2 - 0.5) e.hung = false;
+    /* A crank with the throttle at OFF just motors, which blows out the fuel a
+       hung start has left behind. */
+    if (blowing(S, side) && (e.blown += dt) >= BLOW_OUT) {
+      e.hung = false; e.blown = 0;
+      sim.emit('Blown clear. Throttle to IDLE.', 'good');
+    }
   }
 
   bus(S);
@@ -549,16 +562,24 @@ export function readyToTaxi(S) {
  * sits on a switch that is already correct and the student hunts for the fault.
  */
 /* Where to go to get an engine lit: back to OFF if the throttle came up too early,
-   then the crank until it is turning fast enough, then the throttle. */
+   then the crank until it is turning fast enough and is clear of fuel, then the throttle. */
 export function toLight(S, side) {
   const thr = 'throttle' + side, e = S.eng[side];
   if (!e.lit && S.sw[thr] !== 'off') return nextOf(S, [['fingerLifts', 'up'], [thr, 'off']]);
   if (!e.lit && (S.sw.engCrank !== side.toLowerCase() || e.n2 < LIGHT_MIN)) return toCrank(S);
-  return thr;
+  return !e.lit && e.hung ? 'dgIfeiEng' : thr;
 }
-/* The crank only bites with the APU up. */
-export const toCrank = S => S.apu.ready || S.eng.L.lit || S.eng.R.lit ? 'engCrank' : toApu(S);
+/* A hung start being cranked out, and how to say so. */
+const blowing = (S, side) => S.eng[side].hung && S.sw['throttle' + side] === 'off' && S.eng[side].cranking && S.eng[side].n2 >= LIGHT_MIN;
+export const blowOut = (S, side) => blowing(S, side) ? `Cranking the fuel out: ${Math.ceil(BLOW_OUT - S.eng[side].blown)} s. Leave the throttle at OFF.` : '';
+/* The crank only bites with the APU up, whatever else is running. */
+export const toCrank = S => S.apu.ready ? 'engCrank' : toApu(S);
 export const toApu = S => !S.power ? 'battSw' : !S.apu.on ? 'apuSw' : 'apuReady';
+/* For what needs an engine that is running: the way back if it has been shut down,
+   or false while it runs. */
+export const toRelight = (S, side) => !S.eng[side].lit && toLight(S, side);
+/* and for what needs a generator, as the displays and the lights test do */
+export const toPower = S => !onLine(S) && (toRelight(S, 'R') || (S.sw.rGen === 'off' && 'rGen'));
 
 export function nextOf(S, pairs) {
   for (const [id, want] of pairs) if (S.sw[id] !== want) return id;

@@ -51,17 +51,19 @@ export function createStats() {
       live = write(data);
     },
 
-    /* a run ends, with how it went */
-    finished(id, { seconds, skips, faults, missed = 0 }) {
+    /* A run ends, with how it went. `again` is the same run come to its end once
+       more, after going back to what was skipped: that is not another run, and it
+       sets no time. */
+    finished(id, { seconds, skips, faults, missed = 0, again = false }) {
       const r = rec(id);
       r.whole = wholeRuns(r) + (skips === 0 ? 1 : 0);
-      r.completed++;
+      if (!again) r.completed++;
       r.last = seconds;
       r.lastAt = Date.now();
       r.open = false;
       r.skips = skips;               // how the last one went, for the menu
       r.faults = faults;
-      const clean = skips === 0 && faults === 0 && missed === 0;
+      const clean = !again && skips === 0 && faults === 0 && missed === 0;
       if (clean) r.clean++;
       // only a clean run counts for a best time — otherwise skipping wins
       const isBest = clean && (r.best === null || seconds < r.best);

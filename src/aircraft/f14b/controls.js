@@ -177,7 +177,8 @@ export const controls = [
     states:['gun','sw','sp','ph'],
     lab:{gun:'GUN', sw:'SW \u00b7 Sidewinder', sp:'SP \u00b7 Sparrow', ph:'PH \u00b7 Phoenix'}, init:'gun' },
   { id:'trigger', tray:true, kind:'lever', name:'TRIGGER, SECOND STAGE (stick)',
-    states:['off','fire'], lab:{off:'\u2014', fire:'FIRE'}, init:'off' },
+    states:['off','fire'], lab:{off:'\u2014', fire:'FIRE'}, init:'off',
+    holdFor: s => s.sw.weaponSel === 'ph' ? 3 : 0 },       // a Phoenix wants a long pull, the rest go at once
   { id:'cageSeam', tray:true, kind:'lever', name:'CAGE / SEAM (throttle)',
     states:['caged','seam'], lab:{caged:'CAGED', seam:'SEAM'}, init:'caged' },
   { id:'speedBrake', tray:true, kind:'lever', name:'SPEED BRAKE (throttle)',
@@ -361,20 +362,21 @@ export const controls = [
     name:'DATALINK POWER', states:['aux','off','on'],
     lab:{on:'ON · LINK 4A', off:'OFF', aux:'AUX · LINK 4C'}, init:'off' },
   /* REPLY and ADDRESS on the same panel. ADDRESS and FREQ are thumbwheels, so
-     they are clicked rather than drawn as a dial. */
+     they are clicked rather than drawn as a dial, and like any thumbwheel they
+     come round again past the last position. */
   { id:'dlReply', view:'rioR', kind:'sw', x:1747, y:339, w:36, h:47,
     name:'DATALINK REPLY', states:['canc','norm'],
     lab:{norm:'NORM', canc:'CANC'}, init:'norm' },
   { id:'dlAddress', view:'rioR', kind:'push', x:1766, y:388, w:76, h:56,
     name:'DATALINK ADDRESS', states:['01','02','03','04'],
-    lab:{'01':'01 · lead','02':'02 · wing','03':'03 · elem lead','04':'04 · elem wing'}, init:'01' },
+    lab:{'01':'01 · lead','02':'02 · wing','03':'03 · elem lead','04':'04 · elem wing'}, init:'01', round:true },
   { id:'dlModeSw', view:'rioR', kind:'sw', x:1840, y:336, w:36, h:44,
     name:'DATALINK MODE', states:['tac','cains'],
     lab:{tac:'TAC',cains:'CAINS / WAYPT'}, init:'tac' },
   { id:'dlFreq', view:'rioR', kind:'push', x:1706, y:231, w:96, h:60,
     name:'DATALINK FREQ WHEELS', states:['000','092','184','209','240'],
     lab:{'000':'0 0 0', '092':'09.2 · E-2C', '184':'18.4 · E-2C alt',
-         '209':'20.9 · CVN-74', '240':'24.0 · flight'}, init:'000' },
+         '209':'20.9 · CVN-74', '240':'24.0 · flight'}, init:'000', round:true },
   { id:'iffMode4', view:'rioR', kind:'sw', x:1621, y:855, w:36, h:50,
     name:'IFF MODE 4 POWER', states:['off','on'], lab:{off:'OFF',on:'ON'}, init:'off' },
 ];

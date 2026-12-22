@@ -177,6 +177,12 @@ body.labels .hs.ok,.noart .hs.ok,.hs.plain.ok{border-color:var(--lit)}
 .hs.cue,.gauge.cue{outline:calc(2px / var(--z,1)) solid var(--cue);outline-offset:calc(1px / var(--z,1))}
 .hs.cue::after,.gauge.cue::after,.handle.cue::after{content:"";position:absolute;inset:calc(-1px / var(--z,1));border-radius:inherit;pointer-events:none;
   box-shadow:0 0 calc(14px / var(--z,1)) calc(5px / var(--z,1)) rgba(242,177,52,.75);animation:cue 1.1s ease-in-out infinite alternate}
+/* in a column of buttons the ring goes round one of them */
+.cell1{position:absolute;left:0;right:0;border-radius:4px;pointer-events:none}
+.hs.cue.one,.hs.cue.one .cell1{outline:calc(2px / var(--z,1)) solid var(--cue);outline-offset:calc(1px / var(--z,1))}
+.hs.cue.one{outline:none}
+.hs.cue.one::after{display:none}
+.hs.cue.one .cell1{box-shadow:0 0 calc(14px / var(--z,1)) calc(5px / var(--z,1)) rgba(242,177,52,.6)}
 @keyframes cue{from{opacity:1}to{opacity:.15}}
 /* its name and position, on a black placard. Sized on the screen, not the photo.
    labels.js finds the place for it; until it has, it sits above. */
@@ -196,7 +202,7 @@ body.labels .hs.idle .val,body.labels .hs.tight:not(:hover):not(:focus-visible):
 .gauge .val,.hs.cue .val{white-space:normal;max-width:calc(300px / var(--z,1));text-align:center;text-wrap:balance}
 .gauge:focus-visible{outline-width:calc(2px / var(--z,1))}
 .hs:focus-visible{outline:calc(3px / var(--z,1)) solid var(--white);outline-offset:calc(2px / var(--z,1));z-index:7}
-/* a button that has to be held: the ring fills while you do */
+/* a button that has to be held: a bar under it fills while you do */
 .held{outline:calc(3px / var(--z,1)) solid var(--white)!important;outline-offset:calc(2px / var(--z,1))}
 .held::before{content:"";position:absolute;z-index:2;left:0;right:0;bottom:calc(-9px / var(--z,1));height:calc(5px / var(--z,1));background:var(--white);
   transform-origin:0 0;animation:held var(--hold,2s) linear both}
@@ -606,6 +612,8 @@ background:var(--panel);border-top:1px solid #000;
   #stepbarT{font-size:15px;line-height:18px;color:var(--white);
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   #stepbarHow{display:block;font-size:13px;line-height:18px;color:var(--cue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #stepbar.long #stepbarT{-webkit-line-clamp:1}
+  #stepbar.long #stepbarHow{white-space:normal;line-height:17px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
   #stepbar.waits #stepbarHow{color:var(--txt)}
   #stepbarShow{flex:0 0 auto;align-self:center;min-height:44px;margin:0 4px 0 2px;padding:0 13px;border-radius:3px;background:var(--cue);
     color:#191407;font-size:14px;font-weight:600;white-space:nowrap}

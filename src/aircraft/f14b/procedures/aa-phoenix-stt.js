@@ -2,7 +2,7 @@
    The pilot's version: one target, held in STT, longest range of any shot the
    Tomcat has. Roughly 60 nm against a fighter, further against something big
    and slow flying towards you. */
-import { bvrSetup } from '../systems.js';
+import { bvrSetup, warming, warmText } from '../systems.js';
 
 export const setup = sim => bvrSetup(sim);
 export const meta = { id:'aa-phoenix-stt', crew:'pilot', phase:'combat',
@@ -21,7 +21,8 @@ export const steps = [
   key:'C+2 → C+4', tgt:'comms:jester', done:s=>s.sw.liquidCool==='awg9aim54' },
 { g:'1 · Set Up', t:'MSL PREP — <b>ON</b>, and wait for the missiles',
   note:'About two minutes. The station windows on this panel turn white when they are ready.',
-  tgt:'mslPrep', view:'consoles', done:s=>!!s.bvr && s.bvr.prepped },
+  wait:warmText, look:['flSta3','flSta4'],
+  tgt:s=>warming(s) ? null : 'mslPrep', view:'consoles', done:s=>!!s.bvr && s.bvr.prepped },
 { g:'1 · Set Up', t:'Weapon selector — cycle to <b>SP/PH</b>, then again for <b>PH</b>',
   note:'Sparrow and Phoenix share the position; the second press toggles between them.',
   tgt:'weaponSel', done:s=>s.sw.weaponSel==='ph' },

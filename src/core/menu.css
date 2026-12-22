@@ -55,6 +55,7 @@
 #menu .paused:not(.over) .menuback.resume:hover{background:#ffc552}
 
 #menu .paused.over{border-left-color:var(--lit)}
+#menu .paused.over.part{border-left-color:var(--seam-hi)}
 #menu .paused.over .menuback.resume{background:none;border-color:var(--seam-hi);color:var(--white);font-weight:400}
 
 /* ---------- photos ----------

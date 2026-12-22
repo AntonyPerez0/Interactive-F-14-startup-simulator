@@ -1,7 +1,9 @@
 /* F-14B · SHORE LANDING (VFR) — Chuck's guide Part 6.
    Steps that are flown rather than switched carry ack:true: the jet flies them, and
    the step moves on once it is there. Heights on the altimeter include the field's
-   own 197 ft; the radar altimeter reads the height above it. */
+   own 197 ft; the radar altimeter reads the height above it, and that is the one the pattern
+   is flown by. From the turn to the runway it is one long descent, so the steps carry
+   through:true and nothing levels off in between. */
 
 import { setAirborne, nextOf, FIELD } from '../systems.js';
 import { slowing, STOWED, AFT, NO_CAUTIONS } from './landing-common.js';
@@ -37,9 +39,9 @@ export const steps = [
   tgt:'masterMode', view:'front', done:s=>s.sw.masterMode==='ldg' },
 
 /* ---------------- 2. the break ---------------- */
-{ g:'2 · The Break', fly:{ rng:0 }, t:'Overhead the field — <b>800 ft</b>, level',
+{ g:'2 · The Break', fly:{ rng:0 }, t:'Overhead the field — <b>800 ft</b> on the radar altimeter, level',
   note:'The distance is top left on the HSD. At nought you are over the runway.',
-  look:['scHsd','inAlt'], hold:1, ack:true, done:()=>false },
+  look:['scHsd','ndRadalt'], hold:1, ack:true, done:()=>false },
 { g:'2 · The Break', t:'At the break — <b>speed brake out</b>, throttles <b>IDLE</b>',
   tgt:s=>nextOf(s,[['speedBrake','out'],['throttleL','idle'],['throttleR','idle']]), done:s=>s.sw.speedBrake==='out'&&s.sw.throttleL==='idle'&&s.sw.throttleR==='idle' },
 { g:'2 · The Break', fly:{ ias:290, hdg:-110, turn:-60, aoa:12, accel:5, rng:1.6, brg:205 }, t:'Roll left to <b>45–60°</b> and pull — a <b>level</b> turn on to downwind',
@@ -66,7 +68,7 @@ export const steps = [
   note:'Gear, flaps, DLC and speed brake are a lot of drag. From here on you carry power all the way to the runway, about 85 % RPM.',
   tgt:s=>nextOf(s,[['throttleL','half'],['throttleR','half']]), ctx:['throttleR'], view:'consoles',
   done:s=>s.sw.throttleL==='half'&&s.sw.throttleR==='half' },
-{ g:'3 · Pattern', fly:{ ias:150, alt:FIELD + 600, vs:-600, aoa:13 }, t:'Downwind — <b>150 kt</b> at <b>600 ft</b>',
+{ g:'3 · Pattern', fly:{ ias:150, alt:FIELD + 600, vs:-600, aoa:13 }, t:'Downwind — <b>150 kt</b>, <b>600 ft</b> on the radar altimeter',
   look:['inAsi','ndRadalt','inVsi'], ack:true, done:()=>false },
 { g:'3 · Pattern', fly:{ ias:142, aoa:15 }, t:'Slow to <b>ON SPEED</b> AoA — about 140–150 kt, <b>15 units</b>',
   note:'Fly the indexer, not the airspeed: it is the box of three lights on the left of the windshield frame, and the amber ring alone is on speed. Red below it is fast, green above it is slow. Forget the E bracket on the HUD — it is not accurate in the Tomcat.',
@@ -74,22 +76,22 @@ export const steps = [
 { g:'3 · Pattern', fly:{ rng:1.1, brg:160 }, t:'Abeam at <b>1 to 1.25 nm</b>, on speed',
   note:'Abeam is when the TACAN pointer on the HSD is straight out to the left.',
   look:['scHsd','inIndexer'], ack:true, done:()=>false },
-{ g:'3 · Pattern', fly:{ alt:FIELD + 555, vs:-150, hdg:-155, turn:-25, brg:136 }, t:'Start the turn — <b>25°</b> of bank, about <b>150 ft/min</b> down',
+{ g:'3 · Pattern', fly:{ alt:FIELD + 580, vs:-150, hdg:-152, turn:-25, through:true, brg:140 }, t:'Start the turn — <b>25°</b> of bank, about <b>150 ft/min</b> down',
   note:'Roll in on rudder and lateral stick only. No longitudinal stick in the turn.',
-  look:['scVdi','inVsi','ndRadalt'], hold:1, ack:true, done:()=>false },
-{ g:'3 · Pattern', fly:{ alt:FIELD + 475, vs:-450, hdg:-200, turn:-25, rng:1, brg:108 }, t:'At the <b>90</b> — down to <b>450–500 ft</b>',
+  look:['scVdi','inVsi','ndRadalt'], hold:4, ack:true, done:()=>false },
+{ g:'3 · Pattern', fly:{ alt:FIELD + 480, vs:-500, hdg:-216, turn:-25, through:true, rng:1, brg:108 }, t:'At the <b>90</b> — <b>450–500 ft</b> on the radar altimeter',
   note:'Halfway round. Let the descent build to 400–500 ft/min.',
-  look:['ndRadalt','inVsi','scVdi'], hold:1, ack:true, done:()=>false },
-{ g:'3 · Pattern', fly:{ alt:FIELD + 375, vs:-450, hdg:-245, turn:-25, rng:.95, brg:84 }, t:'At the <b>45</b> — <b>350–400 ft</b>',
-  look:['ndRadalt','inVsi','scVdi'], hold:1, ack:true, done:()=>false },
+  look:['ndRadalt','inVsi','scVdi'], hold:4, ack:true, done:()=>false },
+{ g:'3 · Pattern', fly:{ alt:FIELD + 388, vs:-500, hdg:-274, turn:-25, through:true, rng:.95, brg:84 }, t:'At the <b>45</b> — <b>350–400 ft</b> on the radar altimeter',
+  look:['ndRadalt','inVsi','scVdi'], hold:4, ack:true, done:()=>false },
 
 /* ---------------- 4. the groove ---------------- */
-{ g:'4 · Groove', fly:{ alt:FIELD + 270, vs:-500, hdg:-290, turn:-25, rng:.8, brg:70 }, t:'Lined up — glide slope and AoA on the <b>throttles</b>',
+{ g:'4 · Groove', fly:{ alt:FIELD + 292, vs:-500, hdg:-290, turn:-25, rng:.8, brg:70 }, t:'Lined up — glide slope and AoA on the <b>throttles</b>',
   note:'That is flying the ball. Stick for line-up, throttle for everything else.',
-  look:['scVdi','inIndexer','inVsi'], hold:2, ack:true, done:()=>false },
+  look:['inIndexer','inVsi','inAoa','scVdi'], hold:1.4, ack:true, done:()=>false },
 { g:'4 · Groove', fly:{ alt:FIELD, vs:-700, ias:138, rng:0 }, t:'<b>ON SPEED</b> — fly it onto the runway at about <b>700 ft/min</b>',
   note:'The amber ring all the way. No flare. If the AoA is good you are on speed.',
-  look:['inIndexer','ndRadalt','inVsi'], hold:1, ack:true, done:()=>false },
+  look:['inIndexer','inVsi','ndRadalt','inAoa'], hold:1, ack:true, done:()=>false },
 { g:'4 · Groove', fly:{ ias:0, accel:9, aoa:0 }, t:'Down — throttles <b>IDLE</b>, and let the spoilers and brakes slow you',
   note:'With SPOILER BK armed all the spoilers stand up as soon as the wheels are down and the throttles are at idle.',
   wait:s=>s.air.ias>40 && s.sw.throttleL==='idle' ? 'Rolling out: '+Math.round(s.air.ias)+' kt.' : '',

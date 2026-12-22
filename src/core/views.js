@@ -8,6 +8,7 @@ import { $, el, put, toast, smallScreen } from './dom.js';
 import { buildParts } from './parts.js';
 import { mountInstrument } from './instruments.js';
 import { placeLabel, placeNames } from './labels.js';
+import { legend, placard } from './howto.js';
 
 /* Every cockpit JPEG has a WebP twin beside it (tools/make-webp.py), and
    <picture> lets the browser take whichever it can decode, so nothing here
@@ -53,7 +54,7 @@ const BIG = 6000;
 
 /* Controls no photo shows, as [where it is, name, kind of handle]. `modes` are
    separate buttons, so picking one does not run through its neighbours. */
-const OFF_PHOTO = {
+export const OFF_PHOTO = {
   f14b: {
     ejectSeat:  ['Ejection seat', 'Arming handle', 'stripe'],
     weaponSel:  ['Control stick', 'Weapon selector', 'thumb'],
@@ -81,13 +82,9 @@ const OFF_PHOTO = {
   },
 };
 
-/* What is printed at a position: 'SW · Sidewinder' is SW on the panel, and the
-   rest is for the tooltip. A dash is a button at rest, which prints nothing. */
-const legend = (c, st) => String((c.lab && c.lab[st]) ?? st);
 /* A control's name without the list of positions some carry: 'BATT switch (ON /
    OFF / ORIDE)' is the BATT switch, and its position is printed after it. */
 const nameOf = c => c.name.replace(/\s*\([^)]*\/[^)]*\)\s*$/, '');
-export const placard = (c, st) => legend(c, st).split(' \u00b7 ')[0];
 
 /* The name cut to what tells it from its neighbours, for when all of them show. */
 const shortName = c => nameOf(c).replace(/(\s+(switch|knob|pushbutton|button|handle|lever|selector|light \/ reset))+$/i, '');
@@ -399,10 +396,11 @@ export function createViews(sim, ac) {
       if (lost && !world.classList.contains('noart'))
         toast('The moving switches did not load. Every control still works and is outlined; reload to try again.', 'bad');
       world.classList.toggle('noart', lost);
+      // said once, and not again while another try is on its way
       const still = this.insts.some(it => it.ready === false);
       if (still && !this.toldStill)
-        toast('The moving needles did not load, so some dials only show the photo. Reload to try again.', 'bad');
-      this.toldStill = still;
+        toast('The moving needles did not load, so some dials only show the photo. Open another photo, or reload, to try again.', 'bad');
+      if (still || this.insts.every(it => it.ready)) this.toldStill = still;
     },
 
     buildOverlay() {
@@ -497,6 +495,14 @@ export function createViews(sim, ac) {
       this._tell = setTimeout(() => this.tell(null), 6000);
     },
 
+    /* The buttons that lie over the photo, in photo coordinates. */
+    buttons() {
+      const top = $('#stage').getBoundingClientRect(), z = this.zoom;
+      return ['#tapdir', '#zoompad', '#databack', '#tray'].map(q => $(q) && $(q).getBoundingClientRect())
+        .filter(r => r && r.width && r.top < top.bottom && r.bottom > top.top)
+        .map(r => ({ x: (r.left - top.left - this.panX) / z, y: (r.top - top.top - this.panY) / z, w: r.width / z, h: r.height / z }));
+    },
+
     /* Put a name where it covers least of what is around it. */
     tag(node) {
       const v = node && node._val;
@@ -509,13 +515,15 @@ export function createViews(sim, ac) {
          display that do something on this page */
       const keep = this.insts.filter(it => !it.g.deco && it.g !== r && (this.keep.includes(it.g.id) || (c && by(c)(it.g)))).map(it => it.g)
         .concat(this.hot.filter(h => h.c !== r && (this.keep.includes(h.c.id) || (!c && h.c.live && h.c.live(S)))).map(h => h.c));
-      const key = [v.textContent, box.x, box.y, this.zoom, this.panX, this.panY, ...keep.map(k => k.id)].join();
+      const key = [v.textContent, box.x, box.y, this.zoom, this.panX, this.panY, !!this.tray && this.tray.classList.contains('shut'), ...keep.map(k => k.id)].join();
       if (v._put === key) return;
       v.classList.add('put');
       const w = v.offsetWidth, h = v.offsetHeight;
       if (!w) return;                                // not laid out: the tests, or a hidden page
       v._put = key;
-      const at = placeLabel(box, { w, h }, this.near.filter(o => o !== r), this.seen, 6 / this.zoom, keep);
+      const at = placeLabel(box, { w, h }, this.near.filter(o => o !== r), this.seen, 6 / this.zoom,
+        // a dial the step is read from is not to be covered by its own name either
+        !c && this.keep.includes(r.id) ? keep.concat(r) : keep, this.buttons());
       const lip = c ? 1.5 : 0;                       // a hotspot has a border, and this is placed inside it
       v.style.left = (at.x - box.x - lip) + 'px';
       v.style.top = (at.y - box.y - lip) + 'px';
@@ -610,7 +618,7 @@ export function createViews(sim, ac) {
         const r = $(q) && $(q).getBoundingClientRect();
         if (!r || !r.width || r.top < top.top) return;
         const x = r.left - top.left, y = r.top - top.top;
-        if (s.x < x + r.width + 6 && x < s.x + s.w + 6 && s.y + s.h > y - 6 && s.y < y + r.height && y > s.h + 20)
+        if (s.x < x + r.width + 6 && x < s.x + s.w + 6 && s.y + s.h > y - 6 && s.y < y + r.height && y >= s.h + 10)
           up = Math.max(up, s.y + s.h + 10 - y);
       });
       this.panY -= up;
@@ -636,21 +644,28 @@ export function createViews(sim, ac) {
     },
     /* Fit everything in `rects` on screen at once, rather than slamming the
        zoom to a fixed level and centring on one control. That keeps a readout
-       in view while you work the keys that feed it. */
-    frameOn(rects, maxZoom = 1.35) {
-      const st = $('#stage'), pad = 70;
+       in view while you work the keys that feed it. `edge` is the room to leave
+       round it in screen pixels, for a phone, where 70 of the photo's is too much. */
+    frameOn(rects, maxZoom = 1.35, edge = 0) {
+      const st = $('#stage'), pad = edge ? edge / this.zoomFor(rects, maxZoom, edge) : 70;
       const x0 = Math.min(...rects.map(r => r.x)) - pad;
       const y0 = Math.min(...rects.map(r => r.y)) - pad;
       const x1 = Math.max(...rects.map(r => r.x + (r.w || 40))) + pad;
       const y1 = Math.max(...rects.map(r => r.y + (r.h || 40))) + pad;
       const fit = Math.min(st.clientWidth / 1920, st.clientHeight / 1080);
-      const z = Math.min(maxZoom, st.clientWidth / (x1 - x0), st.clientHeight / (y1 - y0));
+      const z = edge ? edge / pad : Math.min(maxZoom, st.clientWidth / (x1 - x0), st.clientHeight / (y1 - y0));
       this.zoom = Math.max(z, fit);
       this.panX = st.clientWidth / 2 - ((x0 + x1) / 2) * this.zoom;
       this.panY = st.clientHeight / 2 - ((y0 + y1) / 2) * this.zoom;
       this.clamp();
       this.dodge({ x: x0 + pad, y: y0 + pad, w: x1 - x0 - 2 * pad, h: y1 - y0 - 2 * pad });
       this.apply();
+    },
+    /* how far in that would be, clear of the buttons along the foot of an upright phone */
+    zoomFor(rects, maxZoom, edge) {
+      const st = $('#stage'), side = (at, size, room) => (room - 2 * edge) / (Math.max(...rects.map(r => r[at] + r[size])) - Math.min(...rects.map(r => r[at])));
+      const foot = st.clientHeight > st.clientWidth ? st.clientHeight - Math.min(...this.buttons().map(b => this.screen(b).y).filter(y => y > st.clientHeight / 2), st.clientHeight) : 0;
+      return Math.min(maxZoom, side('x', 'w', st.clientWidth), side('y', 'h', st.clientHeight - foot));
     },
     centreOn(c) { this.frameOn([c]); },
 
@@ -742,13 +757,21 @@ export function createViews(sim, ac) {
       }
       /* The position a lever has to go to is lit. A row of buttons has no handle
          to ring, so there the ring goes on the button itself. */
-      const to = cue && this.want ? this.want.to : undefined;
+      const to = cue && this.want && !this.want.stays ? this.want.to : undefined;
       (this.levers || []).forEach(l => {
         const mine = !!cue && cue === l.handle;
         const go = mine && to !== undefined ? l.c.states.indexOf(to) : -1;
         if (l.go !== go) { l.go = go; l.spots.forEach((d, i) => d.classList.toggle('want', i === go)); }
         if (mine && l.kind === 'modes') cue = l.spots[go] || l.handle.parentNode;
       });
+      /* In a column of buttons it goes round the one to press. */
+      const col = cue && to !== undefined && this.hot.find(h => h.n === cue && h.c.stack);
+      if (this.cell && this.cell.parentNode !== (col && col.n)) { this.cell.parentNode.classList.remove('one'); this.cell.remove(); this.cell = null; }
+      if (col) {
+        if (!this.cell) { col.n.appendChild(this.cell = el('i', 'cell1')); col.n.classList.add('one'); }
+        const top = `top:${col.c.states.indexOf(to) / col.c.states.length * 100}%;height:${100 / col.c.states.length}%`;
+        if (this.cell._at !== top) this.cell.style.cssText = this.cell._at = top;
+      }
       if (cue !== this.cue) {
         if (this.cue) this.cue.classList.remove('cue');
         if (cue) cue.classList.add('cue');

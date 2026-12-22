@@ -3,9 +3,10 @@
    Wires everything together. Reads its whole layout from the
    aircraft module, so adding a jet needs no changes in here.
    ============================================================ */
-import { $, $$, el, finishCard, media, put, toast, smallScreen } from './dom.js';
+import { $, $$, clearCard, el, finishCard, media, put, toast, smallScreen } from './dom.js';
 import { createSim } from './sim.js';
-import { createViews, placard, webpOf } from './views.js';
+import { createViews, webpOf } from './views.js';
+import { holdOf, howTo } from './howto.js';
 import { createChecklist } from './checklist.js';
 import { createKneecard } from './kneecard.js';
 import { createStats, mmss } from './stats.js';
@@ -55,11 +56,14 @@ ac.views.forEach((v, i) => {
    rather than re-querying the DOM every frame. */
 const strip = $('#strip');
 /* What you fly by, for the procedures that start in the air or end up there. They
-   push out the figures that only matter on the ground. */
+   push out the figures that only matter on the ground. A landing is flown by the
+   height over what is below, so that is what it gives then. `s` is for a phone,
+   where all four have to go in side by side. */
+let landing = false;
 const FLYING = [
-  { k:'Airspeed kt', read: s => (s.air.ias < 30 ? 0 : s.air.ias).toFixed(0) },
-  { k:'Altitude ft', read: s => (Math.round(s.air.alt / 10) * 10).toLocaleString('en-US') },
-  { k:'Climb ft/min', read: s => { const v = Math.round(s.air.vs / 50) * 50; return (v > 0 ? '+' : '') + v.toLocaleString('en-US'); } },
+  { k:'Airspeed kt', s:'Speed', read: s => (s.air.ias < 30 ? 0 : s.air.ias).toFixed(0) },
+  { k:'Altitude ft', s:'Height', read: s => ((Math.round((landing ? s.air.alt - s.air.ground : s.air.alt) / 10) || 0) * 10).toLocaleString('en-US') },
+  { k:'Climb ft/min', s:'Climb', read: s => { const v = (Math.round(s.air.vs / 50) || 0) * 50; return (v > 0 ? '+' : '') + v.toLocaleString('en-US'); } },
   { k: 'AoA', read: s => s.air.aoa.toFixed(1) + (s.air.units ? ' units' : '\u00b0') },
 ].map(c => ({ ...c, air: true }));
 const GROUND = /^(TIT|EGT|Oil|Nozzle|Hyd|HYD|INS|Brake|APU|Bleed)/;
@@ -71,9 +75,10 @@ const stripCells = FLYING.concat(ac.strip).map(c => {
   strip.appendChild(cell);
   // the first to go when there is not the width for all of them
   cell.classList.toggle('spare', /^(Brake|Oil|Bleed)/.test(c.k));
-  return { read: c.read, cell, node: v, air: !!c.air, ground: !c.air && GROUND.test(c.k), ins: /^INS/.test(c.k), was: null };
+  return { k: c.k, s: c.s, read: c.read, cell, name: k, node: v, air: !!c.air, ground: !c.air && GROUND.test(c.k), ins: /^INS/.test(c.k), was: null };
 });
 const pickCells = flying => stripCells.forEach(c => c.cell.classList.toggle('gone', flying ? c.ground : c.air));
+const nameCells = () => stripCells.forEach(c => put(c.name, smallScreen() && c.s || (landing && c.k === 'Altitude ft' ? 'Radar alt ft' : c.k)));
 
 /* How long the alignment still has to run, on the aircraft's clock, from how
    far it moved since the last look. */
@@ -317,6 +322,7 @@ function swapAircraft(picked, procedure) {
 let current = null;
 let lastStep = -1, shown = -1;       // the step on show last frame, and the last one you asked to be shown
 let looked = false;                  // it has been shown what it is read from
+let waited = false;                  // and that it is waiting for the jet
 let handWas = '';                    // the switch it is on, and where that was
 
 function startProcedure(procedure) {
@@ -345,6 +351,7 @@ function startProcedure(procedure) {
   V.buildTray(K.touches());     // only the off-panel controls this one uses
   K.runStart = sim.S.t;
   ST.started(procedure.meta.id);
+  landing = procedure.meta.phase === 'landing';
   pickCells(['landing', 'combat', 'takeoff'].includes(procedure.meta.phase));
   $('#btnScramble').hidden = !K.canScramble().length;
   setRate(1);
@@ -419,7 +426,7 @@ const onClick = (e, dir) => {
   if (!hs || V.edit) return;
   e.preventDefault();
   const c = controlOf(hs.dataset.id);
-  if (!c || c.holdFor) return;                 // that one goes when it has been held: see below
+  if (!c || holdOf(c, sim.S)) return;          // that one goes when it has been held: see below
   let frac = null;
   if (c.stack === 'v') {
     const r = hs.getBoundingClientRect();
@@ -427,25 +434,26 @@ const onClick = (e, dir) => {
   }
   work(c.id, dir, frac);
 };
-V.work = (id, dir) => { const c = controlOf(id); if (c && c.holdFor) holdDown(id, V.nodes[id]); else work(id, dir); };
+V.work = (id, dir) => { const c = controlOf(id); if (c && holdOf(c, sim.S)) holdDown(id, V.nodes[id]); else work(id, dir); };
 
-/* A button the jet only answers to when it is held (`holdFor`, in seconds): a
-   ring fills while you do, and letting go early does nothing but say so. */
+/* A button the jet only answers to when it is held (`holdFor`, in seconds, or a
+   function of S that gives them): a bar fills while you do, and letting go early
+   does nothing but say so. */
 let holding = null;
 function holdDown(id, node) {
-  const c = controlOf(id);
-  if (!c || !c.holdFor || holding || V.edit) return;
+  const c = controlOf(id), secs = c ? holdOf(c, sim.S) : 0;
+  if (!secs || holding || V.edit) return;
   A.play(soundFor(id));
-  node.style.setProperty('--hold', c.holdFor + 's');
+  node.style.setProperty('--hold', secs + 's');
   node.classList.add('held');
-  holding = { node, timer: setTimeout(() => { letGo(true); work(id, 1); }, c.holdFor * 1000) };
+  holding = { node, timer: setTimeout(() => { letGo(true); work(id, 1); }, secs * 1000) };
 }
 function letGo(done) {
   if (!holding) return;
   clearTimeout(holding.timer);
   holding.node.classList.remove('held');
   holding = null;
-  if (!done) toast('Let go too early. Keep it pressed until the ring is full.', 'bad');
+  if (!done) toast('You let go too early. Keep it pressed until the bar is full.', 'bad');
 }
 window.addEventListener('pointerdown', e => {
   const n = e.target.closest && e.target.closest('.hs, button[data-tray]');
@@ -481,7 +489,7 @@ $('#dock').addEventListener('click', e => {
   const l = leverOf(e);
   if (!l) return;
   if (l.spots.length) { if (e.detail) leverTo(l.c.id, spotAt(l, e.clientX)); }
-  else if (!l.c.holdFor) work(l.c.id, 1);
+  else if (!holdOf(l.c, sim.S)) work(l.c.id, 1);
   else if (!e.detail) holdDown(l.c.id, l.handle);
 });
 $('#dock').addEventListener('contextmenu', e => {
@@ -592,7 +600,15 @@ stage.addEventListener('touchend', () => { pinch = null; });
 $('#zin').onclick  = () => V.zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1.25);
 $('#zout').onclick = () => V.zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 0.8);
 $('#zfit').onclick = () => V.fit();
-window.addEventListener('resize', () => { layout(); V.reset(); });
+window.addEventListener('resize', () => {
+  layout();
+  V.reset();
+  // turned on its side: the dials to watch come back into the picture
+  if (!current || K.completed) return;
+  const st = K.current(), c = controlOf(K.target());
+  if (looked || waited) lookAt(st, waited ? c : null);
+  else if (shown === K.curStep && inHand()) frameSwitch(c, st);
+});
 
 /* ---------------- chips and buttons ---------------- */
 $$('#speed button').forEach(b => { b.onclick = () => setRate(+b.dataset.rate); });
@@ -701,6 +717,7 @@ function layout() {
   if (!docked) body.classList.toggle('roomy', false);
   if (docked) dock.style.height = Math.floor(Math.min(free, need + 70)) + 'px';
   if (!docked) V.shutTray(true);
+  nameCells();
   cautionRoom = small ? 99 : window.innerWidth <= 1200 ? 1 : window.innerWidth < 1700 ? 4 : 8;
   // no room for the message list: they show beside the checklist instead
   body.classList.toggle('nolog', !docked || $('#logbox').offsetWidth < 200);
@@ -709,19 +726,34 @@ function layout() {
 const isMenuTarget = t => !!t && (t.startsWith('comms:') || t.startsWith('kb:'));
 
 /* What a step is read from (`look`), brought into view all together: as many of
-   them as can still be read at once, the first ones first. Returns false if there
-   is none of it in the photos. */
+   them as can still be read at once, the first ones first. `more` is a control to
+   show with them if it can be. Returns false if there is none of it in the photos. */
 const lookIds = st => [].concat((st && st.look) || []);
 const viewsOf = r => !r || r.tray ? [] : V.viewsOf(r).length ? V.viewsOf(r) : [r.view];
-function lookAt(st) {
+/* How big it has to be on a small screen, in pixels, to be read: a display has
+   lettering on it, and a dial only a needle. */
+const readable = (r, z) => z >= .36 && (r.w * r.h > 40000 ? Math.min(r.w, r.h) * z >= 118 : Math.max(r.w, r.h) * z >= 38);
+const EDGE = 8;
+/* The biggest lot of them that can still be read when they are all in the picture.
+   Of two the same size, the one with the earlier dials in it. */
+function together(rects) {
+  let best = [rects[0]];
+  for (let m = 1; m < 1 << rects.length; m++) {
+    const some = rects.filter((r, i) => m >> i & 1), z = V.zoomFor(some, 1.35, EDGE);
+    if (some.length > best.length && some.every(r => readable(r, z))) best = some;
+  }
+  return best;
+}
+function lookAt(st, more) {
   const all = lookIds(st).map(id => gaugeOf(id) || controlOf(id)).filter(r => viewsOf(r).length);
   if (!all.length) return false;
   const on = v => all.filter(r => viewsOf(r).includes(v)).length;
   const best = [V.view, ...viewsOf(all[0])].reduce((a, v) => on(v) > on(a) ? v : a);
   if (best !== V.view) V.setView(best);
-  const rects = all.filter(r => viewsOf(r).includes(V.view)).map(r => r.states ? V.at(r) : r);
+  let rects = all.concat(more && !all.includes(more) ? more : []).filter(r => viewsOf(r).includes(V.view)).map(r => r.states ? V.at(r) : r);
   if (!docked) V.shutTray(true);
-  do V.frameOn(rects); while (V.zoom < 0.42 && rects.length > 1 && smallScreen() && rects.pop());
+  if (smallScreen()) V.frameOn(rects = together(rects), 1.35, EDGE);
+  else V.frameOn(rects);
   KB.clear(rects.map(r => V.gnodes[r.id] || V.nodes[r.id]));
   return true;
 }
@@ -730,7 +762,7 @@ function lookAt(st) {
    been, that is what to look at, and not what comes of it. */
 function inHand() {
   const id = K.target() || '', c = controlOf(id);
-  if (!c || !c.states || c.tray) return false;
+  if (K.already || !c || !c.states || c.tray) return false;
   return !!K.wants() || K.tooSoon() || (c.kind === 'push' || !!c.sets) && handWas === id + ' ' + sim.S.sw[id];
 }
 
@@ -771,6 +803,13 @@ const hint = keys => {
       { duration:900, iterations:2 });
     return;
   }
+  frameSwitch(c, step);
+  const n = V.nodes[c.id] || V.gnodes[c.id];
+  if (keys && n) { if (n._works) V.stopAt(n); n.focus({ preventScroll: true }); }
+};
+
+/* A switch in the photos, and what it is worked by, in the picture. */
+function frameSwitch(c, step) {
   if (!docked) V.shutTray(true);             // open, it covers part of the cockpit
   const views = V.viewsOf(c).length ? V.viewsOf(c) : [c.view];
   if (!views.includes(V.view)) V.setView(views[0]);
@@ -797,9 +836,7 @@ const hint = keys => {
   if (tiny()) V.frameOn([here], 3);
   if (smallScreen() && c.hits) V.frameOn([here], 3);
   KB.clear([c, ...dials].map(r => V.nodes[r.id] || V.gnodes[r.id]));
-  const n = V.nodes[c.id] || V.gnodes[c.id];
-  if (keys && n) { if (n._works) V.stopAt(n); n.focus({ preventScroll: true }); }
-};
+}
 K.onHint = () => hint();
 
 /* the card again, after Stay in the cockpit */
@@ -831,27 +868,8 @@ K.whereIs = () => {
   return (c.states || K.already ? place : (nameHere(t) + ', ' + place.replace(/^On/, 'on')).replace(/^, on/, 'On') + (ack ? '' : ' Ticks itself.')) + by;
 };
 
-/* What to do to it: the click or the tap that takes it to where the step wants
-   it. Worked out in checklist.js, wants(). Not said when you are testing yourself. */
-K.howTo = () => {
-  const c = controlOf(K.target());
-  if (!V.guided || K.already || !c || !c.states) return '';
-  const verb = touching ? 'Tap' : 'Click';
-  if (c.holdFor) return 'Press it and keep it pressed for ' + c.holdFor + ' seconds.';
-  const w = K.wants(), to = w ? placard(c, w.to) : '';
-  const named = to && to !== '\u2014' && to !== '\u2013';
-  if (c.kind === 'push' || c.sets || c.states.length === 2 && /^press$/i.test(to)) return 'Press ' + (c.pb && c.says(sim.S) || c.kind === 'push' && nameHere(c.id) || 'it') + '.';
-  if (!w) return K.tooSoon() ? 'Not yet. The step says when.' : '';
-  if (c.tray) {
-    const l = V.levers.find(x => x.c === c);
-    return l && !l.spots.length ? 'Press it.' : 'Press ' + to + '.';
-  }
-  if (c.stack) return 'Press ' + to + '.';
-  const end = (w.n > 1 ? ' ' + w.times : '') + (named ? ' to ' + to : '') + '.';
-  if (!w.dir) return verb + ' it' + end;
-  if (!touching) return (w.dir > 0 ? 'Left-click' : 'Right-click') + ' it' + end;
-  return (w.dir === tapDir ? 'Tap it' : 'Press ' + (w.dir > 0 ? 'Up' : 'Down') + ', then tap it') + end;
-};
+/* What to do to it, in words: see howto.js. Not said when you are testing yourself. */
+K.howTo = () => (V.guided ? howTo(K, { touch: touching, tap: tapDir, knob: c => !(V.levers.find(l => l.c === c) || { spots: [] }).spots.length }) : '');
 
 /* The step's buttons sit on the step, so a press must not also count as a tap on it. */
 const press = (id, fn) => { $(id).onclick = e => { e.stopPropagation(); fn(e); }; };
@@ -919,7 +937,7 @@ const crewName = m => ac.menus[m].title.replace(/\s*\(.*/, '');
    picked out in the menu, the same way the next switch is in the cockpit. */
 const saidKeys = menu => {
   const st = K.current(), t = K.target() || '';
-  if (!V.guided || !st || t !== 'comms:' + menu) return [];
+  if (!V.guided || !st || t !== 'comms:' + menu || K.idle()) return [];
   const said = ((st.key || '') + ' ' + (st.key ? '' : st.note || '')).match(/\bF\d{1,2}\b|\bC\+\d+/g);
   const works = foundKeys(menu, st);
   return works.length ? works : said || [];
@@ -990,6 +1008,7 @@ function openComms(menu, page = 'root') {
     body.appendChild(r);
   });
   $('#comms').classList.add('open');
+  body.querySelector('.next')?.scrollIntoView({ block: 'nearest' });      // on a phone held sideways it can be below the edge
 }
 function closeComms() { $('#comms').classList.remove('open'); commsMenu = null; }
 function toggleComms(menu) {
@@ -1065,36 +1084,50 @@ if (wanted) startProcedure(wanted);
 else menu.open(arrival.get('aircraft') === ac.id ? 'procs' : undefined);
 let last = performance.now();
 let lastStepLabel = '';
-let lastCue = null, stepbarFlown = false;
+let lastCue = null, stepbarFlown = false, barWas = {};
+document.fonts?.ready.then(() => { barWas = {}; });   // measured again in the real lettering
 
 /* The cue has moved on. If the switch is on another photo its tab says so, and
    if it is a lever folded away, the levers come out for it. */
 function cueMoved(tgt) {
   const c = tgt && controlOf(tgt) || gaugeOf(tgt);
+  // first, or the photo is lifted clear of a panel that is about to go
+  if (!docked && !(V.guided && c && c.tray)) V.shutTray(true);
   /* On this photo but out of sight, the ring would be too: show the whole of it. */
   if (V.guided && c && !c.tray && !c.peek && viewsOf(c).includes(V.view) && !V.onScreen(V.at(c))) {
     V.reset();
     if (!V.onScreen(V.at(c))) V.bring(V.at(c));
   }
   if (c && KB.open) KB.clear([c, ...[].concat(K.current().ctx || []).map(gaugeOf)].filter(Boolean).map(r => V.nodes[r.id] || V.gnodes[r.id]), true);
-  if (!V.guided || !c || !c.tray) { if (!docked) V.shutTray(true); return; }
+  if (!V.guided || !c || !c.tray) return;
+  /* A way out of a mistake can need a lever nobody thought this procedure had. */
+  if (!V.nodes['tray:' + c.id]) V.buildTray(K.touches().add(c.id));
   V.shutTray(false);
   V.nodes['tray:' + c.id]?.scrollIntoView({ block:'center', inline:'center' });
 }
 /* A new step. What it is read from comes into view by itself, and again once you
-   have worked its switch, if it has one: the result is what there is to see. */
+   have worked its switch, if it has one: the result is what there is to see. While
+   it waits for the jet, that is what to watch, and the switch comes after. */
 function stepMoved() {
-  const st = K.current(), sw = K.target() || '';
+  const st = K.current(), sw = K.target() || '', waits = !!K.waiting(st);
   if (!handWas.startsWith(sw + ' ')) handWas = sw + ' ' + sim.S.sw[sw];
   if (K.curStep !== lastStep) {
     lastStep = K.curStep;
     V.keep = [].concat(st.ctx || [], st.look || []);
-    looked = false;
+    looked = waited = false;
+    clearCard();                         // this one's card may be longer
     // nothing to work here: let go of the last switch, or Enter for Done would work that
     const on = document.activeElement;
     if (st.ack && !controlOf(sw) && on && on._works) on.blur();
   }
-  if (looked || K.already || !lookIds(st).length || inHand()) return;
+  if (waits !== waited && lookIds(st).length) {
+    waited = waits;
+    const c = controlOf(sw);
+    if (waits) lookAt(st, c);
+    else if (c && c.tray) cueMoved(sw);
+    else if (V.guided && inHand()) frameSwitch(c, st);
+  }
+  if (waits || looked || !lookIds(st).length || inHand()) return;
   // the levers are out and one of them is wanted: they stay until it has been moved
   if (!docked && (controlOf(sw) || {}).tray && V.tray && !V.tray.classList.contains('shut') && K.wants()) return;
   looked = true;
@@ -1117,17 +1150,15 @@ const paintTabs = tgt => {
   });
 };
 /* The second line of the bar on a phone: what it is waiting for, that it was right
-   already, what to do, or what is being typed on a readout that is out of sight. */
+   already, what to do, and what has been typed so far on a readout out of sight. */
 function barSays(st) {
   if (!smallScreen() || K.completed || !st) return '';
   const wait = K.waiting(st);
   if (wait) return wait;
   if (K.already) return 'Already set';
   const c = controlOf(K.target()), id = c && [].concat(st.ctx || [], c.ctx || []).find(i => (gaugeOf(i) || {}).read);
-  const g = id && gaugeOf(id);
-  if (g && c.kind === 'push' && !(viewsOf(g).includes(V.view) && V.onScreen(g)) && String(g.read(sim.S)).trim())
-    return (g.name + ': ' + g.read(sim.S)).slice(0, 60);
-  return K.howTo() || (st.ack || !c ? '' : K.whereIs());
+  const g = id && gaugeOf(id), typed = g && c.kind === 'push' && !(viewsOf(g).includes(V.view) && V.onScreen(g)) && /\bentering (.+)/.exec(g.read(sim.S));
+  return [K.howTo(), typed && 'So far: ' + typed[1]].filter(Boolean).join(' ') || (st.ack || !c ? '' : K.whereIs().replace(/ Ticks itself\.$/, ''));
 }
 function frame(now) {
   requestAnimationFrame(frame);    // first, so one bad frame cannot be the last
@@ -1144,7 +1175,7 @@ function frame(now) {
     const w = V.want = V.guided && !K.completed && !K.waiting(K.current()) ? K.wants() : null;
     const c = w && w.dir && controlOf(tgt);
     tapWant(c && !c.tray && !c.stack ? w.dir : 0);
-    V.render(isMenuTarget(tgt) ? null : tgt);
+    V.render(isMenuTarget(tgt) || K.idle() ? null : tgt);
     V.paintTray();
     paintTabs(tgt);
   }
@@ -1163,7 +1194,6 @@ function frame(now) {
   stepbarFlown = flown;
   put($('#stepbarShow'), K.completed ? 'What next' : flown ? $('#btnOk').textContent : 'Show me');
   const stepT = K.completed ? (K.skips ? 'End of the checklist' : 'Complete') : (cur ? cur.t.replace(/<[^>]+>/g, '') : '—');
-  put($('#stepbarHow'), barSays(cur));
   $('#stepbar').classList.toggle('waits', !K.completed && !!K.waiting(cur));
   const stepLabel = `Current step: ${[stepN, stepT].filter(Boolean).join(" ")}. Open the checklist`;
   if (stepLabel !== lastStepLabel) {   /* name carries the visible text (WCAG 2.5.3) */
@@ -1172,7 +1202,16 @@ function frame(now) {
     $('#stepbarT').textContent = stepT;
     $('#stepbarOpen').setAttribute('aria-label', stepLabel);
   }
-  const lit = cautionLamps.filter(c => S.caution[c.id]);
+  const how = $('#stepbarHow'), says = barSays(cur), room = [window.innerWidth, stepN, $('#stepbarShow').textContent].join();
+  if (says !== barWas.says || room !== barWas.room) {
+    barWas = { says, room };
+    put(how, says);
+    // what to do is worth more than the name of the step: it gets the second line if it needs one
+    $('#stepbar').classList.toggle('long', false);
+    $('#stepbar').classList.toggle('long', how.scrollWidth > how.clientWidth);
+  }
+  // the cautions themselves where the jet keeps them, and not the lamps, which a test lights
+  const lit = cautionLamps.filter(c => (S.warn || S.caution)[c.id]);
   const litNow = cautionRoom + ' ' + lit.map(c => c.id).join();
   if (litNow !== cautionWas) {
     cautionWas = litNow;

@@ -166,7 +166,7 @@ export function build(boat) {
  tgt:'wingSweep', view:'consoles', done:s=>s.sw.wingSweep==='detent'},
 {g:'4 · Out of Oversweep', t:'Press <b>MASTER RESET</b> — resets the CADC',
  note:'Very important. Without it the wing sweep AUTO mode will not work properly, and the thumb switch will not either.',
- tgt:'masterReset', view:'front', done:s=>s.cadcReset&&s.sw.wingSweep==='detent'},
+ tgt:'masterReset', first:s=>s.sw.wingSweep!=='detent'&&'wingSweep', view:'front', done:s=>s.cadcReset&&s.sw.wingSweep==='detent'},
 {g:'4 · Out of Oversweep', t:'Wings at <b>20°</b> and the flag at <b>AUTO</b> — the computer has them back',
  tgt:'inSweep', view:'front', done:s=>s.sweep<=20.5&&s.cadcReset},
   ];

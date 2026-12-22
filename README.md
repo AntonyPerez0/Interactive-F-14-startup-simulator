@@ -86,6 +86,9 @@ npm test             # headless checks, no browser needed
 - **`tests/play.mjs`** — works every checklist to the end in frames of a sixtieth of a
   second, pressing only what each step points at. It watches the flying on the way: it has
   to get where the step says, at the rate its note gives, before the next step comes up.
+- **`tests/hints.mjs`** — reaches every step, puts its switches in each wrong position
+  with real clicks, and then does what the page says, word for word. The step has to get
+  done that way, and everything it points at has to be there to be pressed.
 - **`tests/worker.mjs`** — runs `sw.js` against a server that can be made to fail.
 - **`tests/dom-smoke.js`** — boots the actual app against a minimal fake DOM, for
   each jet, and renders every view. It cannot tell you whether anything *looks* right, but it
@@ -108,6 +111,7 @@ src/core/                      everything aircraft-agnostic
   labels.js                    where a name goes when you point at something
   flight.js                    airspeed, height and heading, for the flight instruments
   checklist.js                 step gating, progress, completion card
+  howto.js                     the line that says how to work a switch, for mouse or finger
   kneecard.js                  the in-game kneeboard (RSHIFT+K, page with [ and ])
   menu.js  menu.css            the screens before the cockpit, and the completion card
   parts.js                     the switches cut from the photos: moves, presses, lights them
@@ -184,7 +188,8 @@ under the wheels), and `rng` and `brg`, how far and which way the ship or field 
 only names what changes; the rest is kept from the steps before. Three more hold for that
 step alone: `vs`, the ft/min to climb or descend at, `turn`, the bank to turn with, and
 `accel`, the kt a second, for a catapult or a wire. If the note gives a rate of descent,
-put the same figure in `vs`: a test compares the two. What the needles read is `S.air`
+put the same figure in `vs`: a test compares the two. `through:true` is for a descent that
+carries on into the next step, so that the jet does not level off in between. What the needles read is `S.air`
 (`src/core/flight.js`).
 
 A step that must not be done yet can say what it is waiting for. While `wait` returns
@@ -201,7 +206,9 @@ view goes to them when the step comes up, without a press. Give one to every ste
 nothing to click, and to any whose result shows somewhere else than on its switch.
 
 Do not write which mouse button to press. The page works out which way the switch has to
-go and says so in the words for a mouse or for a finger.
+go and says so in the words for a mouse or for a finger. Where those words will not do, the
+step can give its own in `how`, as text or as a function of the state; a function that
+returns nothing leaves it to the page.
 
 A step is just `done(state) -> boolean`. Steps are gated in order, so one whose
 condition already holds on a cold jet still waits its turn instead of passing
@@ -232,6 +239,9 @@ that is how the seven WCS MODE buttons drive one `radarMode`:
 { id:'rm_twsauto', kind:'push', sets:{ id:'radarMode', value:'twsauto' },
   watch: s => s.sw.radarMode === 'twsauto' }
 ```
+
+A button that has to be held declares `holdFor`, in seconds, or a function of the state
+that returns them.
 
 `watch` may be a predicate as well as a caution-flag name; a control lights when
 it returns true.

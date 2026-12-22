@@ -1,7 +1,7 @@
 /* F-14B · AIM-54 PHOENIX, six shooter — Chuck's guide Part 10 section 3.8.
    The RIO's version: TWS AUTO, no lock needed, up to six in the air at once.
    Around 50 nm on a multi-target shot against fighters. */
-import { bvrSetup, nextOf } from '../systems.js';
+import { bvrSetup, nextOf, warming, warmText } from '../systems.js';
 
 export const setup = sim => bvrSetup(sim);
 export const meta = { id:'aa-phoenix-tws', crew:'rio', phase:'combat',
@@ -17,9 +17,9 @@ export const steps = [
   note:'Forward covers the missiles as well as the radar. Wrong position will not stop anything working, it just makes an overheat casualty a matter of time.',
   tgt:'liquidCool', view:'rioL', done:s=>s.sw.liquidCool==='awg9aim54' },
 { g:'1 · Set Up', t:'Call the front seat — <b>Master Arm ON, MSL PREP ON, PH selected, NORM</b>',
-  note:'All four are pilot switches. You can tell master arm went on from the back, because the radar symbology jumps to bright video. MSL PREP then takes about two minutes: step the clock up at the top if you do not want to wait.',
+  note:'All four are pilot switches. You can tell master arm went on from the back, because the radar symbology jumps to bright video. MSL PREP then takes about two minutes, which run while you set up the rest.',
   key:'C+1', tgt:'comms:pilot',
-  done:s=>s.sw.masterArm==='on' && s.sw.weaponSel==='ph' && s.sw.modeStp==='norm' && !!s.bvr && s.bvr.prepped },
+  done:s=>s.sw.masterArm==='on' && s.sw.weaponSel==='ph' && s.sw.modeStp==='norm' && s.sw.mslPrep==='on' },
 { g:'1 · Set Up', t:'Missile speed gate — <b>NOSE QTR</b>',
   tgt:'mslGate', view:'rioR', done:s=>s.sw.mslGate==='noseqtr' },
 { g:'1 · Set Up', t:'Missile options — <b>NORM</b>',
@@ -60,7 +60,8 @@ export const steps = [
 
 { g:'4 · Shoot', t:'<b>A/A launch button</b> — press and hold three seconds',
   note:'No lock needed in TWS. Priority one gets the missile. The button lights when the shot is there: missiles ready, and priority one inside 50 nm.',
-  look:['scTid_rioC'], tgt:'launchBtn', view:'rioC', done:s=>!!s.bvr && s.bvr.fired>0 },
+  wait:warmText,
+  look:['scTid_rioC'], tgt:s=>warming(s)?'scTid_rioC':'launchBtn', view:'rioC', done:s=>!!s.bvr && s.bvr.fired>0 },
 { g:'4 · Shoot', t:'Press it again for the <b>next priority</b>',
   note:'Repeat and you have the six shooter — six targets engaged almost at once.',
   look:['scTid_rioC'], tgt:'launchBtn', view:'rioC', done:s=>!!s.bvr && s.bvr.fired>1 },

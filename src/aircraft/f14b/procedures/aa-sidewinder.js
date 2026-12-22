@@ -1,5 +1,5 @@
 /* F-14B · AIM-9M SIDEWINDER — Chuck's guide Part 10 sections 3.4 and 3.5. */
-import { bvrSetup } from '../systems.js';
+import { bvrSetup, cooling, coolText } from '../systems.js';
 
 export const setup = sim => bvrSetup(sim, 'sidewinder');
 export const meta = { id:'aa-sidewinder', crew:'pilot', phase:'combat',
@@ -13,7 +13,8 @@ export const steps = [
   tgt:'masterMode', view:'front', done:s=>s.sw.masterMode==='aa' },
 { g:'1 · Set Up', t:'SW COOL — <b>ON</b>, and wait for the seekers',
   note:'Cools the Sidewinder seeker heads. It runs from a limited supply, so it goes on when you expect to need it rather than at start-up.',
-  tgt:'swCool', view:'consoles', done:s=>!!s.bvr && s.bvr.cooled },
+  wait:coolText, look:['flSta1A'],
+  tgt:s=>cooling(s) ? null : 'swCool', view:'consoles', done:s=>!!s.bvr && s.bvr.cooled },
 { g:'1 · Set Up', t:'Weapon selector — hold it in and cycle to <b>SW</b>',
   tgt:'weaponSel', done:s=>s.sw.weaponSel==='sw' },
 { g:'1 · Set Up', t:'Missile mode — <b>NORM</b>',

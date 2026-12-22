@@ -158,6 +158,15 @@ export function nextOf(S, pairs) {
    Up to four contacts. They only form tracks in a search or TWS mode
    with enough scan to cover them, and a track that is not being held drops. */
 
+/* Seconds the missiles still need, 0 when they are ready or nobody has asked for
+   them, and the words a step gives while it waits. */
+const MSL_WARM = 120, SW_COOL = 8;
+export const warming = S => S.bvr && S.sw.mslPrep === 'on' && !S.bvr.prepped ? MSL_WARM - S.bvr.prepT : 0;
+export const cooling = S => S.bvr && S.sw.swCool === 'on' && !S.bvr.cooled ? SW_COOL - S.bvr.coolT : 0;
+const toGo = s => { const n = Math.max(1, Math.ceil(s)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0') + ' to go'; };
+export const warmText = S => warming(S) ? `Missiles warming: ${toGo(warming(S))}.` + (S.rate > 1 ? '' : ' Try 4× or 16×.') : '';
+export const coolText = S => cooling(S) ? `Seekers cooling: ${toGo(cooling(S))}.` : '';
+
 const PITBULL = { small: 6, norm: 10, large: 13 };      // nm the missile goes active
 
 /* Longest and shortest shot in nm. The VDI and the TID draw the launch zone from
@@ -207,14 +216,14 @@ export function bvrTick(sim, dt) {
      you can tell it is done because the missile shows white on the display. */
   if (S.sw.mslPrep === 'on' && !B.prepped) {
     B.prepT += dt;
-    if (B.prepT >= 120) { B.prepped = true; sim.emit('Missile prep complete — the missiles show white.','good'); }
+    if (B.prepT >= MSL_WARM) { B.prepped = true; sim.emit('Missile prep complete — the missiles show white.','good'); }
   } else if (S.sw.mslPrep !== 'on') { B.prepT = 0; B.prepped = false; }
 
   /* SW COOL chills the Sidewinder seeker. It runs for a limited time, so it is
      switched on when you expect to need it, not at start-up. */
   if (S.sw.swCool === 'on' && !B.cooled) {
     B.coolT += dt;
-    if (B.coolT >= 8) { B.cooled = true; sim.emit('Sidewinder seekers cooled.','good'); }
+    if (B.coolT >= SW_COOL) { B.cooled = true; sim.emit('Sidewinder seekers cooled.','good'); }
   } else if (S.sw.swCool !== 'on') { B.coolT = 0; B.cooled = false; }
   /* the seeker gets a few seconds to find somebody */
   B.seamT = B.cooled && B.weapon === 'sw' && S.sw.cageSeam === 'seam' ? B.seamT + dt : 0;
@@ -449,12 +458,19 @@ export function insWeaponsReady(S) {
 
 /* ---------------- interaction hooks ---------------- */
 
-/* The crank switch does not step through its positions: left-click cranks the
+/* A thumbwheel goes round and round, so it has no end to get stuck at.
+
+   The crank switch does not step through its positions: left-click cranks the
    left engine, right-click the right, and either returns it to OFF. Returning
    false tells the core we have handled the change ourselves. */
 export function beforeChange(sim, c, dir) {
-  if (c.id !== 'engCrank') return true;
   const S = sim.S;
+  if (c.round) {
+    const n = c.states.length, at = c.states.indexOf(S.sw[c.id]);
+    sim.set(c.id, c.states[(at + (dir > 0 ? 1 : n - 1)) % n]);
+    return false;
+  }
+  if (c.id !== 'engCrank') return true;
   setCrank(sim, S.sw.engCrank !== 'off' ? 'off' : (dir > 0 ? 'left' : 'right'));
   return false;
 }
