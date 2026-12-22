@@ -78,9 +78,15 @@ export function createSim(aircraft) {
       if (!S || !S.running) return;
       const real = Math.min(0.25, dtReal);
       const dt = real * S.rate;
-      S.t += dt;
-      // real seconds passed too, for anything that should not be sped up
-      aircraft.tick(this, dt, real);
+      /* At 16x a slow frame is several seconds of aircraft time, which is more
+         than the first-order lags in the systems can take in one go: they
+         overshoot and run away. So a long tick is taken in short steps. */
+      const n = Math.max(1, Math.ceil(dt / 0.25));
+      for (let i = 0; i < n; i++) {
+        S.t += dt / n;
+        // real seconds passed too, for anything that should not be sped up
+        aircraft.tick(this, dt / n, real / n);
+      }
     },
   };
 

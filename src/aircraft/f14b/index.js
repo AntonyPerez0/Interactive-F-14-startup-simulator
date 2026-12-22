@@ -98,7 +98,7 @@ export default {
       root: [
         { k:'C+3', t:'STARTUP — run the RIO checklist', act:'jStartup' },
         { k:'C+4', t:'LOUD AND CLEAR — comm check reply', act:'jLoud' },
-        { k:'C+7', t:'INS alignment…', go:'ins' },
+        { k:'C+6', t:'INS alignment…', go:'ins' },
         { k:'C+2', t:'Radar and weapons…', go:'radar' },
         { k:'C+7', t:'DATA LINK RADIO…', go:'dl' },
       ],
@@ -118,7 +118,7 @@ export default {
       ],
       dl: [
         { k:'C+1', t:'SET MODE → Tactical Datalink System', act:'dlMode' },
-        { k:'C+1', t:'SET HOST → CVN-74 Stennis', act:'dlHost' },
+        { k:'C+2', t:'SET HOST → CVN-74 Stennis', act:'dlHost' },
         { k:'C+12', t:'Back', go:'root', back:true },
       ],
     },

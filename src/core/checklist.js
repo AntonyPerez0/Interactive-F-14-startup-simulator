@@ -64,6 +64,7 @@ export function createChecklist(sim, ac) {
         const hold = st.ack ? (st.hold ?? this.ackHold) : 0;
         d.innerHTML = `<div class="n">${st.n ?? i + 1}</div><div class="t">${st.t}` +
           (st.note ? `<span class="note">${st.note}</span>` : '') +
+          (st.key ? `<span class="keys">DCS keys: ${st.key}</span>` : '') +
           (st.ack ? `<span class="ackbadge" data-ack>${hold ? 'confirm' : 'tap to confirm'}</span>` : '') +
           `</div>`;
         if (st.ack) d.classList.add('ack');
@@ -110,33 +111,56 @@ export function createChecklist(sim, ac) {
     current() { return this.steps()[this.curStep]; },
 
     /* Every control this procedure has anything to do with — what a step points
-       at, what it lists as context, and whatever its done() reads. Used to keep
-       the tray down to what is relevant. */
+       at, what it lists as context, what has to come first, and whatever its
+       done() reads. Used to keep the tray down to what is relevant. */
     touches() {
       const ids = new Set();
       const add = v => { if (typeof v === 'string') ids.add(v); };
       this.steps().forEach(st => {
         add(st.tgt);
         [].concat(st.ctx || []).forEach(add);
-        // ids named inside a function target, e.g. nextOf(s,[['hookHandle','up']])
-        if (typeof st.tgt === 'function')
-          for (const m of st.tgt.toString().matchAll(/'([A-Za-z_][\w]*)'/g)) ids.add(m[1]);
+        // ids named inside a function, e.g. nextOf(s,[['hookHandle','up']])
+        [st.tgt, st.first].forEach(f => {
+          if (typeof f === 'function')
+            for (const m of f.toString().matchAll(/'([A-Za-z_][\w]*)'/g)) ids.add(m[1]);
+        });
         if (typeof st.done === 'function')
           for (const m of st.done.toString().matchAll(/s\.sw\.(\w+)/g)) ids.add(m[1]);
       });
       return ids;
     },
 
+    /* Would setting this switch to this value satisfy the first step that asks
+       about it? What is wrong for a cold start can be exactly right for a
+       launch, and Scramble must never do the work for you. */
+    solvedBy(id, value) {
+      const asks = new RegExp('s\\.sw\\.' + id + '\\b');
+      const st = this.steps().find(x => x.done && asks.test(x.done.toString()));
+      if (!st) return false;
+      const sw = sim.S.sw, was = sw[id];
+      sw[id] = value;
+      let ok = false;
+      try { ok = !!st.done(sim.S); } catch (e) {}
+      sw[id] = was;
+      return ok;
+    },
+
     /* a step's tgt may be a string or a function of state, so a multi-press
-       sequence can walk the cue from one control to the next as you go */
+       sequence can walk the cue from one control to the next as you go. `first`
+       names a control that has to be put right before the target will respond,
+       and returns false once it has been. */
     target() {
       const st = this.current();
-      if (!st || !st.tgt) return null;
+      if (!st) return null;
+      const pre = st.first && st.first(sim.S);
+      if (pre) return pre;
+      if (!st.tgt) return null;
       const t = typeof st.tgt === 'function' ? st.tgt(sim.S) : st.tgt;
       return t || null;
     },
 
     skip() {
+      if (this.completed || this.sync()[this.curStep]) return;   // nothing left to skip
       this.sync()[this.curStep] = true;
       this.skips++;
       toast('Step skipped.', 'bad');
@@ -188,7 +212,7 @@ export function createChecklist(sim, ac) {
       /* Each procedure says what finishing it actually means. A shutdown does
          not leave you ready to taxi. */
       const M = this.procedure.meta;
-      const fallback = { startup:'Ready to Taxi', landing:'Down and Clear',
+      const fallback = { startup:'Ready to Taxi', takeoff:'Airborne', landing:'Down and Clear',
                          combat:'Weapon Away', shutdown:'Secured' };
       const end = M.ending || { title: fallback[M.phase] || 'Complete', sub:'' };
       $('#doneTitle').firstChild.textContent = end.title;
@@ -206,8 +230,10 @@ export function createChecklist(sim, ac) {
       // one line of context that suits the phase
       if (M.phase === 'startup')
         rows.push(['Alignment', S.ins.mode ? S.ins.mode.toUpperCase() : '—', false]);
-      else if (M.phase === 'combat')
-        rows.push(['Weapons away', S.bvr ? String(S.bvr.fired) : '—', false]);
+      else if (M.phase === 'combat') {
+        if (S.bvr) rows.push(['Weapons away', String(S.bvr.fired), false]);
+      } else if (M.phase === 'shutdown' && M.crew === 'rio')   // no throttles back there
+        rows.push(['WCS', S.rio.wcsUp ? 'still up' : 'down', S.rio.wcsUp]);
       else if (M.phase === 'shutdown')
         rows.push(['Engines', S.eng.L.n2 < 1 && S.eng.R.n2 < 1 ? 'both run down' : 'still turning',
                    !(S.eng.L.n2 < 1 && S.eng.R.n2 < 1)]);

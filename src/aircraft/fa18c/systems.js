@@ -30,6 +30,15 @@ const APU_COOL  = 60;     // it shuts itself down this long after the second eng
    seconds. CV is the carrier alignment and takes its position off the ship. */
 const INS_TIME = { gnd: 480, cv: 480, stored: 90 };
 
+/* ---------------- spring-loaded tests ---------------- */
+const TAPE_REWIND = 10;   // seconds the fire test tape needs before channel B plays
+const FIRE_HOLD   = 2;    // the FIRE TEST switch springs back to NORM after this
+const LT_HOLD     = 3;    // and the LT TEST switch to OFF after this
+const LT_CAPTIONS = ['ckSeat', 'apuAcc', 'battSw', 'fcsHot', 'genTie', 'fuelLo',
+                     'fces', 'lGen', 'rGen', 'stbyPanel'];
+/* What turns MASTER CAUTION on. */
+const MASTER_KEYS = ['lGen', 'rGen', 'fces', 'ckSeat', 'fuelLo'];
+
 export function initState(S, sw) {
   /* As parked: brake out, everything dark, canopy open, seat safe. Anything a
      control declares an `init` for is already set by the core — this is only
@@ -54,6 +63,7 @@ export function initState(S, sw) {
     ecs: false,
     hyd: { a: 0, b: 0 }, brakePsi: 3100,
     fuel: 10400,
+    bingo: 0,                     // set with the IFEI arrows, 1,000 lb a press
     /* Read by the instrument layer. On the ground they are static, which is
        the honest answer for a trainer that does not fly — but they are here
        rather than printed on the drawing, so a cold jet reads like a cold jet
@@ -62,8 +72,9 @@ export function initState(S, sw) {
     ins: { mode: null, t: 0, complete: false, aligned: false },
     insLeft,
     fcsBit: { run: false, t: 0, done: false },
-    fireTest: { held: 0, doneA: false, doneB: false },
+    fireTest: { held: 0, tapeT: 0, doneA: false, doneB: false },
     ltTestT: 0,
+    cautionAck: {},               // captions MASTER CAUTION has been pressed for
     chocks: true, launchRequested: false,
     caution: {
       apuAcc: false, ckSeat: false, battSw: false, fcsHot: false,
@@ -77,6 +88,27 @@ export function initState(S, sw) {
       stbyPanel: false, fireL: false, fireR: false,
     },
   });
+}
+
+/* ---------------- a jet that is already running ---------------- */
+
+/**
+ * Both engines at idle, aligned, crew strapped in. Every procedure that does
+ * not begin on a cold ramp starts from here; `sw` holds whatever is different
+ * about that one.
+ */
+export function setRunning(sim, sw = {}) {
+  const S = sim.S;
+  Object.assign(S.sw, {
+    battSw: 'on', throttleL: 'idle', throttleR: 'idle',
+    ejectSeat: 'armed', harness: 'locked', canopy: 'closed',
+    obogs: 'on', insKnob: 'ifa', ddiLBright: 'day', ddiRBright: 'day',
+    ampcdBright: 'brt', hudBright: 'on', gearHandle: 'down', attSw: 'auto',
+  }, sw);
+  S.power = true;
+  for (const k of ['L', 'R']) Object.assign(S.eng[k], { n2: IDLE_N2, egt: 430, ff: 1380, lit: true, gen: true });
+  S.ins = { mode: 'cv', t: INS_TIME.cv, complete: true, aligned: true };
+  S.fcsBit.done = true;
 }
 
 /* ---------------- vetoes and side effects on a click ---------------- */
@@ -93,7 +125,11 @@ export function beforeChange(sim, c, dir) {
   if (c.id === 'bleedAir' && S.bleedClosed) {
     S.bleedClosed = false;
     sim.emit('Bleed air valves re-opened. The ECS comes up.', 'good');
+    if (S.sw.bleedAir === 'norm') return false;     // the full turn, back where it began
   }
+
+  if (c.id === 'ifeiUp')   S.bingo = Math.min(20000, S.bingo + 1000);
+  if (c.id === 'ifeiDown') S.bingo = Math.max(0, S.bingo - 1000);
 
   /* Cranking without the APU is the classic first mistake. It is allowed —
      the switch moves — but nothing happens and the fault says why. */
@@ -107,7 +143,10 @@ export function beforeChange(sim, c, dir) {
 export function onChange(sim, id, to) {
   const S = sim.S;
 
-  if (id === 'battSw') S.power = to === 'on' || to === 'oride';
+  if (id === 'battSw') {
+    S.power = to === 'on' || to === 'oride';
+    if (to === 'off') S.fireTest.tapeT = 0;          // cycling the battery rewinds the tape
+  }
 
   if (id === 'apuSw' && to === 'on' && !S.power) {
     sim.emit('No electrical power — the battery has to be on first.', 'warn');
@@ -120,17 +159,19 @@ export function onChange(sim, id, to) {
   if (id === 'fireTest') {
     if (to === 'testa' || to === 'testb') {
       S.bleedClosed = true;
-      if (to === 'testa') S.fireTest.doneA = true; else S.fireTest.doneB = true;
+      if (to === 'testa') { S.fireTest.doneA = true; S.fireTest.tapeT = TAPE_REWIND; }
+      else S.fireTest.doneB = true;
       sim.emit('Fire and bleed air test running — both bleed air valves are now closed.', 'info');
     }
   }
   if (id === 'bleedAir') S.bleedClosed = false;
 
   /* INS: selecting an alignment mode starts the clock; NAV/IFA only mean
-     anything once it has finished. */
+     anything once it has finished. A finished alignment survives the trip
+     through GND on the way from CV to NAV or IFA; only OFF throws it away. */
   if (id === 'insKnob') {
     if (to === 'gnd' || to === 'cv') {
-      if (S.ins.mode !== to) { S.ins.mode = to; S.ins.t = 0; S.ins.complete = false; }
+      if (S.ins.mode !== to && !S.ins.complete) { S.ins.mode = to; S.ins.t = 0; S.ins.complete = false; }
     } else if (to === 'nav' || to === 'ifa') {
       S.ins.aligned = S.ins.complete;
       if (!S.ins.complete) sim.emit('The INS has not finished aligning.', 'warn');
@@ -141,7 +182,19 @@ export function onChange(sim, id, to) {
 
   if (id === 'fcsReset') S.fcsBit.done = true;
 
-  if (id === 'masterCaution') S.caution.masterCaution = false;
+  /* A press puts the light out until something NEW lights up. */
+  if (id === 'masterCaution') {
+    for (const k of MASTER_KEYS) S.cautionAck[k] = S.caution[k];
+    S.caution.masterCaution = false;
+  }
+
+  /* The two weapon master modes are alternatives. */
+  if (id === 'masterModeAA' && to === 'aa') S.sw.masterModeAG = 'off';
+  if (id === 'masterModeAG' && to === 'ag') S.sw.masterModeAA = 'off';
+
+  /* One ON/OFF button serves every UFC system, so choosing another one asks
+     for it again. */
+  if (id === 'ufcDL') S.sw.ufcOnOff = 'out';
 
   if (id === 'hookLever') S.caution.hook = to === 'down';
 
@@ -177,7 +230,7 @@ export function tick(sim, dt, real) {
      on every frame. A latch is only ever correct until the other input moves. */
   const apuPowered = sw.apuSw === 'on' && S.power;
   if (!apuPowered) {
-    if (S.apu.on) sim.emit('APU stopped — it lost the bus.', 'warn');
+    if (S.apu.on && !S.power) sim.emit('APU stopped — it lost the bus.', 'warn');
     S.apu.on = false; S.apu.t = 0; S.apu.ready = false;
   } else {
     S.apu.on = true;
@@ -197,6 +250,16 @@ export function tick(sim, dt, real) {
       sim.emit('The APU switch is ON but the battery is OFF — it cannot spool.', 'warn');
     }
   } else { S.apuNoPowerT = 0; S.apuNoPowerWarned = false; }
+
+  /* Both of these are held, not set: let go and they spring back. In real
+     seconds, because it is the student's finger that is on them. */
+  if (S.fireTest.tapeT > 0) S.fireTest.tapeT = Math.max(0, S.fireTest.tapeT - real);
+  if (sw.fireTest !== 'norm') {
+    if ((S.fireTest.held += real) >= FIRE_HOLD) { S.fireTest.held = 0; sim.set('fireTest', 'norm'); }
+  } else S.fireTest.held = 0;
+  if (sw.ltTest === 'test') {
+    if ((S.ltTestT += real) >= LT_HOLD) { S.ltTestT = 0; sim.set('ltTest', 'off'); }
+  } else S.ltTestT = 0;
 
   /* Engines */
   for (const side of ['L', 'R']) {
@@ -221,6 +284,10 @@ export function tick(sim, dt, real) {
 
     e.ff = e.lit ? 600 + e.n2 * 12 : 0;
     e.gen = e.n2 >= GEN_ONLINE;
+
+    /* The crank switch is held on magnetically, and lets go once the generator
+       comes online. */
+    if (e.lit && e.gen && sw.engCrank === side.toLowerCase()) sim.set('engCrank', 'off');
 
     /* A crank with the throttle still at OFF just motors, and if it is left
        there the start hangs. */
@@ -274,18 +341,22 @@ export function tick(sim, dt, real) {
   C.genTie = S.power && sw.genTie === 'reset';
   C.fces = S.power && !S.fcsBit.done && (S.eng.L.lit || S.eng.R.lit);
   C.fcsHot = false;
-  C.masterCaution = C.lGen || C.rGen || C.fces || C.ckSeat || C.fuelLo;
+  for (const k of MASTER_KEYS) if (!C[k]) S.cautionAck[k] = false;
+  C.masterCaution = MASTER_KEYS.some(k => C[k] && !S.cautionAck[k]);
 
   /* Lamps. */
   C.apuReady = S.apu.ready;
-  C.hookDown = sw.hookLever === 'down';
-  C.ready = S.power && S.eng.R.lit && S.eng.L.lit;
-  C.flapsOut = sw.flapSw !== 'auto';
+  C.hookDown = S.power && sw.hookLever === 'down';
+  /* the extinguisher bottle is armed, which is not the same as engines ready */
+  C.ready = S.power && (sw.fireExtgh === 'in' || sw.fireExtghR === 'in');
+  C.flapsOut = S.power && sw.flapSw !== 'auto';
   C.stbyPanel = C.ckSeat || C.apuAcc || C.battSw || C.genTie || C.fuelLo
              || C.fces || C.lGen || C.rGen;
   C.fireL = false;
   C.fireR = false;
 
+  /* LT TEST lights every caption for as long as it is held. */
+  if (S.power && sw.ltTest === 'test') for (const k of LT_CAPTIONS) C[k] = true;
 }
 
 /* ---------------- the comms menus ---------------- */

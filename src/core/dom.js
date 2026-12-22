@@ -1,6 +1,10 @@
 export const $  = sel => document.querySelector(sel);
 export const $$ = sel => Array.from(document.querySelectorAll(sel));
 
+/* Phones, either way up. The same test as the mobile blocks in style.css: a
+   phone on its side is wider than most tablets but only 400 px tall. */
+export const smallScreen = () => window.innerWidth <= 820 || window.innerHeight <= 500;
+
 export function el(tag, cls, props) {
   const n = document.createElement(tag);
   if (cls) n.className = cls;

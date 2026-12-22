@@ -19,7 +19,7 @@ export const MID = [
  note:'The leading 3 is preset and cannot be changed.',
  tgt:'dlFreq', view:'rioR', done:s=>s.sw.dlFreq==='209'},
 {g:'2 · Carrier Datalink', t:'Close the kneeboard',
- tgt:'kb:datalink', done:s=>!s.kb.open},
+ tgt:'kb:close', done:s=>!s.kb.open},
 {g:'2 · Carrier Datalink', t:'Datalink mode — <b>CAINS / WAYPT</b>',
  note:'Lets the jet talk to the ship\'s Carrier Aircraft Inertial Navigation System.',
  tgt:'dlModeSw', view:'rioR', done:s=>s.sw.dlModeSw==='cains'},

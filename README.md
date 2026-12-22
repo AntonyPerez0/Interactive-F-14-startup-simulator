@@ -7,17 +7,18 @@ say it has.
 
 Ships two aircraft: the **F-14B Tomcat** and the **F/A-18C Hornet**.
 
-## F-14B Tomcat — twelve procedures across four phases
+## F-14B Tomcat — thirteen procedures across four phases
 
 | phase | crew | procedure | steps |
 |---|---|---|---|
-| start-up | pilot | Cold start | 52 |
+| start-up | pilot | Cold start · shore | 52 |
+| start-up | pilot | Cold start · carrier | 53 |
 | start-up | RIO | INS alignment · shore | 36 |
 | start-up | RIO | INS alignment · carrier | 34 |
 | air to air | pilot | Guns · M61 | 8 |
 | air to air | pilot | AIM-9M Sidewinder | 9 |
-| air to air | pilot | AIM-7M Sparrow | 12 |
-| air to air | pilot | AIM-54 Phoenix · single target | 12 |
+| air to air | pilot | AIM-7M Sparrow | 13 |
+| air to air | pilot | AIM-54 Phoenix · single target | 13 |
 | air to air | RIO | AIM-54 Phoenix · six shooter | 16 |
 | landing | pilot | Landing · shore VFR | 20 |
 | landing | pilot | Landing · carrier Case I | 40 |
@@ -73,7 +74,7 @@ npm run bundle       # -> dist/trainer.html, one portable file
 npm test             # headless checks, no browser needed
 ```
 
-`npm test` runs two suites:
+`npm test` runs these, among others:
 
 - **`tests/run.js`** — drives every procedure to completion through the real sim,
   checks idle engine parameters against the guide's numbers, exercises the failure
@@ -84,6 +85,10 @@ npm test             # headless checks, no browser needed
   catches missing exports, missing element ids, bad selectors and anything that
   throws on load. Its `classList.toggle` also refuses a non-boolean, because
   passing `undefined` there flips the class every frame.
+
+- **`tests/audit.mjs`** — faults that were once live while the rest was green: a
+  procedure the menu never listed, a checklist that opened already ticked, a
+  Scramble that solved steps, one control buried under another.
 
 ## Layout
 

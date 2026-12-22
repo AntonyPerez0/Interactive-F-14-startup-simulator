@@ -9,10 +9,19 @@
    than when you claim it has.
    ============================================================ */
 import { stamp } from './_common.js';
+import { nextOf, setRunning } from '../systems.js';
 
 export const meta = { id:'shutdown', crew:'pilot', phase:'shutdown', variant:'carrier',
                       name:'Shutdown', view:'front',
                       ending:{ title:'Cold and Dark', sub:'Chocked, chained, battery off.' } };
+
+/* Just clear of the wires, everything still on. */
+export const setup = sim => setRunning(sim, {
+  parkBrake:'released', masterArm:'arm', wingFold:'spreadlocked', hookLever:'down',
+  launchBar:'extend', flapSw:'full', radarKnob:'opr', flirSw:'on', ltdr:'arm',
+  alr67Power:'on', ecmKnob:'stby', dispenser:'on', strobeLt:'brt',
+  ldgTaxiLight:'on', positionLt:'brt', formationLt:'brt',
+});
 
 export const steps = stamp([
   {g:'1 · Secure the jet', t:'Parking brake — ENGAGED',
@@ -52,7 +61,9 @@ export const steps = stamp([
   {g:'3 · Lights and engines', t:'FORMATION lights — OFF',
    tgt:'formationLt', done:s=>s.sw.formationLt==='off'},
   {g:'3 · Lights and engines', t:'Both throttles — OFF (below the IDLE detent)',
-   note:'Let them run at idle a moment first if you have just come off a hot cycle.', ack:true},
+   note:'Let them run at idle a moment first if you have just come off a hot cycle. The throttles are in the tray, top left.',
+   tgt:s=>nextOf(s,[['throttleR','off'],['throttleL','off']]),
+   done:s=>s.sw.throttleL==='off'&&s.sw.throttleR==='off'},
   {g:'4 · Dark', t:'OBOGS — OFF',
    tgt:'obogs', done:s=>s.sw.obogs==='off'},
   {g:'4 · Dark', t:'Left DDI — OFF',
@@ -64,7 +75,8 @@ export const steps = stamp([
   {g:'4 · Dark', t:'HUD brightness — OFF',
    tgt:'hudBright', done:s=>s.sw.hudBright==='off'},
   {g:'4 · Dark', t:'Canopy — OPEN, chocks and chains — IN',
-   note:'Chocked before the brake is released, not after. A Hornet on a wet deck with no brake goes over the side.', ack:true},
+   note:'Chocked before the brake is released, not after. A Hornet on a wet deck with no brake goes over the side.',
+   tgt:'canopy', ack:true},
   {g:'4 · Dark', t:'BATT switch — OFF',
    note:'Last, exactly as it was first. The jet goes dark.',
    tgt:'battSw', done:s=>s.sw.battSw==='off'},

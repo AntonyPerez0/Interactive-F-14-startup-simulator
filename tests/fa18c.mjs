@@ -60,6 +60,9 @@ for (const proc of fa18c.procedures) {
       sim.click(step.tgt, 1);
     }
 
+    // A step worked over the radio is a call to the ground crew, not a switch.
+    if (step.tgt === 'comms:ground') fa18c.radio(sim, 'chocksOut');
+
     // Then let the aeroplane catch up. 20 simulated minutes is longer than the
     // slowest thing on the jet (an 8 minute alignment) by a wide margin.
     let done = false;
@@ -212,6 +215,86 @@ console.log('---------------');
   ok('a CV alignment is not finished at 4 minutes', !s4.S.ins.complete);
   for (let i = 0; i < 5 * 60 * 4; i++) s4.tick(0.25);
   ok('and is complete by 9', s4.S.ins.complete);
+}
+
+/* ---------------- where each procedure begins ---------------- */
+console.log('\nF/A-18C starting states');
+console.log('-----------------------');
+{
+  const get = id => fa18c.procedures.find(p => p.meta.id === id);
+  const begin = p => { const s = createSim(fa18c); p.setup?.(s); s.tick(0.05); return s; };
+  const step = (p, re) => p.steps.find(x => re.test(String(x.t)));
+
+  /* A checklist that opens half ticked is one that was started from the wrong
+     aeroplane. Launch step 1 is a "confirm", so one is allowed. */
+  for (const p of fa18c.procedures) {
+    const s = begin(p);
+    let ticked = 0;
+    for (const x of p.steps) { if (x.ack || !x.done(s.S)) break; ticked++; }
+    ok(`${p.meta.name} opens with its work still to do`, ticked <= 1, `${ticked} ticked`);
+    if (p.meta.id !== 'cold-start') {
+      for (let i = 0; i < 40; i++) s.tick(0.25);
+      ok('  with both engines turning and no faults',
+         s.S.eng.L.n2 > 60 && s.S.eng.R.n2 > 60 && !s.S.faults.length);
+    }
+  }
+
+  const cold = get('cold-start');
+  const solved = Object.entries(fa18c.scramble).filter(([id, v]) => {
+    const s = createSim(fa18c);
+    const c = fa18c.controls.find(x => x.id === id);
+    if (!c.states.includes(v) || v === c.init) return true;
+    s.set(id, v);
+    // the first step that asks for it; the parking brake is asked for twice
+    return cold.steps.find(x => x.tgt === id).done(s.S);
+  });
+  ok('scramble only ever sets a switch wrong', solved.length === 0, solved.map(x => x[0]).join(', '));
+
+  /* The crank steps wait for the RPM the throttle step needs. */
+  const s = createSim(fa18c), run = n => { for (let i = 0; i < n * 4; i++) s.tick(0.25); };
+  s.set('battSw', 'on'); s.set('apuSw', 'on'); run(15);
+  s.set('engCrank', 'r'); s.tick(0.25);
+  ok('ENG CRANK R waits for the engine to turn', !step(cold, /ENG CRANK — R/).done(s.S));
+  run(20);
+  ok('  and ticks at 25%', step(cold, /ENG CRANK — R/).done(s.S));
+
+  /* TEST A starts the tape; it rewinds by itself or with the battery. */
+  const cycle = step(cold, /cycle OFF and back ON/);
+  s.set('fireTest', 'testa'); run(1);
+  ok('the tape has to rewind after TEST A', !cycle.done(s.S));
+  run(2);
+  ok('FIRE TEST springs back to NORM', s.S.sw.fireTest === 'norm');
+  run(9);
+  ok('  and ten seconds is long enough', cycle.done(s.S));
+  s.set('fireTest', 'testa'); s.set('battSw', 'off'); s.set('battSw', 'on');
+  ok('  as is cycling the battery', cycle.done(s.S));
+
+  s.click('bleedAir', 1);
+  ok('BLEED AIR ends its full turn at NORM', s.S.sw.bleedAir === 'norm' && !s.S.bleedClosed);
+
+  s.set('ltTest', 'test'); s.tick(0.25);
+  ok('LT TEST lights every caption', fa18c.cautions.every(([k]) => s.S.caution[k]));
+  run(4);
+  ok('  and springs back', s.S.sw.ltTest === 'off' && !s.S.caution.fcsHot);
+
+  s.set('masterCaution', 'in'); s.tick(0.25);
+  ok('MASTER CAUTION goes out when pressed', !s.S.caution.masterCaution);
+  s.set('ejectSeat', 'armed'); s.tick(0.25); s.set('ejectSeat', 'safe'); s.tick(0.25);
+  ok('  and comes back for a new caption', s.S.caution.masterCaution);
+
+  s.set('insKnob', 'cv'); run(9 * 60);
+  for (let i = 0; i < 3; i++) s.click('insKnob', 1);          // through GND and NAV
+  ok('IFA keeps the finished CV alignment', s.S.sw.insKnob === 'ifa' && s.S.ins.aligned && s.S.ins.mode === 'cv');
+
+  s.set('masterModeAA', 'aa'); s.set('masterModeAG', 'ag');
+  ok('A/A and A/G are alternatives', s.S.sw.masterModeAA === 'off' && s.S.sw.masterModeAG === 'ag');
+
+  /* A lamp with nothing to watch can never light. */
+  const known = createSim(fa18c).S.caution;
+  const dead = fa18c.controls.filter(c => c.watch && !(c.watch in known));
+  ok('every lamp watches something the model sets', dead.length === 0 &&
+     ['apuReady', 'stbyCaution', 'hookLight'].every(id => fa18c.controls.find(c => c.id === id).watch),
+     dead.map(c => c.id).join(', '));
 }
 
 console.log(bad ? `\n${bad} FAILURE(S)\n` : '\nF/A-18C checks passed\n');

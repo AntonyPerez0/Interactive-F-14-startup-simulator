@@ -81,7 +81,11 @@
   <div id="stage">
     <div id="viewport"><div id="world"><div id="overlay"></div></div></div>
     <div id="toast"></div>
-    <div id="comms"><h3>Radio · <span id="commsTitle">Menu</span></h3><div id="commsBody"></div></div>
+    <div id="comms">
+      <button id="commsClose" aria-label="Close the radio menu">×</button>
+      <h3>Radio · <span id="commsTitle">Menu</span></h3>
+      <div id="commsBody"></div>
+    </div>
     <div id="zoompad">
       <button id="zin" title="Zoom in">+</button>
       <button id="zout" title="Zoom out">−</button>
@@ -113,7 +117,7 @@
       <span class="grabtext">Close</span>
     </button>
     <div class="railhead">
-      <div class="eyebrow">Kneeboard</div>
+      <div class="eyebrow">Checklist</div>
       <h2 id="phaseName">—</h2>
       <div id="progwrap"><div id="prog"></div></div>
     </div>
@@ -160,9 +164,6 @@
 <!-- about:end -->
 
 <script type="module" src="src/core/app.js"></script>
-
-  </div>
-</div>
 
 </body>
 </html>

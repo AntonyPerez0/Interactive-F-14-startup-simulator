@@ -4,7 +4,7 @@
    the live instruments. Knows nothing about any particular
    aircraft beyond the shape of its control and gauge records.
    ============================================================ */
-import { $, el, toast } from './dom.js';
+import { $, el, toast, smallScreen } from './dom.js';
 
 /* Every cockpit JPEG has a WebP twin beside it (tools/make-webp.py), and
    <picture> lets the browser take whichever it can decode, so nothing here
@@ -51,7 +51,7 @@ export function createViews(sim, ac) {
     view: ac.views[0].id,
     zoom: 1, panX: 0, panY: 0,
     nodes: {}, gnodes: {}, cue: null,
-    labels: false, edit: false, guided: true,
+    labels: false, edit: false, guided: true, lastCue: null,
     imgs: {}, altImgs: {}, altOn: false,
 
     /* which views a control belongs to ('pilotBoth' expands to both pilot photos) */
@@ -88,8 +88,8 @@ export function createViews(sim, ac) {
       this.buildOverlay();
     },
 
-    /* Swing the view's alternate photo (if it has one) in or out, and with it
-       the hotspots of that view's peek controls. */
+    /* Swing the view's alternate photo (if it has one) in or out, in place of
+       the usual one, and with it the hotspots of that view's peek controls. */
     setAlt(on) {
       if (this.altOn === on) return;
       const img = this.altImgs[this.view];
@@ -97,6 +97,7 @@ export function createViews(sim, ac) {
       this.altOn = on;
       if (on) fetchPhoto(img);
       img.style.display = on ? 'block' : 'none';
+      this.imgs[this.view].style.display = on ? 'none' : 'block';
       ac.controls.forEach(c => {
         if (c.peek && this.view === c.view) {
           const n = this.nodes[c.id];
@@ -117,19 +118,11 @@ export function createViews(sim, ac) {
       tray.id = 'tray';
 
       const h = el('button', 'trayhead');
-      const short = window.innerWidth <= 820;
-      h.innerHTML = '<span>' + (short ? 'Not in photos' : 'Not in these photos') +
+      const small = smallScreen();
+      h.innerHTML = '<span>' + (small ? 'Not in photos' : 'Not in these photos') +
                     '</span><b>–</b>';
-      h.onclick = () => {
-        const shut = tray.classList.toggle('shut');
-        h.querySelector('b').textContent = shut ? '+' : '–';
-      };
+      h.onclick = () => this.shutTray(!tray.classList.contains('shut'));
       tray.appendChild(h);
-      // start collapsed where the screen is small
-      if (window.innerWidth <= 820) {
-        tray.classList.add('shut');
-        h.querySelector('b').textContent = '+';
-      }
       wanted.forEach(c => {
         const b = el('button', 'trayitem');
         b.dataset.tray = c.id;
@@ -143,6 +136,12 @@ export function createViews(sim, ac) {
       });
       $('#stage').appendChild(tray);
       this.tray = tray;
+      if (small) this.shutTray(true);      // start collapsed where the screen is small
+    },
+    shutTray(shut) {
+      if (!this.tray) return;
+      this.tray.classList.toggle('shut', shut);
+      this.tray.querySelector('.trayhead').querySelector('b').textContent = shut ? '+' : '–';
     },
 
     buildOverlay() {
@@ -173,7 +172,7 @@ export function createViews(sim, ac) {
           n.appendChild(chip);
 
         } else if (g.kind === 'chip') {
-          n.className = 'gauge gchip' + (g.bare ? ' bare' : '');
+          n.className = 'gauge gchip' + (g.bare ? ' bare' : '') + (g.solid ? ' solid' : '');
           n.dataset.id = g.id;
           n.style.fontSize = (g.w < 90 ? 12 : 13) + 'px';
 
@@ -215,7 +214,11 @@ export function createViews(sim, ac) {
         v.textContent = c.name;
         n.appendChild(v);
         if (c.kind === 'sw' || c.kind === 'lever') n.appendChild(el('div', 'stick'));
-        if (c.kind === 'knob') n.appendChild(el('div', 'knob'));
+        if (c.kind === 'knob') {               // round, whatever the shape of its box
+          const k = el('div', 'knob');
+          k.style.width = k.style.height = Math.min(c.w, c.h) * 0.7 + 'px';
+          n.appendChild(k);
+        }
         if (c.kind === 'lamp') {
           n.appendChild(el('div', 'lamp ' + (c.color || 'amber')));
           n.style.background = 'transparent';
@@ -269,7 +272,10 @@ export function createViews(sim, ac) {
       portrait ? this.fill() : this.fit();
     },
     setZoom(z, cx, cy) {
-      z = Math.max(0.25, Math.min(5, z));
+      // never tighter than FIT, or on a phone the minus button would zoom in
+      const st = $('#stage');
+      const whole = Math.min(st.clientWidth / 1920, st.clientHeight / 1080);
+      z = Math.max(Math.min(0.25, whole), Math.min(5, z));
       const wx = (cx - this.panX) / this.zoom, wy = (cy - this.panY) / this.zoom;
       this.zoom = z; this.panX = cx - wx * z; this.panY = cy - wy * z;
       this.apply();
@@ -319,11 +325,12 @@ export function createViews(sim, ac) {
       ac.controls.forEach(c => {
         if (c.tray || c.peek) {
           const b = this.nodes['tray:' + c.id];
-          if (!b) return;
-          const v = b._value;
-          v.textContent = (c.lab && c.lab[S.sw[c.id]]) ?? S.sw[c.id];
-          v.style.color = (S.sw[c.id] === c.init) ? '#7e8f93' : 'var(--phos)';
-          return;
+          if (b) {
+            const v = b._value;
+            v.textContent = (c.lab && c.lab[S.sw[c.id]]) ?? S.sw[c.id];
+            v.style.color = (S.sw[c.id] === c.init) ? '#7e8f93' : 'var(--phos)';
+          }
+          if (c.tray) return;        // a peek control is on the alternate photo as well
         }
         const n = this.nodes[c.id];
         if (!n) return;
@@ -353,7 +360,9 @@ export function createViews(sim, ac) {
             const travel = Math.max(0, c.h - sh - 8);
             stick.style.height = sh + 'px';
             stick.style.top = ((c.h - sh) / 2) + 'px';
-            stick.style.transform = `translateY(${dir * (f - 0.5) * travel}px)`;
+            // `rot` leans the whole throw over, for a panel photographed at an angle
+            stick.style.transform = (c.rot ? `rotate(${c.rot}deg) ` : '') +
+                                    `translateY(${dir * (f - 0.5) * travel}px)`;
           }
         }
         const knob = n.querySelector('.knob');
@@ -372,13 +381,20 @@ export function createViews(sim, ac) {
 
       /* cue ring on whatever the current step wants */
       if (this.cue) { this.cue.classList.remove('cue'); this.cue = null; }
-      /* a cued peek control swings the alternate photo in; a cued ordinary
-         control swings it back. No cue at all leaves it as it was, so a
-         SHOW ME on a hidden switch keeps it visible until you move on. */
+      /* a cued peek control swings the alternate photo in, and the cue moving
+         on to an ordinary control swings it back. No cue at all, or the same
+         one as before, leaves it as it was, so a SHOW ME on a hidden switch
+         keeps it visible until you move on. */
+      /* A sprung switch is watched until it lets go, before the cue moves on. */
+      const held = this.altOn && ac.controls.some(c =>
+        c.peek && c.spring && c.view === this.view && S.sw[c.id] !== c.init);
+      if (held) cueTarget = null;
       if (cueTarget) {
         const ct = ac.controls.find(c => c.id === cueTarget);
-        this.setAlt(!!(ct && ct.peek));
+        if (ct && ct.peek) this.setAlt(true);
+        else if (cueTarget !== this.lastCue) this.setAlt(false);
       }
+      if (!held) this.lastCue = cueTarget;
       if (this.guided && cueTarget) {
         const n = this.nodes[cueTarget] || this.gnodes[cueTarget] || this.nodes['tray:' + cueTarget];
         if (n) { n.classList.add('cue'); this.cue = n; }
@@ -399,7 +415,7 @@ export function createViews(sim, ac) {
           });
           const chip = n.querySelector('[data-chip]');
           chip.textContent = g.fmt(l, r);
-          chip.className = 'gchip' + (l < 1 && r < 1 ? ' dim'
+          chip.className = 'gchip' + (!S.power || (l < 1 && r < 1) ? ' dim'
             : (g.id === 'tapeTit' && (l > 890 || r > 890)) ? ' bad'
             : (g.id === 'tapeTit' && (l > 600 || r > 600)) ? ' hot' : '');
 
@@ -418,7 +434,7 @@ export function createViews(sim, ac) {
 
         } else if (g.kind === 'screen') {
           const lit = g.lit(S);
-          n.style.opacity = lit ? 0 : 0.93;
+          n.style.opacity = lit ? 0 : 1;
 
           /* Radar picture. Only when the WCS is up and the radar is actually
              looking — otherwise the TID falls back to the navigation page. */

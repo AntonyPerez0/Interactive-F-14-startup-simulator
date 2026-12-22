@@ -36,7 +36,8 @@ const store = {
 export function createAudio() {
   let ctx = null, master = null, limiter = null, bed = null, bedGain = null;
   let on = store.get(KEY_ON, '0') === '1';
-  let vol = Math.min(1, Math.max(0, parseFloat(store.get(KEY_VOL, '0.7')) || 0.7));
+  const savedVol = parseFloat(store.get(KEY_VOL, '0.7'));       // 0 is a real setting
+  let vol = Number.isFinite(savedVol) ? Math.min(1, Math.max(0, savedVol)) : 0.7;
   let ambientWanted = 0;
 
   /* ---------- one-time graph ---------- */

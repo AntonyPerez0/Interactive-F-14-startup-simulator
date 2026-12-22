@@ -1,7 +1,8 @@
 /* F-14B · M61 GUN, air to air — Chuck's guide Part 10 sections 3.1 to 3.3. */
 import { bvrSetup } from '../systems.js';
 
-export const setup = sim => bvrSetup(sim);
+// starts on Sparrow, so cycling the selector to GUN is something you have to do
+export const setup = sim => { bvrSetup(sim); sim.S.sw.weaponSel = 'sp'; };
 export const meta = { id:'aa-gun', crew:'pilot', phase:'combat',
                       name:'Guns · M61 air to air', view:'front' ,
                       ending:{ title:'Rounds Away', sub:'Guns employed.' } };
@@ -19,7 +20,7 @@ export const steps = [
   tgt:'airSource', view:'consoles', done:s=>s.sw.airSource==='both' },
 { g:'1 · Set Up', t:'Gunsight elevation lead — <b>find it, then leave it</b>',
   note:'The knob is right of the display power switches, above the STEER CMD row, with the ELEV LEAD window above it. You do not need it for air to air: the default gun mode already leads, pipper at 1,000 ft and diamond at 2,000 ft. It is worth knowing where it lives.',
-  tgt:'gunLead', view:'front', done:s=>!!s.touched.gunLead },
+  tgt:'gunLead', view:'front', ack:true, done:()=>false },
 { g:'2 · Employ', t:'Weapon selector — hold it in and cycle to <b>GUN</b>',
   note:'On the throttle grip, so it lives in the tray at the top left.',
   tgt:'weaponSel', done:s=>s.sw.weaponSel==='gun' },

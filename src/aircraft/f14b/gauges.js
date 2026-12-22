@@ -19,13 +19,13 @@ export const gauges = [
     frac: v => v <= 60 ? seg(v, 0, 60, 0, 0.223) : seg(Math.min(v, 110), 60, 110, 0.223, 1),
     fmt: (l, r) => Math.round(l) + '/' + Math.round(r) },
 
-  { id:'tapeTit', view:'front', kind:'tape', x:559, y:739, w:56, h:194,
+  { id:'tapeTit', view:'front', kind:'tape', x:561, y:739, w:56, h:194,
     name:'TIT °C', empty:'#2b363e', bar:'#b2bbc1',
     read: s => [s.eng.L.egt, s.eng.R.egt],
     frac: v => v <= 600 ? seg(v, 0, 600, 0, 0.155) : seg(Math.min(v, 1400), 600, 1400, 0.155, 1),
     fmt: (l, r) => Math.round(l) + '/' + Math.round(r) },
 
-  { id:'tapeFf', view:'front', kind:'tape', x:633, y:737, w:56, h:196,
+  { id:'tapeFf', view:'front', kind:'tape', x:636, y:737, w:56, h:196,
     name:'FUEL FLOW pph', empty:'#374047', bar:'#c6d0d7',
     read: s => [s.eng.L.ff, s.eng.R.ff],
     frac: v => v <= 5000 ? seg(v, 0, 5000, 0, 0.617) : seg(Math.min(v, 13000), 5000, 13000, 0.617, 1),
@@ -41,30 +41,31 @@ export const gauges = [
   { id:'dgRadalt', view:'front', kind:'chip', x:280, y:498, w:112, h:20, name:'RADAR ALTIMETER',
     read: s => 'RALT ' + Math.round(s.radalt.value) + ' FT' },
   /* Pointer over the radar altimeter dial, pivot (327,524) r80, set by hand in
-     Calibrate. Zero at the top, full scale 350 degrees clockwise. */
+     Calibrate. Zero at the top, the printed 5000 mark 317 degrees clockwise. */
   { id:'ndRadalt', view:'front', kind:'needle', x:247, y:444, w:160, h:160,
     name:'RADAR ALTIMETER NEEDLE',
     lit: s => s.power && s.sw.radAltKnob === 'on',
-    read: s => s.radalt.value, min: 0, max: 5000, a0: 0, a1: 350 },
+    read: s => s.radalt.value, min: 0, max: 5000, a0: 0, a1: 317 },
   // the ELEV LEAD window sits just above the knob
-  { id:'dgElevLead', view:'front', kind:'chip', x:1843, y:920, w:60, h:22,
+  { id:'dgElevLead', view:'front', kind:'chip', x:1830, y:942, w:60, h:22, solid:true,
     name:'ELEV LEAD', read: s => s.sw.gunLead + '+' },
-  { id:'dgFuel', view:'front', kind:'chip', x:1306, y:812, w:100, h:20, name:'FUEL',
+  // over the TOTAL window, opaque so the photo's own figure does not show through
+  { id:'dgFuel', view:'front', kind:'chip', x:1306, y:760, w:76, h:21, solid:true, name:'FUEL',
     read: s => Math.round(s.fuel) + ' LB' },
 
   /* ---------------- displays that go dark without power ---------------- */
-  { id:'scVdi', view:'front', kind:'screen', x:822, y:302, w:284, h:296,
+  { id:'scVdi', view:'front', kind:'screen', x:800, y:291, w:322, h:320,
     name:'VDI', lit: s => s.power && s.sw.vdiPower === 'on' },
-  { id:'scHsd', view:'front', kind:'screen', x:804, y:714, w:312, h:332,
+  { id:'scHsd', view:'front', kind:'screen', x:804, y:714, w:326, h:332,
     name:'HSD', lit: s => s.power && s.sw.hsdPower === 'on', ins: true },
   { id:'scUhfA', view:'front', kind:'screen', x:1446, y:266, w:128, h:36,
     name:'UHF', led: true, lit: s => s.power },
 
   { id:'scUhfB', view:'consoles', kind:'screen', x:449, y:483, w:134, h:38,
     name:'UHF', led: true, lit: s => s.power },
-  { id:'scVdiC', view:'consoles', kind:'screen', x:822, y:302, w:284, h:296,
+  { id:'scVdiC', view:'consoles', kind:'screen', x:800, y:291, w:322, h:320,
     name:'VDI', lit: s => s.power && s.sw.vdiPower === 'on' },
-  { id:'scHsdC', view:'consoles', kind:'screen', x:804, y:714, w:312, h:332,
+  { id:'scHsdC', view:'consoles', kind:'screen', x:804, y:714, w:326, h:332,
     name:'HSD', lit: s => s.power && s.sw.hsdPower === 'on', ins: true },
 ];
 
@@ -78,7 +79,7 @@ for (const v of ['rioL', 'rioC', 'rioR']) {
       name:'TID', lit: s => s.power && s.rio.wcsUp, ins: true, tid: true, round: true },
     { id:'scDdd_' + v, view:v, kind:'screen', x:874, y:112, w:188, h:164,
       name:'DDD', lit: s => s.power && s.rio.wcsUp },
-    { id:'dgCap_' + v, view:v, kind:'chip', x:800, y:450, w:320, h:22,
+    { id:'dgCap_' + v, view:v, kind:'chip', x:855, y:450, w:222, h:22,
       name:'CAP ENTRY', read: s => s.rio.capLine },
   );
 }

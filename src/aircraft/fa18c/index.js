@@ -129,10 +129,11 @@ export default {
     ],
   },
 
-  /* what a cockpit check should catch */
+  /* what a cockpit check should catch: every one of these is the WRONG
+     position for its step in the cold start */
   scramble: {
-    parkBrake:'engaged', masterArm:'safe', hookBypass:'carrier', antiSkid:'off',
-    flapSw:'half', dispenser:'on', pitotHeat:'auto', obogs:'on',
+    parkBrake:'released', masterArm:'arm', antiSkid:'on',
+    flapSw:'full', dispenser:'bypass', pitotHeat:'on',
   },
 
   strip: [
