@@ -660,7 +660,7 @@ export function createChecklist(sim, ac) {
         if (lost.length) rows.push(['Never put right', lost.map(name).join(''), true]);
       }
       // one line of context that suits the phase
-      if (ac.drawn && M.phase === 'startup') {               // the drawn jets keep no mode, and some align nothing
+      if (ac.kit && M.phase === 'startup') {                 // the jets on the kit keep no mode, and some align nothing
         if (ac.insPct && ac.insPct(S)) rows.push(['Alignment', S.ins.complete ? 'finished' : 'not finished', !S.ins.complete]);
       } else if (M.phase === 'startup')
         rows.push(['Alignment', !S.ins.mode ? 'none' : S.ins.complete || S.ins.aligned ? S.ins.mode.toUpperCase() : 'not finished',

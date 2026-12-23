@@ -1,0 +1,2 @@
+{ "controls": { "dscgMode": { "box": [514, 358, 54, 80] } },
+  "gauges": ["oilL", "oilR", "hydPc", "hydUtil", "pneu", "gMeter"] }

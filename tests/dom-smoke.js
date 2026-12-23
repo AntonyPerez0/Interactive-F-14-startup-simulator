@@ -376,6 +376,16 @@ if (!failed) {
     byId.btnReset.click(); frames(60);
   }
 
+  /* The jet's own page, behind Procedures: a row for every checklist, in its own words. */
+  if (!PROC) {
+    let why = '';
+    const before = registry.length;
+    try { byId.btnMenu.click(); } catch (e) { why = 'it threw: ' + e.message; }
+    const rows = registry.slice(before).filter(n => n._classes.has('proc') && !n._classes.has('proclink')).map(n => n.innerHTML);
+    const lost = ac.procedures.filter(p => !rows.some(r => r.includes('<b>' + p.meta.name + '</b>') && (!p.meta.brief || r.includes(p.meta.brief)))).map(p => p.meta.id);
+    say(!why && !lost.length, 'its menu lists every checklist', why || lost.join(', ') || String(rows.length));
+  }
+
   /* Start again puts a landing back in the air where it began. */
   if (PROC) {
     const alt = AC === 'f14b' ? 'inAlt' : ac.kit ? 'alt' : 'dgStbyAlt';

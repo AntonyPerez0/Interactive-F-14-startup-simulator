@@ -1,0 +1,54 @@
+{
+ "controls": {
+  "sightMode": {
+   "box": [
+    1200,
+    628,
+    128,
+    128
+   ],
+   "angles": [
+    -92,
+    -63.4,
+    -34.8,
+    -6.2,
+    22.4,
+    51,
+    79.6
+   ]
+  },
+  "sightShutter": {
+   "box": [
+    606,
+    330,
+    88,
+    114
+   ]
+  },
+  "rwrPwr": {
+   "box": [
+    1726,
+    799,
+    62,
+    57
+   ]
+  },
+  "rwrSearch": {
+   "box": [
+    1543,
+    724,
+    59,
+    57
+   ]
+  }
+ },
+ "gauges": [
+  "scope",
+  "rwr",
+  "rwrKeys",
+  "wpnLts",
+  "inRangeLt",
+  "shootLts",
+  "rangeLts"
+ ]
+}

@@ -62,6 +62,21 @@ add another. Switch positions in a cold jet that the source does not show are a 
 | shutdown | Pilot | Shutdown | 22 |
 
 From Chuck's DCS F-16C guide, Parts 4-6 and 11.
+
+### F-4E Phantom II
+
+| phase | crew | procedure | steps |
+|---|---|---|---|
+| startup | Pilot | Cold start | 75 |
+| startup | WSO | Cold start and INS alignment | 43 |
+| startup | WSO | Quick BATH alignment | 10 |
+| takeoff | Pilot | Taxi and takeoff | 29 |
+| landing | Pilot | Landing · overhead break | 23 |
+| combat | Pilot | AIM-7 Sparrow | 15 |
+| combat | WSO | Radar lock for the Sparrow | 17 |
+| shutdown | Pilot | Shutdown | 27 |
+
+From Chuck's DCS F-4E guide, Parts 4-6 and 11.
 <!-- jets:end -->
 
 ## Sources

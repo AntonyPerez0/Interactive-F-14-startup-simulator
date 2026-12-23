@@ -15,7 +15,7 @@ import { angleOf } from './dials.js';
 export const needle = g => {
   const live = S => !g.on || !!g.on(S);
   const val = (h, S) => live(S) ? h.value(S) : h.rest ?? g.rest ?? h.scale[0][0];
-  return { id: g.id, view: g.view, kind: 'inst', name: g.name, x: g.x, y: g.y, w: g.w, h: g.h, art: g.art,
+  return { id: g.id, view: g.view, kind: 'inst', name: g.name, deco: g.deco, x: g.x, y: g.y, w: g.w, h: g.h, art: g.art,
     data: S => Object.fromEntries(g.hands.map((h, i) => ['a' + i, Math.round(angleOf(h.scale, val(h, S)) * 10) / 10])),
     smooth: Object.fromEntries(g.hands.map((h, i) => ['a' + i, 5])),
     draw(c, d, A) {
