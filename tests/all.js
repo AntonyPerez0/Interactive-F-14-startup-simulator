@@ -1,15 +1,40 @@
 /* npm test — runs the logic suite, works every instrument, checks what the dials
    read, plays every checklist through, does what every hint says to the letter, knocks switches out and follows the way back,
    tries the offline worker, then boots the app against a fake DOM, for each jet
-   from cold and from the air. */
-import { spawnSync } from 'node:child_process';
+   from cold and from the air.
+
+   Every suite is a process of its own, and those that go jet by jet are one for each jet, as many at a time
+   as there are cores. What each says is printed whole, in this order, when it is done.
+
+   node tests/all.js [aircraft]     only what concerns one jet */
+import { spawn } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-const here = dirname(fileURLToPath(import.meta.url));
-let bad = 0;
-for (const [f, ...args] of [['run.js'], ['instruments.mjs'], ['readings.mjs'], ['play.mjs'], ['hints.mjs'], ['undo.mjs'], ['worker.mjs'],
-  ['dom-smoke.js', 'f14b'], ['dom-smoke.js', 'fa18c'], ['dom-smoke.js', 'f14b', 'landing-carrier'], ['dom-smoke.js', 'fa18c', 'case1-landing']]) {
-  const r = spawnSync(process.execPath, [join(here, f), ...args], { stdio: 'inherit' });
-  if (r.status !== 0) bad++;
-}
-process.exit(bad ? 1 : 0);
+import { aircraft } from '../src/aircraft/registry.js';
+const here = dirname(fileURLToPath(import.meta.url)), only = process.argv[2];
+const jets = aircraft.filter(a => !only || a.id === only), each = (f, ...more) => jets.map(a => [f, a.id, ...more]);
+const flown = a => (a.procedures.find(p => /carrier|case1/.test(p.meta.id) && p.meta.phase === 'landing') || a.procedures.find(p => p.meta.phase === 'landing')).meta.id;
+const jobs = [
+  ...(only ? [] : [['run.js'], ['readings.mjs'], ['worker.mjs']]),
+  ...each('instruments.mjs'), ...each('drawn.mjs').filter(([, id]) => aircraft.find(a => a.id === id).drawn),
+  ...each('play.mjs'), ...each('hints.mjs'),
+  ...jets.flatMap(a => a.procedures.map(p => ['undo.mjs', a.id, p.meta.id, '--some'])),
+  ...each('dom-smoke.js'), ...jets.map(a => ['dom-smoke.js', a.id, flown(a)]),
+];
+let bad = [], next = 0, shown = 0;
+const out = [];
+await Promise.all(Array.from({ length: Math.min(jobs.length, availableParallelism()) }, async () => {
+  while (next < jobs.length) {
+    const n = next++, [f, ...args] = jobs[n];
+    await new Promise(done => {
+      const kid = spawn(process.execPath, [join(here, f), ...args]);
+      let said = '';
+      kid.stdout.on('data', d => said += d); kid.stderr.on('data', d => said += d);
+      kid.on('close', code => { if (code) bad.push(jobs[n].join(' ')); out[n] = said; done(); });
+    });
+    while (out[shown] !== undefined) process.stdout.write(out[shown++]);
+  }
+}));
+console.log(bad.length ? `\n${bad.length} OF ${jobs.length} SUITES FAILED\n  ${bad.join('\n  ')}\n` : `\nAll ${jobs.length} suites passed\n`);
+process.exit(bad.length ? 1 : 0);

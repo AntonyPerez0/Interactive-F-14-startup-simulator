@@ -33,6 +33,18 @@ hotspots in `src/aircraft/fa18c/controls.js` were re-measured against the
 photographs; swapping imagery again means re-measuring, with no procedure,
 system or test changes.
 
+### The other cockpits
+
+These are not DCS pictures. Each is a 3D model built and rendered for this trainer
+(`tools/render-jet.py`) from a list of what is on every panel (`tools/jets/`), and its dials are
+drawn by the page. Nothing in them is copied from the game or from anybody's screenshot:
+
+<!-- drawn jets -->
+- F-16C Viper
+
+The lettering is **Barlow Condensed**, copyright The Barlow Project Authors, under the SIL Open
+Font License 1.1 (`tools/jets/fonts/OFL.txt`).
+
 ### The moving switches and instruments
 
 The levers, knobs and buttons that move (`assets/*/parts-*.webp`), and the needles,

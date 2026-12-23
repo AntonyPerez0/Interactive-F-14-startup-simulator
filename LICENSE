@@ -34,7 +34,11 @@ squadron and is used with their involvement in the project. It is not covered
 either.
 
 The font tools/parts/legend.otf is a subset of Inter, under the SIL Open Font
-License 1.1; see tools/parts/OFL.txt.
+License 1.1; see tools/parts/OFL.txt. tools/jets/fonts/barlow-condensed-600.ttf is Barlow
+Condensed, under the same licence; see tools/jets/fonts/OFL.txt.
+
+The cockpits of the other jets are 3D models made for this project and are covered by the MIT
+terms above.
 
 Everything else -- the simulation, the checklist engine, the interface, the
 tests and the tooling -- is offered under the MIT terms above.

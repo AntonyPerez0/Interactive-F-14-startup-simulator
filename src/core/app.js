@@ -1421,14 +1421,14 @@ try {
 
     /* The worker no longer downloads every cockpit photo at install. Once this
        page has finished loading and sat quiet for a while, hand it the rest of
-       the photos, in the format this browser picked for the first one, and the
+       this jet's photos, in the format this browser picked for the first one, and the
        switches and needles cut from them, so every view still works with no
        signal. Skipped under Save-Data. */
     const warm = () => {
       if (navigator.connection && navigator.connection.saveData) return;
       const first = V.imgs[ac.views[0].id];
       const webp = /\.webp$/.test((first && first.currentSrc) || '');
-      const urls = catalogue.filter(c => c.module)
+      const urls = [{ module: ac }]                          // not every jet's: that would be tens of megabytes
         .flatMap(c => c.module.views.flatMap(v => [v.src, v.altSrc])
           .concat(Object.values(c.module.parts || {}).map(p => p.src),
                   [...new Set(c.module.gauges.map(g => g.art && g.art.src))]))

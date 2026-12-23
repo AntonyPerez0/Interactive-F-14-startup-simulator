@@ -22,13 +22,14 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /* Copy that already appears on the site. */
-const TAGLINE = 'Practise DCS F-14B and F/A-18C cockpit procedures on real cockpit photos, ' +
+const TAGLINE = 'Practise DCS World cockpit procedures for the F-14B, F/A-18C, F-16C and more jets, ' +
   'from cold start and alignment to combat, landing and shutdown.';          // meta description
 const LIVE = 'Every switch is live, the dials and displays read what the aircraft is ' +
   'doing, and the checklist ticks itself off when it actually gets there.';                                           // the hangar screen
 const UNOFFICIAL = 'An unofficial, non-commercial fan project. Not affiliated with or ' +
-  'endorsed by Eagle Dynamics, Heatblur Simulations or any other developer. Cockpit ' +
-  'imagery belongs to them and is used here to teach switch positions.';     // the hangar footer
+  'endorsed by Eagle Dynamics, Heatblur Simulations or any other developer. The F-14B and F/A-18C ' +
+  'cockpit pictures belong to them and are used here to teach switch positions. The other cockpits ' +
+  'are 3D models made for this site.';     // the hangar footer
 
 /* Per aircraft, only what README.md, CREDITS.md and the aircraft modules already say. */
 const NOTES = {
@@ -37,7 +38,7 @@ const NOTES = {
   fa18c: { what: 'Single seat, so every procedure is flown from the front, on cockpit photos.', source: '' },
 };
 
-const CREW = { pilot: 'Pilot', rio: 'RIO' };
+const CREW = { pilot: 'Pilot', rio: 'RIO', wso: 'WSO' };
 
 const built = catalogue.filter(c => c.module);
 const steps = ac => ac.procedures.reduce((n, p) => n + p.steps.length, 0);
@@ -71,7 +72,7 @@ function landing({ module: ac, maker }) {
   const crews = [...new Set(ac.procedures.map(p => CREW[p.meta.crew]))].join(' and ');
   const desc = `Practise DCS ${ac.name} cockpit procedures in the browser: ` +
     `${ac.procedures.length} procedures for ${crews}, from start-up to shutdown.`;
-  const note = NOTES[ac.id] || { what: '', source: '' };
+  const note = NOTES[ac.id] || { what: ac.drawn ? 'The cockpit is a 3D model made for this site, not a picture from DCS: what is on each panel follows the real one, and the exact spacing does not.' : '', source: '' };
   const source = `Procedures follow ${ac.source}${note.source}.`;
   const oneSeat = new Set(ac.procedures.map(p => p.meta.crew)).size === 1;
   const photo = ac.views[0].src;

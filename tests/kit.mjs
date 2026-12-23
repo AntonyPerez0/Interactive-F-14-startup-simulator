@@ -236,7 +236,7 @@ export function student(ac, proc, dt = 1 / 60) {
 
 /* ---------------- somebody who can read ----------------
    Does what the line under the step says, word for word, and nothing else. */
-const lever = (ac, c) => (OFF_PHOTO[ac.id][c.id] || [])[2] || 'bat';
+const lever = (ac, c) => (c.place || (OFF_PHOTO[ac.id] || {})[c.id] || [])[2] || 'bat';
 export function views(ac, sim) {
   const V = createViews(sim, ac);
   V.levers = ac.controls.filter(c => c.tray || c.peek).map(c => ({ c, kind: lever(ac, c), spots: [] }));

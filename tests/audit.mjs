@@ -33,7 +33,8 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 console.log('\nAudit regressions');
 console.log('-----------------');
 
-for (const ac of aircraft) {
+const onlyJet = process.argv[2];
+for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
   console.log('\n' + ac.name);
 
   const lost = ac.procedures.filter(p => !PHASES.some(ph => ph.id === p.meta.phase));
