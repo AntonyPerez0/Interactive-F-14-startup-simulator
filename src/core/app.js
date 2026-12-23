@@ -23,7 +23,8 @@ const V   = createViews(sim, ac);
 const K   = createChecklist(sim, ac);
 const KB  = createKneecard(sim, ac);
 const ST  = createStats();
-K.onFinish = r => ST.finished(K.procedure.meta.id, r);
+let cardAt = -1e9;                    // the finish card came up, perhaps under a finger
+K.onFinish = r => { cardAt = performance.now(); return ST.finished(K.procedure.meta.id, r); };
 
 sim.on((m, k) => toast(m, k));
 
@@ -374,6 +375,7 @@ function openingView() {
 }
 
 function hardReset() {
+  seenIt();
   V.setEdit(false);
   V.setAlt(false);
   sim.reset();
@@ -414,18 +416,65 @@ $('#tapdown').onclick = () => setTap(-1);
 const controlOf = id => ac.controls.find(x => x.id === id);
 const gaugeOf = id => ac.gauges.find(x => x.id === id);
 
+/* ---------------- seeing it move ----------------
+   After you have worked a switch the photo stays where it is long enough to see it go
+   over. If that finished the step the ring round it is green and the step says Done.
+   Only then does the page go on to what comes next. Show me does not wait. */
+const SEE = 1300;                     // ms
+/* `asked`: it was what the page pointed at, `back` as one to be put back; `got`: and that did it. */
+let seeTill = 0, seeing = null;
+const looking = () => !!seeing && !K.completed && performance.now() < seeTill;
+const see = id => {
+  const c = controlOf(K.target()), out = K.astray();
+  seeing = { id, step: K.curStep, list: K.procedure, back: !!out, got: false,
+             asked: !K.already && !!c && (c.id === id || !!c.sets && c.sets.id === id) };
+  seeTill = performance.now() + SEE;
+};
+const seenIt = () => { seeTill = 0; seeing = null; K.paused = false; };
+/* Something else is wanted before the time is up: on to where the list has got. */
+const settle = () => { if (seeing) { seenIt(); moveOn(K.completed ? null : K.target()); stepMoved(); } };
+K.onLeave = settle;
+KB.landed = n => V.landed(n);
+
+/* ---------------- fingers ----------------
+   The page moves nothing while a finger is down, or the finger would come up on something
+   else and work that. And for a moment after it has moved the photo, or anything that lay
+   over it has gone, a tap does nothing: it was meant for what was there before. The one
+   switch that is asked for may be pressed as soon as the photo has gone to it. */
+const LAND = 350;                     // ms
+const fingers = new Set();
+let downAt = 0, shutAt = -1e9, stale = false;
+window.addEventListener('pointerdown', e => {
+  if (e.isPrimary) fingers.clear();
+  fingers.add(e.pointerId);
+  downAt = performance.now();
+  const n = e.target.closest && e.target.closest('.hs, button[data-tray], button[data-lever]');
+  const asked = n && [n.dataset.id, n.dataset.tray, n.dataset.lever].includes(K.target());
+  stale = downAt - Math.max(shutAt, V.shutAt) < LAND || downAt - V.movedAt < LAND && !asked;
+}, true);
+['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, e => { fingers.delete(e.pointerId); }, true));
+window.addEventListener('blur', () => fingers.clear());
+/* Not a press of what is under it now: also if something moved between the two. */
+const missed = e => !!e.detail && (stale || Math.max(V.movedAt, V.shutAt, shutAt) > downAt);
+/* Buttons that are not in the cockpit may shut something, and a second tap would go through. */
+window.addEventListener('click', e => {
+  if (e.detail && e.target.closest && !e.target.closest('#world, #dock, #tapdir, #zoompad')) shutAt = performance.now();
+});
+
 /* Every press of a switch, however it came. */
 const work = (id, dir, frac = null) => {
   const c = controlOf(id);
   if (!c || !c.states || V.edit || c.live && !c.live(sim.S)) return;
   K.hurry();
   A.play(soundFor(id));
+  see(id);
   sim.click(id, dir, frac);
 };
 const onClick = (e, dir) => {
   const hs = e.target.closest('.hs');
   if (!hs || V.edit) return;
   e.preventDefault();
+  if (missed(e)) return;                       // from the keyboard there is no finger
   const c = controlOf(hs.dataset.id);
   if (!c || holdOf(c, sim.S)) return;          // that one goes when it has been held: see below
   let frac = null;
@@ -454,11 +503,11 @@ function letGo(done) {
   clearTimeout(holding.timer);
   holding.node.classList.remove('held');
   holding = null;
-  if (!done) toast('You let go too early. Keep it pressed until the bar is full.', 'bad');
+  if (done === false) toast('You let go too early. Keep it pressed until the bar is full.', 'bad');
 }
 window.addEventListener('pointerdown', e => {
   const n = e.target.closest && e.target.closest('.hs, button[data-tray]');
-  if (n && e.isPrimary && e.button === 0) holdDown(n.dataset.id || n.dataset.tray, n);
+  if (n && e.isPrimary && e.button === 0 && !stale) holdDown(n.dataset.id || n.dataset.tray, n);
 });
 ['pointerup', 'pointercancel', 'keyup', 'blur'].forEach(t => window.addEventListener(t, () => letGo(false)));
 $('#world').addEventListener('click', e => {
@@ -468,14 +517,15 @@ $('#world').addEventListener('click', e => {
   V.tell(dial && !V.edit ? dial.dataset.id : null);
   onClick(e, tapDir);
 });
-$('#world').addEventListener('contextmenu', e => onClick(e, -1));
+/* A finger resting on the glass makes one of these too, and that is not a right click. */
+$('#world').addEventListener('contextmenu', e => { if (!touching) onClick(e, -1); });
 
 V.mount();
 KB.mount();
 /* The levers under the photo. They are rebuilt per procedure, so listen on the
    dock instead of on them. A press goes to the position under it, also through the
    handle: where the lever already is, that is nowhere. */
-const leverTo = (id, to) => { K.hurry(); if (sim.S.sw[id] !== to) A.play(soundFor(id)); V.moveLever(id, to); };
+const leverTo = (id, to) => { K.hurry(); if (sim.S.sw[id] !== to) { A.play(soundFor(id)); see(id); } V.moveLever(id, to); };
 const spotAt = (l, x) => {
   const r = l.handle.parentNode.getBoundingClientRect(), n = l.spots.length;
   return l.c.states[Math.max(0, Math.min(n - 1, Math.floor((x - r.left) / r.width * n)))];
@@ -485,6 +535,7 @@ const leverOf = e => {
   return b && V.levers.find(l => l.handle === b);
 };
 $('#dock').addEventListener('click', e => {
+  if (missed(e)) return;
   const to = e.target.closest('button[data-lever]');
   if (to) { leverTo(to.dataset.lever, to.dataset.to); return; }
   const l = leverOf(e);
@@ -497,39 +548,57 @@ $('#dock').addEventListener('contextmenu', e => {
   const b = e.target.closest('button[data-tray], button[data-lever]');
   if (!b) return;
   e.preventDefault();
+  if (touching) return;
   const id = b.dataset.tray || b.dataset.lever, at = controlOf(id).states.indexOf(sim.S.sw[id]);
   if (at > 0) leverTo(id, controlOf(id).states[at - 1]);
 });
 /* and the handle can be dragged along its slot */
 let slide = null;
 $('#dock').addEventListener('pointerdown', e => {
-  const l = e.isPrimary && leverOf(e);
-  slide = l && l.spots.length ? { l, to: sim.S.sw[l.c.id] } : null;
+  const l = e.isPrimary && !stale && leverOf(e);
+  slide = l && l.spots.length ? { l, to: sim.S.sw[l.c.id], x: e.clientX, y: e.clientY, on: false } : null;
 });
 window.addEventListener('pointermove', e => {
   if (!slide) return;
+  // not before it is plainly a drag along the slot, or a finger that scrolls them would move one
+  if (!slide.on) {
+    const dx = Math.abs(e.clientX - slide.x), dy = Math.abs(e.clientY - slide.y);
+    if (dy > 10 && dy > dx) { slide = null; return; }
+    if (dx < 6) return;
+    slide.on = true;
+  }
   const to = spotAt(slide.l, e.clientX);
   if (to !== slide.to) leverTo(slide.l.c.id, slide.to = to);
 });
 ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { slide = null; }));
 
 /* a button goes in under the finger and comes out when it lifts */
-let pushed = null;
+let pushed = null, pushedAt = 0;
+const IN = 180;                       // ms: a quick tap still shows it go in
+const letUp = now => {
+  const id = pushed, left = now ? 0 : IN - (performance.now() - pushedAt);
+  pushed = null;
+  if (!id || !V.art) return;
+  if (left <= 0) V.art.press(id, null);
+  else setTimeout(() => { if (pushed !== id && V.art) V.art.press(id, null); }, left);
+};
 stage.addEventListener('pointerdown', e => {
   const hs = e.target.closest('.hs');
-  if (!hs || !V.art || V.edit || !e.isPrimary || hs.classList.contains('ro')) return;
+  if (!hs || !V.art || V.edit || stale || !e.isPrimary || hs.classList.contains('ro')) return;
+  pushedAt = performance.now();
   const r = $('#world').getBoundingClientRect();
   V.art.press(pushed = hs.dataset.id, [(e.clientX - r.left) / V.zoom, (e.clientY - r.top) / V.zoom]);
 });
-['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => {
-  if (pushed && V.art) V.art.press(pushed, null);
-  pushed = null;
-}));
+window.addEventListener('pointerup', () => letUp(false));
+window.addEventListener('pointercancel', () => letUp(true));
 
 /* pan, zoom, drag-to-calibrate */
 let drag = null;
+/* Once the photo is being moved, no switch is being pressed: a button under the finger
+   comes back out, and a hold is called off. */
+const notAPress = () => { letUp(true); letGo(null); };
 stage.addEventListener('pointerdown', e => {
-  if (!e.isPrimary) { drag = null; return; }   // a second finger is a pinch, not a pan
+  if (!e.isPrimary) { drag = null; panned = true; notAPress(); return; }   // a second finger is a pinch, not a pan
   if (V.edit) {
     const hs = e.target.closest('.hs, .gauge:not(.deco)');
     if (hs) {
@@ -545,7 +614,8 @@ stage.addEventListener('pointerdown', e => {
 window.addEventListener('pointermove', e => {
   if (!drag) return;
   if (drag.mode === 'pan') {
-    if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 4) drag.moved = true;
+    // a finger is never quite still: a small wobble is a tap
+    if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > (e.pointerType === 'touch' ? 12 : 4)) { drag.moved = true; notAPress(); }
     if (drag.moved) V.panTo(drag.ox + (e.clientX - drag.sx), drag.oy + (e.clientY - drag.sy));
   } else {
     const nx = drag.ox + (e.clientX - drag.sx) / V.zoom;
@@ -557,15 +627,13 @@ window.addEventListener('pointermove', e => {
     if (rec) { rec.x = Math.round(nx); rec.y = Math.round(ny); }
   }
 });
-/* The click that ends a pan must not work whatever switch it ends on. Not every
-   pan ends in one, though, so stop waiting almost at once or the next real
-   click is the one that gets eaten. */
+/* The click that ends a pan must not work whatever switch it ends on, however late a
+   slow phone sends it. The next real one has a press of its own first. */
+let panned = false;
+window.addEventListener('pointerdown', e => { if (e.isPrimary) panned = false; }, true);
+window.addEventListener('click', e => { if (panned && e.detail) { panned = false; e.stopPropagation(); e.preventDefault(); } }, true);
 const endDrag = () => {
-  if (drag && drag.mode === 'pan' && drag.moved) {
-    const eat = ev => ev.stopPropagation();
-    window.addEventListener('click', eat, { capture:true, once:true });
-    setTimeout(() => window.removeEventListener('click', eat, true), 50);
-  }
+  if (drag && drag.mode === 'pan' && drag.moved) panned = true;
   drag = null;
 };
 window.addEventListener('pointerup', endDrag);
@@ -773,6 +841,7 @@ function inHand() {
    asked for from the keyboard, which then goes to the switch too. */
 const hint = keys => {
   if (K.completed) { whatNext(); return; }
+  if (!K.peek) settle();               // no waiting: this is asked for
   const tgt = K.target() || '', step = K.current();
   shown = K.curStep;
   if (!tgt.startsWith('comms:')) closeComms();
@@ -892,8 +961,11 @@ function sayStray() {
 const press = (id, fn) => { $(id).onclick = e => { e.stopPropagation(); fn(e); }; };
 press('#btnHint', e => hint(e.detail === 0));          // no detail: pressed with a key
 press('#btnNext', () => whatNext());
-press('#btnOk',   () => K.confirm());
-press('#btnSkip', () => K.skip());
+/* One of these that has only just turned into something else is not what was aimed at. */
+const settled = e => !e.detail || performance.now() - stepbarAt >= LAND;
+press('#btnOk',   e => { if (settled(e)) K.confirm(); });
+/* While a step that is done is still on show, Skip is past that one and not the next. */
+press('#btnSkip', () => { if (document.body.classList.contains('did')) settle(); else { seenIt(); K.skip(); } });
 $('#btnReset').onclick = () => {
   openAgain(false);
   hardReset();
@@ -914,7 +986,11 @@ const setRail = open => {
 const toggleRail = () => setRail(!document.body.classList.contains('rail-open'));
 $('#stepbarOpen').onclick = toggleRail;
 $('#stepbarC').onclick    = toggleRail;
-$('#stepbarShow').onclick = e => { e.stopPropagation(); K.completed ? whatNext() : stepbarFlown ? K.confirm() : hint(e.detail === 0); };
+$('#stepbarShow').onclick = e => {
+  e.stopPropagation();
+  if (!settled(e)) return;
+  K.completed ? whatNext() : stepbarFlown ? K.confirm() : hint(e.detail === 0);
+};
 $('#railgrab').onclick = () => setRail(false);
 
 // swipe the handle down to dismiss
@@ -934,6 +1010,9 @@ $('#btnRadio').onclick = () => { setRail(false); toggleComms(commsFor()); };
 $('#btnEdit').onclick = () => { openView(false); closeComms(); V.setEdit(true); };
 $('#edDone').onclick  = () => V.setEdit(false);
 $('#edCopy').onclick  = () => V.copyLayout();
+$('#done').addEventListener('click', e => {
+  if (e.detail && performance.now() - cardAt < LAND) { e.stopPropagation(); e.preventDefault(); }
+}, true);
 $('#doneStay').onclick  = () => finishCard(false);
 $('#doneAgain').onclick = () => { finishCard(false); $('#btnReset').click(); };
 
@@ -1109,14 +1188,14 @@ if (wanted) startProcedure(wanted);
 else menu.open(arrival.get('aircraft') === ac.id ? 'procs' : undefined);
 let last = performance.now();
 let lastStepLabel = '';
-let lastCue = null, stepbarFlown = false, barWas = {};
+let lastCue = null, stepbarFlown = false, stepbarAt = 0, barStep = -1, barWas = {};
 document.fonts?.ready.then(() => { barWas = {}; });   // measured again in the real lettering
 
 /* On this photo but out of sight, the ring would be too: show the whole of it. Under a
    button or a message, it only has to move clear. */
 function seeCue(c) {
   if (!V.guided || !c || c.tray || c.peek || !viewsOf(c).includes(V.view) || V.onScreen(V.at(c))) return;
-  if (!V.inFrame(V.at(c))) V.reset();
+  if (!V.inFrame(V.at(c))) V.reset(true);
   if (!V.onScreen(V.at(c))) V.bring(V.at(c));
 }
 /* The cue has moved on. If the switch is on another photo its tab says so, and
@@ -1140,7 +1219,6 @@ function cueMoved(tgt) {
    it waits for the jet, that is what to watch, and the switch comes after. */
 function stepMoved() {
   const st = K.current(), sw = K.target() || '', waits = !!K.waiting(st);
-  if (!handWas.startsWith(sw + ' ')) handWas = sw + ' ' + sim.S.sw[sw];
   if (K.curStep !== lastStep) {
     lastStep = K.curStep;
     V.keep = [].concat(st.ctx || [], st.look || []);
@@ -1170,6 +1248,12 @@ function stepMoved() {
   looked = true;
   lookAt(st);
 }
+const noteHand = sw => { if (sw && !handWas.startsWith(sw + ' ')) handWas = sw + ' ' + sim.S.sw[sw]; };
+const moveOn = tgt => {
+  if (tgt === lastCue && (menu.isOpen || K.completed || K.curStep === lastStep)) return;
+  lastCue = tgt;
+  cueMoved(tgt);
+};
 let tabsWas = '';
 const paintTabs = tgt => {
   const now = [tgt, V.view, V.guided].join();
@@ -1192,44 +1276,21 @@ function barSays(st) {
   if (!smallScreen() || K.completed || !st) return '';
   const wait = K.waiting(st);
   if (wait) return wait;
-  if (K.already) return 'Already set';
+  if (K.already) return st.look && !(controlOf(K.target()) || {}).states ? 'Nothing to press: read it.' : 'Already set. Nothing to press.';
   const c = controlOf(K.target()), id = c && [].concat(st.ctx || [], c.ctx || []).find(i => (gaugeOf(i) || {}).read);
   const g = id && gaugeOf(id), typed = g && c.kind === 'push' && !(viewsOf(g).includes(V.view) && V.onScreen(g)) && /\bentering (.+)/.exec(g.read(sim.S));
   const how = K.howTo().replace(/^You moved this\. (?=.)/, '');      // the line above it says to put it back
   return [how, typed && 'So far: ' + typed[1]].filter(Boolean).join(' ') || (st.ack || !c ? '' : K.whereIs().replace(/ Ticks itself\.$/, ''));
 }
-function frame(now) {
-  requestAnimationFrame(frame);    // first, so one bad frame cannot be the last
-  const dt = (now - last) / 1000;
-  last = now;
-  if (!menu.isOpen) {              // the run waits while you are in the menu
-    sim.tick(dt);
-    K.check(Math.min(0.25, dt));   // real seconds, for the flown-step dwell
-  }
-  const tgt = K.completed ? null : K.target();        // finished: nothing left to point at
-  if (tgt !== lastCue || !menu.isOpen && !K.completed && K.curStep !== lastStep) { lastCue = tgt; cueMoved(tgt); }
-  if (!menu.isOpen) {              // it covers all of this
-    if (!K.completed) stepMoved();
-    const w = V.want = V.guided && !K.completed && !K.waiting(K.current()) ? K.wants() : null;
-    const c = w && w.dir && controlOf(tgt);
-    tapWant(c && !c.tray && !c.stack ? w.dir : 0);
-    V.render(isMenuTarget(tgt) || K.idle() ? null : tgt);
-    V.paintTray();
-    paintTabs(tgt);
-  }
-  K.render();
-  if (!menu.isOpen) { sayStray(); commsLater(); }
-
-  const S = sim.S;
-  stripCells.forEach(c => {
-    const now = c.read(S) + (c.ins ? insLeft(S) : '');
-    if (now !== c.was) c.node.textContent = c.was = now;
-  });
+/* The bar at the foot of a phone. */
+function paintBar() {
   const cur = K.current();
   const stepN = cur && !K.completed ? String(cur.n ?? '') : '';
   /* Done where Done is what the step needs: at once if there is nothing to be
      shown, or else once you have been shown it. */
-  const flown = !!(K.flown() && (!K.target() || shown === K.curStep));
+  const flown = !!(K.flown() && (!K.target() || shown === K.curStep)) || !!(K.already && !K.completed);
+  if (flown !== stepbarFlown || K.curStep !== barStep) stepbarAt = performance.now();
+  barStep = K.curStep;
   stepbarFlown = flown;
   put($('#stepbarShow'), K.completed ? 'What next' : flown ? $('#btnOk').textContent : 'Show me');
   const out = K.completed ? '' : K.lost();
@@ -1250,6 +1311,49 @@ function frame(now) {
     $('#stepbar').classList.toggle('long', false);
     $('#stepbar').classList.toggle('long', how.scrollWidth > how.clientWidth);
   }
+}
+let did = false;                      // the switch that did it is still being looked at
+function frame(now) {
+  requestAnimationFrame(frame);    // first, so one bad frame cannot be the last
+  const dt = (now - last) / 1000;
+  last = now;
+  if (!menu.isOpen) {              // the run waits while you are in the menu
+    sim.tick(dt);
+    K.paused = looking() || fingers.size > 0;      // nothing counts down while you are looking at something else
+    K.check(Math.min(0.25, dt));   // real seconds, for the flown-step dwell
+  }
+  const tgt = K.completed ? null : K.target();        // finished: nothing left to point at
+  if (seeing && !looking()) seenIt();
+  const still = !!seeing || fingers.size > 0;
+  if (!still) moveOn(tgt);
+  if (!menu.isOpen) {              // it covers all of this
+    noteHand(tgt);
+    if (!K.completed && !still) stepMoved();
+    const w = V.want = V.guided && !K.completed && !K.waiting(K.current()) ? K.wants() : null;
+    const c = w && w.dir && controlOf(tgt);
+    /* it has done the step, or put back what was out */
+    if (seeing && !seeing.got && seeing.asked && seeing.list === K.procedure)
+      seeing.got = !K.astray() && (seeing.back || K.sync()[seeing.step] && !K.skipped()[seeing.step]);
+    did = !!seeing && seeing.got;
+    tapWant(!did && c && !c.tray && !c.stack ? w.dir : 0);
+    document.body.classList.toggle('did', did);
+    V.did = did ? seeing.id : null;
+    if (did) V.want = null;
+    V.render(did ? seeing.id : isMenuTarget(tgt) || K.idle() ? null : tgt);
+    V.paintTray();
+    paintTabs(tgt);
+  }
+  if (!did) K.render();            // the words stay with the switch, and go on when it does
+  else K.sayDone();
+  if (!menu.isOpen) { sayStray(); commsLater(); }
+
+  const S = sim.S;
+  stripCells.forEach(c => {
+    const now = c.read(S) + (c.ins ? insLeft(S) : '');
+    if (now !== c.was) c.node.textContent = c.was = now;
+  });
+  if (!did) paintBar();
+  else put($('#stepbarHow'), barWas.says = 'Done');
   // the cautions themselves where the jet keeps them, and not the lamps, which a test lights
   const lit = cautionLamps.filter(c => (S.warn || S.caution)[c.id]);
   const litNow = cautionRoom + ' ' + lit.map(c => c.id).join();

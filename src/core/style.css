@@ -131,6 +131,8 @@ button.srow:disabled{opacity:.5;cursor:default;background:none}
 }
 #viewport{position:absolute;inset:0;overflow:hidden}
 #world{position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform}
+#world.glide{transition:transform .32s cubic-bezier(.3,.1,.2,1)}
+@media (prefers-reduced-motion:reduce){#world.glide{transition:none}}
 /* A view image is scaled into the 1920x1080 world box. `contain` lets a view
    whose region of the artwork is not 16:9 keep its own shape and be
    letterboxed here rather than in the file -- which is what lets the
@@ -213,6 +215,11 @@ body.labels .hs:hover{z-index:7}
 body.labels .hs:hover .val{font-size:calc(12px / var(--z,1));background:var(--placard)}
 body.labels .hs.lit{border-color:rgba(255,176,46,.55)}
 .hs.cue{z-index:6}
+/* just worked, and that was the step done: the same ring in green, and still */
+body.did .step.now .do,body.did #stepbarHow{color:var(--lit)}
+body.did .step.now .how,body.did .step.now .where,body.did .step.now .wait{visibility:hidden}
+body.did #world,body.did #dock{--cue:var(--lit)}
+body.did .hs.cue::after,body.did .gauge.cue::after,body.did .handle.cue::after{animation:none;box-shadow:0 0 calc(14px / var(--z,1)) calc(5px / var(--z,1)) rgba(94,210,130,.6)}
 .hs.cue .val,.gauge.cue .val{color:var(--cue);box-shadow:0 0 0 calc(1px / var(--z,1)) var(--cue)}
 .hs.low .val:not(.put){bottom:auto;top:100%;margin:calc(6px / var(--z,1)) 0 0}
 .hs.atl .val:not(.put){left:0;transform:none}

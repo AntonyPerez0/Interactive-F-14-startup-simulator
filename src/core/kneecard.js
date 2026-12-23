@@ -39,7 +39,8 @@ export function createKneecard(sim, ac) {
       const over = () => {
         const a = this.box.getBoundingClientRect();
         return nodes.some(n => {
-          const b = n.getBoundingClientRect();
+          /* on the photo, which may still be on its way: where it will be */
+          const b = this.landed && n.closest && n.closest('#world') ? this.landed(n) : n.getBoundingClientRect();
           return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
         });
       };

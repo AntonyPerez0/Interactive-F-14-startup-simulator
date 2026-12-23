@@ -300,6 +300,76 @@ if (!failed) {
   chip.click();
   say(opened && panel.hidden, 'the sound button opens its panel and shuts it');
 
+  /* A finger. Resting on a switch it makes a context menu, which is a mouse's right
+     click; a drag that ends on one makes a click; and a tap on its way when the page
+     moves the photo was meant for what was there before. None of them works a switch. */
+  {
+    const fire = (node, type, props = {}) => listeners.filter(([n, t]) => n === node && t === type).forEach(([,, f]) =>
+      f({ type, isPrimary: true, button: 0, detail: 1, clientX: 50, clientY: 50, pointerType: 'touch', target: makeEl(), preventDefault() {}, stopPropagation() { this.stopped = true; }, ...props }));
+    const win = globalThis.window, world = byId.world, stage = byId.stage;
+    byId.btnReset.click(); frames(90);
+    const says = n => (frames(2), n.getAttribute('aria-label'));
+    const hot = () => registry.filter(n => n._classes.has('hs') && n.parentNode && n.parentNode.children.includes(n));
+    const plain = ac.controls.find(c => c.view === ac.views[0].id && c.kind === 'sw' && c.states.length === 3 && !c.spring && !c.holdFor && !c.live && !c.tray && !c.stack);
+    const sw = hot().filter(n => n.dataset.id === plain.id).at(-1), on = { target: { closest: q => q.includes('.hs') ? sw : null } };
+    const down = p => { fire(win, 'pointerdown', { ...on, ...p }); fire(stage, 'pointerdown', { ...on, ...p }); };
+    const up = () => fire(win, 'pointerup', on);
+    let was = says(sw);
+    down(); fire(world, 'contextmenu', on); up();
+    say(says(sw) === was, 'a finger resting on a switch does not work it', plain.id);
+    down(); up(); fire(world, 'click', on);
+    let now = says(sw);
+    if (now === was) { byId.tapdown.click(); down(); up(); fire(world, 'click', on); now = says(sw); byId.tapup.click(); }
+    say(now !== was, 'a tap does', now);
+    was = now;
+    down(); fire(win, 'pointermove', { clientX: 90 }); up();
+    let stopped = false;
+    fire(win, 'click', { ...on, stopPropagation() { stopped = true; } });
+    say(stopped, 'and the click at the end of a drag is stopped');
+    down(); fire(win, 'pointermove', { clientX: 55, clientY: 54 }); up();
+    stopped = false; fire(win, 'click', { ...on, stopPropagation() { stopped = true; } });
+    say(!stopped, 'a tap that wobbles is still a tap');
+
+    /* The step's own switch: the page waits until it has been seen to move. */
+    byId.btnReset.click(); frames(120);
+    let took = 0;
+    for (let i = 0; i < 25 && !took; i++) {
+      const cue = hot().find(n => n._classes.has('cue')), c = cue && ac.controls.find(x => x.id === cue.dataset.id);
+      if (!c || c.holdFor || c.spring) { byId.btnSkip.click(); frames(100); continue; }
+      const at = { target: { closest: q => q.includes('.hs') ? cue : null } };
+      for (const way of ['tapup', 'tapdown']) {
+        byId[way].click(); fire(win, 'pointerdown', at); fire(win, 'pointerup', at); fire(world, 'click', at); frames(1);
+        if (doc.body._classes.has('did')) break;
+      }
+      if (doc.body._classes.has('did')) { const from = clock; while (doc.body._classes.has('did') && clock - from < 5000) frames(1); took = clock - from; }
+      else { byId.btnSkip.click(); frames(100); }
+    }
+    byId.tapup.click();
+    say(took > 1000 && took < 2000, 'a switch that ends a step is shown before the page moves on', Math.round(took) + ' ms');
+
+    /* And it never moves the photo while a finger is down: the finger would come up on
+       something else. The same steps with a finger on the glass, and then without. */
+    byId.btnReset.click(); frames(120);
+    let under = 0, after = 0;
+    for (let i = 0; i < 40; i++) {
+      const cue = hot().find(n => n._classes.has('cue')), c = cue && ac.controls.find(x => x.id === cue.dataset.id);
+      const at = cue && { target: { closest: q => q.includes('.hs') ? cue : null } };
+      if (c && !c.holdFor) for (const way of ['tapup', 'tapdown']) {
+        byId[way].click(); fire(win, 'pointerdown', at); fire(win, 'pointerup', at); fire(world, 'click', at); frames(1);
+        if (doc.body._classes.has('did')) break;
+      }
+      const put = world.style.cssText;
+      fire(win, 'pointerdown'); frames(100);
+      if (world.style.cssText !== put) under++;
+      fire(win, 'pointerup'); frames(5);
+      if (world.style.cssText !== put) after++;
+      byId.btnSkip.click(); frames(40);
+    }
+    byId.tapup.click();
+    say(!under && after > 0, 'the page moves the photo only once the finger is off it', after + ' times after, ' + under + ' under');
+    byId.btnReset.click(); frames(60);
+  }
+
   /* Start again puts a landing back in the air where it began. */
   if (PROC) {
     const alt = AC === 'f14b' ? 'inAlt' : 'dgStbyAlt';

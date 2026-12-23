@@ -11,7 +11,7 @@ import { titled } from './howto.js';
 
 /* A step that is already right when you get to it stays up this long, in real
    seconds, so you see where its switch is before the list moves on. */
-const DWELL = 1.3, READ = 3;          // the longer one if there is a dial to look at
+const DWELL = 4, READ = 6;            // the longer one if there is a dial to look at
 const words = html => html.replace(/<[^>]+>/g, '');
 const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times';
 
@@ -53,6 +53,7 @@ export function createChecklist(sim, ac) {
     aim: null,                    // what was pointed at when you last had a hand on something
     back: null,                   // and the switch it wanted put back, if that is what it was
     detour: false,                // or it was something that had to come `first`
+    paused: false,                // you are still looking at the last switch: nothing counts down
     peek: false,                  // you are looking up another step, see build()
     wrong: [],                    // switches set wrong on purpose: { id, value, was, found }
 
@@ -141,6 +142,7 @@ export function createChecklist(sim, ac) {
           if (st.ack && i === this.curStep) { this.confirm(); return; }
           if (this.skipped()[i]) { this.goBack(i); return; }
           this.rows.forEach(r => r.classList.toggle('peek', r === d));   // its note, to read ahead
+          this.onLeave?.();                    // the step you are on first, as it is
           const at = this.curStep;
           this.curStep = i;
           this.peek = true;                    // this step's switch, not one you have knocked out
@@ -187,7 +189,7 @@ export function createChecklist(sim, ac) {
         /* Right before you got to it. Left at that it would tick in the same
            instant and you would never be shown where it is. */
         if (this.seen !== i && !this.flush && dtReal > 0) {
-          this.dwell += dtReal;
+          if (!this.paused) this.dwell += dtReal;
           if (this.dwell < (L[i].look ? READ : DWELL)) { now = true; break; }
         }
         this.dwell = 0;
@@ -212,10 +214,10 @@ export function createChecklist(sim, ac) {
       const cur = L[this.curStep];
       if (cur && cur.ack && !done[this.curStep]) {
         const hold = cur.hold ?? this.ackHold;
-        this.readT += dtReal;
+        if (!this.paused) this.readT += dtReal;
         if (this.waiting(cur) || this.moved() || !arrived(S)) this.ackT = 0;
         else if (hold > 0 || this.said) {
-          this.ackT += dtReal;
+          if (!this.paused) this.ackT += dtReal;
           if (this.said || this.left(cur) <= 0) { this.tick(this.curStep); this.ackT = 0; }
         }
       } else {
@@ -331,7 +333,7 @@ export function createChecklist(sim, ac) {
     /* You say a flown step is done. If the jet is not there yet it hurries. */
     confirm() {
       const st = this.current();
-      if (this.already) { this.hurry(); return; }
+      if (this.already) { this.dwell = 0; this.already = false; this.tick(this.curStep); return; }     // this one, and the next is shown in its turn
       if (!this.flown()) return;
       this.said = true;
       if (arrived(sim.S)) this.tick(this.curStep);
@@ -527,6 +529,9 @@ export function createChecklist(sim, ac) {
       this.onHint?.();
     },
 
+    /* The step on show, which is the one that has just been done: see `did` in app.js. */
+    sayDone() { const row = this.rows && this.rows[this._lastNow]; if (row) put(row.querySelector('.do'), 'Done'); },
+
     render() {
       const done = this.sync(), missed = this.skipped();
       const board = $('#board');
@@ -569,11 +574,15 @@ export function createChecklist(sim, ac) {
       const flown = !all && this.flown(), wait = all || !cs ? '' : this.waiting(cs);
       const hold = flown ? (cs.hold ?? this.ackHold) : 0;
       const ok = $('#btnOk');
-      ok.classList.toggle('gone', !flown);
+      /* and one that was right already counts down the same way, so it is plain that it
+         is the list that moves on, and that nobody has pressed anything */
+      const next = !all && this.already && !!cs;
+      ok.classList.toggle('gone', !flown && !next);
       $('#btnHint').classList.toggle('gone', flown && !cs.tgt && !cs.look);
-      $('#btnHint').classList.toggle('go', !flown && !this.idle());
+      $('#btnHint').classList.toggle('go', !flown && !this.already && !this.idle());
       // the count only means something once the jet is where the step wants it
-      if (flown) put(ok, this.said ? 'Nearly there' : hold > 0 && this.ackT > 0 ? 'Done (' + Math.max(1, Math.ceil(this.left(cs))) + ')' : 'Done');
+      if (next) put(ok, 'Next (' + Math.max(1, Math.ceil((cs.look ? READ : DWELL) - this.dwell)) + ')');
+      else if (flown) put(ok, this.said ? 'Nearly there' : hold > 0 && this.ackT > 0 ? 'Done (' + Math.max(1, Math.ceil(this.left(cs))) + ')' : 'Done');
 
       const row = this.rows[this.curStep];
       if (row) {
@@ -586,7 +595,13 @@ export function createChecklist(sim, ac) {
         row.classList.toggle('astray', !!out);
       }
 
-      if (all && !this.completed) { this.completed = true; this.showComplete(); }
+      /* the last switch of all, undone again while it was still being looked at */
+      if (all && !this.completed && Object.keys(this.out).some(id => asks(cs).has(id) && sim.S.sw[id] !== this.kept[id])) {
+        done[total - 1] = false;
+        this.out = {};
+        return;
+      }
+      if (all && !this.completed && !this.paused) { this.completed = true; this.showComplete(); }
 
       if (this._lastNow !== this.curStep) {
         this._lastNow = this.curStep;
