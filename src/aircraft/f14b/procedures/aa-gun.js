@@ -1,10 +1,11 @@
 /* F-14B · M61 GUN, air to air — Chuck's guide Part 10 sections 3.1 to 3.3. */
-import { bvrSetup } from '../systems.js';
+import { bvrSetup, wrongOne } from '../systems.js';
+import { KEEP } from './aa-common.js';
 
 // starts on Sparrow, so cycling the selector to GUN is something you have to do
-export const setup = sim => { bvrSetup(sim); sim.S.sw.weaponSel = 'sp'; };
+export const setup = sim => { bvrSetup(sim, 'gun', 'gun'); sim.S.sw.weaponSel = 'sp'; };
 export const meta = { id:'aa-gun', crew:'pilot', phase:'combat',
-                      name:'Guns · M61 air to air', view:'front' ,
+                      name:'Guns · M61 air to air', view:'front' , scramble:[], keep:KEEP,
                       ending:{ title:'Rounds Away', sub:'Guns employed.' } };
 
 export const steps = [
@@ -22,11 +23,13 @@ export const steps = [
   note:'The knob is right of the display power switches, above the STEER CMD row, with the ELEV LEAD window above it. You do not need it for air to air: the default gun mode already leads, pipper at 1,000 ft and diamond at 2,000 ft. It is worth knowing where it lives.',
   tgt:'gunLead', view:'front', ack:true, done:()=>false },
 { g:'2 · Employ', t:'Weapon selector — hold it in and cycle to <b>GUN</b>',
-  note:'On the throttle grip, so it lives in the tray at the top left.',
+  note:'It is on the control stick, so it is in the panel under the photo.',
   tgt:'weaponSel', done:s=>s.sw.weaponSel==='gun' },
 { g:'2 · Employ', t:'Put the <b>pipper on the target</b> and pull the lead',
-  note:'The pipper is the 1,000 ft solution and the diamond the 2,000 ft one. Put the right one on him for the range you are shooting at.',
-  ack:true, done:()=>false },
+  note:'In the jet both marks are on the HUD: the pipper is the 1,000 ft solution and the diamond the 2,000 ft one. The HUD is not drawn here, and the trainer holds him in front of you. So watch the panel under it: HOT TRIG is lit when he is close enough to shoot.',
+  look:['dgAcm'], ack:true, done:()=>false },
 { g:'2 · Employ', t:'<b>Trigger, second stage</b>',
+  look:['dgAcm','dgRounds'], ctx:['weaponSel','masterArm','masterMode'],
+  first:s=>wrongOne(s,[['weaponSel','gun'],['masterArm','on'],['masterMode','aa']]),
   tgt:'trigger', done:s=>!!s.bvr && s.bvr.gunFired },
 ];

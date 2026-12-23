@@ -3,7 +3,8 @@
 A browser trainer for DCS cockpit procedures. Click the real switches on real
 cockpit screenshots; the aircraft is simulated underneath, so each checklist step
 ticks itself off when the jet actually reaches that state rather than when you
-say it has.
+say it has. The dials, counters and displays in the photos are live too, and read
+what the simulated jet is doing.
 
 Ships two aircraft: the **F-14B Tomcat** and the **F/A-18C Hornet**.
 
@@ -20,8 +21,8 @@ Ships two aircraft: the **F-14B Tomcat** and the **F/A-18C Hornet**.
 | air to air | pilot | AIM-7M Sparrow | 13 |
 | air to air | pilot | AIM-54 Phoenix · single target | 13 |
 | air to air | RIO | AIM-54 Phoenix · six shooter | 16 |
-| landing | pilot | Landing · shore VFR | 20 |
-| landing | pilot | Landing · carrier Case I | 40 |
+| landing | pilot | Landing · shore VFR | 26 |
+| landing | pilot | Landing · carrier Case I | 42 |
 | shutdown | pilot | Shutdown · pilot | 21 |
 | shutdown | RIO | Shutdown · RIO | 14 |
 
@@ -29,22 +30,17 @@ Ships two aircraft: the **F-14B Tomcat** and the **F/A-18C Hornet**.
 
 | phase | procedure | steps |
 |---|---|---|
-| start-up | Cold start | 57 |
-| takeoff | Carrier launch | 21 |
-| landing | CASE I recovery | 18 |
+| start-up | Cold start | 58 |
+| takeoff | Carrier launch | 28 |
+| landing | CASE I recovery | 30 |
 | combat | Combat systems | 14 |
-| shutdown | Shutdown | 25 |
+| shutdown | Shutdown | 27 |
 
-179 controls across four views, with the APU, both F404s, the generators,
-hydraulics, the bleed air the fire test steals and the INS alignment all
-simulated — so 109 of the 135 steps confirm themselves off aircraft state rather
-than off a tap. `node tests/fa18c.mjs` drives every step of every checklist
-through that model and fails if any of them cannot be reached.
-
-The Hornet's views are composed rather than screenshotted: `tools/compose-fa18c.py`
-cuts a full cockpit layout drawing into four 1920x1080 images and emits the
-hotspot coordinates from the same transform, so the picture and the hitboxes
-cannot drift apart. Read CREDITS.md before publishing that drawing.
+Three views, with the APU, both F404s, the generators, hydraulics, the bleed air
+the fire test steals, the INS alignment and the pages of the DDIs all simulated,
+so most steps confirm themselves off aircraft state rather than off a tap.
+`node tests/play.mjs fa18c` plays every checklist through that model and fails if
+any step cannot be reached.
 
 ## Sources
 
@@ -80,15 +76,28 @@ npm test             # headless checks, no browser needed
   checks idle engine parameters against the guide's numbers, exercises the failure
   paths (hung start, rejected CAP entry, brake released mid-alignment) and verifies
   no hotspots overlap and every step target resolves.
-- **`tests/dom-smoke.js`** — boots the actual app against a minimal fake DOM and
-  renders 240 frames. It cannot tell you whether anything *looks* right, but it
+- **`tests/instruments.mjs`** — works every checklist and asks every instrument
+  for its data, its words and its picture at each step. It fails on a NaN, on an
+  exception, on a cut-out that is not there, and on an instrument that never moves.
+- **`tests/readings.mjs`** — puts the jet in a known state and follows each needle to
+  the photo: does its tip point at the mark printed for that number? Then the signs
+  (bank, turn, climb), both engines from rest at 60 and 144 frames a second, fuel burned
+  in ten minutes, and where the display pushbuttons are.
+- **`tests/play.mjs`** — works every checklist to the end in frames of a sixtieth of a
+  second, pressing only what each step points at. It watches the flying on the way: it has
+  to get where the step says, at the rate its note gives, before the next step comes up.
+- **`tests/hints.mjs`** — reaches every step, puts its switches in each wrong position
+  with real clicks, and then does what the page says, word for word. The step has to get
+  done that way, and everything it points at has to be there to be pressed.
+- **`tests/worker.mjs`** — runs `sw.js` against a server that can be made to fail.
+- **`tests/dom-smoke.js`** — boots the actual app against a minimal fake DOM, for
+  each jet, and renders every view. It cannot tell you whether anything *looks* right, but it
   catches missing exports, missing element ids, bad selectors and anything that
   throws on load. Its `classList.toggle` also refuses a non-boolean, because
   passing `undefined` there flips the class every frame.
-
 - **`tests/audit.mjs`** — faults that were once live while the rest was green: a
   procedure the menu never listed, a checklist that opened already ticked, a
-  Scramble that solved steps, one control buried under another.
+  scrambled start that solved steps, one control buried under another.
 
 ## Layout
 
@@ -96,27 +105,35 @@ npm test             # headless checks, no browser needed
 index.html                     shell; all chrome is generated from the aircraft
 src/core/                      everything aircraft-agnostic
   sim.js                       switch state machine, event bus, tick driver
-  views.js                     photos, pan/zoom, hotspots, instruments, calibration
+  views.js                     photos, pan/zoom, hotspots, levers, calibration
+  instruments.js               the dials and displays: one canvas each, over the photo
+  glyphs.js                    the lettering the displays draw with
+  labels.js                    where a name goes when you point at something
+  flight.js                    airspeed, height and heading, for the flight instruments
   checklist.js                 step gating, progress, completion card
+  howto.js                     the line that says how to work a switch, for mouse or finger
   kneecard.js                  the in-game kneeboard (RSHIFT+K, page with [ and ])
-  menu.js                      home screen: aircraft, then procedure by phase
+  menu.js  menu.css            the screens before the cockpit, and the completion card
   parts.js                     the switches cut from the photos: moves, presses, lights them
   app.js                       bootstrap, tabs, radio menus, frame loop
-  dom.js  style.css
+  dom.js  style.css            style.css also holds the colours everything uses
 src/aircraft/
   registry.js                  built modules, plus the hangar catalogue
   f14b/
     index.js                   manifest: views, procedures, menus, status strip
     controls.js                every switch, with its photo coordinates
     parts.js                   written by tools/build-parts.py
-    gauges.js                  tapes, readouts, display covers
+    gauges.js                  the list of instruments
+    instruments/*.js           the instruments, by area of the cockpit
+    instruments/*.art.js       written by tools/build-instruments.py
     systems.js                 engines, hydraulics, electrics, INS, CAP entry
     procedures/*.js            one file per checklist
 assets/f14b/*.jpg              cockpit photos
 .nojekyll                      stops GitHub Pages running Jekyll over the source
 tools/bundle.py                single-file build
 tools/build-parts.py           cuts the switches out of the photos, per tools/parts/
-tests/run.js                   headless test suite
+tools/build-instruments.py     cuts the needles and counters out, per tools/instruments/
+tests/                         the checks npm test runs; tests/all.js lists most of them
 ```
 
 ## Adding a procedure
@@ -124,7 +141,8 @@ tests/run.js                   headless test suite
 Create `src/aircraft/f14b/procedures/shutdown.js`:
 
 ```js
-export const meta = { id:'shutdown', crew:'pilot', name:'Shutdown', view:'consoles' };
+export const meta = { id:'shutdown', crew:'pilot', phase:'shutdown', name:'Shutdown', view:'consoles',
+  ending:{ title:'Cold and Dark', sub:'Brake set, chocks in.' } };
 
 export const steps = [
   { n:1, g:'1 · Shutdown', t:'Throttles — <b>CUTOFF</b>',
@@ -133,10 +151,13 @@ export const steps = [
 ```
 
 Then add it to the `procedures` array in `src/aircraft/f14b/index.js`. It appears
-on the home screen automatically, filed under its `phase` — `startup`, `combat`,
-`landing` or `shutdown`. A phase with nothing in it shows as "Not built yet".
+in the menu automatically, filed under its `phase` — `startup`, `takeoff`, `combat`,
+`landing` or `shutdown`. A line about it in `BRIEFS` in `src/core/menu.js` is shown
+under its name.
 
-`meta` needs `id`, `crew`, `phase`, `name` and `view` (the tab to open on).
+`meta` needs `id`, `crew`, `phase`, `name`, `view` (the tab to open on) and
+`ending:{ title, sub }`, the words on the completion card. `scramble` lists the switches
+it may be started with wrong (see [Practising without help](#practising-without-help)).
 
 `tick(sim, dt, dtReal)` gets both the compressed and the real elapsed time.
 Use `dtReal` for anything that should run at wall-clock speed regardless of the
@@ -146,13 +167,48 @@ A procedure may also export `setup(sim)`, run straight after the reset, to hand
 the aircraft over in some other state. The landing procedures use
 `setAirborne()` — engines at half throttle, generators on, hydraulics up, INS
 aligned, gear and flaps away — because a landing obviously does not start cold
-and dark. **Restart** re-applies it.
+and dark. **Start again** re-applies it.
 
 Steps that are flown rather than switched carry `ack:true` and a `done` that
-never returns true. Tap the line to confirm one, or leave it and it confirms
-itself after five real seconds — the badge counts down. Override the dwell with
-`hold: <seconds>` per step, or `hold: 0` to require a tap. The landing
-procedures use these for the pattern work.
+never returns true. They have a **Done** button (or press Enter), and left alone
+one confirms itself after five real seconds — the button counts down. Override the
+dwell with `hold: <seconds>` per step, or `hold: 0` to require a press. The five seconds
+start only when the jet has got to where the step wants it; **Done** pressed before that
+hurries it along. The landing procedures use these for the pattern work.
+
+There is no flight model. A step says what you should be flying, and the flight
+instruments settle there at a believable rate:
+
+```js
+{ n:12, t:'Downwind, <b>600 ft</b> at 150 kt', ack:true, fly:{ ias:150, alt:600, hdg:250 } }
+```
+
+`fly` takes `ias`, `alt`, `hdg`, `bank`, `aoa`, `pitch`, `ground` (the height of what is
+under the wheels), and `rng` and `brg`, how far and which way the ship or field is. A step
+only names what changes; the rest is kept from the steps before. Three more hold for that
+step alone: `vs`, the ft/min to climb or descend at, `turn`, the bank to turn with, and
+`accel`, the kt a second, for a catapult or a wire. If the note gives a rate of descent,
+put the same figure in `vs`: a test compares the two. `through:true` is for a descent that
+carries on into the next step, so that the jet does not level off in between. What the needles read is `S.air`
+(`src/core/flight.js`).
+
+A step that must not be done yet can say what it is waiting for. While `wait` returns
+words the step cannot finish, and the words are shown on it:
+
+```js
+{ t:'At <b>250 kt</b> — gear <b>DOWN</b>', tgt:'gearHandle', fly:{ ias:240 }, look:['inAsi'],
+  wait: s => s.air.ias > 252 ? `Slowing: ${Math.round(s.air.ias)} kt. Gear at 250.` : '',
+  done: s => s.sw.gearHandle === 'down' }
+```
+
+`look` lists what a step is read from, controls or instruments, all in one photo. The
+view goes to them when the step comes up, without a press. Give one to every step that has
+nothing to click, and to any whose result shows somewhere else than on its switch.
+
+Do not write which mouse button to press. The page works out which way the switch has to
+go and says so in the words for a mouse or for a finger. Where those words will not do, the
+step can give its own in `how`, as text or as a function of the state; a function that
+returns nothing leaves it to the page.
 
 A step is just `done(state) -> boolean`. Steps are gated in order, so one whose
 condition already holds on a cold jet still waits its turn instead of passing
@@ -183,6 +239,9 @@ that is how the seven WCS MODE buttons drive one `radarMode`:
 { id:'rm_twsauto', kind:'push', sets:{ id:'radarMode', value:'twsauto' },
   watch: s => s.sw.radarMode === 'twsauto' }
 ```
+
+A button that has to be held declares `holdFor`, in seconds, or a function of the state
+that returns them.
 
 `watch` may be a predicate as well as a caution-flag name; a control lights when
 it returns true.
@@ -217,6 +276,41 @@ doing. The same pattern drives the CAP keypad:
   done: s => s.rio.entered.lat },
 ```
 
+## Instruments
+
+Every dial, counter and display in the photos is an instrument: a canvas laid over
+its place in the photo. A dial is not drawn. Its needle is cut out of the photo, the
+face behind it is repaired, and the two are put back together at today's reading. A
+display is drawn, because the photo can only show one page of it.
+
+```js
+{ id:'dgBrake', view:'front', kind:'inst', name:'BRAKE PRESSURE',
+  x:294, y:999, w:60, h:34, art,              // art comes from the .art.js beside it
+  data: S => ({ a: angleOf(S.brakePsi) }),    // all that the picture depends on
+  draw(c, d, A) { A.face('brake'); A.put('brake', { rot: d.a }); },
+  read: S => S.brakePsi + ' psi',             // the reading in words
+  smooth: { a: 4 } }                          // trails behind, as a needle does
+```
+
+`draw` works in photo coordinates. It runs only when what `data` returns has changed,
+so nothing that ticks belongs in `data` unless it shows. `A.face`, `A.put` and
+`A.drum` lay down cut-outs. `hits` lists things on a display that can be pressed, such
+as radar tracks. `deco:true` is for something that is only a picture: it has no label
+and cannot be pointed at. If an instrument throws, it is marked and logged once and
+the rest carry on. The full record is described at the top of `src/core/instruments.js`.
+
+Pointing at one shows its name and reading, tapping does the same on a phone, and from
+the keyboard Tab reaches the first and the arrow keys go round the rest.
+
+To change a cut-out, edit its spec in `tools/instruments/<aircraft>/<area>.json`
+([how](tools/instruments/README.md)), then:
+
+```bash
+python3 tools/build-instruments.py --only f14b/engine --sheet /tmp/look.png --zoom 4
+python3 tools/build-instruments.py --only f14b/engine   # writes inst-*.webp and .art.js
+python3 tools/build-sw.py                               # last, as always
+```
+
 ## The kneeboard
 
 `RSHIFT+K` opens it, `[` and `]` page through it. It is rendered from
@@ -244,8 +338,9 @@ points at a radio menu.
 
 Times and attempts are kept in the browser's own storage — runs, completions,
 clean runs and a best time per procedure. Nothing is sent anywhere, and it works
-on a static host. The hangar shows your totals with a **Clear** button, each
-procedure card shows its best time, and the completion card flags a new record.
+on a static host. The aircraft screen shows your totals with a **Clear** button, the
+list of procedures ticks what you have finished with your best time beside it and
+marks the one to fly next, and the completion card flags a new record.
 
 A best time only counts for a **clean** run — no skipped steps, no faults —
 otherwise skipping everything would win.
@@ -262,14 +357,14 @@ website; nothing is packaged or published anywhere.
 
 Code is fetched **network-first**, so a deploy is always picked up and nobody can
 get stranded on a stale build. Only the cockpit photos are cache-first, because
-they are large and never change.
+they are large and never change. Only good answers are kept: an error from the server is
+passed on and asked for again next time.
 
 The photos are left out of the worker's install step, so the first visit does not
 download all of them at once. The page fetches only the view on screen; others
 load when their tab is first opened. About 15 seconds after the page has loaded,
-it asks the worker to cache the remaining photos and the switches cut from them
-(skipped under Save-Data), so
-every view still works offline.
+it asks the worker to cache the remaining photos and the switches and needles cut
+from them (skipped under Save-Data), so every view still works offline.
 
 Every cockpit JPEG has a WebP twin beside it, offered first through `<picture>`
 with the JPEG as fallback. After adding a photo run `python3 tools/make-webp.py`
@@ -322,40 +417,54 @@ timestamp — no addresses, no cookies.
 ## Adding an aircraft
 
 The hangar lists every entry in `catalogue` in `src/aircraft/registry.js`.
-Entries without a `module` are shown greyed out, so the list doubles as a
-roadmap. To build one, copy the shape of `src/aircraft/f14b/`:
+Entries without a `module` are named in one line under the jets that are built, so
+the list doubles as a roadmap. To build one, copy the shape of `src/aircraft/f14b/`:
 
 - `controls.js` — one record per switch with its pixel position in the photo,
   its states listed bottom-to-top, and the label for each state
-- `gauges.js` — instruments and the covers that black out unpowered displays
+- `gauges.js` — the instruments, usually gathered from `instruments/*.js`
 - `systems.js` — `initState`, `onChange`, `tick`; the core calls these and knows
-  nothing else about the jet
+  nothing else about the jet. A jet that starts somewhere other than sea level says
+  so with `S.air = parked({ alt, ground })`
 - `index.js` — views, procedures, radio menus, status strip
 - import it in `src/aircraft/registry.js`, add it to `aircraft`, and hang it on
   its catalogue entry as `module`
 
-It then appears as selectable in the hangar. `?aircraft=<id>` still works for
-jumping straight in.
+It then has a card on the aircraft screen. `?aircraft=<id>` opens its list of
+procedures, and `?aircraft=<id>&proc=<id>` goes straight into one.
 
 The catalogue reflects the DCS line-up as I knew it; add or correct entries
 freely — they are plain data.
 
-## The tray
+## Levers under the photo
 
-Controls that are not visible in any photo — stick and throttle switches, the
-seat and canopy — live in a small panel top left. It is rebuilt for each
-procedure and only lists what that procedure actually involves, worked out from
-what its steps point at, list as `ctx`, or read in `done()`. A cold start shows
-two entries, a Phoenix engagement four.
+Controls that no photo shows — stick and throttle switches, the seat and canopy — are
+levers in a panel under the photo, or behind a **Levers** button on a small screen.
+The panel is rebuilt for each procedure and only lists what that procedure actually
+involves, worked out from what its steps point at, list as `ctx`, or read in `done()`.
+`tray:true` puts a control there, and `place:[where, name, kind]` says where it is in
+the jet and what kind of lever it is (`bat`, `lever`, `thumb`, `throttle`, `stripe`,
+`wheel`, `modes` or `press`).
 
 If a step needs an off-panel control that none of that catches, name it in
 `ctx`. A test drives every procedure to completion and fails if it had to touch
-a tray control the tray would not have offered.
+one the panel would not have offered.
+
+## Practising without help
+
+**View** turns off the amber ring on the next switch. **Start again** offers to leave
+a few switches in the wrong position without saying which, to be found the way a
+cockpit check finds them.
+
+Which switches is up to the procedure: `scramble` on the aircraft gives the wrong
+position of each, and `scramble: ['parkBrake', ...]` in a procedure's `meta` names the
+ones that matter to it. Only list one that some step puts right. A test sets them all
+wrong, follows the steps, and fails if one is still wrong at the end.
 
 ## Placing hotspots
 
-Getting a switch onto its photo coordinate is the fiddly part. Hit **Calibrate**,
-drag any ring or gauge onto the real control, then **Copy layout JSON** and paste
+Getting a switch onto its photo coordinate is the fiddly part. Choose **Calibrate**
+in the **View** panel, drag any ring or instrument onto the real control, then **Copy layout JSON** and paste
 the numbers back into `controls.js`. The box is only what can be clicked; how the
 switch itself moves is in its cut-out spec (above).
 
@@ -364,5 +473,5 @@ without visual confirmation — check those first.
 
 ## Credits
 
-Cockpit artwork belongs to Heatblur and Eagle Dynamics. Procedures are taken from
-Chuck's DCS F-14B guide.
+Cockpit artwork belongs to Heatblur and Eagle Dynamics. Procedures follow Chuck's
+DCS guides. See CREDITS.md.

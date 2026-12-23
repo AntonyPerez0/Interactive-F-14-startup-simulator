@@ -385,20 +385,16 @@
  "lampStby": {
   "layers": [
    {
-    "text": {
-     "s": "STANDBY",
-     "at": [
-      740,
-      428.5
-     ],
-     "size": 8.6,
-     "color": [
-      250,
-      190,
-      70
-     ],
-     "glow": 2.2
+    "photo": "rio-right",
+    "mask": {
+     "rect": [
+      720,
+      421.5,
+      42,
+      14
+     ]
     },
+    "feather": 1,
     "lit": true
    }
   ]
@@ -406,20 +402,16 @@
  "lampReady": {
   "layers": [
    {
-    "text": {
-     "s": "READY",
-     "at": [
-      740,
-      446
-     ],
-     "size": 8.6,
-     "color": [
-      90,
-      240,
-      120
-     ],
-     "glow": 2.2
+    "photo": "rio-right",
+    "mask": {
+     "rect": [
+      720,
+      437,
+      42,
+      15
+     ]
     },
+    "feather": 1,
     "lit": true
    }
   ]

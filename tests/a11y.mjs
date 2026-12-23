@@ -16,7 +16,7 @@ console.log('\nAccessibility');
 console.log('-------------');
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const css  = readFileSync(new URL('../src/core/style.css', import.meta.url), 'utf8');
+const css  = ['style.css', 'menu.css'].map(f => readFileSync(new URL('../src/core/' + f, import.meta.url), 'utf8')).join('\n');
 
 /* 1.4.4 Resize text — a page must not forbid zooming. */
 ok('the page does not block pinch zoom',
@@ -65,12 +65,14 @@ const ratio = (a, b) => {
   const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
   return (x + 0.05) / (y + 0.05);
 };
-const ink = hex('ink'), txt = hex('txt'), dim = hex('txt-dim'), phos = hex('phos');
-if (ink && txt) {
+const ink = hex('panel'), txt = hex('txt'), dim = hex('txt-dim'), lit = hex('lit'), cue = hex('cue');
+ok('the colours are where this looks for them', !!(ink && txt && dim && lit && cue));
+if (ink && txt && dim && lit && cue) {
   ok('body text meets AA on the background', ratio(txt, ink) >= 4.5,
      ratio(txt, ink).toFixed(1) + ':1');
-  ok('phosphor green meets AA', ratio(phos, ink) >= 4.5, ratio(phos, ink).toFixed(1) + ':1');
-  ok('dim text meets AA large / AAA-relaxed', ratio(dim, ink) >= 3,
+  ok('green and amber lettering meet AA', Math.min(ratio(lit, ink), ratio(cue, ink)) >= 4.5,
+     ratio(lit, ink).toFixed(1) + ':1, ' + ratio(cue, ink).toFixed(1) + ':1');
+  ok('dim text meets AA too', ratio(dim, ink) >= 4.5,
      ratio(dim, ink).toFixed(1) + ':1  (used for secondary text)');
 }
 

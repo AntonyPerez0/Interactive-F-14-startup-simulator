@@ -6,10 +6,13 @@
    view    'front' | 'consoles'      pilot
            'pilotBoth'               the centre panel, in both pilot photos
            'rioL' | 'rioC' | 'rioR'  RIO
+           'rioAll'                  the middle of his panel, in all three
            tray:true                 not visible in any photo
    states  listed bottom-to-top, so a left-click moves the switch
            up / forward.
    ============================================================ */
+
+import { launchTarget } from './systems.js';
 
 export const controls = [
 
@@ -42,6 +45,10 @@ export const controls = [
   { id:'wingExtTrans', view:'front', kind:'sw', x:260, y:1013, w:36, h:52,
     name:'WING/EXT TRANS', states:['off','auto','oride'],
     lab:{oride:'ORIDE',auto:'AUTO',off:'OFF'}, init:'auto' },
+  /* rocker, sprung to FEED: it goes back by itself a few seconds after a press */
+  { id:'qtySel', view:'front', kind:'sw', x:346, y:1008, w:42, h:58,
+    name:'FUEL QTY SEL', states:['ext','feed','wing'],
+    lab:{wing:'WING',feed:'FEED',ext:'EXT'}, init:'feed' },
   // ---- landing configuration ----
   { id:'hookHandle', view:'front', kind:'lever', x:1658, y:610, w:36, h:115,
     name:'ARRESTING HOOK', states:['up','down'], lab:{up:'UP',down:'DOWN'}, init:'up' },
@@ -89,9 +96,9 @@ export const controls = [
   { id:'throttleR', view:'consoles', kind:'lever', x:450, y:112, w:92, h:214,
     name:'RIGHT THROTTLE', states:['off','idle','half','mil'],
     lab:{off:'CUTOFF',idle:'IDLE',half:'HALF',mil:'MIL'}, init:'off' },
-  { id:'wingSweep', view:'consoles', kind:'lever', x:596, y:34, w:56, h:82,
+  { id:'wingSweep', view:'consoles', kind:'lever', far:true, x:596, y:34, w:56, h:82,
     name:'EMERG WING SWEEP HANDLE', states:['oversweep','fwd','detent'],
-    lab:{oversweep:'OVERSWEEP 68°',fwd:'FWD 20° (raised)',detent:'FWD 20° · IN DETENT'},
+    lab:{oversweep:'OVERSWEEP 75°',fwd:'FWD 20° (raised)',detent:'FWD 20° · IN DETENT'},
     init:'oversweep' },
   { id:'engCrank', view:'consoles', kind:'sw', axis:'x', x:99, y:132, w:76, h:34,
     name:'ENGINE CRANK', states:['left','off','right'],
@@ -166,11 +173,12 @@ export const controls = [
     states:['pulsesrch','pdsrch','rws','twsman','twsauto','pulsestt','pdstt'],
     lab:{pulsesrch:'PULSE SRCH', pdsrch:'PD SRCH', rws:'RWS', twsman:'TWS MAN',
          twsauto:'TWS AUTO', pulsestt:'PULSE STT', pdstt:'PD STT'}, init:'pdsrch' },
-  { id:'weaponSel', tray:true, kind:'lever', name:'WEAPON SELECTOR (throttle)',
+  { id:'weaponSel', tray:true, kind:'lever', name:'WEAPON SELECTOR (stick)',
     states:['gun','sw','sp','ph'],
     lab:{gun:'GUN', sw:'SW \u00b7 Sidewinder', sp:'SP \u00b7 Sparrow', ph:'PH \u00b7 Phoenix'}, init:'gun' },
   { id:'trigger', tray:true, kind:'lever', name:'TRIGGER, SECOND STAGE (stick)',
-    states:['off','fire'], lab:{off:'\u2014', fire:'FIRE'}, init:'off' },
+    states:['off','fire'], lab:{off:'\u2014', fire:'FIRE'}, init:'off',
+    holdFor: s => s.sw.weaponSel === 'ph' ? 3 : 0 },       // a Phoenix wants a long pull, the rest go at once
   { id:'cageSeam', tray:true, kind:'lever', name:'CAGE / SEAM (throttle)',
     states:['caged','seam'], lab:{caged:'CAGED', seam:'SEAM'}, init:'caged' },
   { id:'speedBrake', tray:true, kind:'lever', name:'SPEED BRAKE (throttle)',
@@ -186,7 +194,7 @@ export const controls = [
     states:['kneel','off','extd'],
     lab:{ kneel:'KNEEL \u00b7 launch bar unlocked', off:'OFF', extd:'EXTD \u00b7 bar up and locked' },
     init:'off' },
-  { id:'sweepThumb', tray:true, kind:'lever', name:'WING SWEEP THUMB SWITCH (stick)',
+  { id:'sweepThumb', tray:true, kind:'lever', name:'WING SWEEP THUMB SWITCH (throttle)',
     states:['fwd','aft'], lab:{fwd:'FWD · 20°',aft:'AFT · 68°'}, init:'fwd' },
   { id:'ejectSeat', tray:true, kind:'lever', name:'EJECTION SEAT',
     states:['safe','armed'], lab:{safe:'SAFE',armed:'ARMED'}, init:'safe' },
@@ -287,32 +295,38 @@ export const controls = [
     name:'EL BARS', states:['1','2','4','8'],
     lab:{'1':'1 BAR','2':'2 BAR','4':'4 BAR','8':'8 BAR'},
     angles:[-45, -15, 15, 45], init:'2' },
-  { id:'tgtSize', view:'rioR', kind:'sw', x:560, y:24, w:36, h:56,
+  { id:'tgtSize', view:'rioArm', kind:'sw', x:560, y:24, w:36, h:56,
     name:'TGTS SIZE', states:['large','small','norm'],
     lab:{small:'SMALL · pitbull 6 nm', norm:'NORM · pitbull 10 nm', large:'LARGE · pitbull 13 nm'},
     init:'norm' },
   /* A/A OPTIONS and MSL SPD GATE, measured against the LAUNCH button.
      The gate is a six position rotary, not a toggle. */
-  { id:'mslOptions', view:'rioR', kind:'sw', x:244, y:1015, w:28, h:44,
+  { id:'mslOptions', view:'rioArm', kind:'sw', x:244, y:1015, w:28, h:44,
     name:'A/A OPTIONS', states:['phact','norm','sppd'],
     lab:{sppd:'SP PD', norm:'NORM · SARH then active', phact:'PH ACT · active off the rail'},
     init:'norm' },
-  { id:'mslGate', view:'rioR', kind:'knob', x:310, y:1015, w:58, h:58,
+  { id:'mslGate', view:'rioArm', kind:'knob', x:310, y:1015, w:58, h:58,
     name:'MSL SPD GATE',
     states:['wide','var','nose','noseqtr','tailqtr','tail'],
     lab:{wide:'WIDE', var:'VAR', nose:'NOSE', noseqtr:'NOSE QTR', tailqtr:'TAIL QTR', tail:'TAIL'},
     angles:[0, 45, 68, 96, 120, 144], init:'wide' },
-  { id:'nextLaunch', view:'rioR', kind:'push', x:188, y:1002, w:40, h:36,
+  { id:'nextLaunch', view:'rioArm', kind:'push', x:188, y:1002, w:40, h:36,
     name:'NEXT LAUNCH', states:['out','in'], lab:{out:'NEXT LAUNCH',in:'\u2014'}, init:'out' },
-  { id:'launchBtn', view:'rioR', kind:'push', x:334, y:925, w:60, h:60,
-    name:'A/A LAUNCH', states:['out','in'], lab:{out:'LAUNCH',in:'FIRING'}, init:'out' },
+  { id:'launchBtn', view:'rioArm', kind:'push', x:334, y:925, w:60, h:60,
+    name:'A/A LAUNCH', states:['out','in'], lab:{out:'LAUNCH',in:'FIRING'}, init:'out', holdFor:3,
+    watch: s => !!launchTarget(s) },         // the light is the hot trigger
 
   /* ================= RIO · centre panel =================================== */
   { id:'lampStby', view:'rioC', kind:'lamp', x:714, y:422, w:54, h:16,
     name:'STBY', color:'green', watch:'stbyLight' },
   { id:'lampReady', view:'rioC', kind:'lamp', x:713, y:440, w:54, h:16,
     name:'READY', color:'green', watch:'readyLight' },
-  { id:'navMode', view:'rioC', kind:'knob', x:732, y:486, w:64, h:64, reverse:true,
+  /* the scale of the TID, 45 degrees to a detent */
+  { id:'tidRange', view:'rioAll', kind:'knob', x:1036, y:986, w:58, h:58,
+    name:'TID RANGE', states:['25','50','100','200','400'],
+    lab:{'25':'25 NM','50':'50 NM','100':'100 NM','200':'200 NM','400':'400 NM'},
+    angles:[-90, -45, 0, 45, 90], init:'100' },
+  { id:'navMode', view:'rioAll', kind:'knob', x:732, y:486, w:64, h:64, reverse:true,
     name:'NAV MODE SELECTOR', states:['off','gnd','cva','cat','ins','ahrs','imu'],
     lab:{off:'OFF',gnd:'GND ALIGN',cva:'CVA',cat:'CAT',ins:'INS',ahrs:'AHRS',imu:'IMU/AM'},
     angles:[-114, -88, -63, -34, -4, 27, 53], init:'off' },
@@ -348,20 +362,21 @@ export const controls = [
     name:'DATALINK POWER', states:['aux','off','on'],
     lab:{on:'ON · LINK 4A', off:'OFF', aux:'AUX · LINK 4C'}, init:'off' },
   /* REPLY and ADDRESS on the same panel. ADDRESS and FREQ are thumbwheels, so
-     they are clicked rather than drawn as a dial. */
+     they are clicked rather than drawn as a dial, and like any thumbwheel they
+     come round again past the last position. */
   { id:'dlReply', view:'rioR', kind:'sw', x:1747, y:339, w:36, h:47,
     name:'DATALINK REPLY', states:['canc','norm'],
     lab:{norm:'NORM', canc:'CANC'}, init:'norm' },
   { id:'dlAddress', view:'rioR', kind:'push', x:1766, y:388, w:76, h:56,
     name:'DATALINK ADDRESS', states:['01','02','03','04'],
-    lab:{'01':'01 · lead','02':'02 · wing','03':'03 · elem lead','04':'04 · elem wing'}, init:'01' },
+    lab:{'01':'01 · lead','02':'02 · wing','03':'03 · elem lead','04':'04 · elem wing'}, init:'01', round:true },
   { id:'dlModeSw', view:'rioR', kind:'sw', x:1840, y:336, w:36, h:44,
     name:'DATALINK MODE', states:['tac','cains'],
     lab:{tac:'TAC',cains:'CAINS / WAYPT'}, init:'tac' },
   { id:'dlFreq', view:'rioR', kind:'push', x:1706, y:231, w:96, h:60,
     name:'DATALINK FREQ WHEELS', states:['000','092','184','209','240'],
     lab:{'000':'0 0 0', '092':'09.2 · E-2C', '184':'18.4 · E-2C alt',
-         '209':'20.9 · CVN-74', '240':'24.0 · flight'}, init:'000' },
+         '209':'20.9 · CVN-74', '240':'24.0 · flight'}, init:'000', round:true },
   { id:'iffMode4', view:'rioR', kind:'sw', x:1621, y:855, w:36, h:50,
     name:'IFF MODE 4 POWER', states:['off','on'], lab:{off:'OFF',on:'ON'}, init:'off' },
 ];

@@ -45,7 +45,8 @@ function visitorId() {
 }
 
 export function createPresence(url) {
-  if (!url || countingOff()) return { counts:{}, onCounts() {}, refresh() {}, start() {}, stop() {} };
+  const onDisk = typeof location !== 'undefined' && location.protocol === 'file:';     // the single-file build: nobody to ask
+  if (!url || onDisk || countingOff()) return { counts:{}, onCounts() {}, refresh() {}, start() {}, stop() {} };
 
   const id = visitorId();
   const counts = { online: null, month: null, total: null };

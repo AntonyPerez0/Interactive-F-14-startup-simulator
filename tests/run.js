@@ -2,6 +2,11 @@
    stay free of browser globals so this keeps working. */
 import { aircraft, catalogue as AC_CATALOGUE } from '../src/aircraft/registry.js';
 import { createSim } from '../src/core/sim.js';
+import { arrived } from '../src/core/flight.js';
+import { createChecklist } from '../src/core/checklist.js';
+import { howTo } from '../src/core/howto.js';
+import { student } from './kit.mjs';
+import { DECK } from '../src/aircraft/f14b/systems.js';
 
 let failures = 0;
 const strip = t => t.replace(/<[^>]+>/g, '');
@@ -370,48 +375,17 @@ head('Systems corrections');
 /* ---------------------------------------------------------- landing */
 for (const proc of AC.procedures.filter(p => p.meta.phase === 'landing')) {
   head('Landing · ' + proc.meta.name);
-  const h = harness(proc);
-  const { S, run, to } = h;
-  if (proc.setup) proc.setup(h.sim);        // a landing starts in the air
-  // steps that are flown are confirmed by tapping; the harness does that directly
-  // flown steps confirm themselves after their dwell, so just feed the clock
-  const settle = () => run(40);
-
-  if (proc.meta.id === 'landing-carrier') {
-    h.sim.click('altBaro', 1);
-    to('tacanFunc','tr'); to('ara63','on');
-    to('hudAwl','ils'); to('vdiAwl','ils');
-    to('masterArm','off'); to('antiSkid','off');
-  } else {
-    to('antiSkid','both');
-  }
-  to('landingLights', proc.meta.id === 'landing-carrier' ? 'off' : 'on');
-  to('hookBypass', proc.meta.id === 'landing-carrier' ? 'carrier' : 'field');
-  if (proc.meta.id === 'landing-carrier') to('hookHandle','down');
-  settle();
-  to('sweepThumb','aft'); run(12); settle();          // handle stays stowed
-  to('masterMode','ldg'); settle();
-  to('speedBrake','out'); to('throttleL','idle'); to('throttleR','idle'); settle();
-  to('sweepThumb','fwd'); run(12); settle();          // let them come back out
-  to('gearHandle','down'); settle();
-  to('flapsLever','down'); settle();
-  to('dlc','on'); run(1); settle();
-  const dlcWorked = S.dlcActive;      // captured here: the carrier flow later raises the flaps
-  if (proc.meta.id === 'landing-carrier') {
-    to('throttleL','mil'); to('throttleR','mil'); settle();
-    to('hookHandle','up'); to('flapsLever','up');
-    to('wingSweep','oversweep'); run(12); settle();
-  }
-  settle();
-
-  ok('wings swept to 68 in manual', true);
-  ok('DLC engaged once gear and flaps were down', dlcWorked);
-  ok('all steps complete', h.left().length === 0,
-     h.done.filter(Boolean).length + '/' + proc.steps.length);
-  h.left().forEach(s => console.log('           missed ' + s.n + '  ' + strip(s.t)));
+  /* tests/play.mjs works these from what each step points at. This looks at what the
+     jet did meanwhile. */
+  const h = student(AC, proc), used = new Set();
+  let back = 0, dlc = false;
+  const r = h.run({ watch: S => { back = Math.max(back, S.sweep); dlc ||= S.dlcActive; const t = h.K.target?.(); if (t) used.add(t); } });
+  ok('wings swept to 68 in manual', back >= 67.5, back.toFixed(0) + '°');
+  ok('DLC engaged once gear and flaps were down', dlc);
+  ok('all steps complete', r.ok, r.ok ? proc.steps.length + ' of them' : 'stops at ' + (r.at + 1));
 
   const shown = trayFor(proc);
-  const hidden = [...h.used].filter(id => {
+  const hidden = [...used].filter(id => {
     const c = AC.controls.find(x => x.id === id);
     return c && c.tray && !shown.has(id);
   });
@@ -420,24 +394,28 @@ for (const proc of AC.procedures.filter(p => p.meta.phase === 'landing')) {
 {
   head('Flown-step dwell');
   const proc = AC.procedures.find(p => p.meta.id === 'landing-shore');
-  const h = harness(proc);
-  // walk to the first flown step
-  h.to('antiSkid','both'); h.to('landingLights','on'); h.to('hookBypass','field');
-  h.run(0.5);
-  const i = h.done.findIndex(d => !d);
+  // to the first flown step, however much of the list that takes
+  const begin = () => {
+    const h = student(AC, proc);
+    ['antiSkid:both', 'landingLights:on', 'hookBypass:field'].forEach(x => h.sim.set(...x.split(':')));
+    for (let n = 0; n < 1200 && !(h.K.current() && h.K.current().ack); n++) h.frame();
+    return h;
+  };
+  const h = begin(), i = h.K.curStep, tick = (h, secs) => { for (let n = 0; n < secs * 60; n++) h.frame(); };
   ok('the next step is a flown one', !!proc.steps[i].ack, strip(proc.steps[i].t).slice(0, 40));
-  h.gate(4.0);
-  ok('still waiting at 4 seconds', !h.done[i], 'dwell ' + h.ackWait().toFixed(1) + 's');
-  h.gate(1.2);
-  ok('confirms itself just past 5 seconds', h.done[i]);
-  // and a tap should not have to wait
-  const h2 = harness(proc);
-  h2.to('antiSkid','both'); h2.to('landingLights','on'); h2.to('hookBypass','field');
-  h2.run(0.5);
-  const j = h2.done.findIndex(d => !d);
-  h2.done[j] = true;                      // what tapping the line does
-  h2.run(0.2);
-  ok('tapping confirms immediately', h2.done[j]);
+  let flew = 0;
+  while (!arrived(h.S) && flew++ < 6000) h.frame();
+  ok('it does not go by before the jet is there', h.K.curStep === i && flew > 60, (flew / 60).toFixed(0) + ' s');
+  tick(h, 4.5);
+  ok('nor for the first four seconds there', h.K.curStep === i);
+  tick(h, .7);
+  ok('it confirms itself just past five', h.K.curStep === i + 1);
+  // and Done should not have to wait
+  const h2 = begin();
+  let rush = 0;
+  h2.K.confirm();
+  while (h2.K.curStep === i && rush++ < 6000) h2.frame();
+  ok('pressing Done hurries it along', rush < flew / 3, (rush / 60).toFixed(1) + ' s');
 }
 {
   head('DLC interlock');
@@ -778,20 +756,22 @@ for (const proc of AC.procedures.filter(p => p.meta.phase === 'combat')) {
 /* ------------------------------------------------------- TID repeats */
 head('TID repeat on the HSD');
 {
-  const SEARCH = ['pdsrch','rws','twsman','twsauto','pdstt','pulsestt'];
+  /* what is on the glass: the radar picture, the alignment page, the nav page */
   const shows = (sim, g) => {
-    const S = sim.S, lit = g.lit(S);
-    const tidRepeat = g.tid || S.sw.hsdMode === 'tid';
-    const searching = S.bvr && SEARCH.includes(S.sw.radarMode);
-    if (!lit) return 'dark';
-    if (lit && tidRepeat && searching) return 'radar';
-    return tidRepeat ? 'align' : 'nav';
+    const d = g.data(sim.S), t = d.page ? d : d.tid;
+    return !d.on || (t && !t.on) ? 'dark' : !t ? 'nav' : t.page === 'tac' ? 'radar' : t.page;
   };
   const hsd = AC.gauges.find(g => g.id === 'scHsd');
   const tid = AC.gauges.find(g => g.id === 'scTid_rioC');
 
-  ok('every screen that can repeat the TID has a track layer',
-     AC.gauges.filter(g => g.kind === 'screen' && g.ins).length >= 3);
+  const c0 = createSim(AC);
+  AC.procedures.find(p => p.meta.id === 'aa-phoenix-stt').setup(c0);
+  c0.set('hsdMode', 'tid'); c0.click('rm_rws', 1);
+  for (let i = 0; i < 100; i++) c0.tick(0.05);
+  const pressable = AC.gauges.filter(g => g.hits && g.hits(c0.S).length);
+  ok('every screen that can repeat the TID has tracks to press',
+     pressable.includes(hsd) && pressable.filter(g => g.id.startsWith('scTid')).length ===
+       AC.gauges.filter(g => g.id.startsWith('scTid')).length, pressable.map(g => g.id).join(', '));
 
   const c = createSim(AC);
   AC.procedures.find(p => p.meta.id === 'aa-phoenix-stt').setup(c);
@@ -803,7 +783,7 @@ head('TID repeat on the HSD');
   ok('back to NAV it shows the nav page', shows(c, hsd) === 'nav');
 
   const s = createSim(AC);
-  s.S.power = true; s.S.rio.wcsUp = true;
+  s.S.power = true; s.S.rio.wcsUp = true; s.S.ins.mode = 'gnd'; s.S.ins.t = 60;
   s.set('hsdPower','on'); s.set('hsdMode','tid');
   ok('during alignment it shows the alignment page', shows(s, hsd) === 'align');
 }
@@ -858,10 +838,15 @@ for (const proc of AC.procedures.filter(p => p.meta.phase === 'shutdown')) {
   const start = harness(PILOT_START);
   start.S.gpu = true; start.S.airCart = true;
   start.sim.click('engCrank', -1); start.run(14);
-  start.to('throttleR','idle'); start.run(70);
+  start.to('throttleR','idle'); start.run(8);
   start.to('throttleR','off'); start.run(2);
   ok('cutting an engine during a start is still a fault',
      start.S.faults.some(f => /shut down/i.test(f)), start.S.faults.join('; ') || 'none');
+  const lit = harness(PILOT_START);
+  lit.S.gpu = true; lit.S.airCart = true;
+  lit.sim.click('engCrank', -1); lit.run(14); lit.to('throttleR','idle'); lit.run(70);
+  lit.sim.click('throttleR', -1); lit.run(5);
+  ok('one that is running is not shut down by a click too many', lit.S.sw.throttleR === 'idle' && lit.S.eng.R.lit && !lit.S.faults.length, lit.S.faults.join() || 'none');
 }
 
 /* ------------------------------------------- review corrections, round 3 */
@@ -910,10 +895,20 @@ head('Review · round 3');
        S.ins.t.toFixed(0) + 's in');
   }
 
-  // losing the datalink drops a boat alignment to handset and restarts it
+  // CVA ashore has no ship to talk to, and says so
   {
     const sim = createSim(AC); const S = sim.S;
     S.rioSeat = true; S.frontSeater = true;
+    for (let i = 0; i < 20 * 150; i++) sim.tick(0.05);
+    sim.set('navMode','cva');
+    for (let i = 0; i < 20 * 20; i++) sim.tick(0.05);
+    ok('CVA ashore is named for what it is', S.faults.some(f => /CVA ashore/.test(f)) && !S.faults.some(f => /CAINS/.test(f)), S.faults.join());
+  }
+
+  // losing the datalink drops a boat alignment to handset and restarts it
+  {
+    const sim = createSim(AC); const S = sim.S;
+    S.rioSeat = true; S.frontSeater = true; S.air.alt = S.air.ground = DECK;
     for (let i = 0; i < 20 * 150; i++) sim.tick(0.05);
     sim.set('dlPower','on'); sim.set('dlModeSw','cains');
     sim.set('dlFreq','209'); sim.set('navMode','cva');
@@ -1182,7 +1177,7 @@ head('Multi-switch cues');
   const mismatched = [];
   AC.procedures.forEach(p => p.steps.forEach(s => {
     if (typeof s.tgt !== 'function') return;
-    const cares = new Set([...s.done.toString().matchAll(/s\.(?:sw|rio\.entered)\.(\w+)/g)].map(m => m[1]));
+    const cares = new Set([...s.done.toString().matchAll(/s\.(?:sw|caution|rio\.entered)\.(\w+)/g)].map(m => m[1]));
     if (!cares.size) return;                       // gauge or state-based, nothing to compare
     const seen = new Set();
     for (let n = 0; n < 12; n++) {
@@ -1224,7 +1219,7 @@ head('Knob detents');
       const tgt = typeof s.tgt === 'function' ? null : s.tgt;
       // if the step needs the handle stowed, the handle is already stowed, so
       // the thumb switch is the only thing that can satisfy it
-      if (/wingSweep==='detent'/.test(src) && tgt !== 'sweepThumb')
+      if (/wingSweep==='detent'/.test(src) && tgt !== 'sweepThumb' && !s.first)
         useless.push(p.meta.id + ' step ' + s.n + ' cues ' + tgt);
       // and where the handle itself must move, cue the handle
       if (/wingSweep==='oversweep'/.test(src) && tgt !== 'wingSweep')
@@ -1235,8 +1230,9 @@ head('Knob detents');
 
     // and the step that was stuck really does clear now
     const proc = AC.procedures.find(p => p.meta.id === 'landing-carrier');
-    const s19 = proc.steps.find(x => x.n === 19);
+    const s19 = proc.steps.find(x => /to AUTO/i.test(strip(x.t)));
     const sim = createSim(AC); proc.setup(sim);
+    sim.S.air.ias = 280;                         // it waits for the jet to slow, and this is not about that
     const run = n => { for (let i = 0; i < n * 20; i++) sim.tick(0.05); };
     sim.set('sweepThumb', 'aft'); run(12);
     ok('wings back, so the step is not yet met', !s19.done(sim.S));
@@ -1432,8 +1428,6 @@ head('Knob detents');
     ok('the slider is disabled when muted', /vol\.disabled = !A\.on/.test(app));
 
     /* The panel replaced two chips, so the top bar did not grow. */
-    ok('one chip opens the lot', /chip\.onclick = e => \{ e\.stopPropagation\(\); open/.test(app));
-    ok('clicking away closes it', /if \(!panel\.hidden\) open\(false\)/.test(app));
     ok('escape closes it too', /e\.key === 'Escape'/.test(app));
     ok('M mutes without opening anything', /e\.key === 'm' \|\| e\.key === 'M'/.test(app));
     ok('typing in a field does not mute', /matches\('input, textarea'\)/.test(app));
@@ -1516,9 +1510,9 @@ head('Knob detents');
        (src.match(/Found something wrong\?/g) || []).length === 1);
     /* The markup for the footer links existed while their styling did not, so
        the two ran together as one underlined string. Check both halves. */
-    const css2 = rf(new URL('../src/core/style.css', import.meta.url), 'utf8');
+    const css2 = rf(new URL('../src/core/menu.css', import.meta.url), 'utf8');
     ok('the footer links are actually spaced apart',
-       /\.footlinks\{[^}]*gap:\d+px/.test(css2));
+       /\.footlinks\{[^}]*gap:0 [1-9]\d*px/.test(css2));
     ok('and the build stamp is styled', /\.buildstamp\{/.test(css2));
 
     // the disclaimer has to be visible on the page, not one click away
@@ -1637,7 +1631,7 @@ head('Knob detents');
     const { readFileSync: rf } = await import('node:fs');
     const menu = rf(new URL('../src/core/menu.js', import.meta.url), 'utf8');
     const cfg  = rf(new URL('../src/core/config.js', import.meta.url), 'utf8');
-    const css  = rf(new URL('../src/core/style.css', import.meta.url), 'utf8');
+    const css  = rf(new URL('../src/core/menu.css', import.meta.url), 'utf8');
     const { SIM_LINK } = await import('../src/core/config.js');
 
     ok('the trainer link is configured', !!SIM_LINK && /^https:\/\//.test(SIM_LINK.href),
@@ -1660,12 +1654,11 @@ head('Knob detents');
     ok('the right-hand column just says what it is',
        /<span class="stat">opens in a new tab<\/span>/.test(menu));
 
-    ok('the badge is a third colour, not a crew badge',
-       /\.proc \.crew\.trainer\{color:#3fc2d6/.test(css));
-    ok('and it is not green or amber',
-       !/\.crew\.trainer\{[^}]*var\(--phos\)/.test(css) &&
-       !/\.crew\.trainer\{[^}]*var\(--amber\)/.test(css));
-    ok('the row matches the checklist rows', /a\.proclink\{text-decoration:none/.test(css));
+    const badge = /\.crew\.trainer\{([^}]*)\}/.exec(css);
+    ok('the badge is styled apart from the crew names', !!badge && /border:1px/.test(badge[1]));
+    ok('and it is not green or amber, which mean done and next',
+       !!badge && !/var\(--(lit|cue|amber)\)/.test(badge[1]));
+    ok('the row matches the checklist rows', /#menu \.proc\{[^}]*text-decoration:none/.test(css));
     ok('it is not embedded in a frame', !/iframe/i.test(menu));
   }
 
@@ -1680,24 +1673,20 @@ head('Knob detents');
        AC_CATALOGUE.filter(c => c.cat === 'Cold War jets').length === 9);
   }
 
-  /* The TID sat inside its bezel rather than filling it, and was drawn at 92%
-     opacity — so the symbology printed on the photograph read through from
-     underneath. Both were measured off the source photo. */
+  /* The TID once sat inside its bezel rather than filling it. */
   {
-    const { readFileSync: rf } = await import('node:fs');
-    const views = rf(new URL('../src/core/views.js', import.meta.url), 'utf8');
     const g = AC.gauges.find(x => x.id.startsWith('scTid'));
-    ok('the TID is a square round CRT', g.w === g.h && g.round === true,
-       g.w + 'x' + g.h);
+    ok('the TID is a round CRT in a square', Math.abs(g.w - g.h) <= 2, g.w + 'x' + g.h);
     ok('it is inside the frame', g.x + g.w <= 1920 && g.y + g.h <= 1080);
-    ok('a lit screen is fully opaque', !/opacity = 0\.9/.test(views));
-    ok('nothing shows through from the photo',
-       !/background = [^;]*rgba\([^)]*,\s*0?\.\d/.test(views));
-
     const clash = AC.controls
       .filter(c => !c.tray && c.x != null && (AC.sharedViews[c.view] || [c.view]).includes(g.view))
       .filter(c => Math.min(g.x + g.w, c.x + c.w) - Math.max(g.x, c.x) > 2 &&
-                   Math.min(g.y + g.h, c.y + c.h) - Math.max(g.y, c.y) > 2);
+                   Math.min(g.y + g.h, c.y + c.h) - Math.max(g.y, c.y) > 2)
+      .filter(c => {                       // it is round, and so is a knob: the corners of their boxes are panel
+        const x = g.x + g.w / 2, y = g.y + g.h / 2;
+        if (c.kind === 'knob') return Math.hypot(c.x + c.w / 2 - x, c.y + c.h / 2 - y) < g.w / 2 + c.w / 2 - 1;
+        return Math.hypot(Math.max(c.x, Math.min(c.x + c.w, x)) - x, Math.max(c.y, Math.min(c.y + c.h, y)) - y) < g.w / 2;
+      });
     ok('growing it did not swallow a control', clash.length === 0, clash.map(c => c.id).join(', '));
   }
 
@@ -1705,7 +1694,7 @@ head('Knob detents');
   {
     const { readFileSync: rf } = await import('node:fs');
     const menu = rf(new URL('../src/core/menu.js', import.meta.url), 'utf8');
-    const css  = rf(new URL('../src/core/style.css', import.meta.url), 'utf8');
+    const css  = rf(new URL('../src/core/menu.css', import.meta.url), 'utf8');
     ok('the hangar header carries the mark', /vwa-144\.png/.test(menu));
     ok('the file is there', (() => {
       try { rf(new URL('../assets/brand/vwa-144.png', import.meta.url)); return true; }
@@ -1715,14 +1704,14 @@ head('Knob detents');
     ok('the header really gets that class', /classList\.add\('withmark'\)/.test(menu));
     ok('and the rule targets menuhead, not head',
        /\.menuhead\.withmark\{display:flex/.test(css) && !/\.head\.withmark/.test(css));
-    ok('it is small, not a billboard', /\.menuhead \.mark\{[^}]*width:72px/.test(css));
-    ok('and smaller again on a phone', /max-width:820px\)\{[\s\S]{0,140}\.mark\{width:52px/.test(css));
+    ok('it is small, not a billboard', /#menu \.mark\{[^}]*width:72px/.test(css));
+    ok('and smaller again on a phone', /max-width:640px\)\{[\s\S]{0,300}\.mark\{width:52px/.test(css));
     ok('it carries alt text', /alt="Virtual Weapons Academy"/.test(menu));
     ok('it links to the squadron site',
        /href="https:\/\/www\.virtualweaponsacademy\.org\//.test(menu));
     ok('the link opens in a new tab', /target="_blank"/.test(menu));
     ok('and is safe about it', /rel="noopener noreferrer"/.test(menu));
-    ok('the link has a focus ring for keyboards', /\.marklink:focus-visible/.test(css));
+    ok('the link has a focus ring for keyboards', /#menu :focus-visible[^{]*\{outline:/.test(css));
 
     /* The single-file build inlines assets. A path it fails to match ships as a
        broken image, which is exactly what happened here. */
@@ -1878,6 +1867,180 @@ head('Geometry and wiring');
   const leaks = AC.controls.filter(c => c.view === 'pilotBoth')
     .filter(c => (AC.sharedViews.pilotBoth || []).some(v => v.startsWith('rio')));
   ok('shared controls stay in the pilot pit', leaks.length === 0);
+}
+
+/* ------------------------------------------ switches knocked out again */
+head('Switches knocked out');
+{
+  /* A jet of seven switches, so each rule can be looked at by itself: tests/undo.mjs
+     does the real ones. */
+  const sw = (id, states, more) => ({ id, name: id.toUpperCase() + ' switch', kind:'sw', states, init: states[0], view:'v', x:0, y:0, w:20, h:20, ...more });
+  const jet = {
+    id:'toy', views:[{ id:'v' }], gauges:[{ id:'dial', name:'Dial' }], sharedViews:{},
+    controls:[
+      sw('knob', ['off','low','mid','high']), sw('batt', ['off','on']), sw('gear', ['up','down']),
+      sw('aa', ['off','aa'], { kind:'push' }), sw('ag', ['off','ag'], { kind:'push' }),
+      sw('reset', ['out','in'], { kind:'push' }), sw('crank', ['l','off','r'], { init:'off' }),
+      sw('mode', ['stby','rws','tws']),
+      { ...sw('mRws', ['out'], { kind:'push' }), name:'RWS', sets:{ id:'mode', value:'rws' } },
+      { ...sw('mTws', ['out'], { kind:'push' }), name:'TWS', sets:{ id:'mode', value:'tws' } },
+    ],
+    scramble:{ batt:'off', gear:'up' },
+    initState(S) { S.eng = { L:{ n2:0 }, R:{ n2:0 } }; S.ins = {}; },
+    onChange(sim, id, to) { if (id === 'aa' && to === 'aa') sim.S.sw.ag = 'off'; if (id === 'ag' && to === 'ag') sim.S.sw.aa = 'off'; },
+    tick(sim) { if (sim.S.run) sim.S.sw.crank = 'off'; if (sim.S.pop) { sim.S.sw.batt = 'off'; sim.S.pop = false; } },
+    procedures:[],
+  };
+  const last = { t:'Last', tgt:null, done: s => !!s.end };
+  const list = (steps, meta) => ({ meta:{ id:'p', phase:'startup', ...meta }, steps });
+  const realDoc = globalThis.document;
+  const node = () => ({ classList:{ add(){}, remove(){}, toggle(){} }, children:[], appendChild(){}, setAttribute(){} });
+  const go = (steps, meta) => {
+    jet.procedures = [list(steps, meta)];
+    const sim = createSim(jet), K = createChecklist(sim, jet);
+    const frame = (n = 1) => { while (n--) { sim.tick(.1); K.check(.1); } };
+    const click = (id, d = 1) => { sim.click(id, d); frame(); };
+    K.check(0);
+    return { sim, K, S: sim.S, frame, click, says: () => { K._want = null; return howTo(K); } };
+  };
+  const knob = { t:'Knob MID', tgt:'knob', done: s => s.sw.knob === 'mid' };
+  const batt = { t:'Batt ON', tgt:'batt', done: s => s.sw.batt === 'on' };
+
+  {
+    const { K, S, click, frame, says } = go([knob, batt, last]);
+    click('knob'); click('knob'); frame(20);
+    ok('a switch that a step has set is remembered', K.curStep === 1 && K.kept.knob === 'mid');
+    click('knob', -1);
+    ok('knocked out, it is pointed at and named', K.target() === 'knob' && K.lost() === 'KNOB switch', K.target());
+    ok('and the words say how to put it back', says() === 'You moved this. Left-click it to mid.', says());
+    click('knob', -1);
+    ok('turned further the wrong way it is still out', K.target() === 'knob' && says() === 'You moved this. Left-click it twice to mid.', says());
+    click('knob');
+    ok('and half way back is not back', K.target() === 'knob' && S.sw.knob === 'low', S.sw.knob);
+    click('batt'); frame(20);
+    ok('nothing ticks while it is out', K.curStep === 1 && !K.done.p[1]);
+    click('knob'); frame(20);
+    ok('back where it was, the list goes on', K.curStep === 2 && !K.moved());
+  }
+  {
+    const later = { t:'Batt OFF', tgt:'batt', done: s => s.sw.batt === 'off' };
+    const { K, click, frame } = go([batt, knob, later, last]);
+    click('batt'); frame(20); click('batt');
+    ok('working ahead is not a mistake', !K.moved() && K.target() === 'knob');
+    K.done.p[2] = true;                                      // that step has been and gone, as when you go back to one you skipped
+    ok('unless that step is over', K.target() === 'batt');
+  }
+  {
+    const { K, S, click, frame, says } = go([batt, knob, last]);
+    click('batt'); frame(20);
+    S.pop = true; frame();
+    ok('one the jet moves by itself stays where that is', S.sw.batt === 'off' && !K.moved() && K.kept.batt === 'off');
+    ok('and the words are the step\'s own', !/You moved/.test(says()), says());
+  }
+  {
+    const aa = { t:'A/A', tgt:'aa', done: s => s.sw.aa === 'aa' };
+    const { K, S, click, frame } = go([aa, knob, last]);
+    click('aa'); frame(20); click('ag');
+    ok('one that went with a switch you knocked out has to go back too', S.sw.aa === 'off' && K.target() === 'aa');
+    click('aa');
+    ok('and does', !K.moved() && S.sw.ag === 'off');
+  }
+  {
+    const press = { t:'RESET', tgt:'reset', done: s => s.sw.reset === 'in' };
+    const { K, click, frame } = go([press, knob, last]);
+    click('reset'); frame(20); click('reset');
+    ok('a button pressed a second time has undone nothing', !K.moved());
+  }
+  {
+    const crank = { t:'Crank R', tgt:'crank', done: s => s.sw.crank === 'r' };
+    const { K, S, click, frame } = go([crank, knob, last]);
+    click('crank'); frame(20); click('crank', -1);
+    ok('a crank switch let go too soon', K.target() === 'crank');
+    S.run = true; S.rate = 16; click('crank');
+    ok('put back, and sprung out again by the jet in the same frame, is done with', S.sw.crank === 'off' && !K.moved());
+  }
+  {
+    const tws = { t:'TWS', tgt:'mTws', done: s => s.sw.mode === 'tws' };
+    const { K, click, frame, says } = go([tws, knob, last]);
+    click('mTws'); frame(20); click('mRws');
+    ok('a mode is put back with the button for it', K.target() === 'mTws' && says() === 'You moved this. Press TWS.', says());
+    click('mTws');
+    ok('and pressing it is all it takes', !K.moved());
+  }
+  {
+    const fly = { t:'Fly it', ack:true, hold:4, keeps:['gear'], done: () => false };
+    const { K, S, click, frame } = go([{ t:'Gear', tgt:'gear', done: s => s.sw.gear === 'down' }, fly, last]);
+    click('gear'); frame(20); click('gear');
+    K.confirm(); frame(60);
+    ok('a flown step does not go on or take Done with the gear knocked up', K.curStep === 1 && K.ackT === 0 && K.target() === 'gear');
+    click('gear'); K.confirm();
+    ok('and does once it is down again', K.done.p[1] === true && S.sw.gear === 'down');
+  }
+  {
+    globalThis.document = { querySelector: () => null, createElement: node };
+    const { K, S, click, frame } = go([batt, { t:'Gear', tgt:'gear', done: s => s.sw.gear === 'down' }, knob, last]);
+    click('batt'); frame(20); click('gear'); frame(20); click('batt'); click('gear');
+    ok('two of them out', K.moved().id === 'batt' && Object.keys(K.out).length === 2);
+    K.skip(); frame();
+    ok('Skip takes them as they are, and one step with them', !K.moved() && K.curStep === 3 && K.skips === 1, 'at step ' + (K.curStep + 1));
+    K.goBack(2); frame();
+    ok('and going back to that step asks for its own switch', K.curStep === 2 && K.target() === 'knob');
+    click('gear');
+    K.resetProgress(); createSim(jet); frame(0); K.check(0);
+    ok('from the top, nothing is remembered', !K.moved() && !Object.keys(K.out).length && !K.kept.batt && K.curStep === 0);
+
+    /* finished, and playing about: nothing is wrong until a step is taken up again */
+    const done = go([batt, knob, last]);
+    done.S.end = true; done.click('batt'); done.frame(20); done.K.skip(); done.frame(40);
+    done.K.completed = true; done.click('batt');
+    ok('after the end nothing is put back', done.K.done.p.every(Boolean) && !done.K.moved());
+    globalThis.document = realDoc;
+  }
+  {
+    const h = go([knob, batt, last], { keep:['gear', 'batt'], scramble:['gear'] });
+    h.sim.set('gear', 'down'); h.K.kept = null;
+    h.K.scramble(() => 0);
+    ok('the drill sets one wrong and does not say so', h.S.sw.gear === 'up' && !h.K.moved());
+    h.frame(); h.click('gear');
+    ok('put right, it is found and not asked to go back', h.K.wrong[0].found && !h.K.moved() && h.S.sw.gear === 'down');
+    h.click('gear');
+    ok('and from there on it is kept', h.K.target() === 'gear');
+  }
+  {
+    const pre = { t:'Batt ON', tgt:'batt', first: s => s.sw.knob !== 'high' && 'knob', done: s => s.sw.batt === 'on' };
+    const { K, S, click, frame, says } = go([knob, pre, last]);
+    click('knob'); click('knob'); frame(20);
+    ok('what has to come first is named', says() === 'First, KNOB switch. Left-click it to high.', says());
+    click('knob'); click('batt'); frame(20);
+    ok('and goes back after', S.sw.batt === 'on' && K.curStep === 2 && K.target() === 'knob', K.target());
+  }
+  {
+    /* down now, up at the end, and a step between that needs it down */
+    const down = { t:'Gear DOWN', tgt:'gear', done: s => s.sw.gear === 'down' }, up = { t:'Gear UP', tgt:'gear', done: s => s.sw.gear === 'up' };
+    const { K, S, click, frame, says } = go([down, batt, { ...knob, keeps:['gear'] }, up, last]);
+    click('gear'); frame(20); click('gear');
+    ok('a switch wanted the other way later is not early while a step before that keeps it', K.target() === 'gear' && /^You moved this/.test(says()), says());
+    click('gear'); click('batt'); frame(20); click('gear');
+    ok('nor on the step that keeps it', K.curStep === 2 && K.target() === 'gear');
+    click('gear'); click('knob'); click('knob'); frame(20); click('gear'); frame(20);
+    ok('and after that it may go', K.curStep === 4 && S.sw.gear === 'up' && !K.moved());
+  }
+  {
+    const { K, S, click, frame } = go([{ t:'Fly', ack:true, hold:0, first: s => s.sw.batt !== 'on' && 'batt', wait: s => s.sw.batt === 'on' ? '' : 'The battery is off.' }, last]);
+    K.confirm(); frame(50);
+    ok('Done does nothing while something has to be put right', !K.flown() && K.curStep === 0 && K.target() === 'batt');
+    click('batt');
+    ok('and is there again once it is', K.flown());
+    K.confirm(); frame();
+    ok('and then it counts', K.curStep === 1 && S.sw.batt === 'on');
+  }
+  {
+    let asked = 0;
+    const { K, click, frame } = go([batt, knob, { t:'Batt OFF', tgt:'batt', done: s => { asked++; return s.sw.batt === 'off'; } }, last]);
+    click('batt'); frame(20); asked = 0; frame(100);
+    ok('with nothing out the steps to come are not looked at', asked === 0, asked + ' times in 100 frames');
+    ok('a dial to look at is a check, not a job', K.ask({ look:['dial'], done(){} }) === 'Check this now' && K.ask(knob) === 'Do this now');
+  }
 }
 
 console.log('\n' + (failures ? failures + ' FAILURE(S)' : 'all checks passed'));

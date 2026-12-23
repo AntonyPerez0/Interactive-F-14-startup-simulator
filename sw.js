@@ -6,16 +6,21 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-50f73827';
+const CACHE = 'dcs-trainer-83bd60e0';
 const SHELL = [
   "./assets/brand/og-card.png",
   "./assets/brand/vwa-144.png",
   "./assets/brand/vwa-72.png",
+  "./assets/f14b/inst-displays-d39ff0e4.webp",
+  "./assets/f14b/inst-engine-8fd33825.webp",
+  "./assets/f14b/inst-flight-583c9af4.webp",
+  "./assets/f14b/inst-labels-0fd9d768.webp",
+  "./assets/f14b/inst-rio-bb9f8017.webp",
   "./assets/f14b/parts-pilot-consoles-3e0fd126.webp",
-  "./assets/f14b/parts-pilot-front-04bfc1f5.webp",
-  "./assets/f14b/parts-rio-centre-ccf1c35b.webp",
-  "./assets/f14b/parts-rio-left-00264c23.webp",
-  "./assets/f14b/parts-rio-right-b215a6a3.webp",
+  "./assets/f14b/parts-pilot-front-2d2e4e3f.webp",
+  "./assets/f14b/parts-rio-centre-1e8a51b2.webp",
+  "./assets/f14b/parts-rio-left-169a1b0b.webp",
+  "./assets/f14b/parts-rio-right-b47d07d8.webp",
   "./assets/f14b/pilot-consoles.jpg",
   "./assets/f14b/pilot-consoles.webp",
   "./assets/f14b/pilot-front.jpg",
@@ -28,6 +33,9 @@ const SHELL = [
   "./assets/f14b/rio-right.webp",
   "./assets/fa18c/front.jpg",
   "./assets/fa18c/front.webp",
+  "./assets/fa18c/inst-ddi-48d187ab.webp",
+  "./assets/fa18c/inst-dials-98cf1cff.webp",
+  "./assets/fa18c/inst-ifei-6ae4751c.webp",
   "./assets/fa18c/knees.jpg",
   "./assets/fa18c/knees.webp",
   "./assets/fa18c/lcon.jpg",
@@ -42,7 +50,7 @@ const SHELL = [
   "./assets/fa18c/lconM.webp",
   "./assets/fa18c/panels.jpg",
   "./assets/fa18c/panels.webp",
-  "./assets/fa18c/parts-front-e53dc37a.webp",
+  "./assets/fa18c/parts-front-9fc47dfc.webp",
   "./assets/fa18c/parts-lcon-9a5a4af6.webp",
   "./assets/fa18c/parts-lconAlt-bac034d3.webp",
   "./assets/fa18c/parts-rcon-9fbca272.webp",
@@ -62,13 +70,32 @@ const SHELL = [
   "./src/aircraft/f14b/controls.js",
   "./src/aircraft/f14b/gauges.js",
   "./src/aircraft/f14b/index.js",
+  "./src/aircraft/f14b/instruments/displays-hsd.js",
+  "./src/aircraft/f14b/instruments/displays-nav.js",
+  "./src/aircraft/f14b/instruments/displays-rwr.js",
+  "./src/aircraft/f14b/instruments/displays-vdi.js",
+  "./src/aircraft/f14b/instruments/displays.art.js",
+  "./src/aircraft/f14b/instruments/displays.js",
+  "./src/aircraft/f14b/instruments/engine-bits.js",
+  "./src/aircraft/f14b/instruments/engine.art.js",
+  "./src/aircraft/f14b/instruments/engine.js",
+  "./src/aircraft/f14b/instruments/flight.art.js",
+  "./src/aircraft/f14b/instruments/flight.js",
+  "./src/aircraft/f14b/instruments/labels.art.js",
+  "./src/aircraft/f14b/instruments/labels.js",
+  "./src/aircraft/f14b/instruments/rio-radar.js",
+  "./src/aircraft/f14b/instruments/rio.art.js",
+  "./src/aircraft/f14b/instruments/rio.js",
+  "./src/aircraft/f14b/instruments/tid.js",
   "./src/aircraft/f14b/parts.js",
+  "./src/aircraft/f14b/procedures/aa-common.js",
   "./src/aircraft/f14b/procedures/aa-gun.js",
   "./src/aircraft/f14b/procedures/aa-phoenix-stt.js",
   "./src/aircraft/f14b/procedures/aa-phoenix-tws.js",
   "./src/aircraft/f14b/procedures/aa-sidewinder.js",
   "./src/aircraft/f14b/procedures/aa-sparrow.js",
   "./src/aircraft/f14b/procedures/landing-carrier.js",
+  "./src/aircraft/f14b/procedures/landing-common.js",
   "./src/aircraft/f14b/procedures/landing-shore.js",
   "./src/aircraft/f14b/procedures/pilot-start-carrier.js",
   "./src/aircraft/f14b/procedures/pilot-start-common.js",
@@ -82,6 +109,17 @@ const SHELL = [
   "./src/aircraft/fa18c/controls.js",
   "./src/aircraft/fa18c/gauges.js",
   "./src/aircraft/fa18c/index.js",
+  "./src/aircraft/fa18c/instruments/ddi-pages.js",
+  "./src/aircraft/fa18c/instruments/ddi-pen.js",
+  "./src/aircraft/fa18c/instruments/ddi.art.js",
+  "./src/aircraft/fa18c/instruments/ddi.js",
+  "./src/aircraft/fa18c/instruments/dials.art.js",
+  "./src/aircraft/fa18c/instruments/dials.js",
+  "./src/aircraft/fa18c/instruments/ifei-lcd.js",
+  "./src/aircraft/fa18c/instruments/ifei-ufc.js",
+  "./src/aircraft/fa18c/instruments/ifei-warn.js",
+  "./src/aircraft/fa18c/instruments/ifei.art.js",
+  "./src/aircraft/fa18c/instruments/ifei.js",
   "./src/aircraft/fa18c/parts.js",
   "./src/aircraft/fa18c/procedures/_common.js",
   "./src/aircraft/fa18c/procedures/carrier-launch.js",
@@ -89,7 +127,9 @@ const SHELL = [
   "./src/aircraft/fa18c/procedures/cold-start.js",
   "./src/aircraft/fa18c/procedures/combat.js",
   "./src/aircraft/fa18c/procedures/shutdown.js",
+  "./src/aircraft/fa18c/pushbuttons.js",
   "./src/aircraft/fa18c/systems.js",
+  "./src/aircraft/fa18c/ufc.js",
   "./src/aircraft/registry.js",
   "./src/core/app.js",
   "./src/core/audio.js",
@@ -97,7 +137,13 @@ const SHELL = [
   "./src/core/checklist.js",
   "./src/core/config.js",
   "./src/core/dom.js",
+  "./src/core/flight.js",
+  "./src/core/glyphs.js",
+  "./src/core/howto.js",
+  "./src/core/instruments.js",
   "./src/core/kneecard.js",
+  "./src/core/labels.js",
+  "./src/core/menu.css",
   "./src/core/menu.js",
   "./src/core/parts.js",
   "./src/core/presence.js",
@@ -142,17 +188,20 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;      // never touch the presence beat
 
   if (STATIC.test(url.pathname)) {                 // cache-first for artwork
-    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
-      return res;
-    })));
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => keep(e, res))));
     return;
   }
 
-  e.respondWith(fetch(req).then(res => {           // network-first for everything else
-    const copy = res.clone();
-    caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
-    return res;
-  }).catch(() => caches.match(req).then(hit => hit || caches.match('./index.html'))));
+  e.respondWith(fetch(req).then(res => keep(e, res))         // network-first for everything else
+    .catch(() => caches.match(req).then(hit => hit || caches.match('./index.html'))));
 });
+
+/* Remember a good answer. An error is passed on and forgotten: kept, one bad
+   minute on the server would leave the needles missing until the next build. */
+function keep(e, res) {
+  if (res.ok) {
+    const copy = res.clone();
+    e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}));
+  }
+  return res;
+}

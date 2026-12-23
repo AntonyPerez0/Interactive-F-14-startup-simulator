@@ -12,6 +12,7 @@
 */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { catalogue } from '../src/aircraft/registry.js';
+import { PHASES, BRIEFS } from '../src/core/menu.js';        // the same order and lines as the app
 
 const ROOT = new URL('../', import.meta.url);
 const SITE = 'https://sortieprep.com';
@@ -23,26 +24,19 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 /* Copy that already appears on the site. */
 const TAGLINE = 'Practise DCS F-14B and F/A-18C cockpit procedures on real cockpit photos, ' +
   'from cold start and alignment to combat, landing and shutdown.';          // meta description
-const LIVE = 'Every switch is live, and the checklist ticks itself off when the ' +
-  'aircraft actually gets there.';                                           // the hangar screen
+const LIVE = 'Every switch is live, the dials and displays read what the aircraft is ' +
+  'doing, and the checklist ticks itself off when it actually gets there.';                                           // the hangar screen
 const UNOFFICIAL = 'An unofficial, non-commercial fan project. Not affiliated with or ' +
   'endorsed by Eagle Dynamics, Heatblur Simulations or any other developer. Cockpit ' +
   'imagery belongs to them and is used here to teach switch positions.';     // the hangar footer
 
-/* Per aircraft, only what README.md and the aircraft modules already say. The Hornet's
-   views are drawn from a cockpit layout drawing, not photographed, so its page
-   does not call them photos. */
+/* Per aircraft, only what README.md, CREDITS.md and the aircraft modules already say. */
 const NOTES = {
   f14b: { what: 'Pilot and RIO procedures, on cockpit photos.',
           source: ', corrected throughout by aircrew who reviewed the trainer directly' },
-  fa18c: { what: 'Single seat, so every procedure is flown from the front. The views are ' +
-                 'cut from a full cockpit layout drawing.', source: '' },
+  fa18c: { what: 'Single seat, so every procedure is flown from the front, on cockpit photos.', source: '' },
 };
 
-const PHASES = [
-  ['startup', 'Start-up'], ['takeoff', 'Takeoff'], ['landing', 'Landing'],
-  ['combat', 'Combat'], ['shutdown', 'Shutdown'],
-];
 const CREW = { pilot: 'Pilot', rio: 'RIO' };
 
 const built = catalogue.filter(c => c.module);
@@ -79,17 +73,20 @@ function landing({ module: ac, maker }) {
     `${ac.procedures.length} procedures for ${crews}, from start-up to shutdown.`;
   const note = NOTES[ac.id] || { what: '', source: '' };
   const source = `Procedures follow ${ac.source}${note.source}.`;
+  const oneSeat = new Set(ac.procedures.map(p => p.meta.crew)).size === 1;
+  const photo = ac.views[0].src;
   const others = built.filter(c => c.module !== ac)
     .map(c => `<a href="/${c.module.id}/">${esc(c.module.name)}</a>`).join(' · ');
 
-  const phases = PHASES.map(([id, label]) => {
+  const phases = PHASES.map(({ id, label }) => {
     const list = ac.procedures.filter(p => p.meta.phase === id);
     if (!list.length) return '';
     return `
     <h2>${label}</h2>
     <ul class="procs">
 ${list.map(p => `      <li><a href="${esc(trainerUrl(ac, p))}">${esc(p.meta.name)}</a>` +
-  `<span>${CREW[p.meta.crew]} · ${p.steps.length} steps</span></li>`).join('\n')}
+  (BRIEFS[p.meta.id] ? `<p>${esc(BRIEFS[p.meta.id])}</p>` : '') +
+  `<span>${oneSeat ? '' : CREW[p.meta.crew] + ' · '}${p.steps.length} steps</span></li>`).join('\n')}
     </ul>`;
   }).join('');
 
@@ -111,30 +108,40 @@ ${list.map(p => `      <li><a href="${esc(trainerUrl(ac, p))}">${esc(p.meta.name
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#080c0d">
+<meta name="theme-color" content="#1b1e20">
 <style>
+  /* the colours and lettering of src/core/menu.css, in the little this page needs */
   *{box-sizing:border-box}
-  body{margin:0;background:#080c0d;color:#c9d3cf;font:15px/1.65 "Arial Narrow",Arial,sans-serif}
-  main{max-width:760px;margin:0 auto;padding:44px 22px 60px}
-  a{color:#29e07c;text-decoration:none;border-bottom:1px solid rgba(41,224,124,.4)}
-  a:hover,a:focus-visible{border-color:#29e07c}
-  a:focus-visible{outline:2px solid #29e07c;outline-offset:2px}
-  .kick{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#29e07c}
-  h1{font-size:40px;line-height:1.05;letter-spacing:.04em;text-transform:uppercase;color:#eef3f3;margin:8px 0 14px}
-  h2{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#9aa9a4;margin:28px 0 6px;
-     padding-bottom:6px;border-bottom:1px solid #1e2a2d}
-  .cta{display:inline-block;margin:10px 0 4px;padding:9px 16px;border:1px solid #29e07c;border-radius:2px;
-       background:#0f2418;letter-spacing:.12em;text-transform:uppercase;font-size:13px}
-  .procs{list-style:none;margin:0;padding:0}
-  .procs li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #141d20}
-  .procs span{color:#8d9d98;font-size:13px;white-space:nowrap}
-  .fine{font-size:12.5px;color:#8d9d98;margin-top:30px}
-  @media (max-width:600px){h1{font-size:28px}}
+  body{margin:0;background:#1b1e20;color:#c6ccce;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  main{max-width:820px;margin:0 auto;padding:28px 20px 56px}
+  a{color:#eceee9;text-underline-offset:3px}
+  a:focus-visible{outline:3px solid #eceee9;outline-offset:2px}
+  .site{margin:0 0 16px;font-size:14px;color:#979fa2}
+  .photo{display:block;overflow:hidden;aspect-ratio:21/9;border:1px solid #474e53;border-radius:4px;background:#0d0f10}
+  .photo img{display:block;width:100%;height:auto}
+  h1,h2,.cta{font-family:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow",Impact,system-ui,sans-serif}
+  h1{margin:20px 0 8px;font-size:38px;line-height:1.05;letter-spacing:.03em;text-transform:uppercase;color:#eceee9}
+  p{margin:0 0 10px;max-width:68ch}
+  .cta{display:inline-block;margin:8px 0 6px;padding:12px 20px;border-radius:3px;background:#f2b134;color:#191407;
+       font-size:18px;font-weight:700;text-decoration:none}
+  .cta:hover{background:#ffc552}
+  h2{margin:22px 0 0;padding:9px 16px;border:1px solid #474e53;border-bottom-color:#0a0c0d;border-radius:4px 4px 0 0;
+     background:#101213;color:#eceee9;font-size:17px;letter-spacing:.06em;text-transform:uppercase}
+  .procs{list-style:none;margin:0;padding:0;border:1px solid #474e53;border-top:0;border-radius:0 0 4px 4px;background:#25292c}
+  .procs li{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 16px;padding:10px 16px}
+  .procs li+li{border-top:1px solid #30353a}
+  .procs a{font-weight:600}
+  .procs p{grid-column:1/-1;margin:0;font-size:14.5px}
+  .procs span{grid-column:2;grid-row:1;color:#c6ccce;font-size:14.5px;white-space:nowrap}
+  .fine{font-size:13.5px;color:#979fa2;margin-top:24px}
+  @media (max-width:600px){h1{font-size:29px}.procs a{display:inline-block;padding:4px 0}}
 </style>
 </head>
 <body>
 <main>
-  <div class="kick"><a href="/">SortiePrep</a> · DCS cockpit trainer</div>
+  <p class="site"><a href="/">SortiePrep</a> DCS cockpit trainer</p>
+  <picture class="photo"><source type="image/webp" srcset="/${photo.replace(/\.jpg$/, '.webp')}"><img
+    src="/${photo}" width="1920" height="1080" alt="The ${esc(ac.name)} front panel"></picture>
   <h1>${esc(ac.name)}</h1>
   <p>${esc(maker)} module. ${esc(note.what)} ${esc(LIVE)}</p>
   <p>${esc(summary(ac))}. ${esc(source)}</p>

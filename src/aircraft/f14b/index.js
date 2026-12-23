@@ -6,7 +6,7 @@
    ============================================================ */
 
 import { controls } from './controls.js';
-import { gauges, TAPE_CH } from './gauges.js';
+import { gauges } from './gauges.js';
 import * as systems from './systems.js';
 import { parts } from './parts.js';
 
@@ -37,13 +37,13 @@ export default {
     { id:'rioC',     crew:'rio',   label:'Centre',        src:'assets/f14b/rio-centre.jpg' },
     { id:'rioR',     crew:'rio',   label:'Right Console', src:'assets/f14b/rio-right.jpg' },
   ],
-  /* controls tagged with this pseudo-view appear on every view of that crew */
-  sharedViews: { pilotBoth: ['front', 'consoles'] },
+  /* a control on one of these pseudo-views is in all of the photos listed */
+  sharedViews: { pilotBoth: ['front', 'consoles'], rioAll: ['rioL', 'rioC', 'rioR'],
+    rioArm: ['rioC', 'rioR'] },     // the armament panel shows in both, and in the centre the TID is beside it
 
   controls,
   parts,
   gauges,
-  TAPE_CH,
 
   /* systems hooks used by core/sim.js */
   initState:    systems.initState,
@@ -98,10 +98,10 @@ export default {
     jester: {
       title: 'Jester — RIO  ( A )',
       root: [
+        { k:'C+2', t:'Radar and weapons…', go:'radar' },
         { k:'C+3', t:'STARTUP — run the RIO checklist', act:'jStartup' },
         { k:'C+4', t:'LOUD AND CLEAR — comm check reply', act:'jLoud' },
         { k:'C+6', t:'INS alignment…', go:'ins' },
-        { k:'C+2', t:'Radar and weapons…', go:'radar' },
         { k:'C+7', t:'DATA LINK RADIO…', go:'dl' },
       ],
       ins: [
@@ -166,10 +166,14 @@ export default {
     ],
   },
 
-  /* switches a cockpit check should catch, used by the Scramble button */
+  /* what "Start again with switches left wrong" picks from: positions a cockpit
+     check should catch. Each procedure says which of them matter to it, in its
+     meta, and has a step that puts every one of those right. */
   scramble: {
     parkBrake:'off', wingSweep:'fwd', airSource:'both', wingExtTrans:'off',
     swCool:'on', mslPrep:'on', emergFltHyd:'high', hydTransfer:'shutoff', masterGenL:'off',
+    modeStp:'brsit', masterArm:'on', antiSkid:'spoiler', speedBrake:'out', hookHandle:'down',
+    mslOptions:'phact', capCategory:'dl', flareMode:'mult',
   },
 
   /* bottom status strip */

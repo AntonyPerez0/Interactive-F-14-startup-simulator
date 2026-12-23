@@ -4,8 +4,11 @@
    the live instruments. Knows nothing about any particular
    aircraft beyond the shape of its control and gauge records.
    ============================================================ */
-import { $, el, toast, smallScreen } from './dom.js';
+import { $, el, put, toast, smallScreen } from './dom.js';
 import { buildParts } from './parts.js';
+import { mountInstrument } from './instruments.js';
+import { placeLabel, placeNames } from './labels.js';
+import { legend, placard } from './howto.js';
 
 /* Every cockpit JPEG has a WebP twin beside it (tools/make-webp.py), and
    <picture> lets the browser take whichever it can decode, so nothing here
@@ -46,14 +49,65 @@ function fetchPhoto(img) {
   go();
 }
 
+/* An instrument bigger than this, in photo pixels, takes real work to paint. */
+const BIG = 6000;
+
+/* Controls no photo shows, as [where it is, name, kind of handle]. `modes` are
+   separate buttons, so picking one does not run through its neighbours. */
+export const OFF_PHOTO = {
+  f14b: {
+    ejectSeat:  ['Ejection seat', 'Arming handle', 'stripe'],
+    weaponSel:  ['Control stick', 'Weapon selector', 'thumb'],
+    trigger:    ['Control stick', 'Trigger', 'press'],
+    dlc:        ['Control stick', 'DLC', 'wheel'],
+    cageSeam:   ['Throttle grips', 'CAGE / SEAM', 'thumb'],
+    speedBrake: ['Throttle grips', 'Speed brake', 'thumb'],
+    sweepThumb: ['Throttle grips', 'Wing sweep', 'thumb'],
+    noseStrut:  ['Landing gear panel', 'Nose strut', 'bat'],
+    radarMode:  ['Radar, RIO seat', 'WCS mode', 'modes'],
+    designate:  ['Radar, RIO seat', 'Hooked track is', 'modes'],
+    noAttack:   ['Radar, RIO seat', 'Do not attack', 'press'],
+    canopy:     ['Right cockpit wall', 'Canopy handle', 'lever'],
+  },
+  fa18c: {
+    harness:    ['Left of the seat', 'Harness lock', 'lever'],
+    throttleL:  ['Throttle quadrant', 'Left', 'throttle'],
+    throttleR:  ['Throttle quadrant', 'Right', 'throttle'],
+    fingerLifts:['Throttle quadrant', 'Finger lifts', 'thumb'],
+    fireTest:   ['Behind the throttles', 'Fire and bleed air test', 'bat'],
+    gndPwr1:    ['Behind the throttles', 'GND PWR 1', 'bat'],
+    auxRel:     ['Elsewhere in the cockpit', 'AUX REL', 'bat'],
+    canopy:     ['Right canopy sill', 'Canopy switch', 'bat'],
+    ejectSeat:  ['Right of the seat', 'Seat arming handle', 'stripe'],
+  },
+};
+
+/* A control's name without the list of positions some carry: 'BATT switch (ON /
+   OFF / ORIDE)' is the BATT switch, and its position is printed after it. */
+const nameOf = c => c.name.replace(/\s*\([^)]*\/[^)]*\)\s*$/, '');
+
+/* The name cut to what tells it from its neighbours, for when all of them show. */
+const shortName = c => nameOf(c).replace(/(\s+(switch|knob|pushbutton|button|handle|lever|selector|light \/ reset))+$/i, '');
+/* How far a drag may pull the photo in from the edge, in screen pixels: enough to
+   bring what is in a corner out from under the buttons there. */
+const SLACK = 70;
+
 export function createViews(sim, ac) {
   const V = {
     sim, ac,
     view: ac.views[0].id,
     zoom: 1, panX: 0, panY: 0,
     nodes: {}, gnodes: {}, cue: null,
-    labels: false, edit: false, guided: true, lastCue: null,
+    labels: false, labelled: false, edit: false, guided: true, lastCue: null,
     imgs: {}, altImgs: {}, altOn: false,
+    insts: [], hot: [], near: [], arts: {},
+    fresh: 0,
+    pace: 16, drawnAt: 0, turn: 0,                   // ms a frame, lately, and whose turn it is to be drawn
+    seen: { x: 0, y: 0, w: 1920, h: 1080 },          // the part of the photo on the screen
+    over: null, told: null,                          // whose name is showing: pointed at, tapped
+    keep: [],                                        // ids the step reads: a name must not cover them
+    want: null,                                      // where the cued control has to go, see checklist.js wants()
+    work: null,                                      // (id, dir) => works a switch from the keyboard; app.js sets it
 
     /* which views a control belongs to ('pilotBoth' expands to both pilot photos) */
     viewsOf(c) {
@@ -85,6 +139,51 @@ export function createViews(sim, ac) {
         this.imgs[v.id] = add(v.src, ac.name + ' — ' + v.label, i === 0);
         if (v.altSrc) this.altImgs[v.id] = add(v.altSrc, ac.name + ' — ' + v.label + ' (alternate)', false);
       });
+      const ov = $('#overlay');
+      ov.addEventListener('pointerover', e => { this.over = e.pointerType === 'touch' ? null : e.target.closest('.hs, .inst'); });
+      ov.addEventListener('pointerleave', () => { this.over = null; });
+      /* A press must not take the keyboard with it: Enter would then work that
+         switch again, and an instrument would jump into frame under the pointer. */
+      ov.addEventListener('mousedown', e => e.preventDefault());
+      /* From the keyboard: Tab reaches one instrument and one switch, the arrows
+         go round the rest, and Enter works a switch. */
+      ov.addEventListener('focusin', e => {
+        const port = $('#viewport');
+        port.scrollLeft = port.scrollTop = 0;         // the browser scrolls to it; this page pans
+        this.focused = null;
+        if (!e.target.matches(':focus-visible')) return;
+        const n = e.target.closest('.inst, .hs');
+        const it = n && this.insts.find(x => x.node === n), h = n && this.hot.find(x => x.n === n);
+        this.focused = it || h ? n : null;
+        if (h) this.bring(this.at(h.c));
+        else if (it && !this.onScreen(it.g)) this.frameOn([it.g]);
+      });
+      ov.addEventListener('focusout', () => { this.focused = null; });
+      ov.addEventListener('keydown', e => {
+        const by = { ArrowRight: [1, 0], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowUp: [0, -1] }[e.key];
+        const i = this.readers.findIndex(r => r.node === e.target);
+        if (i >= 0 && by) {
+          e.preventDefault();
+          const to = this.readers[(i + by[0] + by[1] + this.readers.length) % this.readers.length].node;
+          e.target.setAttribute('tabindex', '-1');
+          to.setAttribute('tabindex', '0');
+          to.focus({ preventScroll: true });
+          return;
+        }
+        const h = this.hot.find(x => x.n === e.target);
+        if (!h || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (by) {
+          e.preventDefault();
+          const to = this.beside(h, by);
+          if (to) { this.stopAt(to.n); to.n.focus({ preventScroll: true }); }
+          return;
+        }
+        const dir = e.key === 'Enter' || e.key === ' ' ? (e.shiftKey ? -1 : 1) : e.key === '+' || e.key === '=' ? 1 : e.key === '-' ? -1 : 0;
+        if (!dir) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat && this.work) this.work(h.c.id, dir);
+      });
       this.buildTray();
       this.buildOverlay();
     },
@@ -112,6 +211,27 @@ export function createViews(sim, ac) {
       }
     },
 
+    /* The switch next to this one, the way the arrow points. */
+    beside(from, [dx, dy]) {
+      const mid = h => { const b = this.at(h.c); return [b.x + b.w / 2, b.y + b.h / 2]; };
+      const [x, y] = mid(from);
+      let best = null, cost = Infinity;
+      this.hot.forEach(h => {
+        if (h === from || !h.n._works || h.n.style.display === 'none' || h.n.classList.contains('idle')) return;
+        const [hx, hy] = mid(h);
+        const on = (hx - x) * dx + (hy - y) * dy, off = Math.abs((hx - x) * dy) + Math.abs((hy - y) * dx);
+        if (on > 3 && on + off * 2.5 < cost) { cost = on + off * 2.5; best = h; }
+      });
+      return best;
+    },
+    /* the one switch Tab stops at */
+    stopAt(n) {
+      if (!n || this.stop === n) return;
+      if (this.stop) this.stop.setAttribute('tabindex', '-1');
+      n.setAttribute('tabindex', '0');
+      this.stop = n;
+    },
+
     /* Where a control is now: its box, or wherever its handle has travelled to. */
     at(c) {
       const h = !this.edit && c.states && this.art && this.art.hit(c.id, sim.S.sw[c.id]);
@@ -120,49 +240,137 @@ export function createViews(sim, ac) {
 
     hasArt(c) { return !!this.art && this.art.has(c.id); },
 
+    /* The controls the photos do not show, drawn as levers in the dock under the
+       photo and grouped by where they are in the jet. Each is a slot with its
+       positions printed along it: press a position to go to it, or drag the
+       handle there. Right click goes one back, like every other switch. */
     buildTray(only) {
       if (this.tray) { this.tray.remove(); this.tray = null; }
-      const wanted = ac.controls.filter(c => (c.tray || c.peek) && (!only || only.has(c.id)));
+      Object.keys(this.nodes).filter(k => k.startsWith('tray:')).forEach(k => { delete this.nodes[k]; });
+      this.levers = [];
+      const places = OFF_PHOTO[ac.id] || {}, order = Object.keys(places);
+      const rank = c => (order.indexOf(c.id) + 1) || 99;
+      const wanted = ac.controls.filter(c => (c.tray || c.peek) && (!only || only.has(c.id)))
+        .sort((p, q) => rank(p) - rank(q));
       if (!wanted.length) return;
       const tray = el('div');
       tray.id = 'tray';
 
       const h = el('button', 'trayhead');
-      const small = smallScreen();
-      h.innerHTML = '<span>' + (small ? 'Not in photos' : 'Not in these photos') +
-                    '</span><b>–</b>';
+      h.innerHTML = '<span></span><b></b>';
       h.onclick = () => this.shutTray(!tray.classList.contains('shut'));
       tray.appendChild(h);
+      const row = el('div', 'tgroups');
+      tray.appendChild(row);
+
+      const groups = {};
       wanted.forEach(c => {
-        const b = el('button', 'trayitem');
-        b.dataset.tray = c.id;
-        const label = el('span');
-        label.textContent = c.name + (c.peek ? ' (behind the throttle)' : '');
-        const value = el('b');
-        b.appendChild(label); b.appendChild(value);
-        tray.appendChild(b);
-        b._value = value;
-        this.nodes['tray:' + c.id] = b;
+        const [place, name, kind] = c.place || places[c.id] || ['Elsewhere in the cockpit', c.name, 'bat'];
+        if (!groups[place]) {
+          const g = groups[place] = el('section', 'tgroup');
+          const t = el('h4'); t.textContent = place;
+          g.appendChild(t);
+          row.appendChild(g);
+        }
+        const states = c.states || [];
+        const box = el('div', 'tctl k-' + kind);
+        const title = el('span', 'tname'); title.textContent = name;
+        box.appendChild(title);
+        const gate = el('div', 'gate');
+        box.appendChild(gate);
+
+        const handle = el('button', 'handle');
+        handle.dataset.tray = c.id;
+        handle.title = c.name;
+        handle.appendChild(el('span', 'sr', { textContent: place + ', ' + name + ': ' }));
+        if (kind === 'press') handle.appendChild(el('i', 'cap', { textContent: placard(c, states[states.length - 1]) }));
+        const value = el('b', 'sr');
+        handle._value = value;
+        handle.appendChild(value);
+
+        /* the positions are what the keyboard reaches; the handle just shows which */
+        if (kind !== 'press') { handle.setAttribute('tabindex', '-1'); handle.setAttribute('aria-hidden', 'true'); }
+
+        const spots = kind === 'press' ? [] : states.map(st => {
+          const d = el('button', 'det');
+          d.dataset.lever = c.id;
+          d.dataset.to = st;
+          d.textContent = placard(c, st);
+          d.title = name + ': ' + legend(c, st);
+          gate.appendChild(d);
+          return d;
+        });
+        if (kind === 'modes') gate.setAttribute('role', 'group');
+        gate.appendChild(handle);
+        groups[place].appendChild(box);
+        this.levers.push({ c, kind, handle, spots, at: null });
+        this.nodes['tray:' + c.id] = handle;
       });
-      $('#stage').appendChild(tray);
+      const dock = $('#dock');
+      dock.insertBefore(tray, dock.firstChild);
       this.tray = tray;
-      if (small) this.shutTray(true);      // start collapsed where the screen is small
+      this.shutTray(smallScreen());      // start folded where the screen is small
+      this.paintTray();
     },
     shutTray(shut) {
       if (!this.tray) return;
-      this.tray.classList.toggle('shut', shut);
-      this.tray.querySelector('.trayhead').querySelector('b').textContent = shut ? '+' : '–';
+      this.tray.classList.toggle('shut', !!shut);
+      const h = this.tray.querySelector('.trayhead');
+      h.setAttribute('aria-expanded', String(!shut));
+      h.querySelector('span').textContent = smallScreen() && shut ? 'Levers' : 'Controls not in the photos';
+    },
+
+    /* Put every handle at the position its control is in. */
+    paintTray() {
+      (this.levers || []).forEach(l => {
+        const v = sim.S.sw[l.c.id];
+        if (l.at === v) return;
+        l.at = v;
+        const i = Math.max(0, (l.c.states || []).indexOf(v));
+        l.spots.forEach((d, n) => {
+          d.classList.toggle('on', n === i);
+          d.setAttribute('aria-pressed', String(n === i));
+        });
+        if (l.spots.length) l.handle.style.left = ((i + 0.5) / l.spots.length * 100) + '%';
+      });
+    },
+
+    /* Take a lever to a position, through every one on the way as a real one
+       goes, so whatever each one sets off still happens. It stops where the
+       aircraft stops it. */
+    moveLever(id, to) {
+      const c = ac.controls.find(x => x.id === id);
+      const l = (this.levers || []).find(x => x.c.id === id);
+      if (!c || !c.states || !c.states.includes(to)) return;
+      if (l && l.kind === 'modes') {           // buttons, one each: nothing in between
+        sim.S.touched[id] = true;
+        sim.set(id, to);
+        sim.S.hand[id] = sim.S.sw[id];
+        return;
+      }
+      sim.S.touched[id] = true;                // pressed where it already is: looked at, and left
+      for (let n = c.states.length; n > 0; n--) {
+        const was = c.states.indexOf(sim.S.sw[id]), want = c.states.indexOf(to);
+        if (was === want) return;
+        const up = want > was;
+        sim.click(id, up !== !!c.reverse ? 1 : -1);
+        if (sim.S.sw[id] !== c.states[was + (up ? 1 : -1)]) return;
+      }
     },
 
     /* The switches cut out of this photo (see parts.js), made when it is first
-       shown. The alternate photo is the same shot with the throttle moved, so it
+       shown and kept for when it is shown again. The alternate photo is the same shot with the throttle moved, so it
        keeps them and adds the few that only it shows. */
     showParts() {
       const alt = this.view + ':alt';
       const keys = [this.view, ...(this.altOn ? [alt] : [])].filter(k => ac.parts && ac.parts[k]);
       keys.filter(k => !this.arts[k]).forEach(k => {
         this.arts[k] = buildParts(ac.parts[k], ac.controls, () => this.settle());
-        $('#overlay').insertBefore(this.arts[k].node, $('#overlay').firstChild);
+      });
+      keys.map(k => this.arts[k]).filter(a => a.node.parentNode !== $('#overlay')).forEach(a => {
+        $('#overlay').insertBefore(a.node, $('#overlay').firstChild);
+        a.still(true);
+        this.fresh = 2;                              // frames until they may be seen to move
       });
       Object.entries(this.arts).forEach(([k, a]) => { a.node.style.display = keys.includes(k) ? '' : 'none'; });
       const sets = this.sets = keys.map(k => this.arts[k]);
@@ -179,102 +387,86 @@ export function createViews(sim, ac) {
 
     /* The photo and its cut-outs load separately. Neither makes sense alone:
        levers would float on grey, or switches sit where they were photographed
-       instead of where they are set. */
+       instead of where they are set, and needles where they pointed that day. */
     settle() {
       const world = $('#world'), sets = this.sets || [];
       const img = (this.altOn ? this.altImgs : this.imgs)[this.view];
-      const blank = !!img && img.complete === false;
+      const blank = !!img && (img.complete === false || !!img.decode && !img._drawn);      // fetched is not yet unpacked
       if (blank && !img._settles) {
         img._settles = true;
+        const seen = () => { img._drawn = true; this.settle(); };
+        if (img.decode) img.decode().then(seen, seen);
         ['load', 'error'].forEach(t => img.addEventListener(t, () => this.settle()));
       }
       world.classList.toggle('blank', blank);
-      world.classList.toggle('waiting', sets.some(a => a.ready === null));
+      world.classList.toggle('waiting', [...sets, ...this.insts].some(a => a.ready === null));
       const lost = sets.some(a => a.ready === false);
       if (lost && !world.classList.contains('noart'))
         toast('The moving switches did not load. Every control still works and is outlined; reload to try again.', 'bad');
       world.classList.toggle('noart', lost);
+      // said once, and not again while another try is on its way
+      const still = this.insts.some(it => it.ready === false);
+      if (still && !this.toldStill)
+        toast('The moving needles did not load, so some dials only show the photo. Open another photo, or reload, to try again.', 'bad');
+      if (still || this.insts.every(it => it.ready)) this.toldStill = still;
     },
 
     buildOverlay() {
       const ov = $('#overlay');
       ov.innerHTML = '';
       this.gnodes = {};
-      this.arts = {};
+      Object.entries(this.arts).forEach(([k, a]) => { a.node.remove(); a.rest(); if (a.ready === false) delete this.arts[k]; });
       this.showParts();
       this.nodes = Object.fromEntries(
         Object.entries(this.nodes).filter(([k]) => k.startsWith('tray:')));
 
-      ac.gauges.filter(g => g.view === this.view).forEach(g => {
-        const n = el('div', 'gauge');
-        n.dataset.id = g.id;
-        n.style.cssText = `left:${g.x}px;top:${g.y}px;` + (g.w ? `width:${g.w}px;height:${g.h}px;` : '');
-
-        if (g.kind === 'tape') {
-          ['l', 'r'].forEach(side => {
-            const c = el('div', 'chan');
-            c.dataset.side = side;
-            c.style.cssText = `left:${ac.TAPE_CH[side]}px;width:${ac.TAPE_CH.w}px;` +
-                              `top:0;bottom:-7px;background:${g.empty}`;
-            const b = el('b'); b.style.background = g.bar;
-            c.appendChild(b); c.appendChild(el('i'));
-            n.appendChild(c);
-          });
-          const chip = el('div', 'gchip');
-          chip.style.cssText = 'left:0;right:0;top:1px;height:17px;font-size:11px';
-          chip.dataset.chip = '1';
-          n.appendChild(chip);
-
-        } else if (g.kind === 'chip') {
-          n.className = 'gauge gchip' + (g.bare ? ' bare' : '') + (g.solid ? ' solid' : '');
-          n.dataset.id = g.id;
-          n.style.fontSize = (g.w < 90 ? 12 : 13) + 'px';
-
-        } else if (g.kind === 'needle') {
-          n.className = 'gauge needle';
-          n.dataset.id = g.id;
-          n.appendChild(el('i'));
-          n.appendChild(el('b'));
-
-        } else if (g.kind === 'screen') {
-          /* Opaque. These sit on top of a photograph that has its own symbology
-             printed on it, and anything less than solid lets that read through
-             underneath ours. */
-          n.style.background = g.led
-            ? 'linear-gradient(180deg,#160b08,#0b0605 60%,#100807)'
-            : 'radial-gradient(120% 120% at 50% 8%,#0e1211 0%,#070a09 55%,#040605 100%)';
-          n.style.boxShadow = 'inset 0 0 30px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.06)';
-          n.style.borderRadius = g.round ? '50%' : '5px';
-          n.style.transition = 'opacity .25s';
-          n.style.pointerEvents = 'none';
-          if (g.ins) {
-            n.appendChild(insPanel());
-            const tl = el('div', 'tidtracks');
-            tl.dataset.tracks = '1';
-            n.appendChild(tl);
-          }
-        }
-        ov.appendChild(n);
-        this.gnodes[g.id] = n;
+      this.insts.forEach(it => it.drop());
+      this.insts = ac.gauges.filter(g => g.kind === 'inst' && g.view === this.view)
+        .map(g => mountInstrument(g, () => this.settle()));
+      /* where one lies on another the small one goes on top, or nobody could point at it */
+      const bySize = this.insts.filter(it => !it.g.deco).sort((a, b) => b.g.w * b.g.h - a.g.w * a.g.h);
+      this.insts.map(it => it.g.deco ? it : bySize.shift()).forEach(it => {
+        ov.appendChild(it.node);
+        this.gnodes[it.g.id] = it.node;
       });
+      /* one tab stop for all of them, in the order you would read a page */
+      this.readers = this.insts.filter(it => !it.g.deco)
+        .sort((a, b) => Math.floor(a.g.y / 120) - Math.floor(b.g.y / 120) || a.g.x - b.g.x);
+      this.readers.forEach((it, i) => it.node.setAttribute('tabindex', i ? '-1' : '0'));
+      this.told = this.over = this.focused = null;
 
+      this.hot = [];
       ac.controls.filter(c => this.shows(c) || (c.peek && this.view === c.view)).forEach(c => {
         const n = el('div', 'hs');
         n.dataset.id = c.id;
         n.style.cssText = `left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px`;
         if (c.peek && !this.altOn) n.style.display = 'none';
-        n.title = c.name;
-        const v = el('div', 'val');
-        v.textContent = c.name;
+        const v = n._val = el('div', 'val');
+        const name = nameOf(c);
+        put(v, name);
         n.appendChild(v);
+        if (name !== c.name) n.title = c.name;     // which also lists its positions
+        // near an edge of the photo the name goes on the side that has room
+        n.classList.toggle('low', c.y < 45);
+        n.classList.toggle('atl', c.x + c.w / 2 < 110);
+        n.classList.toggle('atr', c.x + c.w / 2 > 1810);
         const art = this.hasArt(c) || !!c.peek;
         n.classList.toggle('art', art);
         n.classList.toggle('plain', !art && !!c.states);     // works, but nothing in the photo moves
         n.classList.toggle('ro', !c.states);                 // a light or a dial: nothing to click
-        if (c.kind === 'lamp') n.appendChild(el('div', 'lamp ' + (c.color || 'amber')));
+        n._works = !!c.states;
+        n.setAttribute('role', c.states ? 'button' : 'img');
+        if (c.states) n.setAttribute('tabindex', '-1');
+        const lamp = c.kind === 'lamp' ? el('div', 'lamp ' + (c.color || 'amber')) : null;
+        if (lamp) n.appendChild(lamp);
         ov.appendChild(n);
         this.nodes[c.id] = n;
+        this.hot.push({ c, n, v, name, short: shortName(c), lamp });
       });
+      this.near = this.hot.filter(h => this.shows(h.c)).map(h => h.c).concat(this.readers.map(r => r.g));
+      this.stop = this._named = null;
+      this.stopAt((this.hot.find(h => h.n._works && this.shows(h.c)) || {}).n);
+      this.settle();
       this.flash();
     },
 
@@ -298,6 +490,80 @@ export function createViews(sim, ac) {
       });
       document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === id));
       this.buildOverlay();
+    },
+
+    /* Tapping an instrument shows its reading for a while, since there is no
+       pointer to hold over it. Tapping anywhere else puts it away. */
+    tell(id) {
+      clearTimeout(this._tell);
+      if (this.told) this.told.classList.remove('told');
+      this.told = this.gnodes[id] || null;
+      if (!this.told) return;
+      this.told.classList.add('told');
+      this._tell = setTimeout(() => this.tell(null), 6000);
+    },
+
+    /* What lies over the photo, on the stage in screen pixels: the buttons, and on a
+       phone the messages. */
+    covers() {
+      const top = $('#stage').getBoundingClientRect();
+      return ['#tapdir', '#zoompad', '#databack', '#tray', '#toast'].map(q => $(q) && $(q).getBoundingClientRect())
+        .filter(r => r && r.width && r.height && r.left < top.right && r.right > top.left && r.top < top.bottom && r.bottom > top.top)
+        .map(r => ({ x: r.left - top.left, y: r.top - top.top, w: r.width, h: r.height }));
+    },
+    /* the same in photo coordinates */
+    buttons() {
+      const z = this.zoom;
+      return this.covers().map(r => ({ x: (r.x - this.panX) / z, y: (r.y - this.panY) / z, w: r.w / z, h: r.h / z }));
+    },
+
+    /* Put a name where it covers least of what is around it. */
+    tag(node) {
+      const v = node && node._val;
+      if (!v) return;
+      const c = ac.controls.find(x => x.id === node.dataset.id), r = c || ac.gauges.find(x => x.id === node.dataset.id);
+      if (!r || (c && this.labels)) return;            // with every name printed, each stays in its own place
+      const box = c ? this.at(c) : r;
+      const S = sim.S, by = b => o => o !== r && o.x < b.x + b.w + 8 && b.x < o.x + o.w + 8 && o.y < b.y + b.h + 8 && b.y < o.y + o.h + 8;
+      /* what the step reads, the dial a knob belongs to, and the buttons round a
+         display that do something on this page */
+      const keep = this.insts.filter(it => !it.g.deco && it.g !== r && (this.keep.includes(it.g.id) || (c && by(c)(it.g)))).map(it => it.g)
+        .concat(this.hot.filter(h => h.c !== r && (this.keep.includes(h.c.id) || (!c && h.c.live && h.c.live(S)))).map(h => h.c));
+      const key = [v.textContent, box.x, box.y, this.zoom, this.panX, this.panY, !!this.tray && this.tray.classList.contains('shut'), smallScreen() && $('#toast').childElementCount, ...keep.map(k => k.id)].join();
+      if (v._put === key) return;
+      v.classList.add('put');
+      const w = v.offsetWidth, h = v.offsetHeight;
+      if (!w) return;                                // not laid out: the tests, or a hidden page
+      v._put = key;
+      const at = placeLabel(box, { w, h }, this.near.filter(o => o !== r), this.seen, 6 / this.zoom,
+        // a dial the step is read from is not to be covered by its own name either
+        !c && this.keep.includes(r.id) ? keep.concat(r) : keep, this.buttons());
+      const lip = c ? 1.5 : 0;                       // a hotspot has a border, and this is placed inside it
+      v.style.left = (at.x - box.x - lip) + 'px';
+      v.style.top = (at.y - box.y - lip) + 'px';
+    },
+
+    /* All the names at once, as many as there is room for at this zoom. The next
+       switch comes first, then the bigger ones, and the display buttons last. */
+    nameAll() {
+      const z = this.zoom, rank = h => (h.n === this.cue ? 4 : h.c.pb ? 0 : h.c.states ? 2 : 1);
+      const live = this.hot.filter(h => h.n.style.display !== 'none' && !h.n.classList.contains('idle'));
+      const text = h => h.c.pb ? h.c.says(sim.S) : h.short;
+      const key = [z, this.cue && this.cue.dataset.id, ...live.map(text)].join();
+      if (this._named === key) return;
+      this._named = key;
+      if (!live.length || !live[0].v.offsetWidth) return;            // not laid out: the tests
+      const list = live.map(h => ({ h, box: h.c, w: h.v.offsetWidth, h2: h.v.offsetHeight }));
+      list.sort((a, b) => rank(b.h) - rank(a.h) || b.box.w * b.box.h - a.box.w * a.box.h);
+      const at = placeNames(list.map(i => ({ box: i.box, w: i.w, h: i.h2 })), 2 / z);
+      list.forEach(({ h }, i) => {
+        const p = at[i], b = this.at(h.c);
+        h.n.classList.toggle('tight', !p);
+        h.v.classList.toggle('put', !!p);
+        h.v.style.left = p ? (p.x - b.x - 1.5) + 'px' : '';
+        h.v.style.top = p ? (p.y - b.y - 1.5) + 'px' : '';
+      });
+      this.crowded = at.some(p => !p);
     },
 
     /* ---------------- transform ---------------- */
@@ -337,29 +603,87 @@ export function createViews(sim, ac) {
       z = Math.max(Math.min(0.25, whole), Math.min(5, z));
       const wx = (cx - this.panX) / this.zoom, wy = (cy - this.panY) / this.zoom;
       this.zoom = z; this.panX = cx - wx * z; this.panY = cy - wy * z;
+      this.clamp(SLACK);
       this.apply();
     },
+    panTo(x, y) { this.panX = x; this.panY = y; this.clamp(SLACK); this.apply(); },
+    /* No empty space beside the photo while there is photo to fill it with. Where
+       it is smaller than the window it sits in the middle. */
+    clamp(slack = 0) {
+      const st = $('#stage');
+      const hold = (pan, room, size) => size <= room + 1 ? (room - size) / 2 : Math.max(room - size - slack, Math.min(slack, pan));
+      this.panX = hold(this.panX, st.clientWidth, 1920 * this.zoom);
+      this.panY = hold(this.panY, st.clientHeight, 1080 * this.zoom);
+    },
+    /* where a box is on the stage, in screen pixels */
+    screen(b) {
+      const z = this.zoom;
+      return { x: b.x * z + this.panX, y: b.y * z + this.panY, w: (b.w || 40) * z, h: (b.h || 40) * z };
+    },
+    inFrame(b) {
+      const st = $('#stage'), s = this.screen(b);
+      return s.x >= 0 && s.y >= 0 && s.x + s.w <= st.clientWidth && s.y + s.h <= st.clientHeight;
+    },
+    /* in the picture, and with nothing lying over it */
+    onScreen(b) {
+      const s = this.screen(b);
+      return this.inFrame(b) && !this.covers().some(r => s.x < r.x + r.w && r.x < s.x + s.w && s.y < r.y + r.h && r.y < s.y + s.h);
+    },
+    /* Lift the photo until this is clear of the buttons over its foot, or lower it out
+       from under the messages at its head. */
+    dodge(b) {
+      const high = $('#stage').clientHeight, s = this.screen(b);
+      let up = 0, down = 0;
+      this.covers().forEach(r => {
+        if (s.x >= r.x + r.w + 6 || r.x >= s.x + s.w + 6 || s.y + s.h <= r.y - 6 || s.y >= r.y + r.h + 6) return;
+        if (r.y + r.h / 2 > high / 2) { if (r.y >= s.h + 10) up = Math.max(up, s.y + s.h + 10 - r.y); }
+        else if (high - r.y - r.h >= s.h + 10) down = Math.max(down, r.y + r.h + 10 - s.y);
+      });
+      this.panY += up ? -up : down;
+    },
+    /* Slide the photo just far enough to show this. */
+    bring(b) {
+      const st = $('#stage'), s = this.screen(b), by = 30;
+      const slip = (at, size, room) => at < by ? by - at : at + size > room - by ? room - by - at - size : 0;
+      this.panX += slip(s.x, s.w, st.clientWidth);
+      this.panY += slip(s.y, s.h, st.clientHeight);
+      this.clamp();
+      this.dodge(b);
+      this.apply();
+    },
+
     zoomAt(cx, cy, f) { this.setZoom(this.zoom * f, cx, cy); },
     apply() {
+      const st = $('#stage'), z = this.zoom;
+      this.seen = { x: -this.panX / z, y: -this.panY / z, w: st.clientWidth / z, h: st.clientHeight / z };
       // --z lets the cue ring keep its thickness on the screen at any zoom
       $('#world').style.cssText =
         `transform:translate(${this.panX}px,${this.panY}px) scale(${this.zoom});--z:${this.zoom}`;
     },
     /* Fit everything in `rects` on screen at once, rather than slamming the
        zoom to a fixed level and centring on one control. That keeps a readout
-       in view while you work the keys that feed it. */
-    frameOn(rects, maxZoom = 1.35) {
-      const st = $('#stage'), pad = 70;
+       in view while you work the keys that feed it. `edge` is the room to leave
+       round it in screen pixels, for a phone, where 70 of the photo's is too much. */
+    frameOn(rects, maxZoom = 1.35, edge = 0) {
+      const st = $('#stage'), pad = edge ? edge / this.zoomFor(rects, maxZoom, edge) : 70;
       const x0 = Math.min(...rects.map(r => r.x)) - pad;
       const y0 = Math.min(...rects.map(r => r.y)) - pad;
       const x1 = Math.max(...rects.map(r => r.x + (r.w || 40))) + pad;
       const y1 = Math.max(...rects.map(r => r.y + (r.h || 40))) + pad;
       const fit = Math.min(st.clientWidth / 1920, st.clientHeight / 1080);
-      const z = Math.min(maxZoom, st.clientWidth / (x1 - x0), st.clientHeight / (y1 - y0));
+      const z = edge ? edge / pad : Math.min(maxZoom, st.clientWidth / (x1 - x0), st.clientHeight / (y1 - y0));
       this.zoom = Math.max(z, fit);
       this.panX = st.clientWidth / 2 - ((x0 + x1) / 2) * this.zoom;
       this.panY = st.clientHeight / 2 - ((y0 + y1) / 2) * this.zoom;
+      this.clamp();
+      this.dodge({ x: x0 + pad, y: y0 + pad, w: x1 - x0 - 2 * pad, h: y1 - y0 - 2 * pad });
       this.apply();
+    },
+    /* how far in that would be, clear of the buttons along the foot of an upright phone */
+    zoomFor(rects, maxZoom, edge) {
+      const st = $('#stage'), side = (at, size, room) => (room - 2 * edge) / (Math.max(...rects.map(r => r[at] + r[size])) - Math.min(...rects.map(r => r[at])));
+      const foot = st.clientHeight > st.clientWidth ? st.clientHeight - Math.min(...this.buttons().map(b => this.screen(b).y).filter(y => y > st.clientHeight / 2), st.clientHeight) : 0;
+      return Math.min(maxZoom, side('x', 'w', st.clientWidth), side('y', 'h', st.clientHeight - foot));
     },
     centreOn(c) { this.frameOn([c]); },
 
@@ -372,7 +696,7 @@ export function createViews(sim, ac) {
     copyLayout() {
       const out = { controls: {}, gauges: {} };
       ac.controls.forEach(c => { if (!c.tray) out.controls[c.id] = { x:c.x, y:c.y, w:c.w, h:c.h }; });
-      ac.gauges.forEach(g => { out.gauges[g.id] = { x:g.x, y:g.y, w:g.w, h:g.h }; });
+      ac.gauges.forEach(g => { if (!g.deco) out.gauges[g.id] = { x:g.x, y:g.y, w:g.w, h:g.h }; });
       const txt = JSON.stringify(out, null, 1);
       navigator.clipboard?.writeText(txt).then(
         () => toast('Layout copied to clipboard.', 'good'),
@@ -383,18 +707,10 @@ export function createViews(sim, ac) {
     render(cueTarget) {
       const S = sim.S;
 
-      ac.controls.forEach(c => {
-        if (c.tray || c.peek) {
-          const b = this.nodes['tray:' + c.id];
-          if (b) {
-            const v = b._value;
-            v.textContent = (c.lab && c.lab[S.sw[c.id]]) ?? S.sw[c.id];
-            v.style.color = (S.sw[c.id] === c.init) ? '#7e8f93' : 'var(--phos)';
-          }
-          if (c.tray) return;        // a peek control is on the alternate photo as well
-        }
-        const n = this.nodes[c.id];
-        if (!n) return;
+      (this.levers || []).forEach(({ c, handle }) => put(handle._value, legend(c, S.sw[c.id])));
+      /* Sixty times a second, so nothing here writes to the page unless it has changed. */
+      const brief = n => this.labels && n !== this.over && n !== this.cue && n !== this.focused;
+      this.hot.forEach(({ c, n, v: tag, name, short, lamp }) => {
         if (this.art) {
           const v = c.reads ? c.reads(S) : S.sw[c.id], i = c.states ? c.states.indexOf(v) : 0;
           const lit = c.kind === 'lamp' ? !!S.caution?.[c.watch]
@@ -415,14 +731,21 @@ export function createViews(sim, ac) {
 
         if (c.kind === 'lamp') {
           const on = !!S.caution?.[c.watch];
-          n.querySelector('.lamp')?.classList.toggle('on', on);
+          if (lamp) lamp.classList.toggle('on', on);
           n.classList.toggle('lit', on);
-          n.querySelector('.val').textContent = c.name + (on ? ' ▸ LIT' : '');
+          const says = name + (on ? ': lit' : '');
+          if (n._says !== says) n.setAttribute('aria-label', n._says = says);
+          put(tag, brief(n) ? short : says);
           return;
         }
         const idx = c.states.indexOf(S.sw[c.id]);
-        const lbl = (c.lab && c.lab[S.sw[c.id]]) ?? S.sw[c.id];
-        n.querySelector('.val').textContent = c.name + ' \u25b8 ' + lbl;
+        const idle = !!c.live && !c.live(S);
+        n.classList.toggle('ro', idle);                            // nothing to press it for just now
+        n.classList.toggle('idle', idle);
+        const pos = c.says ? c.says(S) : legend(c, S.sw[c.id]);
+        const says = pos === '\u2014' ? name : name + ': ' + pos;    // a button at rest has no position to give
+        if (n._says !== says) n.setAttribute('aria-label', n._says = says);
+        put(tag, !brief(n) ? says : c.pb ? pos : short);
 
         n.classList.toggle('ok', idx > 0);
         if (c.watch) {
@@ -432,7 +755,7 @@ export function createViews(sim, ac) {
       });
 
       /* cue ring on whatever the current step wants */
-      if (this.cue) { this.cue.classList.remove('cue'); this.cue = null; }
+      let cue = null;
       /* a cued peek control swings the alternate photo in, and the cue moving
          on to an ordinary control swings it back. No cue at all, or the same
          one as before, leaves it as it was, so a SHOW ME on a hidden switch
@@ -448,153 +771,55 @@ export function createViews(sim, ac) {
       }
       if (!held) this.lastCue = cueTarget;
       if (this.guided && cueTarget) {
-        const n = this.nodes[cueTarget] || this.gnodes[cueTarget] || this.nodes['tray:' + cueTarget];
-        if (n) { n.classList.add('cue'); this.cue = n; }
+        cue = this.nodes[cueTarget] || this.gnodes[cueTarget] || this.nodes['tray:' + cueTarget] || null;
+      }
+      /* The position a lever has to go to is lit. A row of buttons has no handle
+         to ring, so there the ring goes on the button itself. */
+      const to = cue && this.want && !this.want.stays ? this.want.to : undefined;
+      (this.levers || []).forEach(l => {
+        const mine = !!cue && cue === l.handle;
+        const go = mine && to !== undefined ? l.c.states.indexOf(to) : -1;
+        if (l.go !== go) { l.go = go; l.spots.forEach((d, i) => d.classList.toggle('want', i === go)); }
+        if (mine && l.kind === 'modes') cue = l.spots[go] || l.handle.parentNode;
+      });
+      /* In a column of buttons it goes round the one to press. */
+      const col = cue && to !== undefined && this.hot.find(h => h.n === cue && h.c.stack);
+      if (this.cell && this.cell.parentNode !== (col && col.n)) { this.cell.parentNode.classList.remove('one'); this.cell.remove(); this.cell = null; }
+      if (col) {
+        if (!this.cell) { col.n.appendChild(this.cell = el('i', 'cell1')); col.n.classList.add('one'); }
+        const top = `top:${col.c.states.indexOf(to) / col.c.states.length * 100}%;height:${100 / col.c.states.length}%`;
+        if (this.cell._at !== top) this.cell.style.cssText = this.cell._at = top;
+      }
+      if (cue !== this.cue) {
+        if (this.cue) this.cue.classList.remove('cue');
+        if (cue) cue.classList.add('cue');
+        this.cue = cue;
+        // Tab goes to the switch the step wants, unless you are already among them
+        if (cue && cue._works && !(this.stop && this.stop === document.activeElement)) this.stopAt(cue);
       }
 
-      ac.gauges.filter(g => g.view === this.view).forEach(g => {
-        const n = this.gnodes[g.id];
-        if (!n) return;
+      if (this.labels !== this.labelled) {
+        this.labelled = this.labels;
+        this._named = null;
+        this.hot.forEach(({ n, v }) => { v._put = null; v.classList.remove('put'); n.classList.remove('tight'); v.style.left = v.style.top = ''; });
+      }
+      if (this.labels) this.nameAll();
 
-        if (g.kind === 'tape') {
-          const [l, r] = g.read(S);
-          const ch = n.querySelectorAll('.chan');
-          [l, r].forEach((v, i) => {
-            const px = Math.max(0, Math.min(1, g.frac(v))) * g.h;
-            const b = ch[i].querySelector('b');
-            b.style.bottom = '7px'; b.style.height = px + 'px';
-            ch[i].querySelector('i').style.bottom = (7 + px) + 'px';
-          });
-          const chip = n.querySelector('[data-chip]');
-          chip.textContent = g.fmt(l, r);
-          chip.className = 'gchip' + (!S.power || (l < 1 && r < 1) ? ' dim'
-            : (g.id === 'tapeTit' && (l > 890 || r > 890)) ? ' bad'
-            : (g.id === 'tapeTit' && (l > 600 || r > 600)) ? ' hot' : '');
-
-        } else if (g.kind === 'chip') {
-          n.textContent = g.read(S);
-          n.classList.toggle('dim', !S.power);
-
-        } else if (g.kind === 'needle') {
-          const lit = !g.lit || g.lit(S);
-          n.style.opacity = lit ? 1 : 0;
-          if (lit) {
-            const v = Math.max(g.min, Math.min(g.max, g.read(S)));
-            const ang = g.a0 + ((v - g.min) / (g.max - g.min)) * (g.a1 - g.a0);
-            n.querySelector('i').style.transform = `translateX(-50%) rotate(${ang}deg)`;
-          }
-
-        } else if (g.kind === 'screen') {
-          const lit = g.lit(S);
-          n.style.opacity = lit ? 0 : 1;
-
-          /* Radar picture. Only when the WCS is up and the radar is actually
-             looking — otherwise the TID falls back to the navigation page. */
-          const tidRepeat = g.tid || S.sw.hsdMode === 'tid';   // is this screen the TID?
-          const tl = n.querySelector('[data-tracks]');
-          let tracksUp = false;
-          if (tl) {
-            const B = S.bvr;
-            /* PD and pulse search put their returns on the DDD only, so the TID
-               stays blank in those modes even though the tracks exist. */
-            const searching = B && !B.tidBlind &&
-              ['rws','twsman','twsauto','pdstt','pulsestt'].includes(S.sw.radarMode);
-            tracksUp = !!(lit && tidRepeat && searching);
-            tl.style.display = tracksUp ? 'block' : 'none';
-            n.style.pointerEvents = tracksUp ? 'auto' : 'none';
-            if (tracksUp) {
-              n.style.opacity = 1;
-              const seen = B.contacts.filter(c => c.tracked);
-              const key = seen.map(c => c.id).join(',');
-              if (tl.dataset.key !== key) {
-                tl.dataset.key = key;
-                tl.innerHTML = '';
-                seen.forEach(c => {
-                  const d = el('div', 'trk');
-                  d.dataset.trk = c.id;
-                  d.innerHTML = '<u></u><b></b><i></i><s></s>';
-                  tl.appendChild(d);
-                });
-              }
-              seen.forEach(c => {
-                const d = tl.querySelector(`[data-trk="${c.id}"]`);
-                if (!d) return;
-                d.style.left = (50 + (c.az / 65) * 44) + '%';
-                d.style.top  = (92 - (c.rng / 80) * 78) + '%';
-                d.classList.toggle('hostile', c.iff === 'hostile');
-                d.classList.toggle('friendly', c.iff === 'friendly');
-                d.classList.toggle('hooked', B.hooked === c.id);
-                d.classList.toggle('noatk', !!c.noAttack);
-                d.querySelector('b').textContent = c.prio ?? '';
-                d.querySelector('i').textContent = Math.round(c.alt);
-                const shot = B.shots.find(s => s.target === c.id);
-                const tti = d.querySelector('s');
-                tti.textContent = shot ? Math.round(shot.tti) : '';
-                tti.classList.toggle('pitbull', !!(shot && shot.active));
-              });
-            }
-          }
-
-          const ip = n.querySelector('[data-ins-panel]');
-          if (ip) {
-            const show = lit && tidRepeat && !tracksUp;
-            ip.style.display = show ? 'block' : 'none';
-            if (show) {
-              n.style.opacity = 1;
-              const pct = ac.insCaret(S);
-              ip.querySelector('[data-ins="caret"]').style.left = (7 + pct * 86) + '%';
-              // the guide: the number is minutes in tenths, 23 = 2.3 min
-              ip.querySelector('[data-ins="num"]').textContent =
-                String(Math.min(99, Math.floor(S.ins.t / 6))).padStart(2, '0');
-              // the caret becomes a diamond once past the second marker,
-              // i.e. once the alignment is good enough to shoot with
-              const dia = ac.insWeaponsReady(S);
-              ip.querySelector('[data-ins="chev"]').style.display = dia ? 'none' : 'block';
-              ip.querySelector('[data-ins="dia"]').style.display  = dia ? 'block' : 'none';
-              // the dot means fine alignment is done, not merely good enough to shoot
-              ip.querySelector('[data-ins="dot"]').style.display  = S.ins.complete ? 'block' : 'none';
-              // HS flashes when the alignment has fallen back to handset
-              const hs = ip.querySelector('[data-ins="hs"]');
-              hs.style.display = S.ins.handset ? 'block' : 'none';
-              // flashing while it waits for data, steady once it has some
-              hs.style.opacity = (S.ins.handset && !S.ins.handsetArmed &&
-                                  Math.floor(S.t * 2) % 2) ? 0.15 : 1;
-            }
-          }
-        }
-      });
+      /* On a machine that cannot keep up, the displays take turns: one big one a
+         frame, starting after the last that had its turn. The needles all go. */
+      const now = performance.now();
+      this.pace += (Math.min(100, now - this.drawnAt) - this.pace) * .1;
+      this.drawnAt = now;
+      const slow = this.pace > 21, n = this.insts.length, first = this.turn;
+      let spent = 0;
+      for (let k = 0; k < n; k++) {
+        const i = (first + k) % n, it = this.insts[i], big = it.g.w * it.g.h > BIG;
+        const did = it.render(S, this.zoom, this.seen, slow && big && spent > 0);
+        if (big && did) { spent += did; this.turn = i + 1; }
+      }
+      new Set([this.cue, this.over, this.told, this.focused]).forEach(n => this.tag(n));
+      if (this.fresh && !--this.fresh) (this.sets || []).forEach(a => a.still(false));
     },
   };
   return V;
-}
-
-/* the INS alignment page: caret walks a track and becomes a diamond at full fine */
-function insPanel() {
-  const p = el('div');
-  p.style.cssText = 'position:absolute;inset:0;font-family:var(--data);color:var(--phos);' +
-    'text-shadow:0 0 7px rgba(65,224,124,.65);pointer-events:none';
-  p.innerHTML =
-    // lat / long being aligned to, across the top of the TID
-    '<div class="insrow"><span>LN 25&deg;01\'4</span><span>LE 55&deg;22\'6</span></div>' +
-    '<div class="instrack">' +
-      '<u style="left:33.3%"></u><u style="left:66.6%"></u><u style="left:100%"></u>' +
-    '</div>' +
-    // full fine marker at the end of the track
-
-    // the progress caret walks the track; the number is minutes in tenths
-    '<div data-ins="caret" style="position:absolute;top:30%;left:7%;transform:translateX(-50%);' +
-      'text-align:center;line-height:1;transition:left .35s linear">' +
-      '<div data-ins="num" style="font-size:11px">00</div>' +
-      '<div data-ins="chev" style="font-size:15px;margin-top:1px">\u2304</div>' +
-      // hollow diamond at weapons employment; the dot arrives only at full fine
-      '<div data-ins="dia" style="display:none;width:11px;height:11px;margin:4px auto 0;' +
-        'border:1.5px solid currentColor;transform:rotate(45deg);position:relative">' +
-        '<span data-ins="dot" style="display:none;position:absolute;inset:2.5px;' +
-        'background:currentColor"></span></div>' +
-      // handset alignment, flashing between the two markers when CAINS is lost
-      '<div data-ins="hs" style="display:none;position:absolute;top:30%;left:50%;' +
-        'transform:translateX(-50%);font-size:13px;letter-spacing:.1em">HS</div>' +
-      '</div>';
-  p.dataset.insPanel = '1';
-  return p;
 }

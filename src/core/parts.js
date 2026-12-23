@@ -17,13 +17,15 @@ const box = (n, b) => {
   return n;
 };
 
-/* Fetch the cut-outs, trying again once: a switch that cannot move misleads. */
+/* Fetch the cut-outs and unpack them, so that they can all be drawn at once. Tried
+   again once: a switch that cannot move misleads. */
 function fetchSheet(src, done, again = true) {
   if (typeof Image === 'undefined') { done(true); return; }
   const img = new Image();
-  img.onload = () => done(true);
+  img.onload = () => img.decode ? img.decode().then(() => done(true), () => done(true)) : done(true);
   img.onerror = () => again ? setTimeout(() => fetchSheet(src, done, false), 1500) : done(false);
   img.src = src;
+  return img;
 }
 
 /* Build the parts of one photo. Returns { node, ready, set, press, … }.
@@ -35,7 +37,7 @@ export function buildParts(sheet, controls, settled = () => {}) {
   const src = /^data:/.test(sheet.src) ? sheet.src : new URL(sheet.src, document.baseURI || 'http://x/').href;
   const live = {};
   let ready = null;
-  fetchSheet(src, ok => {
+  const sheetImg = fetchSheet(src, ok => {
     ready = ok;
     if (ok) {
       node.style.cssText += `;--atlas:url("${src}")`;
@@ -63,11 +65,18 @@ export function buildParts(sheet, controls, settled = () => {}) {
     const buttons = a.move.filter(x => x.m.press);
     buttons.forEach((x, i) =>
       x.n.classList.toggle('in', a.down === i || held === true || (held === i && !x.m.show)));
+    /* at rest the photo shows through; a button going down needs its cut-out back */
+    if (a.base && buttons.length) a.base.classList.toggle('in', buttons.some(x => x.n.classList.contains('in')));
   };
 
   return {
-    node,
+    node, img: sheetImg,                // held on to, or it may have to be unpacked again
     get ready() { return ready; },
+    /* Put where they belong without being seen to go there: until the first frame has
+       set them, and it has been drawn, a switch would leave an empty hole behind. */
+    still(on) { node.classList.toggle('still', on); },
+    /* no finger on any of them */
+    rest() { for (const id in live) if (live[id].down >= 0) this.press(id, null); },
     has: id => !!live[id],
     /* where the handle is now, if it has travelled out of its control's box */
     hit: (id, state) => ready && live[id] && live[id].p.hit && live[id].p.hit[state],

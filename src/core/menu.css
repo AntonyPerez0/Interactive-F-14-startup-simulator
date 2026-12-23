@@ -1,0 +1,362 @@
+/* ============================================================
+   The screens before the cockpit (menu.js) and the card at the end
+   of a procedure. Loaded after style.css, and painted from the
+   colours at the top of it: green is finished, amber is the one
+   thing to do next, and neither is used for anything else.
+   ============================================================ */
+#menu,#done{font-family:var(--body)}
+#menu{position:fixed;inset:0;z-index:80;display:none;overflow-y:auto;background:var(--hull);
+  color:var(--txt);font-size:15px;line-height:1.5;letter-spacing:0;-webkit-text-size-adjust:100%}
+#menu.open{display:block}
+#menu:focus{outline:none}                   /* it takes the focus only so the arrow keys scroll it */
+#menu :focus-visible,#done :focus-visible{outline:3px solid var(--white);outline-offset:2px}
+#menu .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#menu .menuinner{max-width:1240px;margin:0 auto;padding:28px 24px 48px}
+#menu a{color:var(--white)}
+
+/* ---------- headings ---------- */
+#menu .menuhead h1{font-family:var(--stencil);font-size:38px;line-height:1.05;letter-spacing:.03em;
+  text-transform:uppercase;font-weight:700;color:var(--white);margin:0;text-shadow:0 1px 0 #000}
+#menu .lede{max-width:80ch;margin:8px 0 0;color:var(--txt);font-size:15px}
+#menu .menuhead.withmark{display:flex;align-items:flex-start;gap:24px;margin-bottom:22px}
+#menu .withmark .headtext{flex:1 1 auto;min-width:0}
+#menu .site{margin:0 0 14px;color:var(--txt-dim);font-size:14px}
+#menu .site b{color:var(--white);font-weight:600;margin-right:6px}
+#menu .marklink{flex:0 0 auto;display:block;line-height:0;border-radius:3px}
+#menu .mark{display:block;width:72px;height:auto;margin:0;opacity:1;filter:none;transform:none}
+#menu .marklink:hover .mark{transform:none;opacity:.85}
+
+/* ---------- buttons ---------- */
+#menu .menuback{display:inline-flex;align-items:center;min-height:40px;margin:0 0 16px;padding:0 14px 0 12px;
+  border:1px solid var(--seam-hi);border-radius:3px;background:none;color:var(--txt);
+  font-size:14px;letter-spacing:0;text-transform:none}
+#menu .menuback:hover{color:var(--white);border-color:var(--txt-dim);background:var(--panel)}
+
+/* what to do next: the only amber on the page */
+#menu .nextup{display:grid;gap:0;width:100%;text-align:left;padding:11px 72px 12px 16px;position:relative;
+  border:1px solid var(--seam-hi);border-left:4px solid var(--cue);border-radius:3px;background:var(--panel);color:var(--txt);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 0 #0c0e0f}
+#menu .nextup .do{font-size:14px;font-weight:600;color:var(--cue)}
+#menu .nextup strong{font-size:19px;line-height:1.3;font-weight:600;letter-spacing:0;color:var(--white)}
+#menu .nextup .why{font-size:14px}
+#menu .nextup::before{content:"";position:absolute;inset:0 0 0 auto;width:56px;background:var(--cue)}
+#menu .nextup::after{content:"";position:absolute;right:25px;top:50%;width:11px;height:11px;margin-top:-7px;
+  border:solid #191407;border-width:3px 3px 0 0;transform:rotate(45deg)}
+#menu .nextup:active::before{background:#dd9f27}
+
+/* a run is waiting in the cockpit behind this */
+#menu .paused{display:flex;align-items:center;gap:16px;margin:0 0 20px;padding:10px 10px 10px 16px;
+  border:1px solid var(--seam-hi);border-left:4px solid var(--cue);border-radius:3px;background:var(--panel)}
+#menu .paused p{flex:1 1 auto;min-width:0}
+#menu .paused b{color:var(--white);font-weight:600}
+#menu .paused span{display:block;font-size:14px}
+#menu .menuback.resume{flex:0 0 auto;min-height:44px;margin:0;padding:0 18px;border-color:var(--cue);
+  background:var(--cue);color:#191407;font-weight:600;font-size:15px}
+#menu .paused:not(.over) .menuback.resume:hover{background:#ffc552}
+
+#menu .paused.over{border-left-color:var(--lit)}
+#menu .paused.over.part{border-left-color:var(--seam-hi)}
+#menu .paused.over .menuback.resume{background:none;border-color:var(--seam-hi);color:var(--white);font-weight:400}
+
+/* ---------- photos ----------
+   Each jet's own front panel. Cropped to the part you would recognise it by:
+   the canopy bow, the sky and the main instruments. */
+#menu .acphoto{display:block;position:relative;overflow:hidden;background:#0d0f10;aspect-ratio:16/9}
+#menu .acphoto img{position:absolute;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+#menu .acphoto.f14b img{width:117%;height:117%;left:-8.5%;top:0}
+#menu .acphoto.fa18c img{width:118%;height:118%;left:-9%;top:0}
+
+/* ---------- hangar ---------- */
+#menu .at-hangar>.nextup{margin:0 0 20px}
+#menu .jets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+#menu .planecard{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0;overflow:hidden;text-align:left;border:1px solid var(--seam-hi);
+  border-radius:4px;background:var(--panel);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 0 #0c0e0f}
+#menu .planecard:active{box-shadow:none}
+#menu .planecard .plate{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:baseline;
+  padding:14px 18px 16px;border-top:1px solid #0c0e0f}
+#menu .planecard b{font-family:var(--stencil);font-size:25px;line-height:1.15;font-weight:700;letter-spacing:.03em;
+  text-transform:uppercase;color:var(--white);text-shadow:0 1px 0 #000}
+#menu .planecard .maker{font-size:14px;letter-spacing:0;color:var(--txt-dim)}
+#menu .planecard .tag{grid-column:1/-1;margin:0;font-family:inherit;font-size:15px;letter-spacing:0;
+  text-transform:none;color:var(--txt)}
+#menu .tally{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin-top:8px;font-size:14px;color:var(--txt)}
+#menu .segs{flex:1 1 auto;display:flex;gap:3px}
+#menu .segs i{flex:1 1 0;height:7px;background:var(--placard);border:1px solid var(--seam-hi)}
+#menu .segs i.lit{background:var(--lit);border-color:var(--lit)}
+
+/* one quiet line that opens */
+#menu .fold{margin-top:14px}
+#menu .fold summary{display:flex;align-items:center;min-height:44px;cursor:pointer;list-style:none;color:var(--txt);
+  width:fit-content;font-size:15px}
+#menu .fold summary::-webkit-details-marker{display:none}
+#menu .fold summary::before{content:"";width:7px;height:7px;margin:0 11px 0 2px;border:solid currentColor;
+  border-width:0 2px 2px 0;transform:rotate(-45deg)}
+#menu .fold[open] summary::before{transform:rotate(45deg)}
+#menu .fold summary:hover{color:var(--white)}
+#menu .later{margin:0 0 8px 20px;max-width:90ch;color:var(--txt-dim);font-size:14px}
+#menu .later b{color:var(--txt);font-weight:600;margin-right:6px}
+
+#menu .yourstats{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0;padding:0;border:0;background:none;
+  font-size:15px;letter-spacing:0;text-transform:none;color:var(--txt)}
+#menu .wipe{min-height:44px;margin:0;padding:0 6px;border:0;font-size:15px;letter-spacing:0;text-transform:none;
+  color:var(--txt);text-decoration:underline;text-underline-offset:3px}
+#menu .wipe:hover{color:var(--white)}
+
+#menu .menufoot{margin:18px 0 0;padding:6px 0 0;border-top:1px solid var(--seam);text-align:left;
+  display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+#menu .menufoot>.fold,#menu .footlinks,#menu .smallprint{grid-column:1/-1}
+#menu .menufoot>.fold{margin:0}
+#menu .unofficial{max-width:none;margin:4px 0 8px;font-size:13px;line-height:1.55;color:var(--txt-dim)}
+#menu .unofficial b,#menu .unofficial a{color:var(--txt);font-weight:400}
+#menu .unofficial a{border:0;text-decoration:underline;text-underline-offset:2px}
+#menu .unofficial a:hover{color:var(--white)}
+#menu .footlinks{display:flex;flex-wrap:wrap;gap:0 26px;justify-content:flex-start;align-items:center}
+#menu .privlink{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;font-size:14px;letter-spacing:0;
+  text-transform:none;color:var(--txt);text-decoration:underline;text-underline-offset:3px}
+#menu .privlink:hover{color:var(--white)}
+#menu .smallprint{display:flex;flex-wrap:wrap;gap:2px 26px;font-size:12.5px;color:var(--txt-dim)}
+#menu .visitors{display:inline;margin:0;padding:0;border:0;background:none;font-size:inherit;letter-spacing:0;
+  text-transform:none;color:inherit}
+#menu .visitors:empty{display:none}
+#menu .buildstamp{margin:0;font-family:inherit;font-size:inherit;letter-spacing:0;color:inherit}
+
+/* ---------- one aircraft: the brief beside its procedures ---------- */
+#menu .menuinner.at-procs{display:grid;grid-template-columns:320px minmax(0,1fr);gap:0 30px;align-items:start}
+#menu .at-procs>.menuback:not(.resume){grid-column:1/-1;justify-self:start}
+#menu .at-procs>.paused{grid-column:1/-1}
+#menu .brief{position:sticky;top:20px;display:grid;gap:16px}
+#menu .brief .acphoto{border:1px solid var(--seam-hi);border-radius:4px}
+#menu .brief .menuhead h1{font-size:32px}
+#menu .brief .lede{font-size:14px;margin-top:6px}
+
+/* whose seat */
+#menu .seats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--seam-hi);border-radius:3px;
+  background:var(--placard);overflow:hidden}
+#menu .seatbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;
+  padding:6px 4px;font-size:14px;color:var(--txt)}
+#menu .seatbtn+.seatbtn{border-left:1px solid var(--seam-hi)}
+#menu .seatbtn[aria-pressed="true"]{background:#dfe2dc;color:#16181a;font-weight:600}
+#menu .seatbtn:focus-visible{outline-offset:-3px}
+#menu .seatbtn[aria-pressed="true"]:focus-visible{outline-color:#16181a}
+#menu .tandem{display:block;flex:0 0 auto}
+
+#menu .phase{margin:0 0 18px;border:1px solid var(--seam-hi);border-radius:4px;background:var(--panel);overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+#menu .phasehead{display:block;margin:0;padding:9px 16px;background:var(--placard);border-bottom:1px solid #0a0c0d;
+  font-family:var(--stencil);font-size:17px;line-height:1.3;font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--white)}
+
+#menu .proc{display:grid;grid-template-columns:20px minmax(0,1fr) 84px 60px 138px;gap:0 14px;align-items:center;
+  width:100%;min-height:62px;padding:9px 16px;text-align:left;text-decoration:none;color:var(--txt);
+  background:none;border:0;border-bottom:1px solid var(--seam);box-sizing:border-box}
+#menu .proc>*{order:0;margin:0}
+#menu .phase .proc:last-child{border-bottom:0}
+#menu .proc:focus-visible{outline-offset:-3px}
+#menu .proc b{display:block;flex:none;font-size:16px;line-height:1.35;font-weight:600;letter-spacing:0;color:var(--white)}
+#menu .proc .teach{display:block;font-size:14px;line-height:1.4;color:var(--txt)}
+#menu .proc .crew{display:flex;align-items:center;gap:8px;min-width:0;padding:0;border:0;background:none;text-align:left;
+  font-size:14px;letter-spacing:0;text-transform:none;color:var(--txt)}
+#menu .proc .crew.rio,#menu .proc .crew.pilot{color:var(--txt);border:0}
+#menu .proc .n{font-family:inherit;font-size:14px;text-align:right;color:var(--txt);font-variant-numeric:tabular-nums}
+#menu .proc .stat{min-width:0;font-family:inherit;font-size:14px;line-height:1.35;letter-spacing:0;text-align:right;
+  color:var(--txt);font-variant-numeric:tabular-nums}
+#menu .proc .stat em{display:block;font-style:normal;font-weight:600;color:var(--white)}
+#menu .proc .stat small{display:block;font-size:13px;color:var(--txt-dim)}
+#menu .solo .proc{grid-template-columns:20px minmax(0,1fr) 60px 138px}
+/* a kneeboard tick box: empty, finished, finished clean */
+#menu .proc .box{position:relative;width:20px;height:20px;border:2px solid #7b8487;border-radius:2px;background:var(--placard)}
+#menu .proc .box.done{border-color:var(--lit)}
+#menu .proc .box.clean{border-color:var(--lit);background:var(--lit)}
+#menu .proc .box.done::after,#menu .proc .box.clean::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;
+  border:solid var(--lit);border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}
+#menu .proc .box.clean::after{border-color:#0f1a14}
+/* run to the end with steps skipped: a dash and no green */
+#menu .proc .box.part::after{content:"";position:absolute;left:3px;top:7px;width:10px;border-top:2px solid var(--txt)}
+/* leaving a run that is not finished is asked about first */
+#menu .leave{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:12px 16px;border-bottom:1px solid var(--seam);
+  border-left:4px solid var(--cue);background:var(--placard)}
+#menu .leave p{flex:1 1 260px;color:var(--white);font-size:15px}
+#menu .leave .btn.go{border-color:var(--cue);background:var(--cue);color:#191407;font-weight:600}
+#menu .proc.next,#menu .proc.on{box-shadow:inset 4px 0 0 var(--cue)}
+#menu .proc.next .stat em,#menu .proc.on .stat em{color:var(--cue)}
+/* not a checklist, so no box to tick: an arrow out instead */
+#menu .proclink{grid-template-columns:20px minmax(0,1fr) auto 138px}
+#menu .proclink .n{font-size:20px;line-height:1;text-align:center;color:var(--txt)}
+#menu .proc .crew.trainer{display:block;padding:2px 8px;border:1px solid var(--seam-hi);border-radius:2px;
+  background:var(--placard);color:var(--txt);font-size:12.5px;letter-spacing:.04em}
+#menu a.proclink:hover .crew.trainer{color:var(--white);border-color:var(--txt-dim)}
+#menu .listnote{font-size:13.5px;color:var(--txt-dim);max-width:80ch}
+
+/* ---------- privacy ---------- */
+#menu .menuinner.at-privacy{max-width:760px}
+#menu .privacy{max-width:none;margin:0;color:var(--txt);font-size:15px;line-height:1.6}
+#menu .privacy h2{margin:28px 0 6px;font-family:var(--body);font-size:17px;font-weight:600;letter-spacing:0;text-transform:none;
+  color:var(--white)}
+#menu .privacy p{margin:0 0 10px}
+#menu .privacy ul{margin:0 0 10px;padding-left:20px}
+#menu .privacy li{margin:3px 0}
+#menu .privacy code{font-family:var(--data);font-size:13.5px;color:var(--white)}
+#menu .privacy .fine{font-size:13.5px;opacity:1;color:var(--txt-dim)}
+#menu .optout{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;margin:14px 0 0;padding:10px 10px 10px 16px;
+  border:1px solid var(--seam-hi);border-radius:3px;background:var(--panel);font-size:15px;letter-spacing:0;text-transform:none;color:var(--white)}
+#menu .optout .state{margin:0;font-family:inherit;color:var(--lit);font-weight:600}
+#menu .optout.off .state{color:var(--txt)}
+#menu .optout .btn{margin-left:auto}
+
+/* ---------- the site's own description, kept for anyone who wants it ---------- */
+body > #about{position:fixed;inset:0;z-index:90;max-width:none;margin:0;overflow:auto;
+  padding:48px max(24px,calc(50% - 320px));background:var(--hull);color:var(--txt);font:15px/1.6 var(--body)}
+#about h2,#about h3{color:var(--white);letter-spacing:0;text-transform:none}
+#about h2{font-size:20px;margin:0 0 8px}
+#about h3{font-size:15px;margin:0 0 2px}
+#about a{color:var(--white);border:0;text-decoration:underline;text-underline-offset:3px}
+#about p{margin:0 0 8px}
+#about ul{list-style:none;margin:12px 0 0;padding:0}
+#about li{margin:0 0 12px}
+#menu #about{max-width:80ch;margin:0 0 10px 20px;color:var(--txt);font-size:14px;line-height:1.55;text-align:left}
+#menu #about h2{display:none}               /* the line that opened it says the same */
+
+/* ---------- buttons shared by the privacy page and the card ---------- */
+#menu .btn,#done .btn{min-height:44px;padding:0 16px;border:1px solid var(--seam-hi);border-radius:3px;background:var(--plate-hi);
+  color:var(--white);font-family:var(--body);font-size:15px;font-weight:400;letter-spacing:0;text-transform:none}
+
+/* ---------- the end of a procedure ---------- */
+#done{position:absolute;inset:0;z-index:59;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:rgba(10,12,13,.82);backdrop-filter:none}
+#done.gone{display:none}
+#done .card{width:100%;max-height:100%;overflow-y:auto;max-width:520px;padding:0;border:1px solid var(--seam-hi);border-radius:4px;background:var(--panel);
+  box-shadow:0 18px 50px rgba(0,0,0,.6);outline:none;color:var(--txt);font-size:15px}
+#done .kick{padding:11px 24px;background:var(--placard);color:var(--lit);font-size:14px;font-weight:600;letter-spacing:0;
+  text-transform:none;border-bottom:1px solid #0a0c0d}
+#done .kick::before{content:"";display:inline-block;width:5px;height:10px;margin:0 11px 1px 3px;border:solid var(--lit);
+  border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}
+#done h2{margin:18px 24px 0;font-family:var(--stencil);font-size:32px;line-height:1.1;letter-spacing:.03em;font-weight:700;color:var(--white);
+  text-transform:uppercase;text-shadow:0 1px 0 #000}
+#done h2 small{display:block;font-weight:400;margin-top:8px;font-family:var(--body);font-size:15px;line-height:1.45;letter-spacing:0;color:var(--txt);
+  text-transform:none;text-shadow:none}
+#done #doneStats{margin:16px 24px 0;border:0;border-top:1px solid var(--seam)}
+#done #doneStats div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:8px 0;border-bottom:1px solid var(--seam);font-size:15px}
+#done #doneStats dt{font-size:15px;letter-spacing:0;text-transform:none;color:var(--txt)}
+#done #doneStats dd{text-align:right;font-family:inherit;font-weight:600;color:var(--white);font-variant-numeric:tabular-nums}
+/* the end of the list, but not of the job: no tick, no green, and the way to put it right */
+#done.part .kick{color:var(--txt)}
+#done.part .kick::before{display:none}
+#done.part .nextbtn{display:none}
+#done.part #doneAgain{grid-column:1/-1;min-height:50px;border-color:var(--cue);background:var(--cue);color:#191407;font-weight:600;font-size:16px}
+#done.part .gaterow{grid-template-columns:1fr 1fr}
+#done.part .gaterow .listbtn{grid-column:auto}
+#done #doneStats dd small.ok{color:var(--txt)!important}
+#done #doneStats dd.warn,#done #doneStats dd small{color:var(--fault)}
+#done #doneStats dd small{display:block;font-size:14px;font-weight:400;line-height:1.45}
+#done .gaterow{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;padding:16px 24px 20px;
+  background:var(--panel)}
+#done .gaterow .btn{padding:0 8px;line-height:1.25}
+#done .gaterow .nextbtn{grid-column:1/-1;min-height:50px;border-color:var(--cue);background:var(--cue);color:#191407;font-size:16px}
+#done .gaterow .nextbtn[hidden]{display:none}
+
+/* ---------- smaller screens ----------
+   Below this the brief goes above the list, as a strip and not a poster. */
+@media (max-width:1080px),(max-height:560px){
+  #menu .menuinner{padding:18px 16px 40px}
+  #menu .menuinner.at-procs{display:block}
+  #menu .brief{position:static;grid-template-columns:150px minmax(0,1fr);gap:12px 16px;align-items:center;margin-bottom:20px}
+  #menu .brief .nextup,#menu .brief .seats{grid-column:1/-1}
+  #menu .brief .menuhead h1{font-size:26px}
+  #menu .seatbtn{flex-direction:row;gap:9px;min-height:46px}
+  #menu .menuhead h1{font-size:30px}
+  #menu .menuback{min-height:44px;margin-bottom:12px}
+  #menu .jets{gap:14px}
+  #menu .acphoto{aspect-ratio:2/1}
+}
+@media (max-height:500px){ #done{position:fixed;padding:8px} }   /* the whole screen, it needs it */
+@media (max-width:640px){
+  #menu .menuhead h1{font-size:26px}
+  #menu .menuhead.withmark{gap:14px;margin-bottom:18px}
+  #menu .mark{width:52px}
+  #menu .site{margin-bottom:8px}
+  #menu .brief{grid-template-columns:112px minmax(0,1fr)}
+  #menu .brief .menuhead h1{font-size:23px}
+  #menu .brief .acphoto{aspect-ratio:4/3}
+  #menu .paused{flex-wrap:wrap;padding:12px}
+  #menu .menuback.resume{width:100%;justify-content:center}
+  #menu .menufoot{display:block}
+  #menu .planecard .plate{grid-template-columns:1fr}
+  #menu .planecard .maker{grid-row:2}
+  #menu .phasehead{padding:9px 14px}
+  /* the row folds: what it is, then seat and steps, then how it went */
+  #menu .proc{display:flex;flex-wrap:wrap;gap:3px 14px;padding:12px 14px}
+  #menu .proc .box,#menu .proclink .n{order:0;flex:0 0 20px;align-self:flex-start;margin:1px 0 0}
+  #menu .proc .what{order:1;flex:1 1 calc(100% - 40px);min-width:0}
+  #menu .proc .crew{order:2;margin-left:34px}
+  #menu .proc:not(.proclink) .n{order:3;margin:0}
+  #menu .solo .proc .n{margin-left:34px}
+  #menu .proc .stat{order:4;flex:1 0 100%;margin:0;padding-left:34px;text-align:left}
+  #menu .proc .stat.none{flex:0 0 0;padding:0}
+  #menu .proc .stat em,#menu .proc .stat small{display:inline;margin-right:10px;font-size:14px}
+  #menu .proclink .stat{flex:1 1 0;padding:0;text-align:right}
+  #menu .optout .btn{margin-left:0;width:100%}
+  #done{padding:10px}
+  #done h2{margin:14px 18px 0;font-size:27px}
+  #done .kick{padding:10px 18px}
+  #done #doneStats{margin:12px 18px 0}
+  #done .gaterow{padding:14px 18px 16px;grid-template-columns:1fr 1fr}
+  #done .gaterow .listbtn{grid-column:1/-1}
+}
+/* a phone on its side: two cards, or the brief, in the height there is */
+@media (max-height:560px) and (min-width:641px){
+  #menu .menuhead.withmark{margin-bottom:14px}
+  #menu .site{margin-bottom:4px}
+  #menu .at-hangar h1{font-size:25px}
+  #menu .at-hangar>.nextup{margin-bottom:14px}
+  #menu .at-hangar>.nextup .why{position:absolute;right:76px;bottom:13px}
+  #menu .lede{max-width:none;margin-top:4px}
+  #menu .mark{width:56px}
+  #menu .at-hangar .acphoto{aspect-ratio:2.7/1}
+  #menu .planecard .plate{padding:9px 16px 11px}
+  #menu .planecard b{font-size:22px}
+  #menu .brief{grid-template-columns:130px minmax(0,1fr) minmax(0,1fr)}
+  #menu .brief .nextup{grid-column:auto}
+  #done .card{max-width:680px}
+  #done h2{margin-top:12px;font-size:26px}
+  #done #doneStats{margin-top:10px}
+  #done .gaterow{grid-template-columns:2fr 1fr 1fr 1fr;padding:12px 24px 14px}
+  #done .gaterow .nextbtn{grid-column:auto;min-height:44px;font-size:15px}
+  #done .gaterow .nextbtn[hidden]+.btn{grid-column:span 2}
+}
+/* only where there is a pointer to hover with; on glass the last tap would stay lit */
+@media (hover:hover){
+  #menu .planecard:hover{border-color:var(--txt-dim);background:var(--plate-hi)}
+  #menu .proc:hover,#menu .nextup:hover{background:var(--plate-hi)}
+  #menu .nextup:hover::before,#done .gaterow .nextbtn:hover{background:#ffc552}
+  #menu .btn:hover,#done .btn:not(.nextbtn):hover{border-color:var(--txt-dim);background:#383e42}
+  #menu .seatbtn:not([aria-pressed="true"]):hover{color:var(--white)}
+}
+/* room to spare: bigger pictures, not wider gaps */
+@media (min-width:1700px) and (min-height:950px){
+  #menu .menuinner:not(.at-privacy){max-width:1440px}
+  #menu .menuinner.at-procs{grid-template-columns:380px minmax(0,1fr);gap:0 36px}
+}
+@media (min-width:1900px) and (min-height:850px){
+  #menu{font-size:17px}
+  #menu .menuinner:not(.at-privacy){max-width:1640px}
+  #menu .menuinner.at-procs{grid-template-columns:440px minmax(0,1fr);gap:0 40px}
+  #menu .menuinner.at-privacy{max-width:880px}
+  #menu .lede,#menu .planecard .tag,#menu .fold summary,#menu .yourstats,#menu .wipe,#menu .privacy{font-size:17px}
+  #menu .brief .lede,#menu .proc .teach,#menu .proc .stat,#menu .proc .n,#menu .proc .crew,#menu .nextup .do,#menu .nextup .why,
+  #menu .seatbtn,#menu .menuback,#menu .site,#menu .tally{font-size:16px}
+  #menu .proc{min-height:74px;grid-template-columns:22px minmax(0,1fr) 96px 72px 160px}
+  #menu .solo .proc{grid-template-columns:22px minmax(0,1fr) 72px 160px}
+  #menu .proc b{font-size:18.5px} #menu .nextup strong{font-size:22px} #menu .phasehead{font-size:19px} #menu .proc .stat small{font-size:15px}
+  #menu .menuhead h1{font-size:44px} #menu .brief .menuhead h1{font-size:38px} #menu .planecard b{font-size:29px}
+  #menu .unofficial{font-size:14.5px}
+  #done .card{max-width:600px;font-size:17px} #done h2{font-size:38px}
+  #done h2 small,#done #doneStats div,#done #doneStats dt,#done .btn{font-size:17px} #done .kick,#done #doneStats dd small{font-size:16px}
+}
+@media (min-width:2300px) and (min-height:1100px){
+  #menu .menuinner:not(.at-privacy){max-width:1960px}
+  #menu .menuinner.at-procs{grid-template-columns:540px minmax(0,1fr)}
+  #menu .proc{min-height:92px} #menu .proc b{font-size:20.5px} #menu .proc .teach{font-size:17.5px}
+}
+@media (prefers-reduced-motion:no-preference){
+  #menu .planecard,#menu .proc,#menu .nextup{transition:background-color .12s,border-color .12s}
+}

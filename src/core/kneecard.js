@@ -30,13 +30,25 @@ export function createKneecard(sim, ac) {
       sim.S.kb.open = true;
       this.render();
     },
-    /* Put the card away if it is lying on top of something you have just been
-       sent to. On a phone it is as wide as the cockpit. */
-    clear(node) {
-      if (!this.open || !node) return;
-      const a = this.box.getBoundingClientRect(), b = node.getBoundingClientRect();
-      if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
-        this.toggle(false);
+    /* Get the card off anything you have just been sent to: to the other knee if
+       that will do, because you may be reading figures from it, and away if not.
+       On a phone it is as wide as the cockpit. With `stay` it only moves. */
+    clear(nodes, stay) {
+      nodes = [].concat(nodes || []).filter(Boolean);
+      if (!this.open || !nodes.length) return;
+      const over = () => {
+        const a = this.box.getBoundingClientRect();
+        return nodes.some(n => {
+          const b = n.getBoundingClientRect();
+          return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        });
+      };
+      if (!over()) return;
+      const left = this.box.classList.contains('left');
+      this.box.classList.toggle('left', !left);
+      if (!over()) return;
+      this.box.classList.toggle('left', left);
+      if (!stay) this.toggle(false);
     },
     step(dir) {
       if (!pages.length) return;
@@ -53,10 +65,9 @@ export function createKneecard(sim, ac) {
         '<div class="kbbody" data-kb="body"></div>' +
         '<div class="kbfoot" data-kb="foot"></div>' +
         '<div class="kbkeys">' +
-          '<button data-kb="prev" aria-label="Previous page">[</button>' +
-          '<span>page</span>' +
-          '<button data-kb="next" aria-label="Next page">]</button>' +
-          '<button data-kb="close" title="RSHIFT+K">Close</button></div>';
+          '<button data-kb="prev" title="Key [">Previous</button>' +
+          '<button data-kb="next" title="Key ]">Next</button>' +
+          '<button data-kb="close" title="Shift K">Close</button></div>';
       $('#stage').appendChild(box);
       this.box = box;
       box.querySelector('[data-kb="prev"]').onclick  = () => this.step(-1);
@@ -74,7 +85,7 @@ export function createKneecard(sim, ac) {
 
       this.box.querySelector('[data-kb="title"]').textContent = p.title;
       this.box.querySelector('[data-kb="num"]').textContent =
-        (S.kb.page + 1) + ' / ' + pages.length;
+        'Page ' + (S.kb.page + 1) + ' of ' + pages.length;
 
       const body = this.box.querySelector('[data-kb="body"]');
       body.innerHTML = '';

@@ -15,7 +15,8 @@
      130,
      -8
     ],
-    "gain": 0.9
+    "gain": 0.9,
+    "photo": "rio-right"
    },
    {
     "op": "mirror",
@@ -126,7 +127,8 @@
      "large",
      "norm"
     ],
-    "feather": 0.6
+    "feather": 0.6,
+    "photo": "rio-right"
    },
    {
     "mask": {
@@ -167,7 +169,8 @@
     "show": [
      "small"
     ],
-    "feather": 0.6
+    "feather": 0.6,
+    "photo": "rio-right"
    }
   ]
  },
@@ -204,7 +207,8 @@
     "scale": [
      1.1904761904761905,
      1.1904761904761905
-    ]
+    ],
+    "photo": "rio-right"
    },
    {
     "op": "mirror",
@@ -295,7 +299,8 @@
        0.84
       ]
      ]
-    }
+    },
+    "photo": "rio-right"
    },
    {
     "mask": [
@@ -357,7 +362,8 @@
        -0.7728
       ]
      ]
-    }
+    },
+    "photo": "rio-right"
    },
    {
     "mask": {
@@ -378,7 +384,8 @@
     "show": [
      "norm"
     ],
-    "feather": 0.6
+    "feather": 0.6,
+    "photo": "rio-right"
    }
   ]
  },
@@ -426,16 +433,56 @@
   }
  },
  "launchBtn": {
-  "home": "out",
-  "push": {
-   "ellipse": [
-    363,
-    955,
-    18.6,
-    19.4,
-    0
-   ]
-  }
+  "clean": [
+   {
+    "op": "clone",
+    "photo": "rio-centre",
+    "mask": {
+     "rect": [
+      344,
+      936,
+      39,
+      39
+     ]
+    },
+    "from": [
+     0,
+     0
+    ]
+   }
+  ],
+  "layers": [
+   {
+    "mask": {
+     "ellipse": [
+      363,
+      955,
+      18.6,
+      19.4,
+      0
+     ]
+    },
+    "feather": 0.6,
+    "press": 1,
+    "lit": true,
+    "photo": "rio-right"
+   },
+   {
+    "photo": "rio-centre",
+    "mask": {
+     "ellipse": [
+      363,
+      955,
+      18.6,
+      19.4,
+      0
+     ]
+    },
+    "feather": 0.6,
+    "press": 1,
+    "under": true
+   }
+  ]
  },
  "irtvPower": {
   "home": "on",

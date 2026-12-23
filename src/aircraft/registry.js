@@ -1,8 +1,8 @@
 /* ============================================================
    AIRCRAFT REGISTRY
    `aircraft` holds the modules that are actually built. `catalogue`
-   is what the hangar screen lists — everything else appears greyed
-   out so the shape of the project is visible.
+   is what the hangar screen lists — everything else is in the
+   fold-out list of aircraft that are not built yet.
 
    To bring one to life: create src/aircraft/<id>/index.js, import it
    here, and hang it on the matching catalogue entry as `module`.

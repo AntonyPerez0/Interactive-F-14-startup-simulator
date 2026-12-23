@@ -45,6 +45,25 @@ def modname(path):
     return '__m_' + re.sub(r'\W', '_', str(path.relative_to(ROOT)).rsplit('.', 1)[0])
 
 
+def more_on_line(rest):
+    """The B of `export const A = [1, 2], B = 3;` — commas inside brackets or strings do not count."""
+    flat, depth, quote = '', 0, ''
+    for ch in rest:
+        if quote:
+            quote = '' if ch == quote else quote
+        elif ch in '\'"`':
+            quote = ch
+        elif ch in '([{':
+            depth += 1
+        elif ch in ')]}':
+            depth -= 1
+        elif ch == ';' and not depth:
+            break
+        elif not depth:
+            flat += ch
+    return re.findall(r',\s*([A-Za-z_$][\w$]*)\s*=(?![=>])', flat)
+
+
 def transform(path):
     src = path.read_text()
     names = set()
@@ -68,6 +87,7 @@ def transform(path):
     # JS identifiers may start with $ or _, which \w alone will not match
     for m in re.finditer(r'^\s*export\s+(?:const|let|var)\s+([A-Za-z_$][\w$]*)', src, re.M):
         names.add(m.group(1))
+        names.update(more_on_line(src[m.end():].split('\n', 1)[0]))
     for m in re.finditer(r'^\s*export\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)', src, re.M):
         names.add(m.group(1))
     EXPORTS[path] = names
@@ -121,7 +141,6 @@ def main():
     verify(mods)
 
     html = (ROOT / 'index.html').read_text()
-    css = (ROOT / 'src' / 'core' / 'style.css').read_text()
 
     def datauri(rel):
         p = ROOT / rel
@@ -148,8 +167,8 @@ def main():
     # reach; the menu copes with it being absent
     html = re.sub(r'<!-- about:start[\s\S]*?<!-- about:end -->\s*', '', html)
 
-    html = html.replace('<link rel="stylesheet" href="src/core/style.css">',
-                        '<style>\n' + css + '\n</style>')
+    html = re.sub(r'<link rel="stylesheet" href="(src/core/[^"]+\.css)">',
+                  lambda m: '<style>\n' + (ROOT / m.group(1)).read_text() + '\n</style>', html)
     html = html.replace('<script type="module" src="src/core/app.js"></script>',
                         '<script>\n' + body + '\n</script>')
 

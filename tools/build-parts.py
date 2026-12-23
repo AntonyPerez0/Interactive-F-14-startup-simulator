@@ -428,7 +428,8 @@ def hits(c, layers):
             lo, hi = np.minimum(lo, p.min(1)), np.maximum(hi, p.max(1))
         if lo[0] > 1e8: continue
         mid = (lo + hi) / 2
-        if (mid < box[:2]).any() or (mid > box[2:]).any():
+        out_by = np.maximum(box[:2] - lo, 0) + np.maximum(hi - box[2:], 0)
+        if (mid < box[:2]).any() or (mid > box[2:]).any() or c['kind'] == 'lever' and (out_by > .25 * (hi - lo)).any():
             if np.prod(hi - lo) < .6 * np.prod(box[2:] - box[:2]) or c['kind'] != 'lever':
                 lo, hi = np.minimum(lo, box[:2]), np.maximum(hi, box[2:])       # a toggle: its bushing counts too
             lo, hi = np.clip(lo, 0, [1920, 1080]), np.clip(hi, 0, [1920, 1080])

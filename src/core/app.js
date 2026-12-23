@@ -3,9 +3,10 @@
    Wires everything together. Reads its whole layout from the
    aircraft module, so adding a jet needs no changes in here.
    ============================================================ */
-import { $, el, toast, smallScreen } from './dom.js';
+import { $, $$, clearCard, el, finishCard, media, put, toast, smallScreen } from './dom.js';
 import { createSim } from './sim.js';
 import { createViews, webpOf } from './views.js';
+import { holdOf, howTo } from './howto.js';
 import { createChecklist } from './checklist.js';
 import { createKneecard } from './kneecard.js';
 import { createStats, mmss } from './stats.js';
@@ -13,6 +14,7 @@ import { createPresence } from './presence.js';
 import { createAudio } from './audio.js';
 import { PRESENCE_URL } from './config.js';
 import { createMenu } from './menu.js';
+import { arrived } from './flight.js';
 import { catalogue, byId } from '../aircraft/registry.js';
 
 const ac  = byId(new URLSearchParams(location.search).get('aircraft') || 'f14b');
@@ -32,7 +34,7 @@ document.querySelector('[data-brand]').textContent = ac.name.split(' ')[0];
 
 /* A new photo starts framed whole. The pan and zoom left over from the last one
    mean nothing on it. */
-const showView = id => { V.setView(id); V.reset(); };
+const showView = id => { V.setView(id); V.reset(); if (current && !K.completed) seeCue(controlOf(K.target()) || gaugeOf(K.target())); };
 
 const tabs = $('#tabs');
 ac.views.forEach((v, i) => {
@@ -40,26 +42,63 @@ ac.views.forEach((v, i) => {
   b.dataset.view = v.id;
   b.dataset.crew = v.crew;
   b.textContent = v.label;
-  b.style.display = v.crew === crew ? '' : 'none';
+  b.classList.toggle('away', v.crew !== crew);      // the other seat's
+  b.setAttribute('aria-pressed', String(i === 0));
+  b.appendChild(el('span', 'sr'));                  // "the next switch is here", when it is
   b.addEventListener('click', () => showView(v.id));
   tabs.appendChild(b);
 });
 
-/* keep references rather than re-querying the DOM every frame */
+/* ---------------- the flight data line ----------------
+   The dials in the photo are live now, so this is not a second instrument
+   panel. It is for watching a figure while you work on a photo that does not
+   have its dial: the throttle on one, the rpm on another. References are kept
+   rather than re-querying the DOM every frame. */
 const strip = $('#strip');
-const stripCells = ac.strip.map(c => {
+/* What you fly by, for the procedures that start in the air or end up there. They
+   push out the figures that only matter on the ground. A landing is flown by the
+   height over what is below, so that is what it gives then. `s` is for a phone,
+   where all four have to go in side by side. */
+let landing = false;
+const FLYING = [
+  { k:'Airspeed kt', s:'Speed', read: s => (s.air.ias < 30 && !s.landing ? 0 : s.air.ias).toFixed(0) },
+  { k:'Altitude ft', s:'Height', read: s => ((Math.round((landing ? s.air.alt - s.air.ground : s.air.alt) / 10) || 0) * 10).toLocaleString('en-US') },
+  { k:'Climb ft/min', s:'Climb', read: s => { const v = (Math.round(s.air.vs / 50) || 0) * 50; return (v > 0 ? '+' : '') + v.toLocaleString('en-US'); } },
+  { k: 'AoA', read: s => s.air.aoa.toFixed(1) + (s.air.units ? ' units' : '\u00b0') },
+].map(c => ({ ...c, air: true }));
+const GROUND = /^(TIT|EGT|Oil|Nozzle|Hyd|HYD|INS|Brake|APU|Bleed)/;
+const stripCells = FLYING.concat(ac.strip).map(c => {
   const cell = el('div', 'cell');
   const k = el('div', 'k'); k.textContent = c.k;
   const v = el('div', 'v');
   cell.appendChild(k); cell.appendChild(v);
   strip.appendChild(cell);
-  return { read: c.read, node: v };
+  // the first to go when there is not the width for all of them
+  cell.classList.toggle('spare', /^(Brake|Oil|Bleed)/.test(c.k));
+  return { k: c.k, s: c.s, read: c.read, cell, name: k, node: v, air: !!c.air, ground: !c.air && GROUND.test(c.k), ins: /^INS/.test(c.k), was: null };
 });
+const pickCells = flying => stripCells.forEach(c => c.cell.classList.toggle('gone', flying ? c.ground : c.air));
+const nameCells = () => stripCells.forEach(c => put(c.name, smallScreen() && c.s || (landing && c.k === 'Altitude ft' ? 'Radar alt ft' : c.k)));
 
-const cautionCell = el('div', 'cell');
-cautionCell.style.cssText = 'flex:1 0 auto;border-right:none';
-const cautionLabel = el('div', 'k'); cautionLabel.textContent = 'Caution panel';
+/* How long the alignment still has to run, on the aircraft's clock, from how
+   far it moved since the last look. */
+const align = { t: 0, pct: 0, left: null };
+function insLeft(S) {
+  const pct = ac.insPct ? ac.insPct(S) : 0;
+  if (S.ins.complete || pct <= 0 || pct >= 1 || S.t < align.t) { align.left = null; align.t = S.t; align.pct = pct; return ''; }
+  if (S.t - align.t >= 1) {
+    align.left = pct > align.pct ? (1 - pct) * (S.t - align.t) / (pct - align.pct) : null;
+    align.t = S.t; align.pct = pct;
+  }
+  return align.left === null ? '' : '  ' + mmss(align.left) + (window.innerWidth <= 1200 ? '' : ' to go');
+}
+
+/* Only the lamps that are lit. A row of dark ones said nothing. */
+const cautionCell = el('div', 'cell cautioncell');
+const cautionLabel = el('div', 'k'); cautionLabel.textContent = 'Cautions';
 const cautionBox = el('div'); cautionBox.id = 'cautions';
+const cautionNone = el('span', 'clnone'); cautionNone.textContent = 'none';
+cautionBox.appendChild(cautionNone);
 cautionCell.appendChild(cautionLabel); cautionCell.appendChild(cautionBox);
 strip.appendChild(cautionCell);
 const cautionLamps = ac.cautions.map(([id, label]) => {
@@ -67,8 +106,20 @@ const cautionLamps = ac.cautions.map(([id, label]) => {
   d.dataset.c = id;
   d.textContent = label;
   cautionBox.appendChild(d);
-  return { id, node: d };
+  return { id, label, node: d };
 });
+const cautionMore = el('button', 'clmore gone');         // opens the list of them all
+cautionBox.appendChild(cautionMore);
+let cautionRoom = 8, cautionWas = '';                 // how many fit in two rows: see layout()
+const dataHide = el('button', 'striphide');
+dataHide.textContent = '×';
+dataHide.title = 'Hide the flight data line (D)';
+dataHide.setAttribute('aria-label', 'Hide the flight data line');
+strip.appendChild(dataHide);
+
+/* A small thing to remember between visits. Private mode refuses, and that is fine. */
+const remember = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } };
+const recall = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
 /* ---------------- procedures, chosen from the home screen ---------------- */
 const A = createAudio();
@@ -77,13 +128,54 @@ let lastSeeker = null;
 /* What a control sounds like depends on what it is. A rotary detent, a covered
    guard and a throttle lever are three different noises in the real cockpit. */
 function soundFor(id) {
-  const c = ac.controls.find(x => x.id === id);
+  const c = controlOf(id);
   if (!c) return 'click';
   if (c.guard) return 'guard';
   if (c.kind === 'knob') return 'detent';
   if (c.kind === 'push') return 'push';
   if (c.kind === 'lever') return 'lever';
   return 'click';
+}
+
+/* The panels that drop from the top bar and the checklist's foot: one open at a
+   time, and a click anywhere else, or Escape, shuts it. The button that opens
+   one says so in aria-expanded. */
+const pops = [];
+function popup(button, panel, onOpen) {
+  const open = want => {
+    if (panel.hidden === !want) return;
+    if (!want) focus(false);
+    panel.hidden = !want;
+    button.setAttribute('aria-expanded', want ? 'true' : 'false');
+    if (want) { shutPops(panel); if (onOpen) onOpen(); focus(true); }
+  };
+  const focus = minding(button, panel, w => open(w));
+  button.onclick = e => { e.stopPropagation(); open(!!panel.hidden); };
+  panel.addEventListener('click', e => e.stopPropagation());
+  pops.push({ panel, open });
+  return open;
+}
+function shutPops(except) {
+  pops.forEach(p => { if (p.panel !== except && !p.panel.hidden) p.open(false); });
+}
+
+/* Into the panel that has opened, and back to its button when it shuts, so the
+   Tab key carries on from where you are. Tab out of it shuts it. */
+function minding(button, panel, open) {
+  let was = null;
+  panel.addEventListener('focusout', e => {
+    if (!panel.hidden && e.relatedTarget && !panel.contains(e.relatedTarget) && e.relatedTarget !== button) open(false);
+  });
+  return want => {
+    if (want) {
+      was = button;
+      const first = panel.querySelector('button:not([disabled]), input');
+      if (first) first.focus({ preventScroll: true });
+    } else if (was && (!document.activeElement || document.activeElement === document.body || panel.contains(document.activeElement))) {
+      was.focus({ preventScroll: true });
+    }
+    if (!want) was = null;
+  };
 }
 
 /* Sound settings. One chip instead of three, because the top bar is already
@@ -97,29 +189,26 @@ function soundFor(id) {
   const vol = $('#sp_vol');
 
   const paint = () => {
-    chip.textContent = A.on ? 'SOUND' : 'MUTED';
-    chip.setAttribute('aria-label', chip.textContent + ', sound settings');   /* WCAG 2.5.3 */
-    chip.classList.toggle('on', A.on);
+    const word = A.on ? 'Sound on' : 'Sound off';
+    $('#soundword').textContent = word;
+    chip.setAttribute('aria-label', word + ', sound settings');   /* WCAG 2.5.3 */
+    chip.classList.toggle('muted', !A.on);
     $('#sp_onv').textContent = A.on ? 'ON' : 'OFF';
     onBtn.classList.toggle('yes', A.on);
+    onBtn.setAttribute('aria-pressed', String(A.on));
 
     const ready = A.voiceReady;
     crewBtn.disabled = !ready;
     $('#sp_crewv').textContent = !ready ? 'NONE' : (A.speaking ? 'ON' : 'OFF');
     crewBtn.classList.toggle('yes', ready && A.speaking);
+    crewBtn.setAttribute('aria-pressed', String(!!(ready && A.speaking)));
     crewBtn.title = ready ? '' : 'This browser has no speech voices available';
 
     vol.value = Math.round(A.volume * 100);
     vol.disabled = !A.on;
   };
 
-  const open = want => {
-    panel.hidden = !want;
-    chip.setAttribute('aria-expanded', want ? 'true' : 'false');
-    if (want) paint();
-  };
-
-  chip.onclick = e => { e.stopPropagation(); open(panel.hidden); };
+  const open = popup(chip, panel, () => paint());
   onBtn.onclick = () => { A.enable(!A.on); paint(); };
   crewBtn.onclick = () => { A.setSpeaking(!A.speaking); paint(); };
   vol.oninput = () => {
@@ -133,8 +222,6 @@ function soundFor(id) {
   ['pointerdown', 'keydown'].forEach(e =>
     document.addEventListener(e, () => setTimeout(paint, 0), { once: true, capture: true }));
 
-  panel.addEventListener('click', e => e.stopPropagation());
-  document.addEventListener('click', () => { if (!panel.hidden) open(false); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !panel.hidden) open(false);   // even from the volume slider
     // typing, that is; the volume slider is an input too, and M still mutes from there
@@ -233,22 +320,30 @@ function swapAircraft(picked, procedure) {
 }
 
 let current = null;
+let lastStep = -1, shown = -1;       // the step on show last frame, and the last one you asked to be shown
+let looked = false;                  // it has been shown what it is read from
+let shownAt = -1;                    // the step that was right already, and has been shown
+let waited = false;                  // and that it is waiting for the jet
+let handWas = '';                    // the switch it is on, and where that was
 
 function startProcedure(procedure) {
   current = procedure;
   menu.running = true;
   crew = procedure.meta.crew;
-  /* Keep the address in step, so a reload comes back to this procedure. A
-     sandboxed frame refuses, which costs nothing but the convenience. */
+  /* Keep the address in step, so a reload comes back to this procedure. Started
+     from the list, the list stays behind it for the Back button. A sandboxed
+     frame refuses, which costs nothing but the convenience. */
   try {
-    history.replaceState(null, '',
+    const at = new URLSearchParams(location.search);
+    history[at.get('aircraft') && !at.get('proc') ? 'pushState' : 'replaceState'](null, '',
       '?' + new URLSearchParams({ aircraft: ac.id, proc: procedure.meta.id }));
   } catch (e) { /* no history here */ }
   V.setEdit(false);
   V.setAlt(false);
   document.querySelectorAll('.tab').forEach(b => {
-    b.style.display = b.dataset.crew === crew ? '' : 'none';
+    b.classList.toggle('away', b.dataset.crew !== crew);
   });
+  $('#procname').textContent = $('#procname').title = procedure.meta.name;
   sim.reset();
   sim.S.rioSeat = (crew === 'rio');
   if (procedure.setup) procedure.setup(sim);
@@ -257,12 +352,15 @@ function startProcedure(procedure) {
   V.buildTray(K.touches());     // only the off-panel controls this one uses
   K.runStart = sim.S.t;
   ST.started(procedure.meta.id);
-  setRateChip(1);
+  landing = procedure.meta.phase === 'landing';
+  pickCells(['landing', 'combat', 'takeoff'].includes(procedure.meta.phase));
+  $('#btnScramble').hidden = !K.canScramble().length;
+  setRate(1);
   closeComms();
   KB.render();
   V.view = null;
+  layout();
   openingView();
-  toast(procedure.meta.name, 'radio');
 }
 
 /* The photo a procedure starts on, whole, with nothing over it. */
@@ -272,6 +370,7 @@ function openingView() {
   V.setView(first.id);
   V.reset();
   setRail(false);
+  lastStep = -1;                    // so the first step frames what it is read from, if it does
 }
 
 function hardReset() {
@@ -283,7 +382,7 @@ function hardReset() {
   K.resetProgress();
   K.build();
   if (current) ST.started(current.meta.id);
-  setRateChip(1);
+  setRate(1);
   closeComms();
   KB.render();
   openingView();
@@ -294,52 +393,131 @@ const stage = $('#stage');
 stage.addEventListener('contextmenu', e => e.preventDefault());
 
 let tapDir = 1;                       // touch has no right button
-$('#dirchip').onclick = () => {
-  tapDir = -tapDir;
-  $('#dirchip').textContent = tapDir > 0 ? 'Tap ▲' : 'Tap ▼';
-  $('#dirchip').classList.toggle('warn', tapDir < 0);
-  toast(tapDir > 0 ? 'A tap now moves switches up / forward.'
-                   : 'A tap now moves switches down / aft — the right-click direction.', 'radio');
+let touching = media('(hover:none)');  // a finger or a mouse, whichever was last used
+window.addEventListener('pointerdown', e => { touching = e.pointerType === 'touch'; }, true);
+const setTap = dir => {
+  tapDir = dir;
+  $('#tapup').setAttribute('aria-pressed', String(dir > 0));
+  $('#tapdown').setAttribute('aria-pressed', String(dir < 0));
 };
+/* the one the next switch needs is lit */
+let tapLit = 0;
+const tapWant = dir => {
+  if (dir === tapLit) return;
+  tapLit = dir;
+  $('#tapup').classList.toggle('want', dir > 0);
+  $('#tapdown').classList.toggle('want', dir < 0);
+};
+$('#tapup').onclick   = () => setTap(1);
+$('#tapdown').onclick = () => setTap(-1);
 
+const controlOf = id => ac.controls.find(x => x.id === id);
+const gaugeOf = id => ac.gauges.find(x => x.id === id);
+
+/* Every press of a switch, however it came. */
+const work = (id, dir, frac = null) => {
+  const c = controlOf(id);
+  if (!c || !c.states || V.edit || c.live && !c.live(sim.S)) return;
+  K.hurry();
+  A.play(soundFor(id));
+  sim.click(id, dir, frac);
+};
 const onClick = (e, dir) => {
   const hs = e.target.closest('.hs');
   if (!hs || V.edit) return;
   e.preventDefault();
-  const c = ac.controls.find(x => x.id === hs.dataset.id);
-  if (!c || !c.states) return;
+  const c = controlOf(hs.dataset.id);
+  if (!c || holdOf(c, sim.S)) return;          // that one goes when it has been held: see below
   let frac = null;
   if (c.stack === 'v') {
     const r = hs.getBoundingClientRect();
     frac = (e.clientY - r.top) / r.height;
   }
-  A.play(soundFor(c.id));
-  sim.click(c.id, dir, frac);
+  work(c.id, dir, frac);
 };
+V.work = (id, dir) => { const c = controlOf(id); if (c && holdOf(c, sim.S)) holdDown(id, V.nodes[id]); else work(id, dir); };
+
+/* A button the jet only answers to when it is held (`holdFor`, in seconds, or a
+   function of S that gives them): a bar fills while you do, and letting go early
+   does nothing but say so. */
+let holding = null;
+function holdDown(id, node) {
+  const c = controlOf(id), secs = c ? holdOf(c, sim.S) : 0;
+  if (!secs || holding || V.edit) return;
+  A.play(soundFor(id));
+  node.style.setProperty('--hold', secs + 's');
+  node.classList.add('held');
+  holding = { node, timer: setTimeout(() => { letGo(true); work(id, 1); }, secs * 1000) };
+}
+function letGo(done) {
+  if (!holding) return;
+  clearTimeout(holding.timer);
+  holding.node.classList.remove('held');
+  holding = null;
+  if (!done) toast('You let go too early. Keep it pressed until the bar is full.', 'bad');
+}
+window.addEventListener('pointerdown', e => {
+  const n = e.target.closest && e.target.closest('.hs, button[data-tray]');
+  if (n && e.isPrimary && e.button === 0) holdDown(n.dataset.id || n.dataset.tray, n);
+});
+['pointerup', 'pointercancel', 'keyup', 'blur'].forEach(t => window.addEventListener(t, () => letGo(false)));
 $('#world').addEventListener('click', e => {
   const trk = e.target.closest('[data-trk]');
   if (trk) { e.preventDefault(); ac.hook(sim, +trk.dataset.trk); return; }
+  const dial = e.target.closest('.inst');
+  V.tell(dial && !V.edit ? dial.dataset.id : null);
   onClick(e, tapDir);
 });
 $('#world').addEventListener('contextmenu', e => onClick(e, -1));
 
 V.mount();
 KB.mount();
-/* the tray is rebuilt per procedure, so listen on the stage instead of on it */
-$('#stage').addEventListener('click', e => {
+/* The levers under the photo. They are rebuilt per procedure, so listen on the
+   dock instead of on them. A press goes to the position under it, also through the
+   handle: where the lever already is, that is nowhere. */
+const leverTo = (id, to) => { K.hurry(); if (sim.S.sw[id] !== to) A.play(soundFor(id)); V.moveLever(id, to); };
+const spotAt = (l, x) => {
+  const r = l.handle.parentNode.getBoundingClientRect(), n = l.spots.length;
+  return l.c.states[Math.max(0, Math.min(n - 1, Math.floor((x - r.left) / r.width * n)))];
+};
+const leverOf = e => {
   const b = e.target.closest('button[data-tray]');
-  if (b) { A.play(soundFor(b.dataset.tray)); sim.click(b.dataset.tray, tapDir); }
+  return b && V.levers.find(l => l.handle === b);
+};
+$('#dock').addEventListener('click', e => {
+  const to = e.target.closest('button[data-lever]');
+  if (to) { leverTo(to.dataset.lever, to.dataset.to); return; }
+  const l = leverOf(e);
+  if (!l) return;
+  if (l.spots.length) { if (e.detail) leverTo(l.c.id, spotAt(l, e.clientX)); }
+  else if (!holdOf(l.c, sim.S)) work(l.c.id, 1);
+  else if (!e.detail) holdDown(l.c.id, l.handle);
 });
-$('#stage').addEventListener('contextmenu', e => {
-  const b = e.target.closest('button[data-tray]');
-  if (b) { e.preventDefault(); A.play(soundFor(b.dataset.tray)); sim.click(b.dataset.tray, -1); }
+$('#dock').addEventListener('contextmenu', e => {
+  const b = e.target.closest('button[data-tray], button[data-lever]');
+  if (!b) return;
+  e.preventDefault();
+  const id = b.dataset.tray || b.dataset.lever, at = controlOf(id).states.indexOf(sim.S.sw[id]);
+  if (at > 0) leverTo(id, controlOf(id).states[at - 1]);
 });
+/* and the handle can be dragged along its slot */
+let slide = null;
+$('#dock').addEventListener('pointerdown', e => {
+  const l = e.isPrimary && leverOf(e);
+  slide = l && l.spots.length ? { l, to: sim.S.sw[l.c.id] } : null;
+});
+window.addEventListener('pointermove', e => {
+  if (!slide) return;
+  const to = spotAt(slide.l, e.clientX);
+  if (to !== slide.to) leverTo(slide.l.c.id, slide.to = to);
+});
+['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { slide = null; }));
 
 /* a button goes in under the finger and comes out when it lifts */
 let pushed = null;
 stage.addEventListener('pointerdown', e => {
   const hs = e.target.closest('.hs');
-  if (!hs || !V.art || V.edit || !e.isPrimary) return;
+  if (!hs || !V.art || V.edit || !e.isPrimary || hs.classList.contains('ro')) return;
   const r = $('#world').getBoundingClientRect();
   V.art.press(pushed = hs.dataset.id, [(e.clientX - r.left) / V.zoom, (e.clientY - r.top) / V.zoom]);
 });
@@ -353,7 +531,7 @@ let drag = null;
 stage.addEventListener('pointerdown', e => {
   if (!e.isPrimary) { drag = null; return; }   // a second finger is a pinch, not a pan
   if (V.edit) {
-    const hs = e.target.closest('.hs, .gauge, .digi');
+    const hs = e.target.closest('.hs, .gauge:not(.deco)');
     if (hs) {
       drag = { mode:'edit', node:hs, sx:e.clientX, sy:e.clientY,
                ox:parseFloat(hs.style.left) || 0, oy:parseFloat(hs.style.top) || 0 };
@@ -361,16 +539,14 @@ stage.addEventListener('pointerdown', e => {
       return;
     }
   }
-  if (e.target.closest('#comms,#zoompad,#tray,#editbar,#kneecard,#done')) return;
+  if (e.target.closest('#comms,#zoompad,#tapdir,#databack,#editbar,#kneecard,#done')) return;
   drag = { mode:'pan', sx:e.clientX, sy:e.clientY, ox:V.panX, oy:V.panY, moved:false };
 });
 window.addEventListener('pointermove', e => {
   if (!drag) return;
   if (drag.mode === 'pan') {
-    V.panX = drag.ox + (e.clientX - drag.sx);
-    V.panY = drag.oy + (e.clientY - drag.sy);
     if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 4) drag.moved = true;
-    V.apply();
+    if (drag.moved) V.panTo(drag.ox + (e.clientX - drag.sx), drag.oy + (e.clientY - drag.sy));
   } else {
     const nx = drag.ox + (e.clientX - drag.sx) / V.zoom;
     const ny = drag.oy + (e.clientY - drag.sy) / V.zoom;
@@ -396,7 +572,7 @@ window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
 
 stage.addEventListener('wheel', e => {
-  if (e.target.closest('#kneecard,#comms,#tray,#done')) return;   // these scroll themselves
+  if (e.target.closest('#kneecard,#comms,#done')) return;   // these scroll themselves
   e.preventDefault();
   const r = stage.getBoundingClientRect();
   V.zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.12 : 1 / 1.12);
@@ -425,46 +601,188 @@ stage.addEventListener('touchend', () => { pinch = null; });
 $('#zin').onclick  = () => V.zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1.25);
 $('#zout').onclick = () => V.zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 0.8);
 $('#zfit').onclick = () => V.fit();
-window.addEventListener('resize', () => V.reset());
+window.addEventListener('resize', () => {
+  layout();
+  V.reset();
+  // turned on its side: the dials to watch come back into the picture
+  if (!current || K.completed) return;
+  const st = K.current(), c = controlOf(K.target());
+  if (looked || waited) lookAt(st, waited ? c : null);
+  else if (shown === K.curStep && inHand()) frameSwitch(c, st);
+});
 
 /* ---------------- chips and buttons ---------------- */
-$('#timechip').onclick = () => {
-  const r = sim.S.rate;
-  sim.S.rate = r === 1 ? 4 : r === 4 ? 16 : 1;
-  setRateChip(sim.S.rate);
-};
-/* the accessible name has to contain the visible text (WCAG 2.5.3) */
-function setRateChip(rate) {
-  const chip = $('#timechip');
-  chip.textContent = rate + '×';
-  chip.setAttribute('aria-label', rate + '× time compression');
-  chip.classList.toggle('warn', rate > 1);
+$$('#speed button').forEach(b => { b.onclick = () => setRate(+b.dataset.rate); });
+function setRate(rate) {
+  sim.S.rate = rate;
+  $$('#speed button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.rate === rate)));
 }
-$('#labelchip').onclick = () => {
-  V.labels = !V.labels;
-  document.body.classList.toggle('labels', V.labels);
-  $('#labelchip').classList.toggle('on', V.labels);
+
+const openView = popup($('#viewchip'), $('#viewpanel'));
+const openAgain = popup($('#btnAgain'), $('#againmenu'));
+popup(cautionMore, $('#cautionpanel'));
+document.addEventListener('click', () => shutPops());
+
+/* a row that is on or off, and says which */
+const flip = (sel, on) => {
+  const b = $(sel);
+  b.setAttribute('aria-pressed', String(on));
+  b.classList.toggle('yes', on);
+  $(sel.replace('chip', 'v')).textContent = on ? 'ON' : 'OFF';
 };
-$('#modechip').onclick = () => {
-  V.guided = !V.guided;
-  $('#modechip').textContent = V.guided ? 'Guided' : 'Free play';
-  $('#modechip').classList.toggle('on', V.guided);
+const setLabels = on => {
+  V.labels = on;
+  if (on) setTimeout(() => { if (V.labels && V.crowded) toast('Zoom in for the names there is no room for yet.'); }, 300);
+  document.body.classList.toggle('labels', on);
+  flip('#labelchip', on);
 };
+const setGuided = on => { V.guided = on; flip('#modechip', on); };
+const setData = on => {
+  document.body.classList.toggle('nodata', !on);
+  remember('data-line', on ? '1' : '0');
+  flip('#datachip', on);
+  layout();
+  V.reset();
+};
+$('#labelchip').onclick = () => setLabels(!V.labels);
+$('#modechip').onclick  = () => setGuided(!V.guided);
+$('#datachip').onclick  = () => setData(document.body.classList.contains('nodata'));
+$('#databack').onclick  = () => setData(true);
+dataHide.onclick        = () => setData(false);
+
+/* ---------------- the help card ---------------- */
+{
+  const seats = ac.views.filter(v => v.crew === ac.views[0].crew).length;
+  const keys = [
+    ['H', 'Show me the switch'],
+    ['1 – ' + seats, 'Change photo'],
+    ['F', 'Fit the whole photo'],
+    ['\\', 'Ground crew radio menu'],
+    ['A', ac.menus.jester ? 'Jester menu' : 'Cockpit menu'],
+    ['Shift K', 'Kneeboard, then [ and ] to turn the page'],
+    ['Enter', 'Done, for a step you fly'],
+    ['Tab, arrows', 'Go round the switches, and round the instruments'],
+    ['Enter, \u2212', 'Move the switch you are on up, or down'],
+    ['T', 'Clock speed'],
+    ['L', 'Name every switch'],
+    ['G', 'Point out the next switch, on or off'],
+    ['D', 'Flight data line'],
+    ['M', 'Mute'],
+    ['?', 'This card'],
+    ['Esc', 'Close whatever is open'],
+  ];
+  const dl = $('#keylist');
+  keys.forEach(([k, what]) => {
+    const row = el('div'), dt = el('dt'), dd = el('dd');
+    dt.appendChild(el('kbd', '', { textContent: k }));
+    dd.textContent = what;
+    row.appendChild(dt); row.appendChild(dd);
+    dl.appendChild(row);
+  });
+}
+const setHelp = open => {
+  if ($('#helppanel').hidden === !open) return;
+  $('#helppanel').hidden = !open;
+  $('#helpchip').setAttribute('aria-expanded', String(open));
+  ['#top', '#left', '#rail', '#stepbar'].forEach(q => { $(q).inert = open; });
+  (open ? $('#helpclose') : $('#helpchip')).focus();
+};
+$('#helpchip').onclick  = () => setHelp(true);
+$('#helprow').onclick   = () => { openView(false); setHelp(true); };
+$('#helpclose').onclick = () => setHelp(false);
+$('#helppanel').addEventListener('click', e => { if (e.target === $('#helppanel')) setHelp(false); });
+
+/* ---------------- fitting the page round the photo ----------------
+   The photo is as wide as the space beside the checklist, so on most screens
+   there is height left over. If the levers fit in it they live there, with the
+   messages beside them. If not, they fold to a tab and open over the photo only
+   when a step wants one. The photo never gives anything up for them. */
+let docked = false;
+function layout() {
+  const small = smallScreen(), body = document.body;
+  /* on a wide bar the zoom buttons sit by the tabs, off the photo altogether */
+  const inBar = !small && window.innerWidth >= 1100;
+  if (inBar) $('#top').insertBefore($('#zoompad'), $('#topright'));
+  else $('#stage').appendChild($('#zoompad'));
+
+  const dock = $('#dock'), left = $('#left');
+  dock.style.height = '';
+  body.classList.toggle('docked', true);
+  body.classList.toggle('nolog', false);
+  body.classList.toggle('roomy', true);                // full-size levers if they go in
+  const free = left.offsetHeight - strip.offsetHeight - left.offsetWidth * 1080 / 1920;
+  if (dock.offsetHeight > free) body.classList.toggle('roomy', false);
+  const need = dock.offsetHeight;
+  docked = !small && need <= free + 1;
+  body.classList.toggle('docked', docked);
+  if (!docked) body.classList.toggle('roomy', false);
+  if (docked) dock.style.height = Math.floor(Math.min(free, need + 70)) + 'px';
+  if (!docked) V.shutTray(true);
+  nameCells();
+  cautionRoom = small ? 99 : window.innerWidth <= 1200 ? 1 : window.innerWidth < 1700 ? 4 : 8;
+  // no room for the message list: they show beside the checklist instead
+  body.classList.toggle('nolog', !docked || $('#logbox').offsetWidth < 200);
+}
 
 const isMenuTarget = t => !!t && (t.startsWith('comms:') || t.startsWith('kb:'));
 
+/* What a step is read from (`look`), brought into view all together: as many of
+   them as can still be read at once, the first ones first. `more` is a control to
+   show with them if it can be. Returns false if there is none of it in the photos. */
+const lookIds = st => [].concat((st && st.look) || []);
+const viewsOf = r => !r || r.tray ? [] : V.viewsOf(r).length ? V.viewsOf(r) : [r.view];
+/* How big it has to be on a small screen, in pixels, to be read: a display has
+   lettering on it, and a dial only a needle. */
+const readable = (r, z) => z >= .36 && (r.w * r.h > 40000 ? Math.min(r.w, r.h) * z >= 118 : Math.max(r.w, r.h) * z >= 38);
+const EDGE = 8;
+/* The biggest lot of them that can still be read when they are all in the picture.
+   Of two the same size, the one with the earlier dials in it. */
+function together(rects) {
+  let best = [rects[0]];
+  for (let m = 1; m < 1 << rects.length; m++) {
+    const some = rects.filter((r, i) => m >> i & 1), z = V.zoomFor(some, 1.35, EDGE);
+    if (some.length > best.length && some.every(r => readable(r, z))) best = some;
+  }
+  return best;
+}
+function lookAt(st, more) {
+  const all = lookIds(st).map(id => gaugeOf(id) || controlOf(id)).filter(r => viewsOf(r).length);
+  if (!all.length) return false;
+  const on = v => all.filter(r => viewsOf(r).includes(v)).length;
+  const best = [V.view, ...viewsOf(all[0])].reduce((a, v) => on(v) > on(a) ? v : a);
+  if (best !== V.view) V.setView(best);
+  let rects = all.concat(more && !all.includes(more) ? more : []).filter(r => viewsOf(r).includes(V.view)).map(r => r.states ? V.at(r) : r);
+  if (!docked) V.shutTray(true);
+  if (smallScreen()) V.frameOn(rects = together(rects), 1.35, EDGE);
+  else V.frameOn(rects);
+  KB.clear(rects.map(r => V.gnodes[r.id] || V.nodes[r.id]));
+  return true;
+}
+
+/* Is there a switch in the photos still to be worked for this step? Until it has
+   been, that is what to look at, and not what comes of it. */
+function inHand() {
+  const id = K.target() || '', c = controlOf(id);
+  if (K.already || !c || !c.states || c.tray) return false;
+  return !!K.wants() || K.tooSoon() || (c.kind === 'push' || !!c.sets) && handWas === id + ' ' + sim.S.sw[id];
+}
+
 /* Show me. Whatever the step wants ends up on screen, and whatever was lying on
    top of it goes away: the checklist sheet on a phone, a radio menu left open
-   from an earlier step, the kneeboard if it covers the switch. */
-const hint = () => {
-  const tgt = K.target() || '';
+   from an earlier step, the kneeboard if it covers the switch. `keys` when it was
+   asked for from the keyboard, which then goes to the switch too. */
+const hint = keys => {
+  if (K.completed) { whatNext(); return; }
+  const tgt = K.target() || '', step = K.current();
+  shown = K.curStep;
   if (!tgt.startsWith('comms:')) closeComms();
 
-  const c = ac.controls.find(x => x.id === tgt) || ac.gauges.find(x => x.id === tgt);
+  const c = controlOf(tgt) || gaugeOf(tgt);
+  // nothing to work: show what it is read from
+  if (!inHand() && !isMenuTarget(tgt) && !(c && c.tray) && lookIds(step).length) { setRail(false); if (lookAt(step)) return; }
   if (!c && !isMenuTarget(tgt)) {      // the sheet stays: the step to tap is on it
-    const st = K.current();
-    toast(st && st.ack ? 'Nothing to click for this one. Tap the step to confirm it.'
-                       : 'Nothing to click for this one. It ticks itself.', 'radio');
+    toast(step && step.ack ? 'Nothing to click for this one. Fly it, then press Done.'
+                           : 'Nothing to click for this one. It ticks itself.', 'radio');
     return;
   }
   setRail(false);
@@ -476,63 +794,127 @@ const hint = () => {
     const row = V.nodes['tray:' + c.id];
     if (!row) return;
     V.shutTray(false);
-    row.scrollIntoView({ block:'nearest' });
+    row.parentNode.scrollIntoView({ block:'nearest' });
     KB.clear(row);
-    row.animate(
-      [{ boxShadow:'0 0 0 0 rgba(255,176,46,.7)' }, { boxShadow:'0 0 0 14px rgba(255,176,46,0)' }],
+    const l = V.levers.find(x => x.handle === row), to = K.wants();
+    const spot = l && to ? l.spots[c.states.indexOf(to.to)] : null;
+    if (keys) (spot || row).focus({ preventScroll: true });
+    (l && l.kind === 'modes' ? spot || row.parentNode : row).animate(
+      [{ boxShadow:'0 0 0 0 rgba(242,177,52,.7)' }, { boxShadow:'0 0 0 14px rgba(242,177,52,0)' }],
       { duration:900, iterations:2 });
     return;
   }
-  if (smallScreen()) V.shutTray(true);       // open, it covers half the cockpit
+  frameSwitch(c, step);
+  const n = V.nodes[c.id] || V.gnodes[c.id];
+  if (keys && n) { if (n._works) V.stopAt(n); n.focus({ preventScroll: true }); }
+};
+
+/* A switch in the photos, and what it is worked by, in the picture. */
+function frameSwitch(c, step) {
+  if (!docked) V.shutTray(true);             // open, it covers part of the cockpit
   const views = V.viewsOf(c).length ? V.viewsOf(c) : [c.view];
   if (!views.includes(V.view)) V.setView(views[0]);
   V.setAlt(!!c.peek);                  // show the photo the switch actually lives on
 
   // keep anything the control reads out on screen too, so you can watch the
   // result while you work it — the CAP keypad and its TID line, for instance
-  const step = K.current();
-  const extra = [].concat(c.ctx || [], (step && step.ctx) || []);
+  const extra = [].concat(c.ctx || [], (step && step.ctx) || [], lookIds(step));
   const here = V.at(c);
   const rects = here === c ? [c] : [here, c];     // a handle that travels: where it is, and its slot
   const dials = [];                    // read, not worked
   extra.forEach(id => {
-    const r = ac.controls.find(x => x.id === id) || ac.gauges.find(x => x.id === id);
-    if (r && r.x != null && (r.view === V.view || V.viewsOf(r).includes(V.view))) { rects.push(V.at(r)); if (!r.states) dials.push(r); }
+    const r = controlOf(id) || gaugeOf(id);
+    if (r && r.x != null && viewsOf(r).includes(V.view)) { rects.push(V.at(r)); if (!r.states) dials.push(r); }
   });
   V.frameOn(rects);
   /* On a phone, far-flung context can shrink the switch itself past tapping. The
-     readouts go first, so a keypad still shows whole, then everything else. */
+     readouts go first, so a keypad still shows whole, then everything else. A
+     radar display is shown alone from the start, or its tracks are too close
+     together for a finger. */
   const tiny = () => smallScreen() && Math.min(here.w, here.h) * V.zoom < 20;
   if (tiny()) V.frameOn(rects.filter(r => !dials.includes(r)));
   if (tiny()) V.frameOn([here]);
-  KB.clear(V.nodes[c.id] || V.gnodes[c.id]);
-};
-K.onHint = hint;
+  if (tiny()) V.frameOn([here], 3);
+  if (smallScreen() && c.hits) V.frameOn([here], 3);
+  KB.clear([c, ...dials].map(r => V.nodes[r.id] || V.gnodes[r.id]));
+}
+K.onHint = () => hint();
 
-$('#btnHint').onclick  = hint;
-$('#btnSkip').onclick  = () => K.skip();
+/* the card again, after Stay in the cockpit */
+const whatNext = () => {
+  setRail(false);
+  finishCard(true);
+  const b = [...document.querySelectorAll('#done .gaterow .btn')].find(n => n.offsetWidth);
+  if (b) b.focus({ preventScroll: true });
+};
+
+/* Where the current step's switch is, for the line on its card. */
+const nameHere = id => ((controlOf(id) || gaugeOf(id) || {}).name || '').replace(/\s*\([^)]*\)\s*$/, '');
+K.whereIs = () => {
+  const t = K.target(), st = K.current(), ack = K.flown();       // no Done while there is something to put right
+  const by = ack && !K.said ? ((st.hold ?? K.ackHold) > 0 ? ' Moves on by itself, or press Done.' : ' Then press Done.') : '';
+  const watch = lookIds(st).map(nameHere).filter(Boolean);
+  const place = r => {
+    const on = viewsOf(r), v = ac.views.find(x => x.id === on[0]);
+    return on.includes(V.view) ? 'on this photo.' : v ? 'on the ' + v.label + ' photo.' : '';
+  };
+  if (!t) {
+    if (watch.length) return 'Watch: ' + watch.join(', ') + '.' + (by || (K.already ? '' : ' Ticks itself.'));
+    return ack ? (arrived(sim.S) ? '' : 'The jet is on its way.') + by : 'Ticks itself when the aircraft gets there.';
+  }
+  if (t === 'comms:ground') return touching ? 'On the radio menu.' : 'On the radio menu, key \\';
+  if (t.startsWith('comms:')) return 'On the ' + (ac.menus[t.split(':')[1]]?.title || 'radio').replace(/\s*\(.*/, '') + ' menu' + (touching ? '.' : ', key A');
+  if (t.startsWith('kb:')) return touching ? 'On the kneeboard.' : 'On the kneeboard, key Shift K';
+  const c = controlOf(t) || gaugeOf(t);
+  if (!c) return '';
+  /* its switch is worked and the page has gone to what comes of it: say which dial that is */
+  const dial = (looked || waited) && c.states && !inHand() && !(c.tray && K.wants()) && !viewsOf(c).includes(V.view) && lookIds(st).map(id => gaugeOf(id)).find(g => viewsOf(g).length);
+  if (dial) return 'Watch: ' + nameHere(dial.id) + ', ' + place(dial) + (K.already || ack ? '' : ' Ticks itself.') + by;
+  if (c.tray) return 'Not in the photos: use the levers under them.';
+  if (c.states || K.already) return place(c).replace(/^on/, 'On') + by;
+  return [nameHere(t), place(c)].filter(Boolean).join(', ').replace(/^on/, 'On') + (ack ? '' : ' Ticks itself.') + by;
+};
+
+/* What to do to it, in words: see howto.js. Not said when you are testing yourself. */
+K.howTo = () => (V.guided ? howTo(K, { touch: touching, tap: tapDir, knob: c => !(V.levers.find(l => l.c === c) || { spots: [] }).spots.length }) : K.astray() ? 'You moved this.' : '');
+/* A switch you have knocked out is said aloud too: nothing the keyboard is on has changed. */
+const aloud = document.body.appendChild(el('div', 'sr'));
+aloud.setAttribute('role', 'status');
+let strayWas = '';
+function sayStray() {
+  const name = K.completed ? '' : K.lost();
+  if (name === strayWas) return;
+  put(aloud, name ? 'Put this back: ' + name + '. ' + K.howTo() : 'Back in place.');
+  strayWas = name;
+}
+
+/* The step's buttons sit on the step, so a press must not also count as a tap on it. */
+const press = (id, fn) => { $(id).onclick = e => { e.stopPropagation(); fn(e); }; };
+press('#btnHint', e => hint(e.detail === 0));          // no detail: pressed with a key
+press('#btnNext', () => whatNext());
+press('#btnOk',   () => K.confirm());
+press('#btnSkip', () => K.skip());
 $('#btnReset').onclick = () => {
+  openAgain(false);
   hardReset();
   toast({ landing:'Back to the start of the approach.', startup:'Cold and dark.' }
         [current && current.meta.phase] || 'Back to the start.', 'good');
 };
 $('#btnScramble').onclick = () => {
+  openAgain(false);
   hardReset();
-  const wrong = ac.scramble || {};
-  const usable = Object.keys(wrong).filter(id => sim.S.sw[id] !== wrong[id] && !K.solvedBy(id, wrong[id]));
-  const picked = usable.filter(() => Math.random() < 0.6);
-  (picked.length ? picked : usable.slice(0, 2)).forEach(k => { sim.S.sw[k] = wrong[k]; });
-  toast('Cockpit scrambled — check before you start.', 'radio');
+  const n = K.scramble();
+  toast(n ? 'Some switches are in the wrong position. Check the cockpit before you start.'
+          : 'Nothing here can be left wrong.', 'radio');
 };
 const setRail = open => {
   document.body.classList.toggle('rail-open', open);
-  $('#stepbarC').textContent = open ? '▼' : '▲';
 };
 // three separate targets: the text and the chevron open the sheet, Show me does not
 const toggleRail = () => setRail(!document.body.classList.contains('rail-open'));
 $('#stepbarOpen').onclick = toggleRail;
 $('#stepbarC').onclick    = toggleRail;
-$('#stepbarShow').onclick = e => { e.stopPropagation(); hint(); };
+$('#stepbarShow').onclick = e => { e.stopPropagation(); K.completed ? whatNext() : stepbarFlown ? K.confirm() : hint(e.detail === 0); };
 $('#railgrab').onclick = () => setRail(false);
 
 // swipe the handle down to dismiss
@@ -548,32 +930,111 @@ $('#railgrab').onclick = () => setRail(false);
 }
 $('#btnMenu').onclick = () => { menu.entry = ownEntry; menu.open('procs'); };
 $('#btnKnee').onclick = () => { setRail(false); KB.toggle(); };
-$('#btnEdit').onclick = () => { closeComms(); V.setEdit(true); };
+$('#btnRadio').onclick = () => { setRail(false); toggleComms(commsFor()); };
+$('#btnEdit').onclick = () => { openView(false); closeComms(); V.setEdit(true); };
 $('#edDone').onclick  = () => V.setEdit(false);
 $('#edCopy').onclick  = () => V.copyLayout();
-$('#doneStay').onclick  = () => $('#done').classList.add('gone');
-$('#doneAgain').onclick = () => { $('#done').classList.add('gone'); $('#btnReset').click(); };
+$('#doneStay').onclick  = () => finishCard(false);
+$('#doneAgain').onclick = () => { finishCard(false); $('#btnReset').click(); };
 
 /* ---------------- radio menus ---------------- */
-let commsMenu = null;
+let commsMenu = null, commsPath = 0;
+
+/* The crew you can talk to from this seat, and the one the step is waiting for. */
+const crewMenus = () => Object.keys(ac.menus)
+  .filter(m => m === 'ground' || m === (crew === 'rio' ? 'pilot' : ac.menus.jester ? 'jester' : 'pilot'));
+const commsFor = () => {
+  const t = K.target() || '';
+  return t.startsWith('comms:') ? t.split(':')[1] : 'ground';
+};
+/* 'Ground Crew  ( \\ )' is a name with its key after it */
+const crewName = m => ac.menus[m].title.replace(/\s*\(.*/, '');
+
+/* The keys the step's note gives, in order: F8, then F2, then F1. The next one is
+   picked out in the menu, the same way the next switch is in the cockpit. */
+const saidKeys = menu => {
+  const st = K.current(), t = K.target() || '';
+  if (!V.guided || !st || t !== 'comms:' + menu || K.idle()) return [];
+  const said = ((st.key || '') + ' ' + (st.key ? '' : st.note || '')).match(/\bF\d{1,2}\b|\bC\+\d+/g);
+  const works = foundKeys(menu, st);
+  return works.length ? works : said || [];
+};
+
+/* Better than the note, which may name two calls: find the one that settles the
+   step by making each of them on a copy of the aircraft, as wants() does with a
+   switch. */
+let foundAt = '', found = [];
+function foundKeys(menu, st) {
+  const at = K.procedure.meta.id + K.curStep + menu;
+  if (foundAt === at) return found;
+  foundAt = at; found = [];
+  const m = ac.menus[menu], seen = [], calls = [], todo = [['root', []]];
+  const settles = (acts, ticks = 80) => {
+    try {
+      const copy = { ...sim, S: structuredClone(sim.S), listeners: [], emit() {} };
+      const now = K.target();
+      acts.forEach(a => ac.radio(copy, a));
+      for (let i = 0; i < ticks; i++) {
+        if (st.done && st.done(copy.S) || !st.done && typeof st.tgt === 'function' && st.tgt(copy.S) !== now) return true;
+        copy.tick(0.25);
+      }
+    } catch (e) { /* not this one */ }
+    return false;
+  };
+  if (st.done && settles([])) return found;                      // it comes about by itself
+  while (todo.length) {
+    const [page, keys] = todo.shift();
+    if (!m[page] || seen.includes(page)) continue;
+    seen.push(page);
+    for (const r of m[page]) {
+      if (r.act) calls.push([r.act, [...keys, r.k]]);
+      if (r.go && !r.back) todo.push([r.go, [...keys, r.k]]);
+    }
+  }
+  // one call, or else the first of two
+  const one = calls.find(([a]) => settles([a]))
+    || calls.find(([a]) => calls.some(([b]) => b !== a && settles([a, b], 4)));
+  return found = one ? one[1] : [];
+}
+
 function openComms(menu, page = 'root') {
   const m = ac.menus[menu];
   if (!m) return;
+  if (commsMenu !== menu || page === 'root') commsPath = 0;
   commsMenu = menu;
-  $('#commsTitle').textContent = m.title;
+  $('#commsTitle').textContent = 'Radio menu';
+  const tabs = $('#commsTabs');
+  tabs.innerHTML = '';
+  crewMenus().forEach(id => {
+    const b = el('button', 'ctab' + (id === menu ? ' on' : ''));
+    b.textContent = crewName(id);
+    b.setAttribute('aria-pressed', String(id === menu));
+    b.onclick = () => openComms(id);
+    tabs.appendChild(b);
+  });
+  const next = saidKeys(menu)[commsPath];
   const body = $('#commsBody');
   body.innerHTML = '';
-  m[page].forEach((item, i) => {
-    const r = el('button', 'row' + (item.back ? ' back' : ''));
-    r.innerHTML = `<kbd>${item.k}</kbd>${item.t}`;
+  m[page].forEach(item => {
+    const r = el('button', 'row' + (item.back ? ' back' : '') + (item.k === next ? ' next' : ''));
+    r.innerHTML = `<kbd>${item.k}</kbd><span>${item.t}</span>${item.go && !item.back ? '<i aria-hidden="true">›</i>' : ''}`;
     r.onclick = () => {
-      if (item.act) { ac.radio(sim, item.act); closeComms(); }
-      else if (item.go) openComms(menu, item.go);
+      if (item.act) { ac.radio(sim, item.act); foundAt = ''; closeComms(); }
+      else if (item.go) { commsPath += item.back ? -1 : 1; openComms(menu, item.go); }
     };
     body.appendChild(r);
   });
   $('#comms').classList.add('open');
+  body.querySelector('.next')?.scrollIntoView({ block: 'nearest' });      // on a phone held sideways it can be below the edge
 }
+/* Opened while the step was still waiting for a call: the row lights up once it has come. */
+function commsLater() {
+  const idle = K.idle();
+  if (idle === commsIdle) return;
+  commsIdle = idle;
+  if (commsMenu && commsPath === 0) openComms(commsMenu);
+}
+let commsIdle = false;
 function closeComms() { $('#comms').classList.remove('open'); commsMenu = null; }
 function toggleComms(menu) {
   if ($('#comms').classList.contains('open') && commsMenu === menu) closeComms();
@@ -603,15 +1064,26 @@ window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && menu.running) menu.close();
     return;
   }
-  if (!$('#done').classList.contains('gone')) return;
+  if (!$('#helppanel').hidden) { if (e.key === 'Escape' || e.key === '?') setHelp(false); return; }
+  if (!$('#done').classList.contains('gone')) { if (e.key === 'Escape') finishCard(false); return; }
   if (commsKey(e)) return;
   // Ctrl+F and the rest belong to the browser; AltGr is how some layouts type a backslash
   if ((e.ctrlKey || e.metaKey || e.altKey) && !e.getModifierState('AltGraph')) return;
   const k = e.key.toLowerCase();
   if (k === '\\') { e.preventDefault(); toggleComms('ground'); }
   else if (k === 'a') toggleComms(ac.menus.jester ? 'jester' : 'pilot');
-  else if (k === 'h') hint();
-  else if (k === 'escape') { closeComms(); KB.toggle(false); V.setEdit(false); setRail(false); }
+  else if (k === 'h') hint(true);
+  else if (k === 'escape') { shutPops(); closeComms(); KB.toggle(false); V.setEdit(false); setRail(false); }
+  else if ((k === 'arrowleft' || k === 'arrowright') && e.target.matches && e.target.matches('.tab')) {
+    const seat = [...document.querySelectorAll('.tab:not(.away)')], i = seat.indexOf(e.target);
+    seat[(i + (k === 'arrowleft' ? -1 : 1) + seat.length) % seat.length].focus();
+  }
+  else if (k === '?') setHelp(true);
+  else if (k === 'l') setLabels(!V.labels);
+  else if (k === 'g') setGuided(!V.guided);
+  else if (k === 'd') setData(document.body.classList.contains('nodata'));
+  else if (k === 't') setRate(sim.S.rate === 1 ? 4 : sim.S.rate === 4 ? 16 : 1);
+  else if (k === 'enter' && !(e.target.closest && e.target.closest('button, a, input'))) K.confirm();
   else if (k === 'k' && e.shiftKey) { e.preventDefault(); KB.toggle(); }
   else if (k === '[') KB.step(-1);
   else if (k === ']') KB.step(1);
@@ -624,7 +1096,8 @@ window.addEventListener('keydown', e => {
 
 /* ---------------- frame loop ---------------- */
 K.build();
-V.reset();
+setGuided(true);
+setData(recall('data-line') !== '0');
 menu.mount();
 /* Arriving with ?proc= means we have just reloaded to change aircraft: go
    straight to the procedure the pilot picked, rather than making them find it
@@ -636,22 +1109,132 @@ if (wanted) startProcedure(wanted);
 else menu.open(arrival.get('aircraft') === ac.id ? 'procs' : undefined);
 let last = performance.now();
 let lastStepLabel = '';
+let lastCue = null, stepbarFlown = false, barWas = {};
+document.fonts?.ready.then(() => { barWas = {}; });   // measured again in the real lettering
+
+/* On this photo but out of sight, the ring would be too: show the whole of it. Under a
+   button or a message, it only has to move clear. */
+function seeCue(c) {
+  if (!V.guided || !c || c.tray || c.peek || !viewsOf(c).includes(V.view) || V.onScreen(V.at(c))) return;
+  if (!V.inFrame(V.at(c))) V.reset();
+  if (!V.onScreen(V.at(c))) V.bring(V.at(c));
+}
+/* The cue has moved on. If the switch is on another photo its tab says so, and
+   if it is a lever folded away, the levers come out for it. */
+function cueMoved(tgt) {
+  const c = tgt && controlOf(tgt) || gaugeOf(tgt);
+  // first, or the photo is lifted clear of a panel that is about to go
+  if (!docked && !(V.guided && c && c.tray)) V.shutTray(true);
+  seeCue(c);
+  // one you have knocked out is somewhere you were, not somewhere you are being led
+  if (V.guided && c && !c.tray && K.astray() && !viewsOf(c).includes(V.view)) frameSwitch(c);
+  if (c && KB.open) KB.clear([c, ...[].concat(K.current().ctx || []).map(gaugeOf)].filter(Boolean).map(r => V.nodes[r.id] || V.gnodes[r.id]), true);
+  if (!V.guided || !c || !c.tray) return;
+  /* A way out of a mistake can need a lever nobody thought this procedure had. */
+  if (!V.nodes['tray:' + c.id]) V.buildTray(K.touches().add(c.id));
+  V.shutTray(false);
+  V.nodes['tray:' + c.id]?.scrollIntoView({ block:'center', inline:'center' });
+}
+/* A new step. What it is read from comes into view by itself, and again once you
+   have worked its switch, if it has one: the result is what there is to see. While
+   it waits for the jet, that is what to watch, and the switch comes after. */
+function stepMoved() {
+  const st = K.current(), sw = K.target() || '', waits = !!K.waiting(st);
+  if (!handWas.startsWith(sw + ' ')) handWas = sw + ' ' + sim.S.sw[sw];
+  if (K.curStep !== lastStep) {
+    lastStep = K.curStep;
+    V.keep = [].concat(st.ctx || [], st.look || []);
+    looked = waited = false; shownAt = -1;
+    clearCard();                         // this one's card may be longer
+    // nothing to work here: let go of the last switch, or Enter for Done would work that
+    const on = document.activeElement;
+    if (st.ack && !controlOf(sw) && on && on._works) on.blur();
+  }
+  if (K.astray()) { looked = waited = false; return; }        // that first, and then all of it again
+  /* right already, and somewhere else: you are shown where it is before the list moves on */
+  if (K.already && shownAt !== K.curStep) {
+    shownAt = K.curStep;
+    const c = controlOf(sw);
+    if (V.guided && c && !c.tray && !viewsOf(c).includes(V.view)) frameSwitch(c, st);
+  }
+  if (waits !== waited && lookIds(st).length) {
+    waited = waits;
+    const c = controlOf(sw);
+    if (waits) lookAt(st, c);
+    else if (c && c.tray) cueMoved(sw);
+    else if (V.guided && inHand()) frameSwitch(c, st);
+  }
+  if (waits || looked || !lookIds(st).length || inHand()) return;
+  // the levers are out and one of them is wanted: they stay until it has been moved
+  if (!docked && (controlOf(sw) || {}).tray && V.tray && !V.tray.classList.contains('shut') && K.wants()) return;
+  looked = true;
+  lookAt(st);
+}
+let tabsWas = '';
+const paintTabs = tgt => {
+  const now = [tgt, V.view, V.guided].join();
+  if (now === tabsWas) return;
+  tabsWas = now;
+  const c = V.guided && tgt && (controlOf(tgt) || gaugeOf(tgt));
+  const on = !c ? [] : viewsOf(c);
+  const here = on.includes(V.view);
+  document.querySelectorAll('.tab').forEach(b => {
+    const want = !here && on.includes(b.dataset.view);
+    b.classList.toggle('want', want);
+    b.setAttribute('aria-pressed', String(b.dataset.view === V.view));
+    const says = b.querySelector('.sr');
+    if (says) says.textContent = want ? ', the next switch is here' : '';
+  });
+};
+/* The second line of the bar on a phone: what it is waiting for, that it was right
+   already, what to do, and what has been typed so far on a readout out of sight. */
+function barSays(st) {
+  if (!smallScreen() || K.completed || !st) return '';
+  const wait = K.waiting(st);
+  if (wait) return wait;
+  if (K.already) return 'Already set';
+  const c = controlOf(K.target()), id = c && [].concat(st.ctx || [], c.ctx || []).find(i => (gaugeOf(i) || {}).read);
+  const g = id && gaugeOf(id), typed = g && c.kind === 'push' && !(viewsOf(g).includes(V.view) && V.onScreen(g)) && /\bentering (.+)/.exec(g.read(sim.S));
+  const how = K.howTo().replace(/^You moved this\. (?=.)/, '');      // the line above it says to put it back
+  return [how, typed && 'So far: ' + typed[1]].filter(Boolean).join(' ') || (st.ack || !c ? '' : K.whereIs().replace(/ Ticks itself\.$/, ''));
+}
 function frame(now) {
+  requestAnimationFrame(frame);    // first, so one bad frame cannot be the last
   const dt = (now - last) / 1000;
   last = now;
   if (!menu.isOpen) {              // the run waits while you are in the menu
     sim.tick(dt);
     K.check(Math.min(0.25, dt));   // real seconds, for the flown-step dwell
   }
-  const tgt = K.target();
-  V.render(isMenuTarget(tgt) ? null : tgt);
+  const tgt = K.completed ? null : K.target();        // finished: nothing left to point at
+  if (tgt !== lastCue || !menu.isOpen && !K.completed && K.curStep !== lastStep) { lastCue = tgt; cueMoved(tgt); }
+  if (!menu.isOpen) {              // it covers all of this
+    if (!K.completed) stepMoved();
+    const w = V.want = V.guided && !K.completed && !K.waiting(K.current()) ? K.wants() : null;
+    const c = w && w.dir && controlOf(tgt);
+    tapWant(c && !c.tray && !c.stack ? w.dir : 0);
+    V.render(isMenuTarget(tgt) || K.idle() ? null : tgt);
+    V.paintTray();
+    paintTabs(tgt);
+  }
   K.render();
+  if (!menu.isOpen) { sayStray(); commsLater(); }
 
   const S = sim.S;
-  stripCells.forEach(c => { c.node.textContent = c.read(S); });
+  stripCells.forEach(c => {
+    const now = c.read(S) + (c.ins ? insLeft(S) : '');
+    if (now !== c.was) c.node.textContent = c.was = now;
+  });
   const cur = K.current();
   const stepN = cur && !K.completed ? String(cur.n ?? '') : '';
-  const stepT = K.completed ? 'Complete' : (cur ? cur.t.replace(/<[^>]+>/g, '') : '—');
+  /* Done where Done is what the step needs: at once if there is nothing to be
+     shown, or else once you have been shown it. */
+  const flown = !!(K.flown() && (!K.target() || shown === K.curStep));
+  stepbarFlown = flown;
+  put($('#stepbarShow'), K.completed ? 'What next' : flown ? $('#btnOk').textContent : 'Show me');
+  const out = K.completed ? '' : K.lost();
+  const stepT = out ? 'Put back: ' + out : K.completed ? (K.skips ? 'End of the checklist' : 'Complete') : (cur ? cur.t.replace(/<[^>]+>/g, '') : '—');
+  $('#stepbar').classList.toggle('waits', !K.completed && !!K.waiting(cur));
   const stepLabel = `Current step: ${[stepN, stepT].filter(Boolean).join(" ")}. Open the checklist`;
   if (stepLabel !== lastStepLabel) {   /* name carries the visible text (WCAG 2.5.3) */
     lastStepLabel = stepLabel;
@@ -659,7 +1242,26 @@ function frame(now) {
     $('#stepbarT').textContent = stepT;
     $('#stepbarOpen').setAttribute('aria-label', stepLabel);
   }
-  cautionLamps.forEach(c => { c.node.classList.toggle('on', !!S.caution[c.id]); });
+  const how = $('#stepbarHow'), says = barSays(cur), room = [window.innerWidth, stepN, $('#stepbarShow').textContent].join();
+  if (says !== barWas.says || room !== barWas.room) {
+    barWas = { says, room };
+    put(how, says);
+    // what to do is worth more than the name of the step: it gets the second line if it needs one
+    $('#stepbar').classList.toggle('long', false);
+    $('#stepbar').classList.toggle('long', how.scrollWidth > how.clientWidth);
+  }
+  // the cautions themselves where the jet keeps them, and not the lamps, which a test lights
+  const lit = cautionLamps.filter(c => (S.warn || S.caution)[c.id]);
+  const litNow = cautionRoom + ' ' + lit.map(c => c.id).join();
+  if (litNow !== cautionWas) {
+    cautionWas = litNow;
+    cautionLamps.forEach(c => c.node.classList.toggle('on', lit.indexOf(c) >= 0 && lit.indexOf(c) < cautionRoom));
+    cautionNone.classList.toggle('gone', lit.length > 0);
+    cautionMore.classList.toggle('gone', lit.length <= cautionRoom);
+    cautionMore.textContent = '+' + (lit.length - cautionRoom) + ' more';
+    cautionCell.title = lit.map(c => c.label).join(', ');
+    $('#cautionlist').textContent = lit.map(c => c.label).join(', ');
+  }
 
   /* The bed rises with the engines: nothing cold and dark, a little on
      electrical power, more once they are turning. */
@@ -670,7 +1272,6 @@ function frame(now) {
   const seeker = S.sw.weaponSel === 'sw' && S.sw.masterArm === 'on'
     ? (S.sw.cageSeam === 'seam' ? 'lock' : 'growl') : null;
   if (seeker !== lastSeeker) { A.growl(seeker); lastSeeker = seeker; }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
@@ -686,15 +1287,17 @@ try {
 
     /* The worker no longer downloads every cockpit photo at install. Once this
        page has finished loading and sat quiet for a while, hand it the rest of
-       the photos, in the format this browser picked for the first one, so
-       every view still works with no signal. Skipped under Save-Data. */
+       the photos, in the format this browser picked for the first one, and the
+       switches and needles cut from them, so every view still works with no
+       signal. Skipped under Save-Data. */
     const warm = () => {
       if (navigator.connection && navigator.connection.saveData) return;
       const first = V.imgs[ac.views[0].id];
       const webp = /\.webp$/.test((first && first.currentSrc) || '');
       const urls = catalogue.filter(c => c.module)
         .flatMap(c => c.module.views.flatMap(v => [v.src, v.altSrc])
-          .concat(Object.values(c.module.parts || {}).map(p => p.src)))      // and the switches cut from them
+          .concat(Object.values(c.module.parts || {}).map(p => p.src),
+                  [...new Set(c.module.gauges.map(g => g.art && g.art.src))]))
         .filter(Boolean)
         .map(s => (webp && webpOf(s)) || s);
       navigator.serviceWorker.ready

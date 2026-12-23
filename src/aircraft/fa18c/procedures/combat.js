@@ -8,17 +8,17 @@
    step ticks itself off when the aircraft actually reaches that state rather
    than when you claim it has.
    ============================================================ */
-import { stamp } from './_common.js';
+import { stamp, LIT } from './_common.js';
 import { setRunning } from '../systems.js';
 
 export const meta = { id:'combat', crew:'pilot', phase:'combat', variant:'shore',
-                      name:'Combat systems', view:'front',
+                      name:'Combat systems', view:'front', scramble:['dispenser', 'selectJett'], keep:LIT,
                       ending:{ title:'Armed and Safed', sub:'Master arm back to SAFE before the break.' } };
 
 /* Airborne and clean. */
 export const setup = sim => setRunning(sim, {
-  gearHandle:'up', wingFold:'spreadlocked', parkBrake:'released',
-});
+  gearHandle:'up', wingFold:'spreadlocked', parkBrake:'released', throttleL:'mil', throttleR:'mil',
+}, { ias:380, alt:22000, hdg:90, aoa:2.5 });
 
 export const steps = stamp([
   {g:'1 · Air to air', t:'MASTER ARM — ARM',

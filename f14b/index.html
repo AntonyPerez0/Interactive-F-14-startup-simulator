@@ -16,59 +16,69 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#080c0d">
+<meta name="theme-color" content="#1b1e20">
 <style>
+  /* the colours and lettering of src/core/menu.css, in the little this page needs */
   *{box-sizing:border-box}
-  body{margin:0;background:#080c0d;color:#c9d3cf;font:15px/1.65 "Arial Narrow",Arial,sans-serif}
-  main{max-width:760px;margin:0 auto;padding:44px 22px 60px}
-  a{color:#29e07c;text-decoration:none;border-bottom:1px solid rgba(41,224,124,.4)}
-  a:hover,a:focus-visible{border-color:#29e07c}
-  a:focus-visible{outline:2px solid #29e07c;outline-offset:2px}
-  .kick{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#29e07c}
-  h1{font-size:40px;line-height:1.05;letter-spacing:.04em;text-transform:uppercase;color:#eef3f3;margin:8px 0 14px}
-  h2{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#9aa9a4;margin:28px 0 6px;
-     padding-bottom:6px;border-bottom:1px solid #1e2a2d}
-  .cta{display:inline-block;margin:10px 0 4px;padding:9px 16px;border:1px solid #29e07c;border-radius:2px;
-       background:#0f2418;letter-spacing:.12em;text-transform:uppercase;font-size:13px}
-  .procs{list-style:none;margin:0;padding:0}
-  .procs li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #141d20}
-  .procs span{color:#8d9d98;font-size:13px;white-space:nowrap}
-  .fine{font-size:12.5px;color:#8d9d98;margin-top:30px}
-  @media (max-width:600px){h1{font-size:28px}}
+  body{margin:0;background:#1b1e20;color:#c6ccce;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  main{max-width:820px;margin:0 auto;padding:28px 20px 56px}
+  a{color:#eceee9;text-underline-offset:3px}
+  a:focus-visible{outline:3px solid #eceee9;outline-offset:2px}
+  .site{margin:0 0 16px;font-size:14px;color:#979fa2}
+  .photo{display:block;overflow:hidden;aspect-ratio:21/9;border:1px solid #474e53;border-radius:4px;background:#0d0f10}
+  .photo img{display:block;width:100%;height:auto}
+  h1,h2,.cta{font-family:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow",Impact,system-ui,sans-serif}
+  h1{margin:20px 0 8px;font-size:38px;line-height:1.05;letter-spacing:.03em;text-transform:uppercase;color:#eceee9}
+  p{margin:0 0 10px;max-width:68ch}
+  .cta{display:inline-block;margin:8px 0 6px;padding:12px 20px;border-radius:3px;background:#f2b134;color:#191407;
+       font-size:18px;font-weight:700;text-decoration:none}
+  .cta:hover{background:#ffc552}
+  h2{margin:22px 0 0;padding:9px 16px;border:1px solid #474e53;border-bottom-color:#0a0c0d;border-radius:4px 4px 0 0;
+     background:#101213;color:#eceee9;font-size:17px;letter-spacing:.06em;text-transform:uppercase}
+  .procs{list-style:none;margin:0;padding:0;border:1px solid #474e53;border-top:0;border-radius:0 0 4px 4px;background:#25292c}
+  .procs li{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 16px;padding:10px 16px}
+  .procs li+li{border-top:1px solid #30353a}
+  .procs a{font-weight:600}
+  .procs p{grid-column:1/-1;margin:0;font-size:14.5px}
+  .procs span{grid-column:2;grid-row:1;color:#c6ccce;font-size:14.5px;white-space:nowrap}
+  .fine{font-size:13.5px;color:#979fa2;margin-top:24px}
+  @media (max-width:600px){h1{font-size:29px}.procs a{display:inline-block;padding:4px 0}}
 </style>
 </head>
 <body>
 <main>
-  <div class="kick"><a href="/">SortiePrep</a> · DCS cockpit trainer</div>
+  <p class="site"><a href="/">SortiePrep</a> DCS cockpit trainer</p>
+  <picture class="photo"><source type="image/webp" srcset="/assets/f14b/pilot-front.webp"><img
+    src="/assets/f14b/pilot-front.jpg" width="1920" height="1080" alt="The F-14B Tomcat front panel"></picture>
   <h1>F-14B Tomcat</h1>
-  <p>Heatblur module. Pilot and RIO procedures, on cockpit photos. Every switch is live, and the checklist ticks itself off when the aircraft actually gets there.</p>
-  <p>13 procedures, 329 checklist steps. Procedures follow Chuck's DCS F-14B guide, Part 4, corrected throughout by aircrew who reviewed the trainer directly.</p>
+  <p>Heatblur module. Pilot and RIO procedures, on cockpit photos. Every switch is live, the dials and displays read what the aircraft is doing, and the checklist ticks itself off when it actually gets there.</p>
+  <p>13 procedures, 337 checklist steps. Procedures follow Chuck's DCS F-14B guide, Part 4, corrected throughout by aircrew who reviewed the trainer directly.</p>
   <p><a class="cta" href="/?aircraft=f14b">Open the F-14B Tomcat trainer</a></p>
 
     <h2>Start-up</h2>
     <ul class="procs">
-      <li><a href="/?aircraft=f14b&amp;proc=pilot-start">Cold start · shore</a><span>Pilot · 52 steps</span></li>
-      <li><a href="/?aircraft=f14b&amp;proc=pilot-start-carrier">Cold start · carrier</a><span>Pilot · 53 steps</span></li>
-      <li><a href="/?aircraft=f14b&amp;proc=rio-shore">INS alignment · shore</a><span>RIO · 36 steps</span></li>
-      <li><a href="/?aircraft=f14b&amp;proc=rio-carrier">INS alignment · carrier</a><span>RIO · 34 steps</span></li>
-    </ul>
-    <h2>Landing</h2>
-    <ul class="procs">
-      <li><a href="/?aircraft=f14b&amp;proc=landing-shore">Landing · shore VFR</a><span>Pilot · 20 steps</span></li>
-      <li><a href="/?aircraft=f14b&amp;proc=landing-carrier">Landing · carrier Case I</a><span>Pilot · 40 steps</span></li>
+      <li><a href="/?aircraft=f14b&amp;proc=pilot-start">Cold start · shore</a><p>Ground power to both engines running, displays up, wings forward.</p><span>Pilot · 52 steps</span></li>
+      <li><a href="/?aircraft=f14b&amp;proc=pilot-start-carrier">Cold start · carrier</a><p>The same start on the deck, set up for the catapult.</p><span>Pilot · 53 steps</span></li>
+      <li><a href="/?aircraft=f14b&amp;proc=rio-shore">INS alignment · shore</a><p>Type in your position, align the INS, set datalink and defences.</p><span>RIO · 36 steps</span></li>
+      <li><a href="/?aircraft=f14b&amp;proc=rio-carrier">INS alignment · carrier</a><p>Align from the ship over datalink, then the same set-up.</p><span>RIO · 34 steps</span></li>
     </ul>
     <h2>Combat</h2>
     <ul class="procs">
-      <li><a href="/?aircraft=f14b&amp;proc=aa-gun">Guns · M61 air to air</a><span>Pilot · 8 steps</span></li>
-      <li><a href="/?aircraft=f14b&amp;proc=aa-sidewinder">AIM-9M Sidewinder</a><span>Pilot · 9 steps</span></li>
-      <li><a href="/?aircraft=f14b&amp;proc=aa-sparrow">AIM-7M Sparrow</a><span>Pilot · 13 steps</span></li>
-      <li><a href="/?aircraft=f14b&amp;proc=aa-phoenix-stt">AIM-54 Phoenix · single target</a><span>Pilot · 13 steps</span></li>
-      <li><a href="/?aircraft=f14b&amp;proc=aa-phoenix-tws">AIM-54 Phoenix · six shooter</a><span>RIO · 16 steps</span></li>
+      <li><a href="/?aircraft=f14b&amp;proc=aa-gun">Guns · M61 air to air</a><p>Master arm, gun rate and selector, then pull the lead and fire.</p><span>Pilot · 8 steps</span></li>
+      <li><a href="/?aircraft=f14b&amp;proc=aa-sidewinder">AIM-9M Sidewinder</a><p>Cool the seekers, acquire with SEAM, shoot when the growl turns to a high-pitched tone.</p><span>Pilot · 9 steps</span></li>
+      <li><a href="/?aircraft=f14b&amp;proc=aa-sparrow">AIM-7M Sparrow</a><p>Have Jester lock him, centre the steering T, hold it to impact.</p><span>Pilot · 13 steps</span></li>
+      <li><a href="/?aircraft=f14b&amp;proc=aa-phoenix-stt">AIM-54 Phoenix · single target</a><p>Cooling and missile prep, one locked target, a held trigger.</p><span>Pilot · 13 steps</span></li>
+      <li><a href="/?aircraft=f14b&amp;proc=aa-phoenix-tws">AIM-54 Phoenix · six shooter</a><p>Build the track-while-scan picture, sort it, launch at several.</p><span>RIO · 16 steps</span></li>
+    </ul>
+    <h2>Landing</h2>
+    <ul class="procs">
+      <li><a href="/?aircraft=f14b&amp;proc=landing-shore">Landing · shore VFR</a><p>The break, gear, flaps and DLC, then on speed to the runway.</p><span>Pilot · 26 steps</span></li>
+      <li><a href="/?aircraft=f14b&amp;proc=landing-carrier">Landing · carrier Case I</a><p>Three miles astern to the wire, or the bolter.</p><span>Pilot · 42 steps</span></li>
     </ul>
     <h2>Shutdown</h2>
     <ul class="procs">
-      <li><a href="/?aircraft=f14b&amp;proc=shutdown-pilot">Shutdown · pilot</a><span>Pilot · 21 steps</span></li>
-      <li><a href="/?aircraft=f14b&amp;proc=shutdown-rio">Shutdown · RIO</a><span>RIO · 14 steps</span></li>
+      <li><a href="/?aircraft=f14b&amp;proc=shutdown-pilot">Shutdown · pilot</a><p>Clear the runway, sweep the wings, cut both engines.</p><span>Pilot · 21 steps</span></li>
+      <li><a href="/?aircraft=f14b&amp;proc=shutdown-rio">Shutdown · RIO</a><p>Radar, sensors, datalink and IFF off, seat safe.</p><span>RIO · 14 steps</span></li>
     </ul>
 
   <p class="fine">Also on SortiePrep: <a href="/fa18c/">F/A-18C Hornet</a></p>

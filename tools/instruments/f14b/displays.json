@@ -1,0 +1,5 @@
+{ "photo":"pilot-front",
+  "faces":{
+    "rwr":{ "clean":[ {"op":"flip","mask":{"poly":[[1537,509],[1557,509],[1557,532],[1537,532]]},"c":[1558.1,529],"deg":90,"feather":0.6} ] }
+  },
+  "sprites":{} }
