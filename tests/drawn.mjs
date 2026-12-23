@@ -1,5 +1,5 @@
 /* ============================================================
-   THE DRAWN JETS · the same questions readings.mjs asks of the two with photos:
+   THE JETS BUILT FROM A SHEET · the same questions readings.mjs asks of the two with photos:
    do the needles go the right way, do the engines start in frames as a browser
    runs them, does the fuel go where the gauges say? And is the jet what its sheet says?
 
@@ -12,7 +12,7 @@ import { flyTo } from '../src/core/flight.js';
 import { report } from './kit.mjs';
 
 const T = report(), ok = T.ok, only = process.argv[2];
-for (const ac of aircraft.filter(a => a.drawn && (!only || a.id === only))) {
+for (const ac of aircraft.filter(a => a.kit && (!only || a.id === only))) {
   console.log('\n' + ac.name + '\n' + '-'.repeat(ac.name.length));
   const airborne = ac.procedures.find(p => p.meta.phase === 'landing') || ac.procedures.find(p => p.steps.some(s => s.fly) && p.setup);
   const fly = (to, seconds, from = {}) => {
@@ -86,8 +86,7 @@ for (const ac of aircraft.filter(a => a.drawn && (!only || a.id === only))) {
   ok('every control has its cut-out in its own picture', !lost.length, lost.map(c => c.id).join(', '));
   const small = ac.controls.filter(c => !c.tray && c.states && Math.min(c.w, c.h) < 24);
   ok('nothing is too small to press', !small.length, small.map(c => `${c.id} ${c.w}x${c.h}`).join(', '));
-  /* ours alone: a DCS picture has no business in a folder of drawings */
-  ok('its credits say the cockpit is a drawing', readFileSync(file('CREDITS.md'), 'utf8').includes(ac.name));
+  ok('it is in the credits', readFileSync(file('CREDITS.md'), 'utf8').includes(ac.name));
 }
-console.log(T.bad ? `\n${T.bad} FAILURE(S)\n` : '\nThe drawn jets hold together\n');
+console.log(T.bad ? `\n${T.bad} FAILURE(S)\n` : '\nThe jets built from sheets hold together\n');
 process.exit(T.bad ? 1 : 0);

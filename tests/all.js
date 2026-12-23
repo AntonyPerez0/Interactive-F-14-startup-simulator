@@ -17,7 +17,7 @@ const jets = aircraft.filter(a => !only || a.id === only), each = (f, ...more) =
 const flown = a => (a.procedures.find(p => /carrier|case1/.test(p.meta.id) && p.meta.phase === 'landing') || a.procedures.find(p => p.meta.phase === 'landing')).meta.id;
 const jobs = [
   ...(only ? [] : [['run.js'], ['readings.mjs'], ['worker.mjs']]),
-  ...each('instruments.mjs'), ...each('drawn.mjs').filter(([, id]) => aircraft.find(a => a.id === id).drawn),
+  ...each('instruments.mjs'), ...each('drawn.mjs').filter(([, id]) => aircraft.find(a => a.id === id).kit),
   ...each('play.mjs'), ...each('hints.mjs'),
   ...jets.flatMap(a => a.procedures.map(p => ['undo.mjs', a.id, p.meta.id, '--some'])),
   ...each('dom-smoke.js'), ...jets.map(a => ['dom-smoke.js', a.id, flown(a)]),

@@ -107,7 +107,19 @@ function build(id) {
   const J = JSON.parse(readFileSync(at(`tools/jets/${id}.json`), 'utf8')), bad = [];
   const say = m => bad.push(m);
   complain = say;
-  place(J).forEach(say);
+  const draft = args.includes('--draft'), shots = {};
+  if (J.photo) {
+    /* a jet on photos: where each thing is was measured, one file for each picture, tools/jets/<id>/<view>.json:
+       { "controls":{ "battSw":{ "box":[x,y,w,h], "angles":[…] } }, "gauges":["rpm",…] } */
+    let spare = 0;
+    for (const v of J.views) {
+      const f = at(`tools/jets/${id}/${v.id}.json`);
+      shots[v.id] = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : { controls: {}, gauges: [] };
+      for (const [k, m] of Object.entries(shots[v.id].controls)) { const c = J.controls.find(x => x.id === k); if (!c) say(`${v.id}: no control called ${k}`); else if (c.view !== v.id) say(`${v.id}: ${k} belongs to ${c.view}`); else Object.assign(c, m); }
+    }
+    for (const c of J.controls) if (!c.tray && !c.box) { if (!draft) say(`${c.id}: not measured in ${c.view}`); c.box = [40 + spare % 30 * 60, 1010 - Math.floor(spare++ / 30) * 60, 50, 50]; }
+    J.gauges = Object.entries(shots).flatMap(([view, m]) => m.gauges.map(g => ({ id: g, view })));
+  } else place(J).forEach(say);
   const C = Object.fromEntries(J.controls.map(c => [c.id, c]));
   const G = Object.fromEntries((J.gauges || []).map(g => [g.id, g]));
   const views = new Set(J.views.map(v => v.id));
@@ -119,8 +131,8 @@ function build(id) {
     if (c.tray) Object.assign(o, { tray: true, place: c.tray });
     else {
       if (!views.has(c.view)) { say(`${c.id}: on no panel, and no view called ${c.view}`); return ''; }
-      if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) { say(`${c.id}: in no row, and no x and y`); return ''; }
-      const g = geometry(c);
+      if (!J.photo && (!Number.isFinite(c.x) || !Number.isFinite(c.y))) { say(`${c.id}: in no row, and no x and y`); return ''; }
+      const g = J.photo ? { x: c.box[0], y: c.box[1], w: c.box[2], h: c.box[3] } : geometry(c);
       Object.assign(o, { view: c.view, x: g.x, y: g.y, w: g.w, h: g.h });
       if (g.x < 8 || g.y < 8 || g.x + g.w > 1912 || g.y + g.h > 1072) say(`${c.id}: off the picture`);
     }
@@ -142,7 +154,7 @@ function build(id) {
 
   /* ---------------- instruments ---------------- */
   const KIND = { dial: 'dial', altimeter: 'altimeter', climb: 'climb', horizon: 'horizon', compass: 'compass', digits: 'digits', captions: 'captions', screen: 'screen', hud: 'hud' };
-  const gauges = (J.gauges || []).map(g => {
+  const gauges = J.photo ? [] : (J.gauges || []).map(g => {
     if (!KIND[g.type]) { say(`${g.id}: no such instrument as ${g.type}`); return ''; }
     if (!views.has(g.view)) say(`${g.id}: no view called ${g.view}`);
     const { type, on, value, page, hands, pages, note, ...rest } = g;
@@ -174,8 +186,8 @@ function build(id) {
       const ids = want.map(([k]) => k), buttons = ids.filter(k => C[k] && C[k].kind === 'push' && !C[k].latch || C[k] && C[k].spring);
       if (buttons.length > 1 || buttons.length && buttons[0] !== ids[ids.length - 1]) say(`${w}: a button or a sprung switch lets go again, so one to a step, and last`);
       const look = [].concat(s.look || []);
-      for (const k of look.concat(s.ctx || [])) if (!C[k] && !G[k]) say(`${w}: nothing called ${k}`);
-      const lookViews = [...new Set(look.map(k => (C[k] || G[k] || {}).view))];
+      for (const k of look.concat(s.ctx || [])) if (!C[k] && !G[k]) (draft && J.photo ? () => {} : say)(`${w}: nothing called ${k}`);
+      const lookViews = [...new Set(look.map(k => (C[k] || G[k] || {}).view).filter(Boolean))];
       if (lookViews.length > 1) say(`${w}: looks at two pictures at once, ${lookViews.join(' and ')}`);
       const o = { n: i + 1, g: s.g, t: s.t };
       if (s.note) o.note = s.note;
@@ -218,9 +230,10 @@ function build(id) {
   for (const p of J.procedures) for (const k of p.scramble || []) if (!(k in (J.scramble || {}))) say(`${p.id}: ${k} is not in scramble`);
 
   const used = [...new Set((J.gauges || []).map(g => KIND[g.type]).filter(Boolean))].sort();
+  const boards = J.photo ? J.views.map(v => v.id).filter(v => existsSync(at(`src/aircraft/${id}/instruments/${v}.js`))) : [];
   const js = `/* Written by tools/build-jet.mjs from tools/jets/${id}.json. Do not edit. */
 import { nextOf, waitFor, slowTo } from '../kit/systems.js';
-import { ${used.join(', ')} } from '../kit/dials.js';
+${J.photo ? boards.map(v => `import { gauges as ${v}Gauges } from './instruments/${v}.js';`).join('\n') : `import { ${used.join(', ')} } from '../kit/dials.js';`}
 import * as own from './systems.js';
 import { parts } from './parts.js';
 
@@ -228,16 +241,16 @@ const { sys } = own;
 const controls = [
 ${controls.join('\n')}
 ];
-const gauges = [
+const gauges = [${J.photo ? boards.map(v => `...${v}Gauges`).join(', ') : `
 ${gauges.join('\n')}
-];
+`}];
 const procedures = [
 ${procs.join('\n')}
 ];
 sys.know(controls);
 
 export default {
-  id:${q(id)}, name:${q(J.name)}, source:${q(J.source)}, drawn:true,
+  id:${q(id)}, name:${q(J.name)}, source:${q(J.source)}, ${J.photo ? 'kit:true' : 'kit:true, drawn:true'},
   views:${q(J.views.map(v => ({ id: v.id, crew: v.crew || 'pilot', label: v.label, src: `assets/${id}/${v.id}-${v.rev || 1}.jpg` })))},
   sharedViews:{},
   controls, gauges, parts, procedures,
@@ -252,6 +265,7 @@ ${(J.strip || []).map(([k, v]) => `    { k:${q(k)}, read:s => ${v} },`).join('\n
   cautions:${q(J.cautions || [])},
 };
 `;
+  if (draft) J.photo && process.env.JET_NOTES && bad.forEach(b => console.log('note ' + b));
   return { J, js, bad };
 }
 

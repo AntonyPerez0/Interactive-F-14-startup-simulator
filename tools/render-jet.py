@@ -433,7 +433,7 @@ def check(id):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('ids', nargs='*'); ap.add_argument('--look'); ap.add_argument('--view'); ap.add_argument('--samples', type=int, default=32); ap.add_argument('--size', type=float, default=1); ap.add_argument('--last', action='store_true'); ap.add_argument('--check', action='store_true'); ap.add_argument('--job'); ap.add_argument('--out')
-    o = ap.parse_args(); ids = o.ids or sorted(p.stem for p in (ROOT / 'tools/jets').glob('*.json'))
+    o = ap.parse_args(); ids = o.ids or sorted(p.stem for p in (ROOT / 'tools/jets').glob('*.json') if not json.loads(p.read_text()).get('photo'))
     if o.job: job(o.ids[0], o.job, o.samples, o.out); sys.exit()
     if o.check: sys.exit(0 if all([check(i) for i in ids]) else 1)
     if o.look:
