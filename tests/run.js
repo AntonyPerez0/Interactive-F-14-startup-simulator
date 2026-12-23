@@ -6,6 +6,7 @@ import { arrived } from '../src/core/flight.js';
 import { createChecklist } from '../src/core/checklist.js';
 import { howTo } from '../src/core/howto.js';
 import { student } from './kit.mjs';
+import { DECK } from '../src/aircraft/f14b/systems.js';
 
 let failures = 0;
 const strip = t => t.replace(/<[^>]+>/g, '');
@@ -894,10 +895,20 @@ head('Review · round 3');
        S.ins.t.toFixed(0) + 's in');
   }
 
-  // losing the datalink drops a boat alignment to handset and restarts it
+  // CVA ashore has no ship to talk to, and says so
   {
     const sim = createSim(AC); const S = sim.S;
     S.rioSeat = true; S.frontSeater = true;
+    for (let i = 0; i < 20 * 150; i++) sim.tick(0.05);
+    sim.set('navMode','cva');
+    for (let i = 0; i < 20 * 20; i++) sim.tick(0.05);
+    ok('CVA ashore is named for what it is', S.faults.some(f => /CVA ashore/.test(f)) && !S.faults.some(f => /CAINS/.test(f)), S.faults.join());
+  }
+
+  // losing the datalink drops a boat alignment to handset and restarts it
+  {
+    const sim = createSim(AC); const S = sim.S;
+    S.rioSeat = true; S.frontSeater = true; S.air.alt = S.air.ground = DECK;
     for (let i = 0; i < 20 * 150; i++) sim.tick(0.05);
     sim.set('dlPower','on'); sim.set('dlModeSw','cains');
     sim.set('dlFreq','209'); sim.set('navMode','cva');
@@ -2002,6 +2013,26 @@ head('Switches knocked out');
     ok('what has to come first is named', says() === 'First, KNOB switch. Left-click it to high.', says());
     click('knob'); click('batt'); frame(20);
     ok('and goes back after', S.sw.batt === 'on' && K.curStep === 2 && K.target() === 'knob', K.target());
+  }
+  {
+    /* down now, up at the end, and a step between that needs it down */
+    const down = { t:'Gear DOWN', tgt:'gear', done: s => s.sw.gear === 'down' }, up = { t:'Gear UP', tgt:'gear', done: s => s.sw.gear === 'up' };
+    const { K, S, click, frame, says } = go([down, batt, { ...knob, keeps:['gear'] }, up, last]);
+    click('gear'); frame(20); click('gear');
+    ok('a switch wanted the other way later is not early while a step before that keeps it', K.target() === 'gear' && /^You moved this/.test(says()), says());
+    click('gear'); click('batt'); frame(20); click('gear');
+    ok('nor on the step that keeps it', K.curStep === 2 && K.target() === 'gear');
+    click('gear'); click('knob'); click('knob'); frame(20); click('gear'); frame(20);
+    ok('and after that it may go', K.curStep === 4 && S.sw.gear === 'up' && !K.moved());
+  }
+  {
+    const { K, S, click, frame } = go([{ t:'Fly', ack:true, hold:0, first: s => s.sw.batt !== 'on' && 'batt', wait: s => s.sw.batt === 'on' ? '' : 'The battery is off.' }, last]);
+    K.confirm(); frame(50);
+    ok('Done does nothing while something has to be put right', !K.flown() && K.curStep === 0 && K.target() === 'batt');
+    click('batt');
+    ok('and is there again once it is', K.flown());
+    K.confirm(); frame();
+    ok('and then it counts', K.curStep === 1 && S.sw.batt === 'on');
   }
   {
     let asked = 0;

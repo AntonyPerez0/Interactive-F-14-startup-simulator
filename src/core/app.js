@@ -61,7 +61,7 @@ const strip = $('#strip');
    where all four have to go in side by side. */
 let landing = false;
 const FLYING = [
-  { k:'Airspeed kt', s:'Speed', read: s => (s.air.ias < 30 ? 0 : s.air.ias).toFixed(0) },
+  { k:'Airspeed kt', s:'Speed', read: s => (s.air.ias < 30 && !s.landing ? 0 : s.air.ias).toFixed(0) },
   { k:'Altitude ft', s:'Height', read: s => ((Math.round((landing ? s.air.alt - s.air.ground : s.air.alt) / 10) || 0) * 10).toLocaleString('en-US') },
   { k:'Climb ft/min', s:'Climb', read: s => { const v = (Math.round(s.air.vs / 50) || 0) * 50; return (v > 0 ? '+' : '') + v.toLocaleString('en-US'); } },
   { k: 'AoA', read: s => s.air.aoa.toFixed(1) + (s.air.units ? ' units' : '\u00b0') },
@@ -322,6 +322,7 @@ function swapAircraft(picked, procedure) {
 let current = null;
 let lastStep = -1, shown = -1;       // the step on show last frame, and the last one you asked to be shown
 let looked = false;                  // it has been shown what it is read from
+let shownAt = -1;                    // the step that was right already, and has been shown
 let waited = false;                  // and that it is waiting for the jet
 let handWas = '';                    // the switch it is on, and where that was
 
@@ -850,7 +851,7 @@ const whatNext = () => {
 /* Where the current step's switch is, for the line on its card. */
 const nameHere = id => ((controlOf(id) || gaugeOf(id) || {}).name || '').replace(/\s*\([^)]*\)\s*$/, '');
 K.whereIs = () => {
-  const t = K.target(), st = K.current(), ack = st && st.ack && !K.moved();      // no Done while a switch is out
+  const t = K.target(), st = K.current(), ack = K.flown();       // no Done while there is something to put right
   const by = ack && !K.said ? ((st.hold ?? K.ackHold) > 0 ? ' Moves on by itself, or press Done.' : ' Then press Done.') : '';
   const watch = lookIds(st).map(nameHere).filter(Boolean);
   const place = r => {
@@ -867,7 +868,7 @@ K.whereIs = () => {
   const c = controlOf(t) || gaugeOf(t);
   if (!c) return '';
   /* its switch is worked and the page has gone to what comes of it: say which dial that is */
-  const dial = looked && c.states && !inHand() && !(c.tray && K.wants()) && !viewsOf(c).includes(V.view) && lookIds(st).map(id => gaugeOf(id)).find(g => viewsOf(g).length);
+  const dial = (looked || waited) && c.states && !inHand() && !(c.tray && K.wants()) && !viewsOf(c).includes(V.view) && lookIds(st).map(id => gaugeOf(id)).find(g => viewsOf(g).length);
   if (dial) return 'Watch: ' + nameHere(dial.id) + ', ' + place(dial) + (K.already || ack ? '' : ' Ticks itself.') + by;
   if (c.tray) return 'Not in the photos: use the levers under them.';
   if (c.states || K.already) return place(c).replace(/^on/, 'On') + by;
@@ -1026,6 +1027,14 @@ function openComms(menu, page = 'root') {
   $('#comms').classList.add('open');
   body.querySelector('.next')?.scrollIntoView({ block: 'nearest' });      // on a phone held sideways it can be below the edge
 }
+/* Opened while the step was still waiting for a call: the row lights up once it has come. */
+function commsLater() {
+  const idle = K.idle();
+  if (idle === commsIdle) return;
+  commsIdle = idle;
+  if (commsMenu && commsPath === 0) openComms(commsMenu);
+}
+let commsIdle = false;
 function closeComms() { $('#comms').classList.remove('open'); commsMenu = null; }
 function toggleComms(menu) {
   if ($('#comms').classList.contains('open') && commsMenu === menu) closeComms();
@@ -1135,13 +1144,19 @@ function stepMoved() {
   if (K.curStep !== lastStep) {
     lastStep = K.curStep;
     V.keep = [].concat(st.ctx || [], st.look || []);
-    looked = waited = false;
+    looked = waited = false; shownAt = -1;
     clearCard();                         // this one's card may be longer
     // nothing to work here: let go of the last switch, or Enter for Done would work that
     const on = document.activeElement;
     if (st.ack && !controlOf(sw) && on && on._works) on.blur();
   }
   if (K.astray()) { looked = waited = false; return; }        // that first, and then all of it again
+  /* right already, and somewhere else: you are shown where it is before the list moves on */
+  if (K.already && shownAt !== K.curStep) {
+    shownAt = K.curStep;
+    const c = controlOf(sw);
+    if (V.guided && c && !c.tray && !viewsOf(c).includes(V.view)) frameSwitch(c, st);
+  }
   if (waits !== waited && lookIds(st).length) {
     waited = waits;
     const c = controlOf(sw);
@@ -1180,7 +1195,8 @@ function barSays(st) {
   if (K.already) return 'Already set';
   const c = controlOf(K.target()), id = c && [].concat(st.ctx || [], c.ctx || []).find(i => (gaugeOf(i) || {}).read);
   const g = id && gaugeOf(id), typed = g && c.kind === 'push' && !(viewsOf(g).includes(V.view) && V.onScreen(g)) && /\bentering (.+)/.exec(g.read(sim.S));
-  return [K.howTo(), typed && 'So far: ' + typed[1]].filter(Boolean).join(' ') || (st.ack || !c ? '' : K.whereIs().replace(/ Ticks itself\.$/, ''));
+  const how = K.howTo().replace(/^You moved this\. (?=.)/, '');      // the line above it says to put it back
+  return [how, typed && 'So far: ' + typed[1]].filter(Boolean).join(' ') || (st.ack || !c ? '' : K.whereIs().replace(/ Ticks itself\.$/, ''));
 }
 function frame(now) {
   requestAnimationFrame(frame);    // first, so one bad frame cannot be the last
@@ -1202,7 +1218,7 @@ function frame(now) {
     paintTabs(tgt);
   }
   K.render();
-  if (!menu.isOpen) sayStray();
+  if (!menu.isOpen) { sayStray(); commsLater(); }
 
   const S = sim.S;
   stripCells.forEach(c => {
@@ -1213,7 +1229,7 @@ function frame(now) {
   const stepN = cur && !K.completed ? String(cur.n ?? '') : '';
   /* Done where Done is what the step needs: at once if there is nothing to be
      shown, or else once you have been shown it. */
-  const flown = !!(cur && cur.ack && !K.completed && !K.moved() && (!K.target() || shown === K.curStep));
+  const flown = !!(K.flown() && (!K.target() || shown === K.curStep));
   stepbarFlown = flown;
   put($('#stepbarShow'), K.completed ? 'What next' : flown ? $('#btnOk').textContent : 'Show me');
   const out = K.completed ? '' : K.lost();

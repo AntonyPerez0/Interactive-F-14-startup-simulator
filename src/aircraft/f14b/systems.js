@@ -571,6 +571,7 @@ export function onChange(sim, id, to) {
         if(to==='idle' && !e.lit){
           if(e.n2 >= LIGHT_MIN){ e.lit=true; sim.emit(side+' engine light-off.','good'); }
           else if(e.n2 > 2){ e.hung=true; sim.fault('Throttle opened below 20% N2'); sim.emit(side+' throttle opened below 20% N2 — hot / hung start risk.','bad'); }
+          else if(S.mayCut) sim.emit('The engines are shut down. Leave the throttles at CUTOFF.','bad');
           else { sim.fault('Throttle opened before cranking'); sim.emit('No N2. Crank the engine before opening the throttle.','bad'); }
         }
         if(to==='off' && e.lit){
@@ -798,7 +799,7 @@ export function tick(sim, dt, dtReal = dt) {
         S.sw.engCrank='off';
         sim.emit((k==='L'?'Left':'Right')+' starter cut out at 50% — START VALVE out.','good');
       }
-      if(cranking && !bleedOk && e.n2 > 13.5 && !e._hungWarn){
+      if(cranking && !bleedOk && !e.lit && e.n2 > 13.5 && !e._hungWarn){
         e._hungWarn = true;
         sim.fault('N2 hung — AIR SOURCE was not OFF for the start'); sim.emit('N2 hanging at 14% — AIR SOURCE is stealing the bleed air. Set it OFF.','bad');
       }
@@ -967,8 +968,9 @@ export function tick(sim, dt, dtReal = dt) {
       if (!linkOk && !A.handset && A.t > 5) {
         A.handset = true; A.handsetArmed = false;
         A.t = 0; A.complete = false;
-        sim.fault('CAINS lost — alignment fell back to handset and restarted');
-        sim.emit('Lost the datalink. Handset alignment — HS flashing.','bad');
+        const ashore = S.air.ground === FIELD;
+        sim.fault(ashore ? 'Aligned in CVA ashore — the alignment restarted' : 'CAINS lost — alignment fell back to handset and restarted');
+        sim.emit(ashore ? 'CVA is for the carrier, and there is no ship\u2019s datalink here. Set GND ALIGN.' : 'Lost the datalink. Handset alignment — HS flashing.','bad');
       } else if (linkOk && A.handset && A.t < 1) {
         A.handset = false; A.handsetArmed = false;
         sim.emit('Datalink back. CAINS alignment restarted.','radio');

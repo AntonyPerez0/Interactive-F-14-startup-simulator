@@ -19,8 +19,8 @@ export const STOWED = kt => ({ tgt:'sweepThumb', first:handle, ctx:['wingSweep']
 export const DLC = { first:s=>s.sw.flapsLever!=='down' && 'flapsLever', ctx:['flapsLever'], tgt:'dlc', done:s=>s.dlcActive };
 
 /* From the landing checklist to the touchdown. What is not as it has to be is pointed
-   at, and the step waits for it. */
-export const FIT = { ctx:['gearHandle','flapsLever','hookHandle','sweepThumb'],
+   at, and the step waits for it. Up again is for when she has stopped. */
+export const FIT = { keeps:['gearHandle','flapsLever','hookHandle','wingSweep'], ctx:['gearHandle','flapsLever','hookHandle','sweepThumb'],
   first:s=>{ const no = unfit(s); return no && !wingsText(s, SWEEP.forward) && no[0]; },
   wait:s=>wingsText(s, SWEEP.forward) || (unfit(s) || ['', '', '']).slice(1).join(' ').trim() };
 

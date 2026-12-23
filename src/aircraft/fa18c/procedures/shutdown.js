@@ -75,6 +75,7 @@ export const steps = stamp([
   {g:'3 · Lights and engines', t:'Both throttles — OFF (below the IDLE detent)',
    note:'Let them run at idle a moment first if you have just come off a hot cycle. The IDLE stop holds the throttles until you raise the finger lifts. All three are among the levers under the photo.',
    tgt:s=>s.sw.throttleL==='off'&&s.sw.throttleR==='off'?'throttleR':nextOf(s,[['fingerLifts','up'],['throttleR','off'],['throttleL','off']]),
+   how:s=>s.sw.fingerLifts!=='up'&&!(s.sw.throttleL==='off'&&s.sw.throttleR==='off')?'First the FINGER LIFTS: press UP.':'',
    done:s=>s.sw.throttleL==='off'&&s.sw.throttleR==='off'},
   {g:'4 · Dark', t:'OBOGS — OFF',
    tgt:'obogs', done:s=>s.sw.obogs==='off'},

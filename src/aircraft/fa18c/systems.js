@@ -235,6 +235,7 @@ export function beforeChange(sim, c, dir) {
   /* what these do is on the display, not in the button */
   if (c.pb) { pressButton(sim, c.display, c.pb); return false; }
 
+  if (c.id === 'ifeiUp' || c.id === 'ifeiDown') S.bingoT = S.t;
   if (c.id === 'ifeiUp')   S.bingo = Math.min(20000, S.bingo + 1000);
   if (c.id === 'ifeiDown') S.bingo = Math.max(0, S.bingo - 1000);
 

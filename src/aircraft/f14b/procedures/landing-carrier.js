@@ -158,6 +158,7 @@ export const steps = [
   note:'Done right, it takes you by surprise.',
   look:['inIndexer','inVsi','inAlt'], ...FIT, hold:0.5, ack:true, done:()=>false },
 { g:'9 · Touchdown', fly:{ ias:0, accel:50, aoa:0 }, t:'On deck — <b>MIL power</b>, and only pull it off once you are stopped',
+  keeps:['hookHandle'],
   note:'If you caught a wire you stop anyway. If you did not, you need every bit of thrust, and the engines take time.',
   wait:s=>s.air.ias>5 && s.sw.throttleL==='mil' && s.sw.throttleR==='mil' ? 'On the wire: '+Math.round(s.air.ias)+' kt.' : '',
   tgt:s=>nextOf(s,[['throttleL','mil'],['throttleR','mil']]), ctx:['throttleR'], view:'consoles', done:s=>s.sw.throttleL==='mil'&&s.sw.throttleR==='mil' },

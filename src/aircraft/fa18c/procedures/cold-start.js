@@ -10,10 +10,11 @@
    ============================================================ */
 import { stamp } from './_common.js';
 import { nextOf, toApu, toCrank, toLight, toPower, toRelight, blowOut, toAligned, aligning, offIdle } from '../systems.js';
+import { ufcNow } from '../ufc.js';
 import { toPage, toFcsBit, toAlign, pageUp } from '../pushbuttons.js';
 
 export const meta = { id:'cold-start', crew:'pilot', phase:'startup', variant:'shore',
-                      name:'Cold start', view:'front',
+                      name:'Cold start', view:'front', keep:['lGen','rGen'],
                       scramble:['parkBrake', 'masterArm', 'antiSkid', 'flapSw', 'dispenser', 'pitotHeat'],
                       ending:{ title:'Ready to Taxi', sub:'Brake off, lights on, cleared to move.' } };
 
@@ -29,7 +30,7 @@ const times = n => n===1?'once':n===2?'twice':n+' times';
 
 export const steps = stamp([
   {g:'1 · Before power', t:'Ejection seat lever — DOWN and ARMED, harness lever — LOCKED (forward)',
-   note:'The striped handle at the right of the seat, and the lever by your left hip; work both with the levers under the photo. An unarmed seat is the CK SEAT caption on the standby panel, and the one item on this list that cannot be fixed in the air.',
+   note:'The striped handle at the right of the seat, and the lever by your left hip; work both with the levers under the photo (the handle in the photo always shows ARMED). An unarmed seat is the CK SEAT caption on the standby panel, and the one item on this list that cannot be fixed in the air.',
    tgt:s=>nextOf(s,[['ejectSeat','armed'],['harness','locked']]),
    done:s=>s.sw.ejectSeat==='armed'&&s.sw.harness==='locked'},
   {g:'1 · Before power', t:'Parking brake — ENGAGED',
@@ -166,8 +167,10 @@ export const steps = stamp([
    tgt:'stbyAdiCage', done:s=>s.sw.stbyAdiCage==='uncaged'},
   {g:'8 · Avionics', t:'BINGO fuel — SET 8,000 lb on the IFEI, a reasonable default',
    note:'Up and down arrows on the IFEI, 1,000 lb a press. In the jet you go on to your own number. BINGO is the fuel at which you stop doing whatever you are doing and go home.',
-   how:s=>`BINGO reads ${s.bingo.toLocaleString('en-US')}. Press it ${times(Math.abs(BINGO-s.bingo)/1000)}.`,
-   tgt:s=>s.bingo>BINGO?'ifeiDown':'ifeiUp', ctx:['dgIfeiFuel'], done:s=>s.bingo===BINGO},
+   how:s=>s.bingo===BINGO?'':`BINGO reads ${s.bingo.toLocaleString('en-US')}. Press it ${times(Math.abs(BINGO-s.bingo)/1000)}.`,
+   tgt:s=>s.bingo===BINGO?'dgIfeiFuel':s.bingo>BINGO?'ifeiDown':'ifeiUp', ctx:['dgIfeiFuel'], 
+   wait:s=>s.bingo===BINGO&&s.t-s.bingoT<1.5?'BINGO reads 8,000. Leave it there.':'',      // one press too many is still caught
+   done:s=>s.bingo===BINGO},
   {g:'8 · Avionics', t:'ALR-67 POWER — PRESS',
    note:'Radar warning receiver. Nothing at all appears on the azimuth indicator until this button is in.',
    tgt:'alr67Power', done:s=>s.sw.alr67Power==='on'},
@@ -178,12 +181,12 @@ export const steps = stamp([
    tgt:'dispenser', done:s=>s.sw.dispenser==='on'},
   {g:'9 · Lights and chocks', t:'UFC — IFF, then hold ON/OFF to power it',
    note:'Hold the ON button a couple of seconds. "XP" on the scratchpad means it took. Check Mode 4A shows a colon beside it.',
-   tgt:s=>nextOf(s,[['ufcIFF','in'],['ufcOnOff','in']]),
-   done:s=>s.sw.ufcIFF==='in'&&s.sw.ufcOnOff==='in'},
+   tgt:s=>ufcNow(s).page==='iff'?'ufcOnOff':'ufcIFF', ctx:['ufcOnOff'],
+   done:s=>ufcNow(s).page==='iff'&&ufcNow(s).on.iff},
   {g:'9 · Lights and chocks', t:'UFC — D/L twice for Link-16, then hold ON/OFF',
    note:'First press is Link-4, second is Link-16. Default frequency 127 is fine.',
-   tgt:s=>nextOf(s,[['ufcDL','link16'],['ufcOnOff','in']]),
-   done:s=>s.sw.ufcDL==='link16'&&s.sw.ufcOnOff==='in'},
+   tgt:s=>ufcNow(s).page==='dl'&&s.sw.ufcDL==='link16'?'ufcOnOff':'ufcDL', ctx:['ufcOnOff'],
+   done:s=>ufcNow(s).page==='dl'&&s.sw.ufcDL==='link16'&&ufcNow(s).on.dl},
   {g:'9 · Lights and chocks', t:'Audio panel — MIDS A and MIDS B volumes UP',
    note:'Easy to miss and completely silent when wrong. Datalink voice comes through these two.',
    tgt:s=>nextOf(s,[['volMidsA','up'],['volMidsB','up']]),

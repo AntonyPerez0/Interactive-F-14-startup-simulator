@@ -96,7 +96,7 @@ export const controls = [
   { id:'throttleR', view:'consoles', kind:'lever', x:450, y:112, w:92, h:214,
     name:'RIGHT THROTTLE', states:['off','idle','half','mil'],
     lab:{off:'CUTOFF',idle:'IDLE',half:'HALF',mil:'MIL'}, init:'off' },
-  { id:'wingSweep', view:'consoles', kind:'lever', x:596, y:34, w:56, h:82,
+  { id:'wingSweep', view:'consoles', kind:'lever', far:true, x:596, y:34, w:56, h:82,
     name:'EMERG WING SWEEP HANDLE', states:['oversweep','fwd','detent'],
     lab:{oversweep:'OVERSWEEP 75°',fwd:'FWD 20° (raised)',detent:'FWD 20° · IN DETENT'},
     init:'oversweep' },

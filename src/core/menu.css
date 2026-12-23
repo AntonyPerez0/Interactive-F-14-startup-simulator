@@ -245,6 +245,7 @@ body > #about{position:fixed;inset:0;z-index:90;max-width:none;margin:0;overflow
 #done.part #doneAgain{grid-column:1/-1;min-height:50px;border-color:var(--cue);background:var(--cue);color:#191407;font-weight:600;font-size:16px}
 #done.part .gaterow{grid-template-columns:1fr 1fr}
 #done.part .gaterow .listbtn{grid-column:auto}
+#done #doneStats dd small.ok{color:var(--txt)!important}
 #done #doneStats dd.warn,#done #doneStats dd small{color:var(--fault)}
 #done #doneStats dd small{display:block;font-size:14px;font-weight:400;line-height:1.45}
 #done .gaterow{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;padding:16px 24px 20px;

@@ -320,6 +320,20 @@ console.log('----------------');
   ok('  and is 8,000 lb', m.over() && m.S.bingo === 8000);
   m = at('cold-start', /BINGO/); m.click('ifeiUp', 1, 11); m.run(1);
   ok('  gone past, it comes back down', m.K.target() === 'ifeiDown' && (m.follow(), m.over() && m.S.bingo === 8000));
+  m = at('cold-start', /BINGO/); m.click('ifeiUp', 1, 8); m.run(.5); m.click('ifeiUp'); m.run(1);
+  ok('  also by one press too many', !m.over() && m.K.target() === 'ifeiDown' && (m.follow(), m.over() && m.S.bingo === 8000));
+
+  /* the generators, and the UFC functions that have to be turned on */
+  for (const g of ['lGen', 'rGen']) {
+    m = at('cold-start', /BINGO/); m.click(g, -1); m.run(1);
+    ok(`${g} switched off is asked back on`, m.S.sw[g] === 'off' && m.K.target() === g && (m.follow(), m.S.sw[g] === 'norm'), m.K.target());
+  }
+  for (const [re, fn, keys] of [[/UFC — IFF/, 'iff', ['ufcOnOff', 'ufcTCN', 'ufcIFF']], [/UFC — D\/L/, 'dl', ['ufcOnOff', 'ufcDL', 'ufcDL']]]) {
+    m = at('cold-start', re); const was = m.over();
+    keys.forEach(k => { m.click(k); m.run(.3); });
+    const early = m.over() && !m.S.ufc.on[fn];
+    m.follow(); ok(`${fn} is only done when it is on`, !was && !early && m.over() && m.S.ufc.on[fn] && m.S.ufc.page === fn, JSON.stringify(m.S.ufc.on));
+  }
 
   /* the catapult */
   for (const [to, n] of [['mil', 1], ['half', 2], ['idle', 3]]) {

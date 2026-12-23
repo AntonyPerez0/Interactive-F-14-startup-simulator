@@ -40,6 +40,7 @@ export function build(boat) {
  tgt:'comms:jester', done:s=>s.jester.startupRequested},
 {g:'1 · Pilot Pre-Start', t:'Jester — answer the comm check <b>LOUD AND CLEAR</b>',
  note:'A → C+4, once he calls for the check.',
+ wait:s=>s.jester.commCheckPending||s.jester.commCheckDone ? '' : 'Wait for Jester to call: “ICS comm check?”',
  tgt:'comms:jester', done:s=>s.jester.commCheckDone},
 {g:'1 · Pilot Pre-Start', t:'Ejection seat — <b>ARMED</b> (handle down)',
  note:'LSHIFT+E in the sim. Jester closes the canopy as soon as the seat is armed.',

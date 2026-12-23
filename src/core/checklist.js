@@ -233,7 +233,8 @@ export function createChecklist(sim, ac) {
        written down. If you knock one of them out later the checklist stops, points
        at it and says how to put it back, whatever step you are on. Moving what is
        pointed at is never wrong, and nor is a switch that a step still to come
-       wants where you have put it: that is working ahead. */
+       wants where you have put it: that is working ahead. Unless a step before that one
+       `keeps` it: then it is too early. */
     keep(st) {
       asks(st).forEach(id => {
         const c = ac.controls.find(x => x.id === id);
@@ -294,8 +295,9 @@ export function createChecklist(sim, ac) {
     },
     /* Is it where the next step to ask about it will want it? */
     ahead(id) {
-      const S = sim.S, done = this.sync(), st = this.steps().find((x, i) => i > this.curStep && !done[i] && reads(x).has(id));
-      if (!st) return false;
+      const S = sim.S, done = this.sync();
+      const st = this.steps().find((x, i) => !done[i] && (i > this.curStep ? asks(x).has(id) : i === this.curStep && (x.keeps || []).includes(id)));
+      if (!st || !reads(st).has(id)) return false;
       try { if (st.done(S)) return true; } catch (e) { /* not that far yet */ }
       return named(st, id).includes(S.sw[id]);
     },
@@ -323,11 +325,14 @@ export function createChecklist(sim, ac) {
     /* Your part of it is done and the rest is only time: nothing to point at. */
     idle() { const st = this.current(); return !!st && !this.completed && !!this.waiting(st) && !this.wants() && !this.tooSoon(); },
 
+    /* Yours to say when it is done: not while something has to be put right. */
+    flown() { const st = this.current(); return !!(st && st.ack && !this.completed && !this.moved() && !this.waiting(st)); },
+
     /* You say a flown step is done. If the jet is not there yet it hurries. */
     confirm() {
       const st = this.current();
       if (this.already) { this.hurry(); return; }
-      if (!st || !st.ack || this.completed || this.moved()) return;
+      if (!this.flown()) return;
       this.said = true;
       if (arrived(sim.S)) this.tick(this.curStep);
       else sim.S.air.rush = true;
@@ -458,6 +463,7 @@ export function createChecklist(sim, ac) {
       let first = way;
       w.n = way.path.findIndex(d => d !== way.path[0]);
       if (w.n < 0) w.n = way.path.length;
+      if (c.far) w.n = 1;                                      // it is not under the pointer any more after one
       while (first.path.length > w.n) first = first.from;
       w.via = first.v;
       w.dir = c.stack || w.n === 1 && once[-way.path[0]].v === w.via ? 0 : way.path[0];
@@ -560,7 +566,7 @@ export function createChecklist(sim, ac) {
 
       /* A flown step counts itself down on its own button. */
       const out = all ? null : this.astray();
-      const flown = !!(cs && cs.ack && !all && !this.moved()), wait = all || !cs ? '' : this.waiting(cs);
+      const flown = !all && this.flown(), wait = all || !cs ? '' : this.waiting(cs);
       const hold = flown ? (cs.hold ?? this.ackHold) : 0;
       const ok = $('#btnOk');
       ok.classList.toggle('gone', !flown);
@@ -574,7 +580,7 @@ export function createChecklist(sim, ac) {
         put(row.querySelector('[data-where]'), !all && this.whereIs ? this.whereIs() : '');
         put(row.querySelector('[data-wait]'), wait);
         put(row.querySelector('[data-how]'), all || wait || !this.howTo ? '' : this.howTo());
-        put(row.querySelector('.do'), out ? 'Put this back' : this.already ? 'Already set' : wait ? 'Wait' : this.ask(cs));
+        put(row.querySelector('.do'), out ? 'Put this back' : this.already ? 'Already set' : wait ? (this.idle() ? 'Wait' : 'Do this now') : this.ask(cs));
         put(row.querySelector('[data-back]'), out ? this.lost() : '');
         row.classList.toggle('already', this.already && !all);
         row.classList.toggle('astray', !!out);
@@ -633,7 +639,7 @@ export function createChecklist(sim, ac) {
           : S.faults.map(f => '<small>' + f + '</small>').join(''), S.faults.length > 0],
       ];
       if (this.wrong.length) {
-        const name = w => '<small>' + ac.controls.find(c => c.id === w.id).name + '</small>';
+        const name = w => `<small${w.found ? ' class="ok"' : ''}>` + ac.controls.find(c => c.id === w.id).name + '</small>';
         rows.push(['Switches left wrong', `found ${this.wrong.length - lost.length} of ${this.wrong.length}` +
           this.wrong.filter(w => w.found).map(name).join(''), false]);
         if (lost.length) rows.push(['Never put right', lost.map(name).join(''), true]);
