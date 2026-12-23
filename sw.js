@@ -162,7 +162,7 @@ const STATIC = /\/assets\//;                 // big, immutable
 const PHOTO = /\.(jpg|webp)$/;
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.filter(f => !PHOTO.test(f))))
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.filter(f => !PHOTO.test(f)).map(f => new Request(f, { cache: 'reload' }))))
     .then(() => self.skipWaiting()));
 });
 
@@ -192,7 +192,11 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  e.respondWith(fetch(req).then(res => keep(e, res))         // network-first for everything else
+  /* Network-first for everything else, and that has to mean the network: the host lets a
+     browser hold on to code for hours, so after a deploy it would run the old files, or
+     some old and some new. This asks each time, and is told in a few bytes if nothing has
+     changed. The page itself is never held on to. */
+  e.respondWith((req.mode === 'navigate' ? fetch(req) : fetch(req, { cache: 'no-cache' })).then(res => keep(e, res))
     .catch(() => caches.match(req).then(hit => hit || caches.match('./index.html'))));
 });
 
