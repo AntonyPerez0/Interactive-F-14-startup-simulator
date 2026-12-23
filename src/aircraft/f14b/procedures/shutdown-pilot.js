@@ -27,7 +27,7 @@ export const steps = [
   tgt:s=>nextOf(s,[['hookHandle','up'],['speedBrake','in']]), ctx:['speedBrake'],
   view:'front', done:s=>s.sw.hookHandle==='up'&&s.sw.speedBrake==='in' },
 { g:'1 · Clear The Runway', t:'Master Arm — <b>OFF</b>',
-  tgt:'masterArm', view:'consoles', done:s=>s.sw.masterArm==='off' },
+  tgt:'masterArm', view:'front', done:s=>s.sw.masterArm==='off' },
 { g:'1 · Clear The Runway', t:'Exterior lights — <b>OFF</b>, landing lights — <b>OFF</b>',
   note:'Worked from the pinky switch on the throttle; position and anti-collision are just options on it. This happens before you taxi, not after — on the boat, lights showing on deck mean a radio failure.',
   tgt:s=>nextOf(s,[['extLights','off'],['landingLights','off']]), ctx:['landingLights'],

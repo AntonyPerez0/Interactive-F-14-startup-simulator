@@ -1865,9 +1865,9 @@ head('Geometry and wiring');
   AC.procedures.forEach(p => { for (let i = 0; i < p.steps.length; i++) if (!p.steps[i]) holes++; });
   ok('no holes in any step list', holes === 0);
 
-  const leaks = AC.controls.filter(c => c.view === 'pilotBoth')
-    .filter(c => (AC.sharedViews.pilotBoth || []).some(v => v.startsWith('rio')));
-  ok('shared controls stay in the pilot pit', leaks.length === 0);
+  /* Between the consoles is the seat: nothing there to press or to read. */
+  const seat = [...AC.controls, ...AC.gauges].filter(c => c.view === 'consoles' && c.x != null && !c.deco && c.x + c.w > 690 && c.x < 1268);
+  ok('nothing is worked or read on the seat', seat.length === 0, seat.map(c => c.id).join());
 }
 
 /* ------------------------------------------ switches knocked out again */

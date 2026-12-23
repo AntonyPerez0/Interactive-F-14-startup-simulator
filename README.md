@@ -131,6 +131,8 @@ src/aircraft/
 assets/f14b/*.jpg              cockpit photos
 .nojekyll                      stops GitHub Pages running Jekyll over the source
 tools/bundle.py                single-file build
+tools/photos/                  photos as they came, where the one shown is not that
+tools/f14b-seat.py             the seat in the F-14B's Consoles photo: a model, and the join
 tools/build-parts.py           cuts the switches out of the photos, per tools/parts/
 tools/build-instruments.py     cuts the needles and counters out, per tools/instruments/
 tests/                         the checks npm test runs; tests/all.js lists most of them

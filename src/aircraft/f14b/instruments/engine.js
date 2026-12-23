@@ -246,8 +246,8 @@ const STATIONS = [
   ['3', 786, 195, null, 'fl1B', 48, 0], ['4', 836, 195, null, 'fl1B', 97.6, 0],
   ['5', 1053, 193, null, 'fl8B', -96.6, 1], ['6', 1100, 193, null, 'fl8B', -48.6, .4],
   ['8B', 1150, 193, 'w8', 'fl8B', 0, 0], ['8A', 1200, 193, 'w9', 'fl8A', 0, 0]];
-const station = view => ([n, x, y, face, flag, dx, dy]) => ({
-  id: 'flSta' + n + (view === 'front' ? '' : 'C'), view, kind: 'inst', x, y, w: 32, h: 23, name: 'STATION ' + n, art,
+const station = ([n, x, y, face, flag, dx, dy]) => ({
+  id: 'flSta' + n, view: 'front', kind: 'inst', x, y, w: 32, h: 23, name: 'STATION ' + n, art,
   data: S => ({ f: flags(S)[n] || 0 }),
   draw(c, d, A) {
     if (face) A.face(face);
@@ -259,25 +259,24 @@ const station = view => ([n, x, y, face, flag, dx, dy]) => ({
 /* The three lights beside MASTER CAUTION. SEAM LOCK is the Sidewinder looking, and
    stays on when it has him. HOT TRIG means a pull of the trigger sends something.
    COLLISION wants collision steering, which nothing in the trainer selects. */
-const acm = view => ({ id: 'dgAcm' + (view === 'front' ? '' : 'C'), view, kind: 'inst', x: 774, y: 81, w: 74, h: 79, name: 'ACM PANEL LIGHTS', art,
+const acm = { id: 'dgAcm', view: 'front', kind: 'inst', x: 774, y: 81, w: 74, h: 79, name: 'ACM PANEL LIGHTS', art,
   data: S => ({ s: seamLock(S), h: hotTrigger(S) }),
   draw(c, d, A) {
-    if (view === 'consoles') A.face('acmOff');              // photographed with all three on
     if (d.s) A.put('seamLock');
     if (d.h) A.put('hotTrig');
   },
-  read: S => [seamLock(S) && 'SEAM LOCK', hotTrigger(S) && 'HOT TRIG'].filter(Boolean).join(' and ') || 'out' });
+  read: S => [seamLock(S) && 'SEAM LOCK', hotTrigger(S) && 'HOT TRIG'].filter(Boolean).join(' and ') || 'out' };
 
 /* The turn needle moves its own width for a turn of 360 degrees in four minutes. */
 const turnRate = S => !S.power || S.air.tas < 60 ? 0 : 1091 * Math.tan(clamp(S.air.bank, -80, 80) * Math.PI / 180) / S.air.tas;
-const turnSlip = view => ({ id: 'dgTurn' + (view === 'front' ? '' : 'C'), view, kind: 'inst', x: 920, y: 167, w: 82, h: 53, name: 'TURN AND SLIP', art,
+const turnSlip = { id: 'dgTurn', view: 'front', kind: 'inst', x: 920, y: 167, w: 82, h: 53, name: 'TURN AND SLIP', art,
   data: S => ({ r: to(turnRate(S), .02) }), smooth: { r: 4 },
   draw(c, d, A) {
     A.face('ts');
     A.put('ball');
     A.put('turn', { dx: 10.2 + clamp(d.r / 1.5 * 11.65, -33, 33) });
   },
-  read(S) { const r = turnRate(S); return Math.abs(r) < .1 ? 'level' : Math.abs(r).toFixed(1) + '°/s ' + (r > 0 ? 'right' : 'left'); } });
+  read(S) { const r = turnRate(S); return Math.abs(r) < .1 ? 'level' : Math.abs(r).toFixed(1) + '°/s ' + (r > 0 ? 'right' : 'left'); } };
 
 /* ---------------- radios ----------------
    The sim has no tuning, so each set stays on the frequency in its photo; the second
@@ -312,7 +311,6 @@ const radios = [
 
 export const gauges = [
   ...tapes, ...small, hyd, fuel, ...counters, position, surface,
-  ...STATIONS.map(station('front')), turnSlip('front'), acm('front'),
-  ...STATIONS.slice(1).map(station('consoles')), turnSlip('consoles'), acm('consoles'),       // the canopy handle hides 1A there
+  ...STATIONS.map(station), turnSlip, acm,
   ...radios,
 ];

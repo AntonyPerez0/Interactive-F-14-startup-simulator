@@ -15,6 +15,10 @@ rather they were not, contact the site owner and they will be removed and
 replaced with original diagrams — the trainer stores hotspots as coordinates, so
 the artwork can be swapped without rewriting anything.
 
+The seat between the two consoles in the F-14B **Consoles** view is not a screenshot.
+It is a picture of a 3D model made for this trainer (`tools/f14b-seat.py`), and stands
+where the photo had a second copy of the front panel.
+
 ### F/A-18C cockpit views
 
 The three Hornet views (front panel, left console, right console) are

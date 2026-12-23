@@ -37,7 +37,7 @@ SPECS = HERE / 'instruments'
 
 @lru_cache(None)
 def photo(ac, name):
-    src = name if '/' in name else f'assets/{ac}/{name}.jpg'
+    src = name if '/' in name else P.where(ac, name)
     return np.asarray(Image.open(ROOT / src).convert('RGB'), np.float32)
 
 
