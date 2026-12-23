@@ -1547,7 +1547,7 @@ head('Knob detents');
       .map(f => rf(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
 
     ok('the site sets no cookies', !/document\.cookie/.test(files));
-    ok('it calls no third party', !/https?:\/\/(?!www\.virtualweaponsacademy)/.test(files),
+    ok('it calls no third party', !/https?:\/\/(?!www\.virtualweaponsacademy|chucksguides\.com" target)/.test(files),
        (files.match(/https?:\/\/[^'"\s)]+/g) || []).filter(u => !/virtualweaponsacademy/.test(u)).join(', ') || 'none');
     const keys = [...files.matchAll(/const (?:KEY|OPT) = '([^']+)'/g)].map(m => m[1]);
     ok('it stores exactly three named things', keys.length === 3, keys.join(', '));

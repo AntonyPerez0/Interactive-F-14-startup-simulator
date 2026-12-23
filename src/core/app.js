@@ -45,6 +45,9 @@ const showView = id => {
 };
 
 const tabs = $('#tabs');
+$('#top').classList.toggle('many', ac.views.filter(v => v.crew === crew).length > 6);
+/* the bar scrolls by itself: scrollIntoView would take the whole page along */
+const tabInSight = b => { if (b && tabs.scrollTo) tabs.scrollTo({ left: b.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); };
 ac.views.forEach((v, i) => {
   const b = el('button', 'tab' + (i === 0 ? ' on' : ''));
   b.dataset.view = v.id;
@@ -1300,6 +1303,7 @@ const paintTabs = tgt => {
     const says = b.querySelector('.sr');
     if (says) says.textContent = want ? ', the next switch is here' : '';
   });
+  tabInSight(document.querySelector('.tab.want') || document.querySelector('.tab.on'));
 };
 /* The second line of the bar on a phone: what it is waiting for, that it was right
    already, what to do, and what has been typed so far on a readout out of sight. */

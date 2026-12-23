@@ -1,0 +1,19 @@
+{
+ "controls": {
+  "osbSlave": {
+   "box": [
+    1250,
+    281,
+    35,
+    35
+   ]
+  }
+ },
+ "gauges": [
+  "asi",
+  "alt",
+  "adi",
+  "aoa",
+  "vvi"
+ ]
+}

@@ -1,79 +1,48 @@
 # Jet sheets
 
-A jet with no cockpit photos is a **sheet** (`tools/jets/<id>.json`: panels, switches, dials,
-checklists) and a **systems file** (`src/aircraft/<id>/systems.js`: what the switches do).
-The rest is made from them:
+Every jet but the first two is made of:
+
+- a **sheet**, `tools/jets/<id>.json`: its pictures, switches and checklists;
+- **where things are**, `tools/jets/<id>/<view>.json`, measured on each picture;
+- **cut-outs**, `tools/parts/<id>/<view>.json` for what is worked and `tools/instruments/<id>/<view>.json` for needles ([switches](../parts/README.md), [needles](../instruments/README.md));
+- its **instruments**, `src/aircraft/<id>/instruments/<view>.js`, and its **systems**, `src/aircraft/<id>/systems.js`, written by hand.
 
 ```bash
-node tools/build-jet.mjs f16c                         # the sheet → src/aircraft/f16c/index.js. Says what is wrong with it
-python3 tools/draw-jet.py f16c --view left --look a.png    # a flat sketch in seconds, and what lies on what
-python3 tools/render-jet.py f16c --view left --size .5 --samples 12 --look b.png   # the real look, small (half a minute)
-python3 tools/render-jet.py f16c                      # the pictures, the moving switches, parts.js (minutes)
+node tools/build-jet.mjs f16c                 # the sheet → src/aircraft/f16c/index.js. Says what is wrong with it; --draft lets it be unfinished
+python3 tools/build-instruments.py --only f16c/front    # before the switches: the jet has to load for those
+python3 tools/build-parts.py --ac f16c
 node tools/build-pages.mjs && python3 tools/build-sw.py    # last, as always
 ```
 
-The cockpits are 3D models made here. Nothing in them comes from the game or from a photograph.
-To change a picture that is already on the site, raise the view's `rev`: `/assets` is cached for good.
+The pictures are `assets/<id>/<view>-<rev>.jpg`, 1920x1080, DCS from the pilot's seat, and a `.webp` twin. To change one that is on the
+site raise the view's `rev`: `/assets` is cached for good. `tools/build-parts.py` and `build-instruments.py` call a picture by its file name, `front-1`.
 
 ## The sheet
 
 ```json
-{ "id":"f16c", "name":"F-16C Viper", "maker":"Eagle Dynamics", "source":"Chuck's DCS F-16C guide, Parts 4-6 and 11",
-  "look":{ "panel":"#282b2d", "wall":"#4b5358", "ink":"#e4e6dd" },
-  "views":[…], "controls":[…], "gauges":[…], "procedures":[…], "menus":{…}, "kneeboard":[…],
+{ "id":"f16c", "name":"F-16C Viper", "maker":"Eagle Dynamics", "source":"Chuck's DCS F-16C guide, Parts 4-6 and 11", "photo":true,
+  "pictures":"DCS screenshots from Chuck's Guides (chucksguides.com)",
+  "views":[{ "id":"front", "label":"Front \u00b7 ICP", "crew":"pilot" }], "controls":[…], "procedures":[…], "menus":{…}, "kneeboard":[…],
   "start":{…}, "scramble":{…}, "strip":[…], "cautions":[…] }
 ```
 
-**views** — each is one 1920x1080 picture:
+The first view is the one on the jet's card. Tab names are short: there may be a dozen.
 
-```json
-{ "id":"left", "label":"Left Console", "crew":"pilot",
-  "panels":[ { "x":40, "y":44, "w":460, "h":400, "title":"TEST", "rows":[["probeHeat","fireTest"],["flcsPwrTest","-","flcsPwr"]] } ],
-  "deco":[ { "type":"throttle", "x":1010, "y":760, "w":870, "h":270, "n":1 } ] }
-```
+**controls** — `{ "id", "kind", "name", "states", "view", … }`, kind `sw`, `knob`, `push`, `lever` or `lamp`. States run **bottom to top**, or left to right
+or clockwise, so that a left click always goes up or right. Ids and states match `\w+`; the code says `s.sw.<id>`.
 
-- `rows` spreads the named controls and instruments evenly over the panel and leaves room for their lettering.
-  `"-"` is a gap; `{ "id":"x", "dx":10, "dy":-6 }` nudges one. Leave rows out and give a control its own `view`, `x`, `y`
-  (its middle) to place it by hand. `tone` colours one panel, `titleAt:"bottom"`, `screws:false`.
-- `window: 70` on the front view puts sky, windscreen bows and a glareshield above y = 70. Panels then start at about y = 230.
-- `deco` is only to look at: `throttle` (`n` levers), `stick`, `vent`, `blank` (a cover plate). Use it to fill what would be bare.
-- `wall`, `ambient`, `sun`, `shade:false`, `exposure` per view.
-- Fill the picture: panels sized to what is on them, no large bare ones. Leave 10-14 px between panels, 40 round the edge.
-- Lay the panels out as the real cockpit has them: what is forward, aft, inboard and outboard of what.
-
-**controls** — `{ "id", "kind", "name", "states", … }`. States run **bottom to top** (or left to right with `"axis":"x"`), so that a
-left click always goes up or right. Ids match `\w+` and are used in the code as `s.sw.<id>`; state names match `\w+`.
-
-| kind | drawn as | notes |
-|---|---|---|
-| `sw` | a toggle; `"look":"guard"` puts a red cover over it, `"guard":"off"` the position in which it is shut | `size` 1 is normal; `tip` colours it; `cover` colours the guard |
-| `knob` | `r` (34); `"look":"wheel"` for a valve or trim wheel | `angles`, one a state, 0 up and clockwise; spread evenly if left out |
-| `push` | a button, `w` `h` or round with `r`; `cap` is printed on it (`\|` starts a new line) | states are `["out","in"]`; it lets go again by itself after a second. `"latch":true` stays, with any two states |
-| `lever` | in a slot, `len` `grip` `w`; `style` `block`, `wheel` (landing gear), `ball`, `stripe` | |
-| `lever` or `sw` with `"look":"pull"` | a T-handle that comes out; `cap` or yellow stripes, `tone` | |
-| `lamp` | a caption light: `cap`, `color` red, amber, green, white, blue; `round` for a plain one | `watch` is the lamp's name in the systems file, or code |
-
-- `init` is where it is in a cold jet (first state if left out). `lab` is the word for each state in the text, `marks` the word printed
-  on the panel where that differs (`""` for none), `marks:false` for no words at all. `plate` is the engraved name, `|` for a new line.
+- `init` is where it is in a cold jet (the first state if left out). `lab` is the word for each state.
+- a `push` has the states `["out","in"]` and lets go again by itself after a second; `"latch":true` stays, with any two states.
 - `"spring":true` for one that goes back by itself: also give it a `springs` entry in the systems file.
-- `"tray":["Throttle quadrant","Throttle","throttle"]` puts a control among the levers under the picture instead: where it is, its
+- `"tray":["Throttle quadrant","Throttle","throttle"]` puts what no picture shows among the levers under them: where it is, its
   short name, and `throttle`, `lever`, `bat`, `thumb`, `stripe`, `wheel` or `press`. For the stick, throttles, seat, pedals, canopy.
-- `holdFor` seconds, for a button that must be held. `watch` on a button lights it.
+- `watch`, on a lamp or a button that lights: the lamp's name in the systems file, or code. `holdFor` seconds, for a button that must be held.
 
-**gauges** — see `src/aircraft/kit/dials.js`. Round ones take `r`, the others `w` `h`. `value`, `on`, `page`, `note` and rows are code, with `S` the state.
+**where things are** — `{ "controls":{ "mainPwr":{ "box":[x,y,w,h] }, "engFeed":{ "box":[…], "angles":[…] } }, "gauges":["rpm"] }`: what is clicked, the angle of each detent
+of a knob, and the instruments in this picture that a checklist may point at. Those that are only there to look right have `deco:true` and are not listed.
 
-```json
-{ "type":"dial", "id":"rpm", "name":"RPM", "r":52, "scale":[[0,-140],[60,-60],[110,165]], "marks":[0,20,40,60,80,100], "title":"RPM|%", "unit":"%", "value":"S.eng.E.n2", "on":"S.power" }
-{ "type":"dial", …, "hands":[{"name":"left","value":"S.eng.L.n2"},{"name":"right","value":"S.eng.R.n2","colour":"#f2b43a"}] }
-{ "type":"horizon" | "compass" | "altimeter" | "climb", "id", "name", "r", "metric":true }
-{ "type":"digits", "id", "name", "w":96, "h":34, "value":"Math.round(S.fuel)" }
-{ "type":"captions", "id", "name", "w":330, "h":210, "cols":3, "items":[["genL","L GEN","amber"]] }
-{ "type":"screen", "id", "name", "w":270, "h":236, "on":"…", "page":"S.pg", "pages":{ "fcr":{ "title":"RWS", "picture":"radar", "rows":[["RNG","S.bogey?S.bogey.rng.toFixed(0):'40'"]] } } }
-{ "type":"hud", "id", "name", "w":296, "h":190, "on":"…" }
-```
-
-The second thing in a row of a page is code: words need quotes inside the quotes, `"'ALIGN'"`. Every instrument has to move or change
-its words at some point in the jet's checklists (a test looks), so leave out what nothing drives. Pictures for a page: `radar`, `hsi`, `map`, `stores`, `horizon`.
+**instruments** — records for `src/core/instruments.js`. `needle()` in `src/aircraft/kit/needles.js` makes a dial of a face and a cut-out needle. Every one that is
+listed has to move or change its words at some point in the jet's checklists. Nothing in a picture may contradict a cold jet: burned-in displays are dark without power, needles rest, lamps are out.
 
 **procedures** — `{ "id", "phase", "crew", "name", "view", "setup", "scramble", "ending":{ "title","sub" }, "steps":[…] }`. Phases: `startup`, `takeoff`,
 `combat`, `landing`, `shutdown`. `crew` is `pilot`, or `wso` for a back seat, whose views have the same `crew`. `setup` is

@@ -564,7 +564,7 @@ if __name__ == '__main__':
     ap.add_argument('--specs', help='read specs from here instead of tools/parts')
     o = ap.parse_args()
     if o.specs: SPECS = pathlib.Path(o.specs).resolve()
-    jets = [Aircraft(a) for id, a in site().items() if (not o.ac or id == o.ac) and (SPECS_HOME / id).is_dir()]      # the rest are rendered, see render-jet.py
+    jets = [Aircraft(a) for id, a in site().items() if (not o.ac or id == o.ac) and (SPECS_HOME / id).is_dir()]      # one with no cut-outs yet
     if o.sheet:
         sheet(jets[0], [i for i in o.ids.split(',') if i], o.sheet, o.zoom, o.pad)
     else:

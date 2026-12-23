@@ -161,8 +161,6 @@ tools/photos/                  photos as they came, where the one shown is not t
 tools/f14b-seat.py             the seat in the F-14B's Consoles photo: a model, and the join
 tools/jets/                    one sheet for each of the other jets, and how to write one
 tools/build-jet.mjs            the sheet into src/aircraft/<id>/index.js
-tools/draw-jet.py              a flat sketch of a sheet, in seconds, and what is in the way of what
-tools/render-jet.py            the cockpit pictures of a drawn jet, in 3D, and its moving switches
 tools/build-parts.py           cuts the switches out of the photos, per tools/parts/
 tools/build-instruments.py     cuts the needles and counters out, per tools/instruments/
 tests/                         the checks npm test runs; tests/all.js lists most of them

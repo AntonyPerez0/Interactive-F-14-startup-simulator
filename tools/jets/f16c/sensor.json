@@ -1,0 +1,12 @@
+{
+ "controls": {
+  "rdrAlt":     { "box": [536, 106, 108, 88] },
+  "fcrPwr":     { "box": [498, 178, 104, 86] },
+  "rightHdpt":  { "box": [470, 260, 92, 74] },
+  "leftHdpt":   { "box": [456, 337, 66, 70] },
+  "airSource":  { "box": [1218, 385, 106, 118], "angles": [180, 225, 266, 308] },
+  "oxySupply":  { "box": [1724, 966, 78, 105] },
+  "oxyDiluter": { "box": [1556, 918, 52, 102] }
+ },
+ "gauges": ["oxyPress"]
+}

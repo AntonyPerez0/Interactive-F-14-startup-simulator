@@ -45,7 +45,7 @@
   {"id": "osbLoad", "kind": "push", "name": "Left MFD button above LOAD", "states": ["out", "in"], "view": "front"},
   {"id": "osbXmt", "kind": "push", "name": "Right MFD button beside XMT", "states": ["out", "in"], "view": "front", "x": 1596, "y": 340},
   {"id": "osbMsl", "kind": "push", "name": "Right MFD button beside the missile type", "states": ["out", "in"], "view": "front", "x": 1596, "y": 410},
-  {"id": "osbSlave", "kind": "push", "name": "Right MFD button beside SLAVE / BORE", "states": ["out", "in"], "view": "front", "x": 1302, "y": 410},
+  {"id": "osbSlave", "kind": "push", "name": "Right MFD button beside SLAVE / BORE", "states": ["out", "in"], "view": "instr", "x": 1302, "y": 410},
   {"id": "fuelQty", "kind": "knob", "name": "FUEL QTY SEL knob", "states": ["test", "norm", "rsvr", "int", "ext", "ctr"], "init": "norm", "view": "ped"},
   {"id": "engFire", "kind": "lamp", "name": "ENG FIRE warning light", "color": "red", "watch": "engFire", "view": "engine"},
   {"id": "engine", "kind": "lamp", "name": "ENGINE warning light", "color": "red", "watch": "engine", "view": "engine"},
@@ -118,7 +118,7 @@
 
  ],
  "procedures": [
-  {"id": "cold-start", "phase": "startup", "name": "Cold start", "view": "elec", "scramble": ["cmdsMode", "parkBrake", "fuelQty", "uhfFunc"], "ending": {"title": "Ready to Taxi", "sub": "Aligned, linked and lit."}, "steps": [
+  {"id": "cold-start", "phase": "startup", "name": "Cold start", "view": "front", "scramble": ["cmdsMode", "parkBrake", "fuelQty", "uhfFunc"], "ending": {"title": "Ready to Taxi", "sub": "Aligned, linked and lit."}, "steps": [
      {"g": "1 · Power", "t": "Ejection seat lever — <b>ARMED</b>", "note": "Down. Many pilots leave this until just before takeoff; the guide lists it first.", "want": {"ejectLever": "armed"}},
      {"g": "1 · Power", "t": "MAIN PWR — <b>BATT</b>", "note": "Middle position. The battery now feeds the essential systems, for about five minutes.", "want": {"mainPwr": "batt"}},
      {"g": "1 · Power", "t": "FLCS RLY light — <b>on</b>", "note": "It shows that the flight control monitoring is alive.", "look": ["flcsRly"]},
@@ -202,7 +202,7 @@
      {"g": "4 · Go", "t": "Climbing: landing gear — <b>UP</b> before 300 kt", "note": "The flaps come up with the gear and the jet sinks a little, so be sure you are climbing first.", "want": {"gearHandle": "up"}, "fly": {"ias": 250, "alt": 1500}},
      {"g": "4 · Go", "t": "Climb away at <b>350 kt</b>", "fly": {"ias": 350, "alt": 5000}, "look": ["asi", "alt", "adi"]}
    ]},
-  {"id": "landing", "phase": "landing", "name": "Landing · overhead break", "view": "front", "setup": {"kind": "flight", "sw": {"rdrAlt": "stby", "throttle": "mil"}, "air": {"ias": 320, "alt": 1800, "hdg": 90}}, "ending": {"title": "Clear of the Runway", "sub": "Down in one piece."}, "steps": [
+  {"id": "landing", "phase": "landing", "name": "Landing · overhead break", "view": "front", "setup": {"kind": "flight", "sw": {"rdrAlt": "stby", "throttle": "mil"}, "air": {"ias": 300, "alt": 1500, "hdg": 90}}, "ending": {"title": "Clear of the Runway", "sub": "Down in one piece."}, "steps": [
      {"g": "1 · Initial and break", "t": "RDR ALT — <b>ON</b>", "want": {"rdrAlt": "on"}, "fly": {"ias": 300, "alt": 1500, "hdg": 90}},
      {"g": "1 · Initial and break", "t": "Along the runway at <b>1500 ft</b> and <b>300 kt</b>", "note": "Height above the ground, not above the sea.", "fly": {"ias": 300, "alt": 1500, "hdg": 90}, "look": ["asi", "alt"]},
      {"g": "1 · Initial and break", "t": "Over the touchdown point: throttle back to <b>80%</b>", "want": {"throttle": "mid"}},
@@ -226,7 +226,7 @@
      {"g": "1 · Set up the missile", "t": "MASTER ARM — <b>ARM</b>", "note": "Up. ARM shows in the HUD.", "want": {"masterArm": "arm"}},
      {"g": "1 · Set up the missile", "t": "SMS page: missile type — <b>A120C</b>", "note": "Press the button beside the type until it reads A120C.", "want": {"osbMsl": "in"}, "when": "s.wpn==='A120C'", "look": ["mfdR"]},
      {"g": "1 · Set up the missile", "t": "MSL STEP — <b>short press</b> for the station", "note": "Less than half a second. A long press changes the missile type instead.", "want": {"nwsBtn": "in"}},
-     {"g": "1 · Set up the missile", "t": "SLAVE / BORE — <b>SLAVE</b>", "note": "SLAVE sends the missile where the radar looks. BORE fires it straight ahead at the first thing it sees.", "want": {"osbSlave": "in"}, "look": ["mfdR"]},
+     {"g": "1 · Set up the missile", "t": "SLAVE / BORE — <b>SLAVE</b>", "note": "SLAVE sends the missile where the radar looks. BORE fires it straight ahead at the first thing it sees.", "want": {"osbSlave": "in"}},
      {"g": "2 · Find the target", "t": "DMS — <b>DOWN</b>, to put the stick on the radar page", "note": "A box round the page shows that the stick now controls the radar.", "want": {"dms": "down"}},
      {"g": "2 · Find the target", "t": "TMS — <b>RIGHT, long</b>, until RWS", "note": "It swaps between RWS and TWS.", "want": {"tms": "right"}},
      {"g": "2 · Find the target", "t": "A contact appears on the FCR page", "note": "Range 40 nm, azimuth ±30° and 2 or 4 bars is a good start.", "look": ["mfdL"]},
