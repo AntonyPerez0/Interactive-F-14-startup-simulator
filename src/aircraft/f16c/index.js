@@ -112,7 +112,7 @@ const controls = [
 ];
 const gauges = [...frontGauges, ...instrGauges, ...engineGauges, ...pedGauges, ...armGauges, ...gearGauges, ...startGauges, ...sensorGauges, ...cautionGauges];
 const procedures = [
-  { meta:{"id":"cold-start","crew":"pilot","phase":"startup","name":"Cold start","view":"front","scramble":["cmdsMode","parkBrake","fuelQty","uhfFunc"],"ending":{"title":"Ready to Taxi","sub":"Aligned, linked and lit."}},
+  { meta:{"id":"cold-start","crew":"pilot","phase":"startup","name":"Cold start","view":"front","brief":"Battery to taxi: the jet fuel starter, the engine, avionics, INS and datalink.","scramble":["cmdsMode","parkBrake","fuelQty","uhfFunc"],"ending":{"title":"Ready to Taxi","sub":"Aligned, linked and lit."}},
     steps:[
     {"n":1,"g":"1 · Power","t":"Ejection seat lever — <b>ARMED</b>","note":"Down. Many pilots leave this until just before takeoff; the guide lists it first.","tgt":"ejectLever","done":s => s.sw.ejectLever==='armed'},
     {"n":2,"g":"1 · Power","t":"MAIN PWR — <b>BATT</b>","note":"Middle position. The battery now feeds the essential systems, for about five minutes.","view":"elec","tgt":"mainPwr","done":s => s.sw.mainPwr==='batt'},
@@ -173,7 +173,7 @@ const procedures = [
     {"n":57,"g":"7 · Checks","t":"FUEL QTY SEL — <b>TEST</b>","note":"The total goes to 6000, give or take 100 lb.","view":"ped","tgt":"fuelQty","done":s => s.sw.fuelQty==='test'},
     {"n":58,"g":"7 · Checks","t":"FUEL QTY SEL — <b>NORM</b>","view":"ped","tgt":"fuelQty","done":s => s.sw.fuelQty==='norm'},
   ] },
-  { meta:{"id":"takeoff","crew":"pilot","phase":"takeoff","name":"Taxi and takeoff","view":"gear","ending":{"title":"Airborne","sub":"Gear up, climbing away."}},
+  { meta:{"id":"takeoff","crew":"pilot","phase":"takeoff","name":"Taxi and takeoff","view":"gear","brief":"Brakes, lights and nosewheel steering, then off the runway and clean.","ending":{"title":"Airborne","sub":"Gear up, climbing away."}},
     setup:sim => sys.ready(sim, "running", {"storesConfig":"cat3","antiColl":"off","wingTailLt":"off","masterLt":"off","speedBrake":"open","posLt":"steady"}, {}),
     steps:[
     {"n":1,"g":"1 · Taxi","t":"PARKING BRAKE — <b>ANTI-SKID</b>","note":"Middle. It also drops there by itself above 85% RPM.","view":"gear","tgt":"parkBrake","done":s => s.sw.parkBrake==='antiskid'},
@@ -199,7 +199,7 @@ const procedures = [
     {"n":21,"g":"4 · Go","t":"Climbing: landing gear — <b>UP</b> before 300 kt","note":"The flaps come up with the gear and the jet sinks a little, so be sure you are climbing first.","fly":{"ias":250,"alt":1500},"view":"gear","tgt":"gearHandle","done":s => s.sw.gearHandle==='up'},
     {"n":22,"g":"4 · Go","t":"Climb away at <b>350 kt</b>","fly":{"ias":350,"alt":5000},"look":["asi","alt","adi"],"view":"instr","ack":true},
   ] },
-  { meta:{"id":"landing","crew":"pilot","phase":"landing","name":"Landing · overhead break","view":"front","ending":{"title":"Clear of the Runway","sub":"Down in one piece."}},
+  { meta:{"id":"landing","crew":"pilot","phase":"landing","name":"Landing · overhead break","view":"front","brief":"The break at 300 knots, gear, 11 degrees of AOA and the aerobrake.","ending":{"title":"Clear of the Runway","sub":"Down in one piece."}},
     setup:sim => sys.ready(sim, "flight", {"rdrAlt":"stby","throttle":"mil"}, {"ias":300,"alt":1500,"hdg":90}),
     steps:[
     {"n":1,"g":"1 · Initial and break","t":"RDR ALT — <b>ON</b>","fly":{"ias":300,"alt":1500,"hdg":90},"view":"sensor","tgt":"rdrAlt","done":s => s.sw.rdrAlt==='on'},
@@ -219,7 +219,7 @@ const procedures = [
     {"n":15,"g":"5 · Rollout","t":"Nosewheel down, wheel brakes — <b>HOLD</b>","note":"Medium to hard, stick full aft.","fly":{"ias":25,"alt":0,"pitch":0,"aoa":0},"tgt":"wheelBrakes","done":s => s.sw.wheelBrakes==='held'},
     {"n":16,"g":"5 · Rollout","t":"NWS button — <b>PRESS</b>","note":"Below 30 kt. Then leave the runway.","fly":{"ias":20,"alt":0,"pitch":0,"aoa":0},"tgt":"nwsBtn","done":s => s.sw.nwsBtn==='in' && (s.nws)},
   ] },
-  { meta:{"id":"aim120","crew":"pilot","phase":"combat","name":"AIM-120C · single target","view":"front","ending":{"title":"Splash One","sub":"Master arm safe."}},
+  { meta:{"id":"aim120","crew":"pilot","phase":"combat","name":"AIM-120C · single target","view":"front","brief":"Master arm, pick the missile, lock him on the radar, shoot and make it safe.","ending":{"title":"Splash One","sub":"Master arm safe."}},
     setup:sim => sys.ready(sim, "flight", {"fcrPwr":"off","masterArm":"off"}, {"ias":350,"alt":20000,"hdg":90}),
     steps:[
     {"n":1,"g":"1 · Set up the missile","t":"FCR — <b>ON</b>","view":"sensor","tgt":"fcrPwr","done":s => s.sw.fcrPwr==='on'},
@@ -239,7 +239,7 @@ const procedures = [
     {"n":15,"g":"4 · Shoot","t":"Keep the lock until the missile goes active","note":"The A number beside the launch zone counts down to it. After that the missile uses its own radar.","look":["mfdL"],"view":"front","tgt":"mfdL","ack":true},
     {"n":16,"g":"4 · Shoot","t":"MASTER ARM — <b>OFF</b>","note":"Make it safe when you are done.","view":"arm","tgt":"masterArm","done":s => s.sw.masterArm==='off'},
   ] },
-  { meta:{"id":"shutdown","crew":"pilot","phase":"shutdown","name":"Shutdown","view":"gear","ending":{"title":"Cold and Dark","sub":"Battery off, canopy open."}},
+  { meta:{"id":"shutdown","crew":"pilot","phase":"shutdown","name":"Shutdown","view":"gear","brief":"Weapons safe, sensors and avionics off, then the engine, battery last.","ending":{"title":"Cold and Dark","sub":"Battery off, canopy open."}},
     setup:sim => sys.ready(sim, "running", {"parkBrake":"antiskid","masterArm":"arm","speedBrake":"open","probeHeat":"on","ldgLight":"taxi","rdrAlt":"on"}, {}),
     steps:[
     {"n":1,"g":"1 · Safe","t":"PARKING BRAKE — <b>ON</b>","note":"Up, with the throttle at idle.","view":"gear","tgt":"parkBrake","done":s => s.sw.parkBrake==='park'},

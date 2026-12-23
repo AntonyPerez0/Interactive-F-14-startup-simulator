@@ -174,6 +174,7 @@ function build(id) {
     for (const [k, v] of Object.entries(wrong)) if (!C[k] || !C[k].states.includes(v)) say(`${p.id} setup: ${k} has no ${v}`);
     if (!views.has(p.view || J.views[0].id)) say(`${p.id}: no view called ${p.view}`);
     const meta = { id: p.id, crew: p.crew || 'pilot', phase: p.phase, name: p.name, view: p.view || J.views[0].id };
+    if (p.brief) meta.brief = p.brief; else say(`${p.id}: no brief, the line under its name in the menu`);
     if (p.variant) meta.variant = p.variant;
     if (p.keep) meta.keep = p.keep;
     if (p.scramble) meta.scramble = p.scramble;

@@ -177,7 +177,7 @@
      {"g": "7 · Checks", "t": "BIT finished: RUN — <b>out</b>", "look": ["bitRun"], "when": "s.tm.bit.ok", "wait": "s.tm.bit.ok?'':waitFor(s,'bit','Testing the flight controls')", "first": "!s.tm.bit.ok&&s.sw.flcsBit==='off'&&'flcsBit'"},
      {"g": "7 · Checks", "t": "FUEL QTY SEL — <b>TEST</b>", "note": "The total goes to 6000, give or take 100 lb.", "want": {"fuelQty": "test"}},
      {"g": "7 · Checks", "t": "FUEL QTY SEL — <b>NORM</b>", "want": {"fuelQty": "norm"}}
-   ]},
+   ], "brief": "Battery to taxi: the jet fuel starter, the engine, avionics, INS and datalink."},
   {"id": "takeoff", "phase": "takeoff", "name": "Taxi and takeoff", "view": "gear", "setup": {"kind": "running", "sw": {"storesConfig": "cat3", "antiColl": "off", "wingTailLt": "off", "masterLt": "off", "speedBrake": "open", "posLt": "steady"}}, "ending": {"title": "Airborne", "sub": "Gear up, climbing away."}, "steps": [
      {"g": "1 · Taxi", "t": "PARKING BRAKE — <b>ANTI-SKID</b>", "note": "Middle. It also drops there by itself above 85% RPM.", "want": {"parkBrake": "antiskid"}},
      {"g": "1 · Taxi", "t": "Taxi light — <b>ON</b>", "note": "Down.", "want": {"ldgLight": "taxi"}},
@@ -201,7 +201,7 @@
      {"g": "4 · Go", "t": "Nose up <b>8-12°</b>, airborne near 173 kt", "fly": {"ias": 200, "alt": 300, "pitch": 10}, "look": ["asi", "adi", "alt"]},
      {"g": "4 · Go", "t": "Climbing: landing gear — <b>UP</b> before 300 kt", "note": "The flaps come up with the gear and the jet sinks a little, so be sure you are climbing first.", "want": {"gearHandle": "up"}, "fly": {"ias": 250, "alt": 1500}},
      {"g": "4 · Go", "t": "Climb away at <b>350 kt</b>", "fly": {"ias": 350, "alt": 5000}, "look": ["asi", "alt", "adi"]}
-   ]},
+   ], "brief": "Brakes, lights and nosewheel steering, then off the runway and clean."},
   {"id": "landing", "phase": "landing", "name": "Landing · overhead break", "view": "front", "setup": {"kind": "flight", "sw": {"rdrAlt": "stby", "throttle": "mil"}, "air": {"ias": 300, "alt": 1500, "hdg": 90}}, "ending": {"title": "Clear of the Runway", "sub": "Down in one piece."}, "steps": [
      {"g": "1 · Initial and break", "t": "RDR ALT — <b>ON</b>", "want": {"rdrAlt": "on"}, "fly": {"ias": 300, "alt": 1500, "hdg": 90}},
      {"g": "1 · Initial and break", "t": "Along the runway at <b>1500 ft</b> and <b>300 kt</b>", "note": "Height above the ground, not above the sea.", "fly": {"ias": 300, "alt": 1500, "hdg": 90}, "look": ["asi", "alt"]},
@@ -219,7 +219,7 @@
      {"g": "4 · Touchdown", "t": "Hold the nose at 13° until about <b>100 kt</b>", "note": "The wing is the better brake: the wheel brakes are weak.", "fly": {"ias": 100, "alt": 0, "pitch": 11, "aoa": 13}, "look": ["asi", "aoa"]},
      {"g": "5 · Rollout", "t": "Nosewheel down, wheel brakes — <b>HOLD</b>", "note": "Medium to hard, stick full aft.", "want": {"wheelBrakes": "held"}, "fly": {"ias": 25, "alt": 0, "pitch": 0, "aoa": 0}},
      {"g": "5 · Rollout", "t": "NWS button — <b>PRESS</b>", "note": "Below 30 kt. Then leave the runway.", "want": {"nwsBtn": "in"}, "when": "s.nws", "fly": {"ias": 20, "alt": 0, "pitch": 0, "aoa": 0}}
-   ]},
+   ], "brief": "The break at 300 knots, gear, 11 degrees of AOA and the aerobrake."},
   {"id": "aim120", "phase": "combat", "name": "AIM-120C · single target", "view": "front", "setup": {"kind": "flight", "sw": {"fcrPwr": "off", "masterArm": "off"}, "air": {"ias": 350, "alt": 20000, "hdg": 90}}, "ending": {"title": "Splash One", "sub": "Master arm safe."}, "steps": [
      {"g": "1 · Set up the missile", "t": "FCR — <b>ON</b>", "want": {"fcrPwr": "on"}},
      {"g": "1 · Set up the missile", "t": "ICP A-A — <b>PRESS</b>", "note": "Air-to-air master mode. The displays change to their air-to-air pages.", "want": {"icpAa": "in"}},
@@ -237,7 +237,7 @@
      {"g": "4 · Shoot", "t": "Weapon release — <b>PRESS</b>", "want": {"weaponRelease": "in"}, "when": "s.shots>0"},
      {"g": "4 · Shoot", "t": "Keep the lock until the missile goes active", "note": "The A number beside the launch zone counts down to it. After that the missile uses its own radar.", "look": ["mfdL"]},
      {"g": "4 · Shoot", "t": "MASTER ARM — <b>OFF</b>", "note": "Make it safe when you are done.", "want": {"masterArm": "off"}}
-   ]},
+   ], "brief": "Master arm, pick the missile, lock him on the radar, shoot and make it safe."},
   {"id": "shutdown", "phase": "shutdown", "name": "Shutdown", "view": "gear", "setup": {"kind": "running", "sw": {"parkBrake": "antiskid", "masterArm": "arm", "speedBrake": "open", "probeHeat": "on", "ldgLight": "taxi", "rdrAlt": "on"}}, "ending": {"title": "Cold and Dark", "sub": "Battery off, canopy open."}, "steps": [
      {"g": "1 · Safe", "t": "PARKING BRAKE — <b>ON</b>", "note": "Up, with the throttle at idle.", "want": {"parkBrake": "park"}},
      {"g": "1 · Safe", "t": "MASTER ARM — <b>OFF</b>", "want": {"masterArm": "off"}},
@@ -261,7 +261,7 @@
      {"g": "4 · Engine", "t": "RPM runs down", "note": "MAIN GEN and STBY GEN come on as the generators drop off.", "look": ["rpm"], "when": "!s.eng.E.lit&&s.eng.E.n2<20"},
      {"g": "5 · Power off", "t": "Canopy switch — <b>UP</b>", "note": "Before the battery goes.", "want": {"canopySw": "up"}},
      {"g": "5 · Power off", "t": "MAIN PWR — <b>OFF</b>", "note": "Last.", "want": {"mainPwr": "off"}}
-   ]}
+   ], "brief": "Weapons safe, sensors and avionics off, then the engine, battery last."}
  ],
  "start": {"ready": "s=>{s.set('mainPwr','main');s.set('engFeed','norm')}", "wait": "1", "crank": "[['E',s=>s.set('jfsSw','start2'),20,s=>s.set('throttle','idle')]]", "idle": "[62,80]"},
  "menus": {"ground": {"title": "Ground Crew  ( \\ )", "root": [{"k": "F8", "t": "Ground Crew", "go": "gc"}], "gc": [{"k": "F4", "t": "Remove Wheel Chocks", "act": "chocksOut"}, {"k": "F5", "t": "Fit the HMCS helmet", "act": "helmet"}, {"k": "F12", "t": "Back", "go": "root", "back": true}]}},
