@@ -27,6 +27,7 @@ export const catalogue = [
   { id:'mirf1', cat:'Cold War jets', name:'Mirage F1',          maker:'Aerges' },
   { id:'f4e',   cat:'Cold War jets', name:'F-4E Phantom II',      maker:'Heatblur' },
   { id:'aj37',  cat:'Modern jets', name:'AJS-37 Viggen',        maker:'Heatblur' },
+  { id:'mig29', cat:'Modern jets', name:'MiG-29A Fulcrum',      maker:'Eagle Dynamics' },
 
   /* ---------------- cold war jets ---------------- */
   { id:'mig21', cat:'Cold War jets', name:'MiG-21bis',          maker:'Magnitude 3' },
@@ -35,6 +36,9 @@ export const catalogue = [
   { id:'f86f',  cat:'Cold War jets', name:'F-86F Sabre',        maker:'Eagle Dynamics' },
   { id:'mig15', cat:'Cold War jets', name:'MiG-15bis',          maker:'Eagle Dynamics' },
   { id:'l39',   cat:'Cold War jets', name:'L-39 Albatros',      maker:'Eagle Dynamics' },
+  { id:'f100d', cat:'Cold War jets', name:'F-100D Super Sabre', maker:'Grinnelli Designs' },
+  { id:'mb339', cat:'Cold War jets', name:'MB-339',             maker:'IndiaFoxtEcho' },
+  { id:'f104',  cat:'Cold War jets', name:'F-104G Starfighter', maker:'Aerges' },
   { id:'c101',  cat:'Cold War jets', name:'C-101 Aviojet',      maker:'AvioDev' }
 ];
 
