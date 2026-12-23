@@ -19,7 +19,7 @@ from PIL import Image
 
 HERE = pathlib.Path(__file__).resolve().parent
 ASSETS = HERE.parents[2] / 'assets/f14b'
-PHOTOS = ['pilot-front', 'pilot-consoles', 'rio-left', 'rio-centre', 'rio-right']
+PHOTOS = ['pilot-front', 'rio-left', 'rio-centre', 'rio-right']
 ALPHA, RED = .30, np.array([255, 4, 4], np.float32)
 AREAS = [(700, 915, 104, 155), (1122, 915, 125, 155)]          # where to look: x y w h
 MARGIN = 5

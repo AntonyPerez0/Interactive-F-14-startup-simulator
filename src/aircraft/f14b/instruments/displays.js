@@ -45,9 +45,7 @@ const vdi = { ...VDI, name: 'VDI', data: vdiData, read: vdiRead, draw: drawVdi, 
 
 export const gauges = [
   { id: 'scVdi', view: 'front', kind: 'inst', ...vdi },
-  { id: 'scVdiC', view: 'consoles', kind: 'inst', ...vdi },
   { id: 'scHsd', view: 'front', kind: 'inst', name: 'HSD', ...HSD, ...hsd, smooth: { on: 2.5 } },
-  { id: 'scHsdC', view: 'consoles', kind: 'inst', name: 'HSD', ...HSD, ...hsd, smooth: { on: 2.5 } },
   { id: 'scRwr', view: 'front', kind: 'inst', name: 'ALR-67', art, x: 1471, y: 442, w: 174, h: 174, data: rwrData, read: rwrRead,
     draw(c, d, A) { A.face('rwr'); drawRwr(c, d, 1558, 529, 86); } },
 ];

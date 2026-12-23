@@ -1,6 +1,5 @@
 { "photo":"pilot-front",
   "faces": {
-  "acmOff": {"photo":"pilot-consoles", "clean":[{"op":"clone", "photo":"pilot-front", "mask":{"rect":[776, 83, 70, 75]}, "from":[0, 0], "feather":1}]},
     "rpm": {"clean":[
       {"op": "clone", "mask": {"rect": [485.75, 842, 7.5, 95]}, "from": [0, 0], "feather": 0.35, "about": [0, 828], "scale": [1, 0.12]},
       {"op": "clone", "mask": {"rect": [522.75, 843, 7.5, 94.5]}, "from": [0, 0], "feather": 0.35, "about": [0, 795], "scale": [1, 0.12]} ]},

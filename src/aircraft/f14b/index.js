@@ -32,13 +32,13 @@ export default {
   /* photos, in tab order. 'crew' drives which seat the tab belongs to. */
   views: [
     { id:'front',    crew:'pilot', label:'Front Panel',   src:'assets/f14b/pilot-front.jpg' },
-    { id:'consoles', crew:'pilot', label:'Consoles',      src:'assets/f14b/pilot-consoles.jpg' },
+    { id:'consoles', crew:'pilot', label:'Consoles',      src:'assets/f14b/pilot-consoles-seat.jpg', whole:true },
     { id:'rioL',     crew:'rio',   label:'Left Console',  src:'assets/f14b/rio-left.jpg' },
     { id:'rioC',     crew:'rio',   label:'Centre',        src:'assets/f14b/rio-centre.jpg' },
     { id:'rioR',     crew:'rio',   label:'Right Console', src:'assets/f14b/rio-right.jpg' },
   ],
   /* a control on one of these pseudo-views is in all of the photos listed */
-  sharedViews: { pilotBoth: ['front', 'consoles'], rioAll: ['rioL', 'rioC', 'rioR'],
+  sharedViews: { rioAll: ['rioL', 'rioC', 'rioR'],
     rioArm: ['rioC', 'rioR'] },     // the armament panel shows in both, and in the centre the TID is beside it
 
   controls,

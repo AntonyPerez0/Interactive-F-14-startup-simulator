@@ -6,23 +6,23 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-60383385';
+const CACHE = 'dcs-trainer-84d07a05';
 const SHELL = [
   "./assets/brand/og-card.png",
   "./assets/brand/vwa-144.png",
   "./assets/brand/vwa-72.png",
   "./assets/f14b/inst-displays-d39ff0e4.webp",
-  "./assets/f14b/inst-engine-8fd33825.webp",
+  "./assets/f14b/inst-engine-6e2b4669.webp",
   "./assets/f14b/inst-flight-583c9af4.webp",
-  "./assets/f14b/inst-labels-0fd9d768.webp",
+  "./assets/f14b/inst-labels-13459b89.webp",
   "./assets/f14b/inst-rio-bb9f8017.webp",
-  "./assets/f14b/parts-pilot-consoles-3e0fd126.webp",
+  "./assets/f14b/parts-pilot-consoles-seat-83591223.webp",
   "./assets/f14b/parts-pilot-front-2d2e4e3f.webp",
   "./assets/f14b/parts-rio-centre-1e8a51b2.webp",
   "./assets/f14b/parts-rio-left-169a1b0b.webp",
   "./assets/f14b/parts-rio-right-b47d07d8.webp",
-  "./assets/f14b/pilot-consoles.jpg",
-  "./assets/f14b/pilot-consoles.webp",
+  "./assets/f14b/pilot-consoles-seat.jpg",
+  "./assets/f14b/pilot-consoles-seat.webp",
   "./assets/f14b/pilot-front.jpg",
   "./assets/f14b/pilot-front.webp",
   "./assets/f14b/rio-centre.jpg",

@@ -2,8 +2,6 @@
 "faces": {
   "front_l": {"photo": "tools/instruments/f14b/labels-pilot-front.png", "whole": [{"rect": [710, 922, 73, 39, 2]}, {"rect": [713, 962, 73, 38, 2]}, {"rect": [731, 1029, 76, 38, 2]}], "feather": 0.8},
   "front_r": {"photo": "tools/instruments/f14b/labels-pilot-front.png", "whole": [{"rect": [1145, 922, 76, 38, 2]}, {"rect": [1140, 967, 101, 42, 2]}, {"rect": [1129, 1029, 76, 38, 2]}], "feather": 0.8},
-  "consoles_l": {"photo": "tools/instruments/f14b/labels-pilot-consoles.png", "whole": [{"rect": [710, 922, 73, 39, 2]}, {"rect": [713, 962, 73, 38, 2]}, {"rect": [731, 1029, 76, 38, 2]}], "feather": 0.8},
-  "consoles_r": {"photo": "tools/instruments/f14b/labels-pilot-consoles.png", "whole": [{"rect": [1145, 922, 76, 38, 2]}, {"rect": [1140, 967, 102, 42, 2]}, {"rect": [1129, 1029, 76, 38, 2]}], "feather": 0.8},
   "rioL_l": {"photo": "tools/instruments/f14b/labels-rio-left.png", "whole": [{"rect": [725, 935, 73, 40, 2]}, {"rect": [724, 977, 74, 38, 2]}, {"rect": [730, 1029, 77, 39, 2]}], "feather": 0.8},
   "rioL_r": {"photo": "tools/instruments/f14b/labels-rio-left.png", "whole": [{"rect": [1139, 925, 76, 38, 2]}, {"rect": [1140, 966, 101, 44, 2]}, {"rect": [1129, 1028, 77, 40, 2]}], "feather": 0.8},
   "rioC_l": {"photo": "tools/instruments/f14b/labels-rio-centre.png", "whole": [{"rect": [725, 935, 73, 39, 2]}, {"rect": [724, 977, 74, 38, 2]}, {"rect": [730, 1029, 77, 39, 2]}], "feather": 0.8},
@@ -16,11 +14,6 @@
     {"op":"clone", "mask":{"rect":[1006.5, 48.2, 42.5, 18.6]}, "from":[-137, 1.6], "feather":0.8},
     {"op":"clone", "mask":{"rect":[1109.5, 133, 40.5, 19]}, "from":[0, 20.5], "feather":0.8}]},
   "tacanCmd": {"photo":"pilot-consoles", "clean":[{"op":"fill", "mask":{"rect":[296, 918.5, 29, 15.5, 1]}, "color":[27, 27, 31], "feather":1.2}]},
-  "consoles_lights": {"photo":"pilot-consoles", "clean":[
-    {"op":"clone", "mask":{"poly":[[738.6, 252], [768, 252], [768, 283], [737.2, 283]]}, "photo":"pilot-front", "from":[0, 0], "feather":0.5},
-    {"op":"clone", "mask":{"rect":[1152, 252, 89, 31]}, "photo":"pilot-front", "from":[0, 0], "feather":0.5},
-    {"op":"clone", "mask":{"rect":[1154, 298, 87, 78]}, "photo":"pilot-front", "from":[0, 0], "feather":0.5},
-    {"op":"clone", "mask":{"poly":[[735.4, 306], [777, 306], [777, 492], [718, 492], [718, 451], [727, 444], [730, 432], [731.6, 390], [733.4, 350]]}, "photo":"pilot-front", "from":[0, 0], "feather":0.5}]},
   "consoles_word": {"photo":"pilot-consoles", "clean":[{"op":"blend", "mask":{"rect":[1806, 682, 33, 13]}, "from":[-31, 1], "feather":0.8}]}
 },
 "sprites": {} }

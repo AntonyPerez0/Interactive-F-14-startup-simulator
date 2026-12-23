@@ -113,7 +113,7 @@ export function createViews(sim, ac) {
     want: null,                                      // where the cued control has to go, see checklist.js wants()
     work: null,                                      // (id, dir) => works a switch from the keyboard; app.js sets it
 
-    /* which views a control belongs to ('pilotBoth' expands to both pilot photos) */
+    /* which views a control belongs to ('rioAll' expands to all three back seat photos) */
     viewsOf(c) {
       if (c.tray) return [];
       return ac.sharedViews[c.view] || [c.view];

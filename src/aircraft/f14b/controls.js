@@ -4,7 +4,6 @@
    Positions below were verified in Calibrate mode against the photos.
 
    view    'front' | 'consoles'      pilot
-           'pilotBoth'               the centre panel, in both pilot photos
            'rioL' | 'rioC' | 'rioR'  RIO
            'rioAll'                  the middle of his panel, in all three
            tray:true                 not visible in any photo
@@ -16,18 +15,18 @@ import { launchTarget } from './systems.js';
 
 export const controls = [
 
-  /* ================= PILOT · armament panel (in both pilot photos) ========= */
-  { id:'gunRate', view:'pilotBoth', kind:'sw', x:874, y:48, w:36, h:44,
+  /* ================= PILOT · armament panel =============================== */
+  { id:'gunRate', view:'front', kind:'sw', x:874, y:48, w:36, h:44,
     name:'GUN RATE', states:['low','high'], lab:{high:'HIGH',low:'LOW'}, init:'low' },
-  { id:'swCool', view:'pilotBoth', kind:'sw', x:942, y:47, w:34, h:46,
+  { id:'swCool', view:'front', kind:'sw', x:942, y:47, w:34, h:46,
     name:'SW COOL', states:['off','on'], lab:{on:'ON',off:'OFF'}, init:'off' },
-  { id:'mslPrep', view:'pilotBoth', kind:'sw', x:1011, y:46, w:34, h:46,
+  { id:'mslPrep', view:'front', kind:'sw', x:1011, y:46, w:34, h:46,
     name:'MSL PREP', states:['off','on'], lab:{on:'ON',off:'OFF'}, init:'off' },
-  { id:'masterArm', view:'pilotBoth', kind:'lever', x:1174, y:16, w:46, h:98,
+  { id:'masterArm', view:'front', kind:'lever', x:1174, y:16, w:46, h:98,
     name:'MASTER ARM', states:['tng','off','on'], lab:{on:'ON',off:'OFF',tng:'TNG'}, init:'off' },
-  { id:'modeStp', view:'pilotBoth', kind:'sw', x:1107, y:132, w:45, h:41,
+  { id:'modeStp', view:'front', kind:'sw', x:1107, y:132, w:45, h:41,
     name:'MISSILE MODE/STP', states:['brsit','norm'], lab:{norm:'NORM',brsit:'BRSIT'}, init:'norm' },
-  { id:'masterCaution', view:'pilotBoth', kind:'lamp', x:919, y:118, w:85, h:21,
+  { id:'masterCaution', view:'front', kind:'lamp', x:919, y:118, w:85, h:21,
     name:'MASTER CAUTION', color:'amber', watch:'masterCaution' },
 
   /* ================= PILOT · front panel ================================== */

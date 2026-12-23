@@ -46,6 +46,12 @@ def site():
     return {a['id']: a for a in json.loads(out)}
 
 
+def where(ac, name):
+    """A photo by its name. One that is no longer shown as it was taken is kept in tools/photos."""
+    kept = f'tools/photos/{ac}/{name}.jpg'
+    return kept if (ROOT / kept).exists() else f'assets/{ac}/{name}.jpg'
+
+
 def photo_of(ac, c):
     """The photo a control is on. A control shared by two views gets both."""
     ids = ac['shared'].get(c['view'], [c['view']])
@@ -353,7 +359,7 @@ class Aircraft:
                 self.specs[k] = v
 
     def photo(self, src):
-        if '/' not in src: src = f"assets/{self.ac['id']}/{src}.jpg"
+        if '/' not in src: src = where(self.ac['id'], src)
         if src not in self.cache:
             self.cache[src] = np.asarray(Image.open(ROOT / src).convert('RGB'), np.float32)
         return self.cache[src]

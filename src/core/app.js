@@ -35,7 +35,14 @@ document.querySelector('[data-brand]').textContent = ac.name.split(' ')[0];
 
 /* A new photo starts framed whole. The pan and zoom left over from the last one
    mean nothing on it. */
-const showView = id => { V.setView(id); V.reset(); if (current && !K.completed) seeCue(controlOf(K.target()) || gaugeOf(K.target())); };
+const showView = id => {
+  V.setView(id);
+  const cue = current && !K.completed ? controlOf(K.target()) || gaugeOf(K.target()) : null, v = ac.views.find(x => x.id === id);
+  /* A phone shows the middle of a photo first, which in one with a seat there is no switch
+     at all: that one is shown whole, unless there is something on it to go to. */
+  if (v.whole && !(V.guided && cue && viewsOf(cue).includes(id))) V.fit(); else V.reset();
+  seeCue(cue);
+};
 
 const tabs = $('#tabs');
 ac.views.forEach((v, i) => {
