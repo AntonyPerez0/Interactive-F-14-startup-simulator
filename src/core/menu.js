@@ -412,9 +412,8 @@ export function createMenu(catalogue, onPick, stats, presence) {
       note.innerHTML =
         'An unofficial, non-commercial fan project. Not affiliated with or ' +
         'endorsed by <b>Eagle Dynamics</b>, <b>Heatblur Simulations</b> or any ' +
-        'other developer. The F-14B and F/A-18C cockpit pictures belong to them and ' +
-        'are used here to teach switch positions. The other cockpits are 3D models ' +
-        'made for this site.';
+        'other developer. The cockpit pictures show their artwork and ' +
+        'are used here to teach switch positions. Those of the other jets are screenshots from <a href="https://chucksguides.com" target="_blank" rel="noopener noreferrer">Chuck\'s Guides</a>.';
       foot.appendChild(note);
 
       /* Where the squadron actually stands: they reviewed it, they did not
@@ -482,8 +481,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
       brief.innerHTML = photo(ac) +
         `<div class="menuhead"><h1>${ac.name}</h1>` +
         `<p class="lede">${entry.maker} module. Procedures follow ${ac.source}.</p>` +
-        (ac.drawn ? '<p class="lede">This cockpit is a 3D model made for this site, not a picture from DCS. ' +
-          'What is on each panel follows the real one; the exact spacing does not.</p>' : '') +
+        (ac.pictures ? `<p class="lede">Cockpit pictures: ${ac.pictures}.</p>` : '') +
         (ac.procedures.some(rec) ? `<p class="lede">${done} of ${ac.procedures.length} finished.</p>` : '') +
         '</div>';
       if (next) brief.appendChild(this.nextUp(entry, next));
@@ -658,8 +656,8 @@ export function createMenu(catalogue, onPick, stats, presence) {
           '<li>nothing sold, shared or used for advertising</li>' +
         '</ul>' +
         '<h2>Credit where it is due</h2>' +
-        '<p>The F-14B and F/A-18C cockpit photographs are Eagle Dynamics and Heatblur artwork, used ' +
-        'to teach switch positions. The other cockpits are 3D models made for this site. The procedures follow Chuck\'s guide, corrected ' +
+        '<p>The cockpit pictures show the artwork of Eagle Dynamics, Heatblur and the other module makers, used ' +
+        'to teach switch positions. Those of the other jets are screenshots from <a href="https://chucksguides.com" target="_blank" rel="noopener noreferrer">Chuck\'s Guides</a>. The procedures follow Chuck\'s guide, corrected ' +
         'by aircrew from the Virtual Weapons Academy, who I fly with but do not ' +
         'speak for. This is an unofficial, non-commercial community tool with no ' +
         'affiliation to any of them.</p>' +

@@ -261,7 +261,7 @@ const procedures = [
 sys.know(controls);
 
 export default {
-  id:"f16c", name:"F-16C Viper", source:"Chuck's DCS F-16C guide, Parts 4-6 and 11", kit:true,
+  id:"f16c", name:"F-16C Viper", source:"Chuck's DCS F-16C guide, Parts 4-6 and 11", pictures:"DCS screenshots from Chuck's Guides (chucksguides.com)", kit:true,
   views:[{"id":"front","crew":"pilot","label":"Front · ICP","src":"assets/f16c/front-1.jpg"},{"id":"instr","crew":"pilot","label":"Instruments","src":"assets/f16c/instr-1.jpg"},{"id":"engine","crew":"pilot","label":"Engine","src":"assets/f16c/engine-1.jpg"},{"id":"ped","crew":"pilot","label":"Pedestal","src":"assets/f16c/ped-1.jpg"},{"id":"arm","crew":"pilot","label":"Master arm","src":"assets/f16c/arm-1.jpg"},{"id":"gear","crew":"pilot","label":"Gear & CMDS","src":"assets/f16c/gear-1.jpg"},{"id":"start","crew":"pilot","label":"Jet start","src":"assets/f16c/start-1.jpg"},{"id":"elec","crew":"pilot","label":"Electrical","src":"assets/f16c/elec-1.jpg"},{"id":"test","crew":"pilot","label":"Test & trim","src":"assets/f16c/test-1.jpg"},{"id":"sensor","crew":"pilot","label":"Sensors & air","src":"assets/f16c/sensor-1.jpg"},{"id":"avionics","crew":"pilot","label":"Avionics","src":"assets/f16c/avionics-1.jpg"},{"id":"caution","crew":"pilot","label":"Cautions","src":"assets/f16c/caution-1.jpg"}],
   sharedViews:{},
   controls, gauges, parts, procedures,

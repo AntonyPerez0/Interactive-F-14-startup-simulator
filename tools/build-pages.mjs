@@ -27,9 +27,9 @@ const TAGLINE = 'Practise DCS World cockpit procedures for the F-14B, F/A-18C, F
 const LIVE = 'Every switch is live, the dials and displays read what the aircraft is ' +
   'doing, and the checklist ticks itself off when it actually gets there.';                                           // the hangar screen
 const UNOFFICIAL = 'An unofficial, non-commercial fan project. Not affiliated with or ' +
-  'endorsed by Eagle Dynamics, Heatblur Simulations or any other developer. The F-14B and F/A-18C ' +
-  'cockpit pictures belong to them and are used here to teach switch positions. The other cockpits ' +
-  'are 3D models made for this site.';     // the hangar footer
+  'endorsed by Eagle Dynamics, Heatblur Simulations or any other developer. The cockpit ' +
+  'pictures show their artwork and are used here to teach switch positions. Those of the jets other than ' +
+  'the F-14B and F/A-18C are screenshots from Chuck\'s Guides (chucksguides.com).';     // the hangar footer
 
 /* Per aircraft, only what README.md, CREDITS.md and the aircraft modules already say. */
 const NOTES = {
@@ -72,7 +72,7 @@ function landing({ module: ac, maker }) {
   const crews = [...new Set(ac.procedures.map(p => CREW[p.meta.crew]))].join(' and ');
   const desc = `Practise DCS ${ac.name} cockpit procedures in the browser: ` +
     `${ac.procedures.length} procedures for ${crews}, from start-up to shutdown.`;
-  const note = NOTES[ac.id] || { what: ac.drawn ? 'The cockpit is a 3D model made for this site, not a picture from DCS: what is on each panel follows the real one, and the exact spacing does not.' : '', source: '' };
+  const note = NOTES[ac.id] || { what: ac.pictures ? 'Cockpit pictures: ' + ac.pictures + '.' : '', source: '' };
   const source = `Procedures follow ${ac.source}${note.source}.`;
   const oneSeat = new Set(ac.procedures.map(p => p.meta.crew)).size === 1;
   const photo = ac.views[0].src;
@@ -176,8 +176,8 @@ if (!block.test(index)) {
 outputs['index.html'] = index.replace(block, aboutBlock());
 for (const c of built) outputs[`${c.module.id}/index.html`] = landing(c);
 outputs['sitemap.xml'] = sitemap;
-/* the drawn jets in the README and the credits, between their markers */
-const drawn = built.filter(c => c.module.drawn);
+/* the jets built from sheets, in the README and the credits, between their markers */
+const drawn = built.filter(c => c.module.kit);
 const between = (rel, name, text) => {
   const now = readFileSync(new URL(rel, ROOT), 'utf8'), re = new RegExp(`<!-- ${name}:start[\\s\\S]*?<!-- ${name}:end -->`);
   if (!re.test(now)) { console.error(`${rel} has no ${name} block`); process.exit(1); }
@@ -185,7 +185,7 @@ const between = (rel, name, text) => {
 };
 between('README.md', 'jets', drawn.map(({ module: ac }) => `### ${ac.name}\n\n| phase | crew | procedure | steps |\n|---|---|---|---|\n` +
   ac.procedures.map(p => `| ${p.meta.phase} | ${CREW[p.meta.crew]} | ${p.meta.name} | ${p.steps.length} |`).join('\n') + `\n\nFrom ${ac.source}.`).join('\n\n'));
-between('CREDITS.md', 'jets', drawn.map(({ module: ac, maker }) => `- **${ac.name}** (${maker} module), from ${ac.source}`).join('\n'));
+between('CREDITS.md', 'jets', drawn.map(({ module: ac, maker }) => `- **${ac.name}** (${maker} module), from ${ac.source}. Pictures: ${ac.pictures}`).join('\n'));
 
 let stale = 0;
 for (const [rel, text] of Object.entries(outputs)) {

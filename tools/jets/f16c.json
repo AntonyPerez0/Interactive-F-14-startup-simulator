@@ -279,5 +279,6 @@
   ["INS align", "s.tm.align.ok?'ALIGNED':s.tm.align.t?Math.round(own.sys.insPct(s)*100)+'%':'—'"]
  ],
  "cautions": [["mainGen", "MAIN GEN"], ["stbyGen", "STBY GEN"], ["engine", "ENGINE"], ["hydOil", "HYD/OIL"], ["elecSys", "ELEC SYS"], ["sec", "SEC"], ["canopyLt", "CANOPY"], ["equipHot", "EQUIP HOT"], ["seatNot", "SEAT NOT ARMED"], ["fuelLow", "FUEL LOW"]],
- "photo": true
+ "photo": true,
+ "pictures": "DCS screenshots from Chuck's Guides (chucksguides.com)"
 }

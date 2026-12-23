@@ -7,8 +7,8 @@ say it has. The dials, counters and displays are live too, and read
 what the simulated jet is doing.
 
 The **F-14B Tomcat** and the **F/A-18C Hornet** are shown on DCS cockpit screenshots, with
-the switches cut out of them. The other jets have no screenshots of ours, so their cockpits are
-3D models made for this trainer: see [The drawn jets](#the-drawn-jets).
+the switches cut out of them. So are the other jets, on screenshots from
+[Chuck's Guides](https://chucksguides.com): see [The other jets](#the-other-jets).
 
 ## F-14B Tomcat — thirteen procedures across four phases
 
@@ -44,19 +44,18 @@ so most steps confirm themselves off aircraft state rather than off a tap.
 `node tests/play.mjs fa18c` plays every checklist through that model and fails if
 any step cannot be reached.
 
-## The drawn jets
+## The other jets
 
-Each is a sheet, `tools/jets/<id>.json`, and a systems file. Everything else is made from them.
-[tools/jets/README.md](tools/jets/README.md) says how, and how to add another. What is on
-each panel and what it does follow the source named; the exact spacing in the cockpit does not.
-Switch positions in a cold jet that the source does not show are a sensible guess.
+Each is a sheet, `tools/jets/<id>.json`, with where everything is in each picture beside it in
+`tools/jets/<id>/`, and a systems file. [tools/jets/README.md](tools/jets/README.md) says how, and how to
+add another. Switch positions in a cold jet that the source does not show are a sensible guess.
 
 <!-- jets:start  written by tools/build-pages.mjs -->
 ### F-16C Viper
 
 | phase | crew | procedure | steps |
 |---|---|---|---|
-| startup | Pilot | Cold start | 59 |
+| startup | Pilot | Cold start | 58 |
 | takeoff | Pilot | Taxi and takeoff | 22 |
 | landing | Pilot | Landing · overhead break | 16 |
 | combat | Pilot | AIM-120C · single target | 16 |
@@ -112,7 +111,7 @@ npm test             # headless checks, no browser needed
 - **`tests/hints.mjs`** — reaches every step, puts its switches in each wrong position
   with real clicks, and then does what the page says, word for word. The step has to get
   done that way, and everything it points at has to be there to be pressed.
-- **`tests/drawn.mjs`** — asks the jets without photos what `readings.mjs` asks of the other two:
+- **`tests/drawn.mjs`** — asks the jets built from sheets what `readings.mjs` asks of the other two:
   which way the needles go, whether the engines start, whether the fuel goes where the gauges say.
 - **`tests/worker.mjs`** — runs `sw.js` against a server that can be made to fail.
 - **`tests/dom-smoke.js`** — boots the actual app against a minimal fake DOM, for
@@ -144,8 +143,8 @@ src/core/                      everything aircraft-agnostic
   dom.js  style.css            style.css also holds the colours everything uses
 src/aircraft/
   registry.js                  built modules, plus the hangar catalogue
-  kit/                         what the drawn jets share: systems.js (engines, electrics, timers), dials.js
-  f16c/ …                      a drawn jet: systems.js by hand; index.js and parts.js are written by the tools
+  kit/                         what the other jets share: systems.js (engines, electrics, timers), needles.js, dials.js
+  f16c/ …                      a jet from a sheet: systems.js and instruments/ by hand, index.js written by the tools
   f14b/
     index.js                   manifest: views, procedures, menus, status strip
     controls.js                every switch, with its photo coordinates
@@ -160,7 +159,7 @@ assets/f14b/*.jpg              cockpit photos
 tools/bundle.py                single-file build
 tools/photos/                  photos as they came, where the one shown is not that
 tools/f14b-seat.py             the seat in the F-14B's Consoles photo: a model, and the join
-tools/jets/                    one sheet for each drawn jet, and how to write one
+tools/jets/                    one sheet for each of the other jets, and how to write one
 tools/build-jet.mjs            the sheet into src/aircraft/<id>/index.js
 tools/draw-jet.py              a flat sketch of a sheet, in seconds, and what is in the way of what
 tools/render-jet.py            the cockpit pictures of a drawn jet, in 3D, and its moving switches

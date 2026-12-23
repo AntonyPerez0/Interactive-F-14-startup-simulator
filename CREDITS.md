@@ -35,16 +35,15 @@ system or test changes.
 
 ### The other cockpits
 
-These are not DCS pictures. Each is a 3D model built and rendered for this trainer
-(`tools/render-jet.py`) from a list of what is on every panel (`tools/jets/`), and its dials are
-drawn by the page. Nothing in them is copied from the game or from anybody's screenshot:
+The cockpit pictures of the jets below are DCS World screenshots taken by **Chuck** for
+**[Chuck's Guides](https://chucksguides.com)**, free guides to a great many aircraft. The credit for them is his;
+please support him at [patreon.com/chucksguides](https://www.patreon.com/chucksguides). He is not
+affiliated with this site and has not endorsed it. The artwork they show belongs to Eagle Dynamics and to the makers of each module. If he
+or any of them would rather they were not here, contact the site owner and they will be removed.
 
 <!-- jets:start  written by tools/build-pages.mjs -->
-- **F-16C Viper** (Eagle Dynamics module), from Chuck's DCS F-16C guide, Parts 4-6 and 11
+- **F-16C Viper** (Eagle Dynamics module), from Chuck's DCS F-16C guide, Parts 4-6 and 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 <!-- jets:end -->
-
-The lettering is **Barlow Condensed**, copyright The Barlow Project Authors, under the SIL Open
-Font License 1.1 (`tools/jets/fonts/OFL.txt`).
 
 ### The moving switches and instruments
 
