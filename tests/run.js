@@ -1109,7 +1109,7 @@ head('Offline cache');
 
   /* Install must not pull every photo down while the first page is loading. */
   ok('the worker leaves photos out of install',
-     /addAll\(SHELL\.filter\(f => !PHOTO\.test\(f\)\)\)/.test(sw));
+     /addAll\(SHELL\.filter\(f => !PHOTO\.test\(f\)\)/.test(sw));
   ok('and only warms photos it already lists',
      /PHOTO\.test\(u\) && SHELL\.includes\(u\)/.test(sw));
 

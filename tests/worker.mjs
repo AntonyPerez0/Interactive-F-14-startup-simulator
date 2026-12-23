@@ -17,13 +17,14 @@ function worker() {
   const on = {}, store = new Map(), asked = [], server = { down: null };
   const full = u => new URL(typeof u === 'string' ? u : u.url, HOME).href;
   const res = status => ({ status, ok: status >= 200 && status < 300, clone: () => res(status) });
-  const fetch = async u => { asked.push(full(u)); if (server.down === 'gone') throw new Error('no network'); return res(server.down && server.down.test(full(u)) ? 503 : 200); };
+  const how = {};
+  const fetch = async (u, o) => { asked.push(full(u)); how[full(u)] = (o && o.cache) || u.cache; if (server.down === 'gone') throw new Error('no network'); return res(server.down && server.down.test(full(u)) ? 503 : 200); };
   const cache = {
     match: async u => store.get(full(u)), put: async (u, r) => { store.set(full(u), r); },
     add: async u => { const r = await fetch(u); if (!r.ok) throw new TypeError('bad'); store.set(full(u), r); },
     addAll: async list => { for (const u of list) await cache.add(u); },
   };
-  const box = { URL, Promise, console, fetch, location: new URL(HOME),
+  const box = { URL, Promise, console, fetch, Request: class { constructor(u, o) { this.url = full(u); Object.assign(this, o); } }, location: new URL(HOME),
     caches: { open: async () => cache, match: cache.match, keys: async () => ['dcs-trainer-old'], delete: async k => { box.dropped = k; } },
     self: { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, clients: { claim() {} } } };
   vm.runInNewContext(src + ';globalThis.list = SHELL;', box);
@@ -36,7 +37,7 @@ function worker() {
     await new Promise(r => setTimeout(r, 0));
     return r;
   };
-  return { store, asked, server, box, send, get: (path, method = 'GET') => send('fetch', { request: { url: HOME + path, method } }) };
+  return { store, asked, how, server, box, send, get: (path, method = 'GET') => send('fetch', { request: { url: HOME + path, method } }) };
 }
 
 console.log('\nThe offline worker');
@@ -65,6 +66,9 @@ const needles = list.find(f => /inst-.*\.webp$/.test(f)), code = 'src/core/app.j
 {
   const w = worker();
   await w.send('install');
+  ok('a new version is installed from the server and not from what the browser held on to', w.how[HOME + code] === 'reload', w.how[HOME + code]);
+  await w.get(code);
+  ok('and after that code is asked for afresh each time', w.how[HOME + code] === 'no-cache', w.how[HOME + code]);
   const photos = [...w.store.keys()].filter(k => /\.(jpg|webp)$/.test(k));
   ok('installing fetches the code and leaves the photos', w.store.size > 40 && !photos.length, w.store.size + ' files');
   const want = list.filter(f => /\.webp$/.test(f));
