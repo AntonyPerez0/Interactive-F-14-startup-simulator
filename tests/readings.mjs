@@ -114,7 +114,8 @@ for (const [id, name, states] of [
 
 console.log('\nWhich way things go');
 console.log('-------------------');
-for (const ac of aircraft) {
+const photographed = [f14, f18];                    // the drawn jets are asked the same in drawn.mjs
+for (const ac of photographed) {
   /* flown by the same code as the checklists */
   const fly = (to, seconds, from = {}) => {
     const sim = createSim(ac);
@@ -177,7 +178,7 @@ const START = {
   f14b: { ready: s => { f14.radio(s, 'gpuOn'); f14.radio(s, 'airOn'); }, wait: 2, crank: [['R', 'right'], ['L', 'left']], light: 20, idle: [62, 78] },
   fa18c: { ready: s => { s.set('battSw', 'on'); s.set('apuSw', 'on'); }, wait: 30, crank: [['R', 'r'], ['L', 'l']], light: 25, idle: [60, 72] },
 };
-for (const ac of aircraft) for (const hz of [60, 144]) for (const rate of [1, 4]) {
+for (const ac of photographed) for (const hz of [60, 144]) for (const rate of [1, 4]) {
   const how = START[ac.id], sim = createSim(ac), S = sim.S, run = s => { for (let i = 0; i < s / rate * hz; i++) sim.tick(1 / hz); };
   S.rate = rate;
   how.ready(sim); run(how.wait);
@@ -195,7 +196,7 @@ for (const ac of aircraft) for (const hz of [60, 144]) for (const rate of [1, 4]
   }
   ok(`${ac.id}: both engines start from rest at ${hz} frames a second, ${rate}x`, notes.length === 2 && notes.every(n => / s to /.test(n)) && !S.faults.length, notes.concat(S.faults).join(', '));
 }
-for (const ac of aircraft) {
+for (const ac of photographed) {
   const sim = running(ac), S = sim.S, was = S.fuel;
   let flow = 0;
   for (let i = 0; i < 600 * 60; i++) { sim.tick(1 / 60); flow += (S.eng.L.ff + S.eng.R.ff) / 3600 / 60; }

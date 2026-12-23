@@ -33,6 +33,18 @@ hotspots in `src/aircraft/fa18c/controls.js` were re-measured against the
 photographs; swapping imagery again means re-measuring, with no procedure,
 system or test changes.
 
+### The other cockpits
+
+The cockpit pictures of the jets below are DCS World screenshots taken by **Chuck** for
+**[Chuck's Guides](https://chucksguides.com)**, free guides to a great many aircraft. The credit for them is his;
+please support him at [patreon.com/chucksguides](https://www.patreon.com/chucksguides). He is not
+affiliated with this site and has not endorsed it. The artwork they show belongs to Eagle Dynamics and to the makers of each module. If he
+or any of them would rather they were not here, contact the site owner and they will be removed.
+
+<!-- jets:start  written by tools/build-pages.mjs -->
+- **F-16C Viper** (Eagle Dynamics module), from Chuck's DCS F-16C guide, Parts 4-6 and 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
+<!-- jets:end -->
+
 ### The moving switches and instruments
 
 The levers, knobs and buttons that move (`assets/*/parts-*.webp`), and the needles,

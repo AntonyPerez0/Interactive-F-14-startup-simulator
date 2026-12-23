@@ -36,5 +36,8 @@ either.
 The font tools/parts/legend.otf is a subset of Inter, under the SIL Open Font
 License 1.1; see tools/parts/OFL.txt.
 
+The cockpit pictures of the other jets, and what is cut out of them, are DCS World screenshots from
+Chuck's Guides (chucksguides.com). They are not ours to license either.
+
 Everything else -- the simulation, the checklist engine, the interface, the
 tests and the tooling -- is offered under the MIT terms above.

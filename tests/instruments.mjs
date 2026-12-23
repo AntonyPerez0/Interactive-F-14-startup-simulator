@@ -116,7 +116,8 @@ console.log('\nInstruments');
 console.log('-----------');
 
 const worker = read('sw.js');
-for (const ac of aircraft) {
+const onlyJet = process.argv[2];
+for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
   console.log('\n' + ac.name);
   const G = ac.gauges, views = new Set(ac.views.map(v => v.id));
   const list = (a, f = g => g.id) => a.slice(0, 5).map(f).join(', ');

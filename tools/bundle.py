@@ -142,8 +142,12 @@ def main():
 
     html = (ROOT / 'index.html').read_text()
 
+    drawn = {p.stem for p in (ROOT / 'tools/jets').glob('*.json')}
+
     def datauri(rel):
         p = ROOT / rel
+        if p.suffix == '.jpg' and p.parent.name in drawn:       # there are many of these: the smaller twin
+            p = p.with_suffix('.webp')
         mime = 'image/' + {'.jpg': 'jpeg', '.jpeg': 'jpeg', '.webp': 'webp'}.get(p.suffix, 'png')
         return 'data:%s;base64,%s' % (mime, base64.b64encode(p.read_bytes()).decode())
 

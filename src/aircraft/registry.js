@@ -10,14 +10,15 @@
    ============================================================ */
 import f14b from './f14b/index.js';
 import fa18c from './fa18c/index.js';
+import f16c from './f16c/index.js';
 
-export const aircraft = [f14b, fa18c];
+export const aircraft = [f14b, fa18c, f16c];
 
 export const catalogue = [
   /* ---------------- modern jets ---------------- */
   { id:'f14b',  cat:'Modern jets', name:'F-14A/B Tomcat',       maker:'Heatblur', module:f14b },
   { id:'fa18c', cat:'Modern jets', name:'F/A-18C Hornet',       maker:'Eagle Dynamics', module:fa18c },
-  { id:'f16c',  cat:'Modern jets', name:'F-16C Viper',          maker:'Eagle Dynamics' },
+  { id:'f16c',  cat:'Modern jets', name:'F-16C Viper',          maker:'Eagle Dynamics', module:f16c },
   { id:'a10c2', cat:'Modern jets', name:'A-10C II Warthog',     maker:'Eagle Dynamics' },
   { id:'f15e',  cat:'Modern jets', name:'F-15E Strike Eagle',   maker:'RAZBAM' },
   { id:'av8b',  cat:'Modern jets', name:'AV-8B N/A Harrier II', maker:'RAZBAM' },

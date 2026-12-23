@@ -1,0 +1,2276 @@
+{
+ "id": "aj37",
+ "name": "AJS-37 Viggen",
+ "guide": "AJS-37_Viggen",
+ "seats": 1,
+ "flyUnits": {
+  "ias": "km/h",
+  "alt": "m",
+  "aoa": "deg",
+  "g": "G"
+ },
+ "photos": [
+  {
+   "view": "front",
+   "label": "Front Panel",
+   "shows": "HUVUDVARNING button, SPAK / ATT / HÖJD lamps, attitude indicator, main altimeter with its knob, REV handle, HUD lever on the left of the HUD box, SLAV SI and HÖJD CI SI switches, backup horizon and altimeter, RPM, EPR, fuel, destination window, both sloping warning panels, PARK handle low in the middle",
+   "how": "Look straight ahead and slightly down, like guide page 77. Pilot body off (LSHIFT+P). The stick covers part of the PARK panel: hide it, or take that one handle past the left of the stick",
+   "state": "Cold and dark, daylight, HUD glass down"
+  },
+  {
+   "view": "lfwd",
+   "label": "Left Wall, forward",
+   "shows": "STRÅLKAST and NÖDBEL light switches, KONTR LAMPTABLA button, trim, brake and cabin pressure gauges, REV handle",
+   "how": "Look about 45 degrees left and down past the front panel, like guide page 41. The canopy lever hangs into the left of this view, so lean right to clear it",
+   "state": "Cold and dark, daylight"
+  },
+  {
+   "view": "lcon",
+   "label": "Left Console",
+   "shows": "HUVUDSTRÖM, LT-KRAN, TÄNDSYSTEM, start and GENERATOR switches, RENFLYGN with its cover, master mode knob, radar stick with A0 / A1 / A2, FR 24 knob, canopy lever",
+   "how": "Look down over the left thigh, forward end at the top. Pilot body off. Throttle fully back, as on guide page 81, leaves the start switches clear. The radar stick hides a strip behind it that no step needs",
+   "state": "Cold and dark, daylight"
+  },
+  {
+   "view": "laft",
+   "label": "Left Console, aft",
+   "shows": "Data cartridge slot, gear lever, AFK lever, the upright panel with IR-RB FRAMSTEGN and LJUDSTYRKA",
+   "how": "Look back over the left shoulder, like guide page 57. Pilot body off",
+   "state": "Cold and dark, daylight, cartridge out"
+  },
+  {
+   "view": "rcon",
+   "label": "Right Console",
+   "shows": "Oxygen lever, CK37 panel, waypoint buttons with RHM and TILS, KONTROLL and AVISN MOTOR strip, weapon knob, RWR knob, four light switches, KURSKORR under its cover",
+   "how": "Lean left and look straight down at the right side, like guide page 20, so the panels from the CK37 back to KURSKORR fit in one frame. Pilot body off. If the light switches are too small to read, take a second shot of the aft half",
+   "state": "Cold and dark, daylight, covers closed"
+  }
+ ],
+ "controls": [
+  {
+   "id": "mainPower",
+   "name": "Main power switch (HUVUDSTRÖM)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "lcon",
+   "panel": "Electrical and fuel switches, left console ahead of the throttle",
+   "page": 51
+  },
+  {
+   "id": "ltKran",
+   "name": "Low-pressure fuel valve switch (LT-KRAN)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "lcon",
+   "panel": "Electrical and fuel switches, left console ahead of the throttle",
+   "page": 51
+  },
+  {
+   "id": "generator",
+   "name": "Generator switch (GENERATOR)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "lcon",
+   "panel": "Electrical and fuel switches, left console ahead of the throttle",
+   "page": 51
+  },
+  {
+   "id": "startSw",
+   "name": "Starter system switch (T / F)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "lcon",
+   "panel": "Electrical and fuel switches, left console ahead of the throttle",
+   "page": 51
+  },
+  {
+   "id": "ignSystem",
+   "name": "Ignition system selector (TÄNDSYSTEM)",
+   "kind": "sw",
+   "states": [
+    "aut",
+    "man"
+   ],
+   "cold": "aut",
+   "view": "lcon",
+   "panel": "Electrical and fuel switches, left console ahead of the throttle",
+   "page": 51
+  },
+  {
+   "id": "masterMode",
+   "name": "Master mode selector (green arrow / BER / NAV / ANF / SPA / LANDNING NAV / LANDNING P/O)",
+   "kind": "knob",
+   "states": [
+    "fk",
+    "ber",
+    "nav",
+    "anf",
+    "spa",
+    "landnav",
+    "landpo"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "Left console, right of the radar stick",
+   "page": 53
+  },
+  {
+   "id": "radarMode",
+   "name": "Radar mode selector on the radar stick (A0 / A1 / A2)",
+   "kind": "sw",
+   "states": [
+    "a0",
+    "a1",
+    "a2"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "Top of the radar stick, left console",
+   "page": 54
+  },
+  {
+   "id": "yawCover",
+   "name": "Autopilot yaw correction cover (RENFLYGN)",
+   "kind": "lever",
+   "states": [
+    "closed",
+    "open"
+   ],
+   "cold": "closed",
+   "view": "lcon",
+   "panel": "Left console, below the throttle",
+   "page": 51
+  },
+  {
+   "id": "yawCorr",
+   "name": "Autopilot yaw correction knob (RENFLYGN)",
+   "kind": "knob",
+   "states": [
+    "left",
+    "0",
+    "right"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "Left console, below the throttle",
+   "page": 51
+  },
+  {
+   "id": "fr24Mode",
+   "name": "FR 24 backup radio mode selector",
+   "kind": "knob",
+   "states": [
+    "normlarm",
+    "h",
+    "e",
+    "f",
+    "g",
+    "norm"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "Aft left console, by the TRÅD button",
+   "page": 56
+  },
+  {
+   "id": "canopyLever",
+   "name": "Canopy lever",
+   "kind": "lever",
+   "states": [
+    "open",
+    "neutral",
+    "close"
+   ],
+   "cold": "neutral",
+   "view": "lcon",
+   "panel": "Hangs from the left canopy sill, above the throttle",
+   "page": 51
+  },
+  {
+   "id": "cartridge",
+   "name": "Mission data cartridge",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "laft",
+   "panel": "Left wall behind the seat",
+   "page": 57
+  },
+  {
+   "id": "gearLever",
+   "name": "Landing gear lever",
+   "kind": "lever",
+   "states": [
+    "down",
+    "up"
+   ],
+   "cold": "down",
+   "view": "laft",
+   "panel": "Far left, behind the throttle",
+   "page": 57
+  },
+  {
+   "id": "afk",
+   "name": "Autothrottle lever (AFK)",
+   "kind": "lever",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "laft",
+   "panel": "Far left, beside the gear lever",
+   "page": 57
+  },
+  {
+   "id": "irTone",
+   "name": "Sidewinder tone / RWR volume knob (LJUDSTYRKA)",
+   "kind": "knob",
+   "states": [
+    "low",
+    "mid",
+    "high"
+   ],
+   "cold": "unknown",
+   "view": "laft",
+   "panel": "Upright panel behind the throttle",
+   "page": 55
+  },
+  {
+   "id": "irStation",
+   "name": "Missile select button (IR-RB FRAMSTEGN)",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "laft",
+   "panel": "Upright panel behind the throttle",
+   "page": 55
+  },
+  {
+   "id": "landingLt",
+   "name": "Landing / taxi light switch (STRÅLKAST)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "lfwd",
+   "panel": "Small panel on the left wall, ahead of the left console",
+   "page": 41
+  },
+  {
+   "id": "lampTest",
+   "name": "Warning light test button (KONTR LAMPTABLA)",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "lfwd",
+   "panel": "Small panel on the left wall, ahead of the left console",
+   "page": 41
+  },
+  {
+   "id": "masterCaution",
+   "name": "Master caution reset button (HUVUDVARNING)",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "Between the two red lights, top left of the front panel",
+   "page": 38
+  },
+  {
+   "id": "spak",
+   "name": "SPAK autopilot damper button and lamp",
+   "kind": "push",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "Left of the attitude indicator",
+   "page": 37
+  },
+  {
+   "id": "reverser",
+   "name": "Thrust reverser handle (REV)",
+   "kind": "lever",
+   "states": [
+    "stowed",
+    "armed"
+   ],
+   "cold": "stowed",
+   "view": "front",
+   "panel": "Left edge of the front panel",
+   "page": 40
+  },
+  {
+   "id": "hudGlass",
+   "name": "HUD reflector glass lever",
+   "kind": "lever",
+   "states": [
+    "down",
+    "up"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "Left side of the HUD housing",
+   "page": 15
+  },
+  {
+   "id": "slavSi",
+   "name": "HUD slave switch (SLAV SI, F / T)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "on",
+   "view": "front",
+   "panel": "Right of the central display, front panel",
+   "page": 79
+  },
+  {
+   "id": "altSource",
+   "name": "Altitude source switch (HÖJD CI SI, RHM / LD)",
+   "kind": "sw",
+   "states": [
+    "rhm",
+    "ld"
+   ],
+   "cold": "rhm",
+   "view": "front",
+   "panel": "Right of the central display, front panel",
+   "page": 79
+  },
+  {
+   "id": "stbyHorizCage",
+   "name": "Backup horizon caging knob",
+   "kind": "knob",
+   "states": [
+    "caged",
+    "uncaged"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "Lower right of the backup horizon",
+   "page": 79
+  },
+  {
+   "id": "mainBaro",
+   "name": "Main altimeter pressure knob (QFE)",
+   "kind": "knob",
+   "states": [
+    "unset",
+    "set"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "Main altimeter, left of the central display",
+   "page": 40
+  },
+  {
+   "id": "stbyBaro",
+   "name": "Backup altimeter pressure knob (QFE)",
+   "kind": "knob",
+   "states": [
+    "unset",
+    "set"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "Backup altimeter, right of the central display",
+   "page": 34
+  },
+  {
+   "id": "parkBrake",
+   "name": "Parking brake handle (PARK)",
+   "kind": "lever",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "Small panel behind the stick, between the pedals",
+   "page": 42
+  },
+  {
+   "id": "dataSel",
+   "name": "CK37 data selector",
+   "kind": "knob",
+   "states": [
+    "takt",
+    "idnr",
+    "tid",
+    "vind",
+    "bana",
+    "reflola",
+    "aktpos"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "CK37 computer panel, front of the right console",
+   "page": 29
+  },
+  {
+   "id": "inOut",
+   "name": "CK37 input / output switch (IN / UT)",
+   "kind": "sw",
+   "states": [
+    "in",
+    "out"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "CK37 computer panel, front of the right console",
+   "page": 29
+  },
+  {
+   "id": "keypad",
+   "name": "CK37 keypad, digits 0 to 9",
+   "kind": "push",
+   "states": [
+    "idle",
+    "entered"
+   ],
+   "cold": "idle",
+   "view": "rcon",
+   "panel": "CK37 computer panel, front of the right console",
+   "page": 29
+  },
+  {
+   "id": "lsSku",
+   "name": "LS/SKU take-off base button",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "rcon",
+   "panel": "Waypoint button panel, right console",
+   "page": 28
+  },
+  {
+   "id": "lMal",
+   "name": "L/MÅL landing base button",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "rcon",
+   "panel": "Waypoint button panel, right console",
+   "page": 28
+  },
+  {
+   "id": "rhm",
+   "name": "Radar altimeter power switch (RHM)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Waypoint button panel, right console",
+   "page": 28
+  },
+  {
+   "id": "tilsSel",
+   "name": "TILS channel selector",
+   "kind": "knob",
+   "states": [
+    "auto",
+    "channel"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Waypoint button panel, right console",
+   "page": 28
+  },
+  {
+   "id": "oxygen",
+   "name": "Oxygen lever (SYRGAS)",
+   "kind": "lever",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Below the oxygen gauge, ahead of the CK37 panel",
+   "page": 30
+  },
+  {
+   "id": "kontroll",
+   "name": "System test button (KONTROLL)",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "rcon",
+   "panel": "Test and fuel switch strip, top of the right console",
+   "page": 25
+  },
+  {
+   "id": "antiIce",
+   "name": "Engine anti-ice switch (AVISN MOTOR)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Test and fuel switch strip, top of the right console",
+   "page": 25
+  },
+  {
+   "id": "weaponSel",
+   "name": "Weapon selector knob",
+   "kind": "knob",
+   "states": [
+    "sjoplan",
+    "markdyk",
+    "luftrr",
+    "akanjakt",
+    "attack",
+    "irrb"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Weapon panel, right console",
+   "page": 24
+  },
+  {
+   "id": "rwr",
+   "name": "Radar warning receiver selector (FRÅN / LJUS / LJUS+LJUD)",
+   "kind": "knob",
+   "states": [
+    "off",
+    "ljus",
+    "ljusljud"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Countermeasures panel, aft right console",
+   "page": 27
+  },
+  {
+   "id": "antiColl",
+   "name": "Anti-collision light switch (ANTIKOLLLJUS)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Lights panel, aft right console",
+   "page": 26
+  },
+  {
+   "id": "navLt",
+   "name": "Navigation light switch (LANTERNOR)",
+   "kind": "sw",
+   "states": [
+    "half",
+    "off",
+    "full"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Lights panel, aft right console",
+   "page": 26
+  },
+  {
+   "id": "formLt",
+   "name": "Formation light switch (FORMLJUS)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Lights panel, aft right console",
+   "page": 26
+  },
+  {
+   "id": "posLt",
+   "name": "Position light switch (LEDLJUS)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Lights panel, aft right console",
+   "page": 26
+  },
+  {
+   "id": "magCover",
+   "name": "Magnetic declination cover (KURSKORR)",
+   "kind": "lever",
+   "states": [
+    "closed",
+    "open"
+   ],
+   "cold": "closed",
+   "view": "rcon",
+   "panel": "Aft right console, upper row",
+   "page": 27
+  },
+  {
+   "id": "magVar",
+   "name": "Magnetic declination knob (KURSKORR)",
+   "kind": "knob",
+   "states": [
+    "unset",
+    "set"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Aft right console, upper row",
+   "page": 27
+  },
+  {
+   "id": "groundPower",
+   "name": "Ground power, through the crew menu",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "none",
+   "panel": "Communication menu: F8 ground crew, F2 electric power",
+   "page": 76
+  },
+  {
+   "id": "throttle",
+   "name": "Throttle",
+   "kind": "lever",
+   "states": [
+    "off",
+    "gidle",
+    "fidle",
+    "mil",
+    "ab1",
+    "ab2",
+    "ab3"
+   ],
+   "cold": "off",
+   "view": "none",
+   "panel": "Left console; the high-pressure fuel catch on its left side frees it from off",
+   "page": 52
+  },
+  {
+   "id": "irQuick",
+   "name": "IR missile quick select / AFK disconnect button",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "none",
+   "panel": "Front face of the throttle, out of sight",
+   "page": 52
+  },
+  {
+   "id": "irUncage",
+   "name": "IR missile uncage button",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "none",
+   "panel": "Throttle grip",
+   "page": 52
+  },
+  {
+   "id": "refButton",
+   "name": "Reference button",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "none",
+   "panel": "Stick",
+   "page": 59
+  },
+  {
+   "id": "triggerSafe",
+   "name": "Trigger safety cover",
+   "kind": "lever",
+   "states": [
+    "safe",
+    "unsafe"
+   ],
+   "cold": "unknown",
+   "view": "none",
+   "panel": "Stick",
+   "page": 59
+  },
+  {
+   "id": "trigger",
+   "name": "Trigger",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "none",
+   "panel": "Front of the stick",
+   "page": 59
+  },
+  {
+   "id": "seatArm",
+   "name": "Ejection seat arming handle",
+   "kind": "lever",
+   "states": [
+    "safe",
+    "armed"
+   ],
+   "cold": "safe",
+   "view": "none",
+   "panel": "Black loop at the headrest: out to the left is safe, across the headrest is armed",
+   "page": 18
+  }
+ ],
+ "procedures": [
+  {
+   "id": "cold-start",
+   "phase": "startup",
+   "crew": "pilot",
+   "name": "Cold start",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Power",
+     "t": "Ground power — <b>ON</b> (menu F8, F2, F1)",
+     "note": "Optional. The battery is good for about three starts and no more.",
+     "want": {
+      "groundPower": "on"
+     },
+     "page": 76
+    },
+    {
+     "g": "1 · Power",
+     "t": "Mission data cartridge — <b>INSERT</b>",
+     "note": "Left wall, behind your seat. Your flight plan is on it.",
+     "want": {
+      "cartridge": "in"
+     },
+     "page": 76
+    },
+    {
+     "g": "1 · Power",
+     "t": "HUVUDSTRÖM main power — <b>TILL</b>",
+     "note": "TILL is Swedish for on, FRÅN is off. You will see the pair everywhere.",
+     "want": {
+      "mainPower": "on"
+     },
+     "page": 76
+    },
+    {
+     "g": "1 · Power",
+     "t": "LT-KRAN low-pressure fuel — <b>TILL</b>",
+     "note": "The red lamp beside it goes out.",
+     "want": {
+      "ltKran": "on"
+     },
+     "page": 76
+    },
+    {
+     "g": "1 · Power",
+     "t": "HUVUDVARNING — <b>PRESS</b>",
+     "note": "The button between the two red lights. It stops the alarm.",
+     "want": {
+      "masterCaution": "pressed"
+     },
+     "page": 76
+    },
+    {
+     "g": "1 · Power",
+     "t": "Master mode — <b>BER</b>",
+     "note": "Standby: the computer takes data and the radar warms up.",
+     "want": {
+      "masterMode": "ber"
+     },
+     "page": 76
+    },
+    {
+     "g": "1 · Power",
+     "t": "KONTR LAMPTABLA — <b>PRESS</b>",
+     "note": "Both sloping warning panels must light up in full.",
+     "want": {
+      "lampTest": "pressed"
+     },
+     "page": 77
+    },
+    {
+     "g": "2 · Before the start",
+     "t": "AFK autothrottle lever — <b>UP, off</b>",
+     "note": "The brown quadrant far left, beside the gear lever.",
+     "want": {
+      "afk": "off"
+     },
+     "page": 78
+    },
+    {
+     "g": "2 · Before the start",
+     "t": "Gear lever — <b>DOWN</b>",
+     "want": {
+      "gearLever": "down"
+     },
+     "page": 78
+    },
+    {
+     "g": "2 · Before the start",
+     "t": "Throttle — <b>GROUND IDLE</b>",
+     "note": "Click the high-pressure fuel catch on its left side. The Viggen is started with the throttle already at idle.",
+     "want": {
+      "throttle": "gidle"
+     },
+     "page": 78
+    },
+    {
+     "g": "2 · Before the start",
+     "t": "GENERATOR — <b>TILL</b>",
+     "note": "It takes over by itself once the engine is running.",
+     "want": {
+      "generator": "on"
+     },
+     "page": 78
+    },
+    {
+     "g": "2 · Before the start",
+     "t": "RENFLYGN yaw correction — cover open, knob to <b>0</b>",
+     "want": {
+      "yawCover": "open",
+      "yawCorr": "0"
+     },
+     "page": 78
+    },
+    {
+     "g": "2 · Before the start",
+     "t": "FR 24 radio — <b>NORM+LARM</b>",
+     "note": "The main radio works as normal and the backup set listens on guard, 121.5 MHz.",
+     "want": {
+      "fr24Mode": "normlarm"
+     },
+     "page": 78
+    },
+    {
+     "g": "2 · Before the start",
+     "t": "REV thrust reverser handle — <b>PUSHED IN</b>",
+     "want": {
+      "reverser": "stowed"
+     },
+     "page": 78
+    },
+    {
+     "g": "3 · Displays and altimeters",
+     "t": "Attitude indicator level, red flag gone",
+     "note": "The flag stays until ground power or the generator feeds it.",
+     "check": "The big blue ball, upper left of the central display.",
+     "page": 79
+    },
+    {
+     "g": "3 · Displays and altimeters",
+     "t": "HUD glass — <b>DOWN</b>",
+     "note": "Low for take-off and landing, high in flight. The lever is on the left of the HUD box.",
+     "want": {
+      "hudGlass": "down"
+     },
+     "page": 79
+    },
+    {
+     "g": "3 · Displays and altimeters",
+     "t": "SLAV SI — <b>F</b>, off",
+     "note": "F is FRÅN, T is TILL.",
+     "want": {
+      "slavSi": "off"
+     },
+     "page": 79
+    },
+    {
+     "g": "3 · Displays and altimeters",
+     "t": "HÖJD CI SI — <b>LD</b>",
+     "note": "The HUD then uses barometric height. RHM is the radar altimeter.",
+     "want": {
+      "altSource": "ld"
+     },
+     "page": 79
+    },
+    {
+     "g": "3 · Displays and altimeters",
+     "t": "Backup horizon — <b>UNCAGE</b>",
+     "note": "Pull the knob at its lower right.",
+     "want": {
+      "stbyHorizCage": "uncaged"
+     },
+     "page": 79
+    },
+    {
+     "g": "3 · Displays and altimeters",
+     "t": "Main altimeter — turn the pressure until it reads 0",
+     "note": "The Viggen flies on height above the field, in metres.",
+     "want": {
+      "mainBaro": "set"
+     },
+     "page": 79
+    },
+    {
+     "g": "3 · Displays and altimeters",
+     "t": "Backup altimeter — to 0 as well",
+     "want": {
+      "stbyBaro": "set"
+     },
+     "page": 79
+    },
+    {
+     "g": "4 · Warning, lights, compass",
+     "t": "RWR — <b>LJUS+LJUD</b>, lights and sound",
+     "note": "LJUS gives lights only. Your choice.",
+     "want": {
+      "rwr": "ljusljud"
+     },
+     "page": 80
+    },
+    {
+     "g": "4 · Warning, lights, compass",
+     "t": "Anti-collision, navigation, formation, position lights — <b>on</b>",
+     "note": "As the flight needs them; the guide leaves it open. HEL is full brightness, HALV is half.",
+     "want": {
+      "antiColl": "on",
+      "navLt": "full",
+      "formLt": "on",
+      "posLt": "on"
+     },
+     "page": 80
+    },
+    {
+     "g": "4 · Warning, lights, compass",
+     "t": "KURSKORR — cover open, set the declination of the map",
+     "note": "Caucasus +6.4, Nevada +14.2, Persian Gulf +1.3, Normandy -5, Channel +0.2, Syria +5.2.",
+     "want": {
+      "magCover": "open",
+      "magVar": "set"
+     },
+     "page": 80
+    },
+    {
+     "g": "5 · Engine start",
+     "t": "Check: throttle ground idle, HUVUDSTRÖM, LT-KRAN and GENERATOR on",
+     "note": "All four, or nothing will start.",
+     "want": {
+      "throttle": "gidle",
+      "mainPower": "on",
+      "ltKran": "on",
+      "generator": "on"
+     },
+     "page": 81
+    },
+    {
+     "g": "5 · Engine start",
+     "t": "Start switch — <b>LEFT to T</b>, hold 2 seconds",
+     "note": "The rest is automatic.",
+     "want": {
+      "startSw": "on"
+     },
+     "page": 81
+    },
+    {
+     "g": "5 · Engine start",
+     "t": "STARTSYST on within 5 seconds",
+     "note": "The starter is turning the engine.",
+     "check": "Right warning panel, bottom of the first column.",
+     "page": 82
+    },
+    {
+     "g": "5 · Engine start",
+     "t": "TÄNDSYST on within 30 seconds, EGT below 400 °C",
+     "note": "The igniters are firing. If it gets hotter than 400, put the start switch to F. The low oil light OLJETRYCK may take a minute to go out.",
+     "check": "Right warning panel, and the EGT gauge on the slope beside it.",
+     "page": 82
+    },
+    {
+     "g": "5 · Engine start",
+     "t": "Idle at 55-65 %: both lights out",
+     "note": "EGT not above 350, pressure ratio about 1.0, nozzle fully open.",
+     "check": "RPM (VARV) and pressure ratio in the light frame, right of the central display.",
+     "page": 82
+    },
+    {
+     "g": "6 · Flight plan",
+     "t": "Wait for the computer panel to light up",
+     "note": "The generator needs a few seconds after idle.",
+     "check": "The six digits on the CK37 panel, front of the right console.",
+     "page": 83
+    },
+    {
+     "g": "6 · Flight plan",
+     "t": "Data selector — <b>REF/LOLA</b>",
+     "note": "The cartridge must be in.",
+     "want": {
+      "dataSel": "reflola",
+      "cartridge": "in"
+     },
+     "page": 83
+    },
+    {
+     "g": "6 · Flight plan",
+     "t": "IN / UT switch — <b>IN</b>",
+     "want": {
+      "inOut": "in"
+     },
+     "page": 83
+    },
+    {
+     "g": "6 · Flight plan",
+     "t": "Keypad — <b>9099</b>",
+     "note": "The code that loads everything from the cartridge.",
+     "want": {
+      "keypad": "entered"
+     },
+     "page": 83
+    },
+    {
+     "g": "6 · Flight plan",
+     "t": "LS/SKU button — <b>PRESS</b>, wait for 000000",
+     "note": "The first 9 flashes while it loads. Six zeros mean done. 909900 standing still means it failed.",
+     "want": {
+      "lsSku": "pressed"
+     },
+     "check": "The six digits on the CK37 panel.",
+     "page": 83
+    },
+    {
+     "g": "6 · Flight plan",
+     "t": "IN / UT switch — <b>UT</b>, data selector — <b>AKT POS</b>",
+     "note": "Back to showing where you are.",
+     "want": {
+      "inOut": "out",
+      "dataSel": "aktpos"
+     },
+     "page": 83
+    },
+    {
+     "g": "7 · Canopy and seat",
+     "t": "Canopy lever — <b>FORWARD, close</b>",
+     "note": "It rests in the middle with the canopy open.",
+     "want": {
+      "canopyLever": "close"
+     },
+     "page": 84
+    },
+    {
+     "g": "7 · Canopy and seat",
+     "t": "Ejection seat handle — <b>ARMED</b>",
+     "note": "The black loop at the headrest swings across in front of it.",
+     "want": {
+      "seatArm": "armed"
+     },
+     "page": 85
+    },
+    {
+     "g": "7 · Canopy and seat",
+     "t": "HUV O STOL — out",
+     "note": "It lights for an unarmed seat or an unlocked canopy.",
+     "check": "Right warning panel, first column.",
+     "page": 85
+    },
+    {
+     "g": "8 · Systems",
+     "t": "Oxygen lever — <b>TILL</b>",
+     "want": {
+      "oxygen": "on"
+     },
+     "page": 86
+    },
+    {
+     "g": "8 · Systems",
+     "t": "RHM radar altimeter — <b>TILL</b>",
+     "want": {
+      "rhm": "on"
+     },
+     "page": 86
+    },
+    {
+     "g": "8 · Systems",
+     "t": "Pitch trim — 3° nose up",
+     "note": "Trim hat on the stick. NOS UPP is nose up.",
+     "check": "Trim gauge on the left slope, needle towards NOS UPP.",
+     "page": 86
+    },
+    {
+     "g": "8 · Systems",
+     "t": "KONTROLL — <b>HOLD</b> a few seconds",
+     "note": "The jet tests itself: the stick shakes twice, BRAND lights, the fuel gauge goes to 29 and comes back.",
+     "want": {
+      "kontroll": "pressed"
+     },
+     "page": 86
+    },
+    {
+     "g": "8 · Systems",
+     "t": "TILS channel — <b>A</b>, automatic",
+     "note": "The landing guidance picks its channel from the airfield data.",
+     "want": {
+      "tilsSel": "auto"
+     },
+     "page": 86
+    },
+    {
+     "g": "8 · Systems",
+     "t": "AVISN MOTOR anti-ice — <b>FRÅN</b>, off",
+     "note": "TILL only in icing: it costs some thrust.",
+     "want": {
+      "antiIce": "off"
+     },
+     "page": 86
+    },
+    {
+     "g": "8 · Systems",
+     "t": "STRÅLKAST taxi light — <b>DOWN, on</b>",
+     "note": "Down is on here.",
+     "want": {
+      "landingLt": "on"
+     },
+     "page": 86
+    },
+    {
+     "g": "9 · Ready to taxi",
+     "t": "Master mode — <b>NAV</b>",
+     "note": "Not earlier than 2 minutes before power-up, so best just before take-off. The radar display follows after 30 seconds, and never within 180 seconds of the generator coming on.",
+     "want": {
+      "masterMode": "nav"
+     },
+     "page": 87
+    },
+    {
+     "g": "9 · Ready to taxi",
+     "t": "Ground power — <b>OFF</b> (menu F8, F2, F2)",
+     "note": "Only if you asked for it.",
+     "want": {
+      "groundPower": "off"
+     },
+     "page": 87
+    },
+    {
+     "g": "9 · Ready to taxi",
+     "t": "Press the brake pedals — the PARK handle goes <b>IN</b>",
+     "note": "The pedals release the parking brake.",
+     "want": {
+      "parkBrake": "in"
+     },
+     "page": 87
+    }
+   ]
+  },
+  {
+   "id": "takeoff",
+   "phase": "takeoff",
+   "crew": "pilot",
+   "name": "Take-off",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Runway heading",
+     "t": "Data selector — <b>BANA/GRÄNS</b>, switch on <b>UT</b>",
+     "note": "It shows the take-off runway the computer expects.",
+     "want": {
+      "dataSel": "bana",
+      "inOut": "out"
+     },
+     "page": 90
+    },
+    {
+     "g": "1 · Runway heading",
+     "t": "First four digits are your runway heading",
+     "note": "2500 means 250.0°. The last two are the TILS channel. Wrong end? Press LS/SKU and it turns round. More than 15° out brings on NAV SYST.",
+     "check": "The six digits on the CK37 panel.",
+     "page": 90
+    },
+    {
+     "g": "1 · Runway heading",
+     "t": "Data selector — <b>AKT POS</b>",
+     "want": {
+      "dataSel": "aktpos"
+     },
+     "page": 92
+    },
+    {
+     "g": "2 · Before take-off",
+     "t": "Taxi slowly with pedals and toe brakes",
+     "note": "Full pedal turns the nosewheel about 30°. Braking one wheel tightens the turn.",
+     "check": "The nose follows the pedals.",
+     "page": 93
+    },
+    {
+     "g": "2 · Before take-off",
+     "t": "SPAK damper — <b>ON</b>",
+     "note": "Press the lamp and it lights.",
+     "want": {
+      "spak": "on"
+     },
+     "page": 93
+    },
+    {
+     "g": "2 · Before take-off",
+     "t": "Lined up: master mode — <b>NAV</b>",
+     "note": "The HUD must show its take-off picture.",
+     "want": {
+      "masterMode": "nav"
+     },
+     "page": 93
+    },
+    {
+     "g": "2 · Before take-off",
+     "t": "Strong crosswind or slippery? Reference button — <b>PRESS</b>",
+     "note": "Once you point exactly down the runway. In normal wind leave it alone.",
+     "want": {
+      "refButton": "pressed"
+     },
+     "page": 93
+    },
+    {
+     "g": "3 · Roll",
+     "t": "Hold the toe brakes, throttle — <b>full dry power</b>",
+     "note": "EGT may reach 590 °C plus the outside temperature, not more.",
+     "want": {
+      "throttle": "mil"
+     },
+     "page": 94
+    },
+    {
+     "g": "3 · Roll",
+     "t": "Release the brakes",
+     "check": "The jet starts to roll.",
+     "page": 94
+    },
+    {
+     "g": "3 · Roll",
+     "t": "Throttle — <b>afterburner zone 2</b>",
+     "note": "Zone 3 from a road or a short runway. The lit numbers and the nozzle gauge must agree.",
+     "want": {
+      "throttle": "ab2"
+     },
+     "page": 94
+    },
+    {
+     "g": "3 · Roll",
+     "t": "Pressure ratio above 1.9",
+     "note": "1.8 is enough when it is warmer than 15 °C.",
+     "check": "Pressure ratio gauge below the RPM gauge.",
+     "page": 94
+    },
+    {
+     "g": "3 · Roll",
+     "t": "At 270 km/h pull gently",
+     "note": "The line in the HUD has shrunk onto the outer markers just then.",
+     "fly": {
+      "ias": 270
+     },
+     "page": 96
+    },
+    {
+     "g": "3 · Roll",
+     "t": "Raise the nose to 13° and hold it",
+     "note": "The circle sits level with the top of the longest pole.",
+     "fly": {
+      "aoa": 13
+     },
+     "page": 96
+    },
+    {
+     "g": "4 · Airborne",
+     "t": "Through 500 m: gear lever — <b>UP</b>",
+     "note": "The HUD goes to navigation by itself at the same height, and the window jumps from LS to B1.",
+     "want": {
+      "gearLever": "up"
+     },
+     "fly": {
+      "alt": 500
+     },
+     "page": 98
+    },
+    {
+     "g": "4 · Airborne",
+     "t": "Gear in before 600 km/h, three green lights out",
+     "note": "The canard flaps come in with the gear and the jet sinks a little. In zone 3 the limit arrives very fast.",
+     "check": "NOSSTÄLL, V-STÄLL and H-STÄLL on the left warning panel.",
+     "fly": {
+      "ias": 600
+     },
+     "page": 98
+    },
+    {
+     "g": "4 · Airborne",
+     "t": "HUD glass — <b>UP</b>",
+     "want": {
+      "hudGlass": "up"
+     },
+     "page": 99
+    },
+    {
+     "g": "4 · Airborne",
+     "t": "Throttle — back to <b>full dry power</b>",
+     "note": "All zone lights go out. Fly to B1.",
+     "want": {
+      "throttle": "mil"
+     },
+     "page": 99
+    }
+   ]
+  },
+  {
+   "id": "landing",
+   "phase": "landing",
+   "crew": "pilot",
+   "name": "Visual landing, no reverser",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Field data",
+     "t": "Data selector — <b>BANA/GRÄNS</b>, switch on <b>UT</b>",
+     "note": "Unless you load another field, L1 is the one you took off from.",
+     "want": {
+      "dataSel": "bana",
+      "inOut": "out"
+     },
+     "page": 107
+    },
+    {
+     "g": "1 · Field data",
+     "t": "Landing heading is right",
+     "note": "Four digits of heading, two of TILS channel. L/MÅL turns it to the other end.",
+     "check": "The six digits on the CK37 panel.",
+     "page": 107
+    },
+    {
+     "g": "1 · Field data",
+     "t": "Data selector — <b>AKT POS</b>",
+     "want": {
+      "dataSel": "aktpos"
+     },
+     "page": 107
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "Main altimeter — set the QFE of the field",
+     "note": "From the waypoint page of the kneeboard. It reads zero on the runway then.",
+     "want": {
+      "mainBaro": "set"
+     },
+     "page": 108
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "HUD glass — <b>DOWN</b>",
+     "want": {
+      "hudGlass": "down"
+     },
+     "page": 108
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "AFK autothrottle — <b>DOWN, on</b>, slow to 550 km/h",
+     "note": "With the gear up it holds 550 for you. You may also do it by hand.",
+     "want": {
+      "afk": "on"
+     },
+     "fly": {
+      "ias": 550
+     },
+     "page": 108
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "REV handle — <b>PUSHED IN</b>",
+     "note": "A long runway does not need the reverser.",
+     "want": {
+      "reverser": "stowed"
+     },
+     "page": 108
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "SLAV SI — <b>T</b>, on",
+     "note": "It clears the clutter from the HUD below 100 m.",
+     "want": {
+      "slavSi": "on"
+     },
+     "page": 108
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "HÖJD CI SI — <b>RHM</b>",
+     "note": "Radar height is what you want close to the ground.",
+     "want": {
+      "altSource": "rhm"
+     },
+     "page": 108
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "Gear lever — <b>DOWN</b>, three greens",
+     "note": "With the gear down the autothrottle changes from holding speed to holding 12° angle of attack.",
+     "want": {
+      "gearLever": "down"
+     },
+     "page": 108
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "STRÅLKAST landing light — <b>DOWN, on</b>",
+     "want": {
+      "landingLt": "on"
+     },
+     "page": 108
+    },
+    {
+     "g": "3 · Approach",
+     "t": "Master mode — <b>NAV</b>",
+     "want": {
+      "masterMode": "nav"
+     },
+     "page": 109
+    },
+    {
+     "g": "3 · Approach",
+     "t": "Radar — <b>A1</b>",
+     "note": "Wide sector picture.",
+     "want": {
+      "radarMode": "a1"
+     },
+     "page": 109
+    },
+    {
+     "g": "3 · Approach",
+     "t": "L/MÅL — <b>PRESS</b>",
+     "note": "With the data selector on AKT POS. The window shows L1 and the runway line, 20 km long, appears on the central display.",
+     "want": {
+      "lMal": "pressed",
+      "dataSel": "aktpos"
+     },
+     "page": 109
+    },
+    {
+     "g": "3 · Approach",
+     "t": "Steer for L1 and line up with the runway line",
+     "check": "Steering line centred on the attitude indicator, circle in the middle of the HUD poles.",
+     "page": 109
+    },
+    {
+     "g": "3 · Approach",
+     "t": "5 to 10 km out: master mode — <b>LANDNING P/O</b>",
+     "note": "P/O is the visual approach. The window changes to LB1.",
+     "want": {
+      "masterMode": "landpo"
+     },
+     "page": 110
+    },
+    {
+     "g": "3 · Approach",
+     "t": "Put the circle on the runway and fly it there",
+     "note": "No glide slope is shown in this mode.",
+     "check": "Flight path circle in the HUD, over the runway.",
+     "page": 110
+    },
+    {
+     "g": "4 · Final",
+     "t": "Hold 12° at most, on a 3° slope",
+     "note": "Never below 260 km/h.",
+     "fly": {
+      "aoa": 12
+     },
+     "page": 111
+    },
+    {
+     "g": "4 · Final",
+     "t": "Below 15 m keep the circle above the lower line",
+     "note": "It now shows your sink rate. On the line is about 3 metres a second.",
+     "check": "The circle against the lowest horizontal line in the HUD.",
+     "page": 111
+    },
+    {
+     "g": "5 · Rollout",
+     "t": "Touchdown: throttle — <b>IDLE</b>",
+     "note": "The autothrottle lets go when the main wheels take the weight.",
+     "want": {
+      "throttle": "gidle"
+     },
+     "page": 112
+    },
+    {
+     "g": "5 · Rollout",
+     "t": "Hold the nose at 16°",
+     "note": "The delta wing brakes for you.",
+     "fly": {
+      "aoa": 16
+     },
+     "page": 112
+    },
+    {
+     "g": "5 · Rollout",
+     "t": "At 160 km/h let the nose down",
+     "fly": {
+      "ias": 160
+     },
+     "page": 112
+    },
+    {
+     "g": "5 · Rollout",
+     "t": "Steer with the pedals, brake both sides evenly",
+     "check": "Straight down the runway.",
+     "page": 112
+    }
+   ]
+  },
+  {
+   "id": "road-landing",
+   "phase": "landing",
+   "crew": "pilot",
+   "name": "Road base landing with the reverser",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Enter the road",
+     "t": "Data selector — <b>REF/LOLA</b>, switch on <b>IN</b>",
+     "note": "A road has no code of its own, so you give the computer its coordinates.",
+     "want": {
+      "dataSel": "reflola",
+      "inOut": "in"
+     },
+     "page": 113
+    },
+    {
+     "g": "1 · Enter the road",
+     "t": "Keypad — six digits east, then six digits north",
+     "note": "36°06'25\" East, 34°41'27\" North goes in as 360625344127.",
+     "want": {
+      "keypad": "entered"
+     },
+     "page": 113
+    },
+    {
+     "g": "1 · Enter the road",
+     "t": "L/MÅL — <b>PRESS</b>",
+     "note": "The road is now L1.",
+     "want": {
+      "lMal": "pressed"
+     },
+     "page": 113
+    },
+    {
+     "g": "1 · Enter the road",
+     "t": "Data selector — <b>BANA/GRÄNS</b>, switch on <b>IN</b>",
+     "want": {
+      "dataSel": "bana",
+      "inOut": "in"
+     },
+     "page": 114
+    },
+    {
+     "g": "1 · Enter the road",
+     "t": "Keypad — the road's heading in four digits",
+     "note": "1050 for 105.0°. The last two digits stay 00: no TILS here.",
+     "want": {
+      "keypad": "entered"
+     },
+     "page": 114
+    },
+    {
+     "g": "1 · Enter the road",
+     "t": "L/MÅL — <b>PRESS</b>",
+     "want": {
+      "lMal": "pressed"
+     },
+     "page": 114
+    },
+    {
+     "g": "1 · Enter the road",
+     "t": "Switch on <b>UT</b>, data selector — <b>AKT POS</b>",
+     "want": {
+      "inOut": "out",
+      "dataSel": "aktpos"
+     },
+     "page": 114
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "Main altimeter — set the QFE",
+     "note": "If the kneeboard has none for the road, the one you took off with is close enough.",
+     "want": {
+      "mainBaro": "set"
+     },
+     "page": 115
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "HUD glass — <b>DOWN</b>",
+     "want": {
+      "hudGlass": "down"
+     },
+     "page": 115
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "AFK autothrottle — <b>DOWN, on</b>, slow to 550 km/h",
+     "want": {
+      "afk": "on"
+     },
+     "fly": {
+      "ias": 550
+     },
+     "page": 115
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "REV handle — <b>PULL, armed</b>",
+     "note": "It only prepares the reverser. Nothing moves until the wheels are down.",
+     "want": {
+      "reverser": "armed"
+     },
+     "page": 115
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "SLAV SI — <b>T</b>, on",
+     "want": {
+      "slavSi": "on"
+     },
+     "page": 115
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "HÖJD CI SI — <b>RHM</b>",
+     "want": {
+      "altSource": "rhm"
+     },
+     "page": 115
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "Gear lever — <b>DOWN</b>, three greens",
+     "want": {
+      "gearLever": "down"
+     },
+     "page": 115
+    },
+    {
+     "g": "2 · Prepare",
+     "t": "STRÅLKAST landing light — <b>DOWN, on</b>",
+     "want": {
+      "landingLt": "on"
+     },
+     "page": 115
+    },
+    {
+     "g": "3 · Instrument approach",
+     "t": "Master mode — <b>NAV</b>",
+     "want": {
+      "masterMode": "nav"
+     },
+     "page": 117
+    },
+    {
+     "g": "3 · Instrument approach",
+     "t": "Radar — <b>A1</b>",
+     "want": {
+      "radarMode": "a1"
+     },
+     "page": 117
+    },
+    {
+     "g": "3 · Instrument approach",
+     "t": "L/MÅL — <b>PRESS</b>",
+     "note": "Data selector on AKT POS. The window shows L1.",
+     "want": {
+      "lMal": "pressed",
+      "dataSel": "aktpos"
+     },
+     "page": 117
+    },
+    {
+     "g": "3 · Instrument approach",
+     "t": "Steer for L1 at 550 km/h",
+     "check": "Steering line centred on the attitude indicator.",
+     "fly": {
+      "ias": 550
+     },
+     "page": 117
+    },
+    {
+     "g": "3 · Instrument approach",
+     "t": "Master mode — <b>LANDNING NAV</b>",
+     "note": "The computer works out LB1, the point where you join the line 20 km from the road.",
+     "want": {
+      "masterMode": "landnav"
+     },
+     "page": 118
+    },
+    {
+     "g": "3 · Instrument approach",
+     "t": "Steer for LB1, then 4° down to 500 m",
+     "note": "A line appears in the HUD 40 seconds before the descent and shrinks. When it reaches the outer markers, go down.",
+     "fly": {
+      "alt": 500
+     },
+     "page": 118
+    },
+    {
+     "g": "3 · Instrument approach",
+     "t": "Past LB1 the window shows LF1: hold 500 m",
+     "note": "LF1 is the touchdown point.",
+     "check": "Destination window, upper right of the front panel.",
+     "fly": {
+      "alt": 500
+     },
+     "page": 119
+    },
+    {
+     "g": "3 · Instrument approach",
+     "t": "10 km from LF1: start down",
+     "note": "Same line in the HUD. Circle on the road.",
+     "check": "Distance gauge under the destination window.",
+     "page": 120
+    },
+    {
+     "g": "4 · Final",
+     "t": "Hold 12° at most, on a 3° slope",
+     "note": "Never below 260 km/h.",
+     "fly": {
+      "aoa": 12
+     },
+     "page": 121
+    },
+    {
+     "g": "4 · Final",
+     "t": "REV handle out, REV light on",
+     "note": "Last look before the ground.",
+     "want": {
+      "reverser": "armed"
+     },
+     "check": "Green light beside the handle.",
+     "page": 122
+    },
+    {
+     "g": "5 · Reverse",
+     "t": "Touchdown: throttle — <b>IDLE</b>, do not pull",
+     "note": "Let the nosewheel drop. The reverser stays closed for good only once the nosewheel carries weight.",
+     "want": {
+      "throttle": "gidle"
+     },
+     "page": 122
+    },
+    {
+     "g": "5 · Reverse",
+     "t": "Power up a little for more braking",
+     "note": "With the reverser out, more throttle means more stopping. Never afterburner. Hard wheel braking on top of a lot of thrust makes the jet swing.",
+     "check": "You slow down hard and stay straight.",
+     "page": 123
+    },
+    {
+     "g": "5 · Reverse",
+     "t": "REV AVDR light: throttle — back to <b>IDLE</b>",
+     "note": "The engine is about to swallow its own exhaust.",
+     "want": {
+      "throttle": "gidle"
+     },
+     "page": 124
+    },
+    {
+     "g": "5 · Reverse",
+     "t": "REV handle — <b>PUSH IN</b>",
+     "note": "The green light goes out. Now you can taxi.",
+     "want": {
+      "reverser": "stowed"
+     },
+     "page": 124
+    }
+   ]
+  },
+  {
+   "id": "rb74",
+   "phase": "combat",
+   "crew": "pilot",
+   "name": "RB 24J / RB 74 heat-seeker",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Set up",
+     "t": "Weapon selector — <b>IR-RB</b>",
+     "note": "Or press the quick select button on the front of the throttle. Each press steps to the next missile.",
+     "want": {
+      "weaponSel": "irrb"
+     },
+     "page": 362
+    },
+    {
+     "g": "1 · Set up",
+     "t": "Master mode — <b>ANF</b>",
+     "note": "ANF is attack.",
+     "want": {
+      "masterMode": "anf"
+     },
+     "page": 362
+    },
+    {
+     "g": "1 · Set up",
+     "t": "Trigger safety — <b>UNSAFE</b>",
+     "note": "Click the cover on the stick and it flips up.",
+     "want": {
+      "triggerSafe": "unsafe"
+     },
+     "page": 362
+    },
+    {
+     "g": "1 · Set up",
+     "t": "LJUDSTYRKA — turn the missile tone up",
+     "note": "Optional. The same knob sets the RWR volume.",
+     "want": {
+      "irTone": "mid"
+     },
+     "page": 362
+    },
+    {
+     "g": "1 · Set up",
+     "t": "IR-RB FRAMSTEGN — <b>PRESS</b> to change missile",
+     "note": "Optional. A blinking 1 on the computer panel shows which one is selected.",
+     "want": {
+      "irStation": "pressed"
+     },
+     "page": 362
+    },
+    {
+     "g": "2 · Aim",
+     "t": "Bring the target between the two short lines",
+     "note": "The RB 24J needs the hot end, the RB 74 takes any side.",
+     "check": "Two markers in the lower middle of the HUD.",
+     "page": 363
+    },
+    {
+     "g": "2 · Aim",
+     "t": "Low growl, then a higher tone",
+     "note": "The higher tone means it has seen the heat.",
+     "check": "In your headset.",
+     "page": 363
+    },
+    {
+     "g": "3 · Shoot",
+     "t": "Uncage button on the throttle — <b>PRESS</b>",
+     "note": "A ring in the HUD now follows the target. It stops at the edge even if the missile looks further.",
+     "want": {
+      "irUncage": "pressed"
+     },
+     "page": 363
+    },
+    {
+     "g": "3 · Shoot",
+     "t": "Ring on the target, no more than 6 G",
+     "note": "Little wings beside the markers warn that you are pulling too hard.",
+     "check": "The ring in the HUD.",
+     "fly": {
+      "g": 6
+     },
+     "page": 363
+    },
+    {
+     "g": "3 · Shoot",
+     "t": "Trigger — <b>HOLD</b> until it goes",
+     "want": {
+      "trigger": "pressed"
+     },
+     "page": 363
+    }
+   ]
+  },
+  {
+   "id": "shutdown",
+   "phase": "shutdown",
+   "crew": "pilot",
+   "name": "After landing and shutdown",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · After landing",
+     "t": "Full stop: master mode — <b>BER</b>",
+     "note": "It resets the computer for the next flight and puts the radar in standby. Forget it and the next sortie has a confused waypoint list.",
+     "want": {
+      "masterMode": "ber"
+     },
+     "page": 126
+    },
+    {
+     "g": "1 · After landing",
+     "t": "Parking brake — pedals down, PARK handle <b>OUT</b>",
+     "note": "Press both, pull the handle, then let go of the pedals.",
+     "want": {
+      "parkBrake": "out"
+     },
+     "page": 42
+    },
+    {
+     "g": "2 · Shut down",
+     "t": "Ejection seat handle — <b>SAFE</b>",
+     "want": {
+      "seatArm": "safe"
+     },
+     "page": 126
+    },
+    {
+     "g": "2 · Shut down",
+     "t": "AFK autothrottle lever — <b>UP, off</b>",
+     "note": "It dropped out at touchdown, but the lever is still down.",
+     "want": {
+      "afk": "off"
+     },
+     "page": 126
+    },
+    {
+     "g": "2 · Shut down",
+     "t": "GENERATOR — <b>FRÅN</b>",
+     "want": {
+      "generator": "off"
+     },
+     "page": 126
+    },
+    {
+     "g": "2 · Shut down",
+     "t": "RWR — <b>FRÅN</b>",
+     "want": {
+      "rwr": "off"
+     },
+     "page": 126
+    },
+    {
+     "g": "2 · Shut down",
+     "t": "All outside lights — <b>off</b>",
+     "note": "STRÅLKAST is off when it is up.",
+     "want": {
+      "antiColl": "off",
+      "navLt": "off",
+      "formLt": "off",
+      "posLt": "off",
+      "landingLt": "off"
+     },
+     "page": 126
+    },
+    {
+     "g": "2 · Shut down",
+     "t": "Oxygen lever — <b>off</b>",
+     "want": {
+      "oxygen": "off"
+     },
+     "page": 126
+    },
+    {
+     "g": "2 · Shut down",
+     "t": "Throttle — <b>OFF</b>",
+     "note": "Click the high-pressure fuel catch and it goes behind the stop.",
+     "want": {
+      "throttle": "off"
+     },
+     "page": 126
+    },
+    {
+     "g": "2 · Shut down",
+     "t": "LT-KRAN — <b>FRÅN</b>",
+     "note": "The low-pressure fuel is shut and the red lamp comes on.",
+     "want": {
+      "ltKran": "off"
+     },
+     "page": 126
+    },
+    {
+     "g": "2 · Shut down",
+     "t": "Canopy lever — <b>AFT, open</b>",
+     "note": "Before the main power goes.",
+     "want": {
+      "canopyLever": "open"
+     },
+     "page": 126
+    },
+    {
+     "g": "2 · Shut down",
+     "t": "HUVUDSTRÖM — <b>FRÅN</b>",
+     "note": "Last, as it was the first switch of the start.",
+     "want": {
+      "mainPower": "off"
+     },
+     "page": 126
+    }
+   ]
+  }
+ ],
+ "numbers": [
+  {
+   "what": "Start switch hold",
+   "value": "2 s",
+   "page": 81
+  },
+  {
+   "what": "STARTSYST on within",
+   "value": "5 s",
+   "page": 82
+  },
+  {
+   "what": "TÄNDSYST on within",
+   "value": "30 s",
+   "page": 82
+  },
+  {
+   "what": "Low oil pressure light at most",
+   "value": "60 s",
+   "page": 82
+  },
+  {
+   "what": "Highest EGT during the start",
+   "value": "400 deg C",
+   "page": 82
+  },
+  {
+   "what": "Highest EGT at idle",
+   "value": "350 deg C",
+   "page": 82
+  },
+  {
+   "what": "Idle RPM",
+   "value": "55-65 % N2",
+   "page": 82
+  },
+  {
+   "what": "Pressure ratio at idle",
+   "value": "1.0",
+   "page": 82
+  },
+  {
+   "what": "Cartridge load code",
+   "value": "9099",
+   "page": 83
+  },
+  {
+   "what": "Data transfer done",
+   "value": "000000",
+   "page": 83
+  },
+  {
+   "what": "NAV mode not earlier than, before power-up",
+   "value": "2 minutes",
+   "page": 87
+  },
+  {
+   "what": "Radar display after selecting NAV",
+   "value": "30 s",
+   "page": 87
+  },
+  {
+   "what": "Radar display after the generator comes on",
+   "value": "180 s",
+   "page": 87
+  },
+  {
+   "what": "Pitch trim for take-off",
+   "value": "3 deg nose up",
+   "page": 86
+  },
+  {
+   "what": "Fuel gauge during KONTROLL",
+   "value": "29 ± 3 %",
+   "page": 86
+  },
+  {
+   "what": "Highest EGT",
+   "value": "600 deg C",
+   "page": 132
+  },
+  {
+   "what": "EGT check at full dry power",
+   "value": "590 deg C + outside temperature",
+   "page": 94
+  },
+  {
+   "what": "Pressure ratio in zone 2",
+   "value": "1.9 (1.8 above +15 deg C)",
+   "page": 94
+  },
+  {
+   "what": "Full dry and afterburner RPM",
+   "value": "97.3 %",
+   "page": 131
+  },
+  {
+   "what": "Ground idle EGT, nominal",
+   "value": "280 deg C",
+   "page": 131
+  },
+  {
+   "what": "Rotate",
+   "value": "270 km/h",
+   "page": 96
+  },
+  {
+   "what": "Take-off attitude",
+   "value": "13 deg",
+   "page": 96
+  },
+  {
+   "what": "HUD leaves take-off mode",
+   "value": "500 m",
+   "page": 97
+  },
+  {
+   "what": "Gear limit",
+   "value": "600 km/h",
+   "page": 98
+  },
+  {
+   "what": "Highest speed on the wheels",
+   "value": "320 km/h",
+   "page": 381
+  },
+  {
+   "what": "Approach speed",
+   "value": "550 km/h",
+   "page": 108
+  },
+  {
+   "what": "Autothrottle angle of attack, gear down",
+   "value": "12 deg",
+   "page": 137
+  },
+  {
+   "what": "Slowest on final",
+   "value": "260 km/h",
+   "page": 111
+  },
+  {
+   "what": "Final angle of attack",
+   "value": "12 deg",
+   "page": 111
+  },
+  {
+   "what": "Glide path line in the HUD",
+   "value": "2.87 deg",
+   "page": 111
+  },
+  {
+   "what": "Sink rate on the line",
+   "value": "2.96 m/s",
+   "page": 111
+  },
+  {
+   "what": "Aerobraking angle of attack",
+   "value": "16 deg",
+   "page": 112
+  },
+  {
+   "what": "Nose down at",
+   "value": "160 km/h",
+   "page": 112
+  },
+  {
+   "what": "Descent point before LF1",
+   "value": "10 km",
+   "page": 120
+  },
+  {
+   "what": "Heading mismatch that sets NAV SYST",
+   "value": "15 deg",
+   "page": 91
+  },
+  {
+   "what": "Missile launch limit",
+   "value": "6 G",
+   "page": 363
+  }
+ ],
+ "systems": [
+  "Ground power is optional: the battery alone gives about three starts. The attitude indicator keeps its red flag until ground power or the generator is on.",
+  "The Viggen is started with the throttle already at ground idle, high-pressure fuel open, not moved up during the crank.",
+  "The start needs HUVUDSTRÖM, LT-KRAN and GENERATOR on. Two seconds on the start switch runs the whole sequence: STARTSYST within 5 s, TÄNDSYST within 30 s, both out at idle. Putting the start switch to F aborts it.",
+  "The red lamp by LT-KRAN is lit with main power on and the valve shut.",
+  "The generator comes on by itself a few seconds after idle, and only then does the CK37 panel light up, unless ground power is connected.",
+  "Data load: cartridge in, REF/LOLA, IN, 9099, LS/SKU. The first 9 flashes while it runs, 000000 is done, 909900 standing still is a failure.",
+  "Radar and central display work 30 s after NAV is selected and not before 180 s after the generator came on.",
+  "HUV O STOL goes out only with the canopy closed and the seat armed.",
+  "Pressing the toe brakes releases the parking brake.",
+  "The canard flaps follow the gear.",
+  "Autothrottle: gear up it holds 550 km/h, gear down it holds 12 degrees, or 15.5 with the extra button. Main wheels on the ground, afterburner, the lever or the throttle button switch it off.",
+  "Reverser: pulled handle arms it. The flaps close with the main wheels, open again after a second, and close for good once the nosewheel is down. Afterburner is blocked while it works.",
+  "The backup ram air turbine comes out by itself on the ground and goes in with the gear.",
+  "The jet is metric: km/h, metres, km. Heights are above the field because the altimeters are set to QFE."
+ ],
+ "wrongStart": {
+  "hudGlass": "up",
+  "slavSi": "off",
+  "altSource": "ld",
+  "masterMode": "anf",
+  "landingLt": "off",
+  "reverser": "armed",
+  "radarMode": "a0",
+  "antiColl": "on",
+  "rwr": "ljusljud"
+ },
+ "openQuestions": [
+  "This guide is from 25 December 2020. The module has changed since, so the start sequence and its lights need one run in the current DCS.",
+  "Cold positions: only those seen in a picture taken before the step are filled in (HUVUDSTRÖM, LT-KRAN, generator, start switch, ignition, SLAV SI on T, HÖJD on RHM, reverser, oxygen, seat, canopy lever, covers). The rest is unknown.",
+  "Is the FR 24 knob already on NORM+LARM in a cold jet? Every picture shows it there, also one at step 1, but it may have been taken later.",
+  "Does the start switch spring back to F or stay on T? The guide says to hold it 2 seconds, and also to set it to F to abort.",
+  "The text on page 87 says F1 to switch ground power off; the menu picture beside it shows F2 Off. The picture is used.",
+  "The guide's shutdown list has no throttle step, but its picture points at the high-pressure fuel catch. The throttle step was put before LT-KRAN from that picture. The parking brake step was added from page 42.",
+  "The shutdown list turns the generator off before the engine stops. What the simulation should lose at that moment (attitude flag, CK37) is not in the guide.",
+  "Which way the canopy lever goes after use: it rests in neutral with the canopy open. Whether it needs main power to move the canopy is not stated.",
+  "The guide never says to put the trigger safety back to safe after an attack.",
+  "Page 82 writes STARTSYS in the text and STARTSYST on the panel list. The panel spelling is used.",
+  "Light switches, RWR, missile tone and anti-ice are the pilot's choice in the guide; the positions wanted here are choices.",
+  "RENFLYGN has a scale with marks either side of 0; left and right are names given here, not printed ones.",
+  "Take-off zone 2 is for a normal runway; from a road it is zone 3. Only the normal one is written as a checklist.",
+  "The landing speeds on final depend on weight; the guide gives the angle of attack and a floor of 260 km/h, no target speed."
+ ]
+}

@@ -45,6 +45,9 @@ const showView = id => {
 };
 
 const tabs = $('#tabs');
+$('#top').classList.toggle('many', ac.views.filter(v => v.crew === crew).length > 6);
+/* the bar scrolls by itself: scrollIntoView would take the whole page along */
+const tabInSight = b => { if (b && tabs.scrollTo) tabs.scrollTo({ left: b.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); };
 ac.views.forEach((v, i) => {
   const b = el('button', 'tab' + (i === 0 ? ' on' : ''));
   b.dataset.view = v.id;
@@ -1300,6 +1303,7 @@ const paintTabs = tgt => {
     const says = b.querySelector('.sr');
     if (says) says.textContent = want ? ', the next switch is here' : '';
   });
+  tabInSight(document.querySelector('.tab.want') || document.querySelector('.tab.on'));
 };
 /* The second line of the bar on a phone: what it is waiting for, that it was right
    already, what to do, and what has been typed so far on a readout out of sight. */
@@ -1421,14 +1425,14 @@ try {
 
     /* The worker no longer downloads every cockpit photo at install. Once this
        page has finished loading and sat quiet for a while, hand it the rest of
-       the photos, in the format this browser picked for the first one, and the
+       this jet's photos, in the format this browser picked for the first one, and the
        switches and needles cut from them, so every view still works with no
        signal. Skipped under Save-Data. */
     const warm = () => {
       if (navigator.connection && navigator.connection.saveData) return;
       const first = V.imgs[ac.views[0].id];
       const webp = /\.webp$/.test((first && first.currentSrc) || '');
-      const urls = catalogue.filter(c => c.module)
+      const urls = [{ module: ac }]                          // not every jet's: that would be tens of megabytes
         .flatMap(c => c.module.views.flatMap(v => [v.src, v.altSrc])
           .concat(Object.values(c.module.parts || {}).map(p => p.src),
                   [...new Set(c.module.gauges.map(g => g.art && g.art.src))]))

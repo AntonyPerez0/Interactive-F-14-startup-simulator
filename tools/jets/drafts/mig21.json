@@ -1,0 +1,3536 @@
+{
+ "id": "mig21",
+ "name": "MiG-21bis Fishbed",
+ "guide": "MiG-21bis",
+ "seats": 1,
+ "flyUnits": {
+  "ias": "kt",
+  "alt": "ft",
+  "vs": "ft/min",
+  "note": "guide values are km/h, m and m/s; the fly blocks are converted, the texts are not"
+ },
+ "photos": [
+  {
+   "view": "front",
+   "label": "Front panel and gunsight",
+   "shows": "Weapon panel, gunsight with its switches, main instruments, radar screen and its button row, engine gauges, warning columns, pitot selector, FDS button, canopy handle at the top of the arch",
+   "how": "Sit centered and back enough to see both edges of the panel and the top of the windscreen arch (guide pages 51 and 104 are the framing). Stick aside or hidden: it covers the foot of the panel. Gun camera off, it is only there with the CAM switch up. Pilot body off with RSHIFT+P.",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "ped",
+   "altOf": "front",
+   "label": "Pedestal",
+   "shows": "Pitot heat switches, oil pressure gauge, voltmeter, pylon lights, low altitude setting",
+   "how": "Head forward and down, look between the knees past the stick, as on guide page 48. The stick must be out of the way.",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "lfront",
+   "label": "Left front quarter",
+   "shows": "Canopy lock and seal levers, light switch, gear lever and its lock, gear and flap lights, autopilot panel, breaker panel (auto gear brake, AFB, APU, fire), aileron booster and second afterburner, drag chute deploy button",
+   "how": "Look left and down between the main panel and the throttle, framing of guide page 59 raised until the canopy levers are in. Throttle at STOP: further forward the grip hides the breaker panel.",
+   "state": "cold and dark, daylight, canopy open"
+  },
+  {
+   "view": "lcon",
+   "label": "Left wall and console",
+   "shows": "Starter panel, nozzle and cone panel, SPS and ARU switches, flap buttons, drag chute jettison, stop lever and throttle quadrant",
+   "how": "Look left about 90 degrees and slightly down, from the starter button aft to the throttle quadrant (guide pages 63 and 64). Throttle at STOP; the grip covers part of the RSBN panel, which is not used.",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "rfront",
+   "label": "Right front quarter",
+   "shows": "ATC, WAVES, TYP.81 and RWR switches, radar panel, radio with volume and channel, air pressure gauge",
+   "how": "Look right about 45 degrees and a little down, as on guide page 28.",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "rcon",
+   "label": "Right wall and console",
+   "shows": "Main switch panel, IFF code unit, power panel with battery, generators, pumps and gyros, inverter and battery heat switches",
+   "how": "Look right about 90 degrees, pulled back so that the main switch panel and the three inverter switches further aft fit in one frame (guide page 22). If the power panel labels are too flat to read, take one more looking straight down at it.",
+   "state": "cold and dark, daylight"
+  }
+ ],
+ "controls": [
+  {
+   "id": "inv1",
+   "name": "PO-750 inverter No 1 switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Inverter switches, right wall aft",
+   "page": 20
+  },
+  {
+   "id": "inv2",
+   "name": "PO-750 inverter No 2 switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Inverter switches, right wall aft",
+   "page": 20
+  },
+  {
+   "id": "battHeat",
+   "name": "Battery heat switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Inverter switches, right wall aft",
+   "page": 20
+  },
+  {
+   "id": "battSw",
+   "name": "Battery / ground power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Power panel, right console",
+   "page": 21
+  },
+  {
+   "id": "dcGen",
+   "name": "DC generator switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Power panel, right console",
+   "page": 21
+  },
+  {
+   "id": "acGen",
+   "name": "AC generator switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Power panel, right console",
+   "page": 21
+  },
+  {
+   "id": "pump1",
+   "name": "No 1 group fuel pump switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Power panel, right console",
+   "page": 21
+  },
+  {
+   "id": "pump3",
+   "name": "No 3 group fuel pump switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Power panel, right console",
+   "page": 21
+  },
+  {
+   "id": "pumpDisp",
+   "name": "Dispenser tank fuel pump switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Power panel, right console",
+   "page": 21
+  },
+  {
+   "id": "gyro1",
+   "name": "Gyro No 1 switch (NPP, autopilot, radar, KPP)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Power panel, right console",
+   "page": 21
+  },
+  {
+   "id": "gyro2",
+   "name": "Gyro No 2 switch (DA-200, NPP, autopilot, radar)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Power panel, right console",
+   "page": 21
+  },
+  {
+   "id": "radioPwr",
+   "name": "RADIO switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 23
+  },
+  {
+   "id": "conePwr",
+   "name": "Nose cone power (CONE) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 23
+  },
+  {
+   "id": "hydPump",
+   "name": "Auxiliary hydraulic pump (PUMP UNIT) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 23
+  },
+  {
+   "id": "trimPwr",
+   "name": "TRIM SYSTEM switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 23
+  },
+  {
+   "id": "arcPwr",
+   "name": "ARC (radio compass) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 23
+  },
+  {
+   "id": "radAlt",
+   "name": "RAD ALT (radar altimeter) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 23
+  },
+  {
+   "id": "rsbnPwr",
+   "name": "RSBN switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 23
+  },
+  {
+   "id": "fdsPwr",
+   "name": "FDS (NPP course system) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 23
+  },
+  {
+   "id": "apPwr",
+   "name": "AP (autopilot) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 23
+  },
+  {
+   "id": "apPitch",
+   "name": "AP PITCH switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 23
+  },
+  {
+   "id": "irHeat",
+   "name": "IR-SAR HEAT (missile heating) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 24
+  },
+  {
+   "id": "mslArm",
+   "name": "MSL RKT LNCH (missile / rocket master arm) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 24
+  },
+  {
+   "id": "pyl12",
+   "name": "PYLON 1-2 PWR switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 24
+  },
+  {
+   "id": "pyl34",
+   "name": "PYLON 3-4 PWR switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 24
+  },
+  {
+   "id": "fltRec",
+   "name": "FLIGHT REC switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 24
+  },
+  {
+   "id": "gunPwr",
+   "name": "GUN switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 24
+  },
+  {
+   "id": "sightPwr",
+   "name": "SIGHT switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 24
+  },
+  {
+   "id": "camPwr",
+   "name": "CAM (gun camera) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 24
+  },
+  {
+   "id": "srzoPwr",
+   "name": "SRZO (IFF) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 24
+  },
+  {
+   "id": "gyroSel",
+   "name": "GYRO main / auxiliary switch (KPP)",
+   "kind": "sw",
+   "states": [
+    "aux",
+    "main"
+   ],
+   "cold": "aux",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 23
+  },
+  {
+   "id": "navLights",
+   "name": "Navigation lights selector",
+   "kind": "knob",
+   "states": [
+    "off",
+    "dim",
+    "normal",
+    "bright"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "Main switch panel, right wall",
+   "page": 24
+  },
+  {
+   "id": "iffCode",
+   "name": "SRZO-2 IFF code selector",
+   "kind": "knob",
+   "states": [
+    "1",
+    "2"
+   ],
+   "cold": "1",
+   "view": "rcon",
+   "panel": "IFF unit, right wall",
+   "page": 22
+  },
+  {
+   "id": "atcPwr",
+   "name": "ATC (SOD-57 transponder) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rfront",
+   "panel": "Right front quarter, below the emergency gear handle",
+   "page": 28
+  },
+  {
+   "id": "atcWave",
+   "name": "WAVES (SOD-57 channel) switch",
+   "kind": "sw",
+   "states": [
+    "3",
+    "1",
+    "2"
+   ],
+   "cold": "3",
+   "view": "rfront",
+   "panel": "Right front quarter, below the emergency gear handle",
+   "page": 28
+  },
+  {
+   "id": "typ81",
+   "name": "TYP.81 IFF transponder switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rfront",
+   "panel": "Right front quarter, below the emergency gear handle",
+   "page": 28
+  },
+  {
+   "id": "rwrPwr",
+   "name": "RWR (SPO-10) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rfront",
+   "panel": "Right front quarter, below the emergency gear handle",
+   "page": 28
+  },
+  {
+   "id": "radarMode",
+   "name": "RADAR ON main mode switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "stby",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rfront",
+   "panel": "RP-22 radar panel, right front quarter",
+   "page": 26
+  },
+  {
+   "id": "radarLow",
+   "name": "LOW ALT / compensation switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "comp",
+    "low"
+   ],
+   "cold": "unknown",
+   "view": "rfront",
+   "panel": "RP-22 radar panel, right front quarter",
+   "page": 26
+  },
+  {
+   "id": "radioVol",
+   "name": "Radio VOL knob",
+   "kind": "knob",
+   "states": [
+    "min",
+    "mid",
+    "max"
+   ],
+   "cold": "unknown",
+   "view": "rfront",
+   "panel": "R-802 radio, right front quarter",
+   "page": 25
+  },
+  {
+   "id": "radioCh",
+   "name": "Radio channel selector",
+   "kind": "knob",
+   "states": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18",
+    "19"
+   ],
+   "cold": "unknown",
+   "view": "rfront",
+   "panel": "R-802 radio, right front quarter",
+   "page": 25
+  },
+  {
+   "id": "masterMode",
+   "name": "AIR / GND master mode switch",
+   "kind": "sw",
+   "states": [
+    "gnd",
+    "air"
+   ],
+   "cold": "gnd",
+   "view": "front",
+   "panel": "Weapon panel, front left",
+   "page": 41
+  },
+  {
+   "id": "mslType",
+   "name": "IR / NEUT / SAR missile type switch",
+   "kind": "sw",
+   "states": [
+    "sar",
+    "neut",
+    "ir"
+   ],
+   "cold": "sar",
+   "view": "front",
+   "panel": "Weapon panel, front left",
+   "page": 41
+  },
+  {
+   "id": "wpnSel",
+   "name": "Pylon and weapon type selector",
+   "kind": "knob",
+   "states": [
+    "rkt16-b1-2",
+    "rkt8-b3-4",
+    "rkt4-b1-4",
+    "s24-1-2",
+    "s24-3-4",
+    "ir-3-4",
+    "ir-1-2",
+    "ir-1",
+    "ir-2",
+    "ir-3",
+    "ir-4"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "Weapon panel, front left",
+   "page": 43
+  },
+  {
+   "id": "noseBrake",
+   "name": "Nosewheel brake lever",
+   "kind": "lever",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "Below the ARU dial, front left",
+   "page": 41
+  },
+  {
+   "id": "sightGun",
+   "name": "GN / LNC sight switch",
+   "kind": "sw",
+   "states": [
+    "lnc",
+    "gn"
+   ],
+   "cold": "lnc",
+   "view": "front",
+   "panel": "ASP-PFD gunsight",
+   "page": 40
+  },
+  {
+   "id": "sightShoot",
+   "name": "S / B sight switch",
+   "kind": "sw",
+   "states": [
+    "bomb",
+    "shoot"
+   ],
+   "cold": "shoot",
+   "view": "front",
+   "panel": "ASP-PFD gunsight",
+   "page": 40
+  },
+  {
+   "id": "sightAuto",
+   "name": "AUT / MAN sight switch",
+   "kind": "sw",
+   "states": [
+    "man",
+    "auto"
+   ],
+   "cold": "auto",
+   "view": "front",
+   "panel": "ASP-PFD gunsight",
+   "page": 40
+  },
+  {
+   "id": "sightMsl",
+   "name": "MSL / GYRO pipper lever",
+   "kind": "lever",
+   "states": [
+    "gyro",
+    "msl"
+   ],
+   "cold": "gyro",
+   "view": "front",
+   "panel": "ASP-PFD gunsight",
+   "page": 39
+  },
+  {
+   "id": "pipper",
+   "name": "Pipper switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "ASP-PFD gunsight",
+   "page": 38
+  },
+  {
+   "id": "pipperBrt",
+   "name": "Pipper brightness knob",
+   "kind": "knob",
+   "states": [
+    "min",
+    "mid",
+    "max"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "ASP-PFD gunsight",
+   "page": 38
+  },
+  {
+   "id": "netSw",
+   "name": "Fixed net switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "ASP-PFD gunsight",
+   "page": 38
+  },
+  {
+   "id": "netBrt",
+   "name": "Fixed net brightness knob",
+   "kind": "knob",
+   "states": [
+    "min",
+    "mid",
+    "max"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "ASP-PFD gunsight",
+   "page": 39
+  },
+  {
+   "id": "fdsBtn",
+   "name": "FDS adjustment button",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "Main panel, top, right of the wing tank cover",
+   "page": 44
+  },
+  {
+   "id": "pitotSel",
+   "name": "Pitot tube selector handle",
+   "kind": "lever",
+   "states": [
+    "stby",
+    "main"
+   ],
+   "cold": "main",
+   "view": "front",
+   "panel": "Front panel, far right edge",
+   "page": 36
+  },
+  {
+   "id": "fuelAdj",
+   "name": "Fuel quantity adjustment knob",
+   "kind": "knob",
+   "states": [
+    "unset",
+    "set"
+   ],
+   "cold": "set",
+   "view": "front",
+   "panel": "Below the fuel gauge",
+   "page": 33
+  },
+  {
+   "id": "radIff",
+   "name": "Radar panel IFF interrogate button",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "Radar filter buttons, above the radar screen",
+   "page": 35
+  },
+  {
+   "id": "radReset",
+   "name": "Radar panel RESET button",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "Radar filter buttons, above the radar screen",
+   "page": 35
+  },
+  {
+   "id": "canopy",
+   "name": "Canopy open / close handle",
+   "kind": "lever",
+   "states": [
+    "open",
+    "closed"
+   ],
+   "cold": "open",
+   "view": "front",
+   "panel": "Top of the windscreen arch",
+   "page": 51
+  },
+  {
+   "id": "pitotHeat",
+   "name": "Main pitot, clock and mirror heat switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "ped",
+   "panel": "Pedestal, behind the stick",
+   "page": 48
+  },
+  {
+   "id": "pitotHeatE",
+   "name": "Emergency pitot heat switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "ped",
+   "panel": "Pedestal, behind the stick",
+   "page": 48
+  },
+  {
+   "id": "canopyLock",
+   "name": "Canopy locking lever",
+   "kind": "lever",
+   "states": [
+    "unlocked",
+    "locked"
+   ],
+   "cold": "unlocked",
+   "view": "lfront",
+   "panel": "Left canopy rail, front",
+   "page": 56
+  },
+  {
+   "id": "canopySeal",
+   "name": "Canopy sealing lever",
+   "kind": "lever",
+   "states": [
+    "open",
+    "sealed"
+   ],
+   "cold": "open",
+   "view": "lfront",
+   "panel": "Left canopy rail, front",
+   "page": 56
+  },
+  {
+   "id": "gearLever",
+   "name": "Landing gear lever",
+   "kind": "lever",
+   "states": [
+    "down",
+    "neutral",
+    "up"
+   ],
+   "cold": "neutral",
+   "view": "lfront",
+   "panel": "Left front quarter",
+   "page": 57
+  },
+  {
+   "id": "gearLock",
+   "name": "Landing gear lever lock (fixator)",
+   "kind": "lever",
+   "states": [
+    "locked",
+    "unlocked"
+   ],
+   "cold": "locked",
+   "view": "lfront",
+   "panel": "Left front quarter",
+   "page": 57
+  },
+  {
+   "id": "lightSw",
+   "name": "Landing / taxi light switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "taxi",
+    "landing"
+   ],
+   "cold": "off",
+   "view": "lfront",
+   "panel": "Left front quarter",
+   "page": 57
+  },
+  {
+   "id": "sauStab",
+   "name": "Autopilot STAB button (stabilization)",
+   "kind": "push",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "lfront",
+   "panel": "SAU autopilot panel, left front quarter",
+   "page": 58
+  },
+  {
+   "id": "gearBrake",
+   "name": "Auto gear brake switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "on",
+   "view": "lfront",
+   "panel": "Engine circuit breaker panel, left front wall",
+   "page": 59
+  },
+  {
+   "id": "afbSw",
+   "name": "AFB ON (afterburner breaker) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "on",
+   "view": "lfront",
+   "panel": "Engine circuit breaker panel, left front wall",
+   "page": 59
+  },
+  {
+   "id": "apuSw",
+   "name": "ENG APU (starting unit) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "lfront",
+   "panel": "Engine circuit breaker panel, left front wall",
+   "page": 59
+  },
+  {
+   "id": "fireExt",
+   "name": "FIRE EXT breaker switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "lfront",
+   "panel": "Engine circuit breaker panel, left front wall",
+   "page": 59
+  },
+  {
+   "id": "ailBoost",
+   "name": "Aileron booster switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "on",
+   "view": "lfront",
+   "panel": "Booster panel, front of the throttle",
+   "page": 59
+  },
+  {
+   "id": "secondAfb",
+   "name": "Second-stage (emergency) afterburner switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "lfront",
+   "panel": "Booster panel, front of the throttle",
+   "page": 59
+  },
+  {
+   "id": "chuteOut",
+   "name": "Drag chute deploy button",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "lfront",
+   "panel": "Left wall, above the breaker panel",
+   "page": 59
+  },
+  {
+   "id": "startBtn",
+   "name": "ENGINE STARTER button",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "lcon",
+   "panel": "Starter panel, left wall aft",
+   "page": 65
+  },
+  {
+   "id": "startMode",
+   "name": "NORMAL / COLD start switch",
+   "kind": "sw",
+   "states": [
+    "cold",
+    "normal"
+   ],
+   "cold": "normal",
+   "view": "lcon",
+   "panel": "Starter panel, left wall aft",
+   "page": 65
+  },
+  {
+   "id": "surgeDoors",
+   "name": "E.NOZZLE (anti-surge doors) switch",
+   "kind": "sw",
+   "states": [
+    "manual",
+    "auto"
+   ],
+   "cold": "auto",
+   "view": "lcon",
+   "panel": "Nozzle and cone panel, left wall",
+   "page": 63
+  },
+  {
+   "id": "coneCtl",
+   "name": "CONE (nose cone control) switch",
+   "kind": "sw",
+   "states": [
+    "manual",
+    "auto"
+   ],
+   "cold": "auto",
+   "view": "lcon",
+   "panel": "Nozzle and cone panel, left wall",
+   "page": 63
+  },
+  {
+   "id": "spsSw",
+   "name": "SPS (blown flaps) switch",
+   "kind": "sw",
+   "states": [
+    "manual",
+    "auto"
+   ],
+   "cold": "auto",
+   "view": "lcon",
+   "panel": "Upper left wall panel",
+   "page": 63
+  },
+  {
+   "id": "aruMode",
+   "name": "ARU-3VM AUTO / MANUAL switch",
+   "kind": "sw",
+   "states": [
+    "manual",
+    "auto"
+   ],
+   "cold": "auto",
+   "view": "lcon",
+   "panel": "Upper left wall panel",
+   "page": 63
+  },
+  {
+   "id": "throttleLock",
+   "name": "Engine stop / lock lever",
+   "kind": "lever",
+   "states": [
+    "locked",
+    "unlocked"
+   ],
+   "cold": "locked",
+   "view": "lcon",
+   "panel": "Rear of the throttle quadrant",
+   "page": 60
+  },
+  {
+   "id": "flapUp",
+   "name": "Flaps UP button",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "FLAPS panel, behind the throttle",
+   "page": 62
+  },
+  {
+   "id": "flapTo",
+   "name": "Flaps take-off button (T/OFF)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "FLAPS panel, behind the throttle",
+   "page": 62
+  },
+  {
+   "id": "flapLand",
+   "name": "Flaps landing button (LAND)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "FLAPS panel, behind the throttle",
+   "page": 62
+  },
+  {
+   "id": "chuteCover",
+   "name": "Drag chute jettison cover",
+   "kind": "lever",
+   "states": [
+    "closed",
+    "open"
+   ],
+   "cold": "closed",
+   "view": "lcon",
+   "panel": "DROP CHUTE, behind the flap panel",
+   "page": 64
+  },
+  {
+   "id": "chuteDrop",
+   "name": "Drag chute jettison button",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "lcon",
+   "panel": "DROP CHUTE, behind the flap panel",
+   "page": 64
+  },
+  {
+   "id": "throttle",
+   "name": "Throttle",
+   "kind": "lever",
+   "states": [
+    "stop",
+    "min",
+    "aboveMin",
+    "lnd",
+    "mil",
+    "afb"
+   ],
+   "cold": "stop",
+   "view": "none",
+   "panel": "Throttle quadrant, left",
+   "page": 60
+  },
+  {
+   "id": "ptt",
+   "name": "Intercom / radio button",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "none",
+   "panel": "End of the throttle grip",
+   "page": 60
+  },
+  {
+   "id": "twistGrip",
+   "name": "Throttle twist grip (radar cue, sight range)",
+   "kind": "knob",
+   "states": [
+    "low",
+    "onTarget"
+   ],
+   "cold": "unknown",
+   "view": "none",
+   "panel": "Throttle grip",
+   "page": 60
+  },
+  {
+   "id": "elevTrim",
+   "name": "Elevator trim switch",
+   "kind": "sw",
+   "states": [
+    "noseDown",
+    "neutral",
+    "noseUp"
+   ],
+   "cold": "unknown",
+   "view": "none",
+   "panel": "Top of the stick",
+   "page": 70
+  },
+  {
+   "id": "apOff",
+   "name": "Autopilot disengage button (AP OFF)",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "none",
+   "panel": "Stick, left, red",
+   "page": 70
+  },
+  {
+   "id": "radLock",
+   "name": "Radar lock-on button",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "none",
+   "panel": "Stick, front",
+   "page": 70
+  },
+  {
+   "id": "wpnSafety",
+   "name": "Weapon release safety cover",
+   "kind": "lever",
+   "states": [
+    "closed",
+    "open"
+   ],
+   "cold": "closed",
+   "view": "none",
+   "panel": "Stick, left side, red cover",
+   "page": 70
+  },
+  {
+   "id": "wpnRel",
+   "name": "Weapon release button",
+   "kind": "push",
+   "states": [
+    "out",
+    "pressed"
+   ],
+   "cold": "out",
+   "view": "none",
+   "panel": "Stick, under the red cover",
+   "page": 70
+  },
+  {
+   "id": "wheelBrake",
+   "name": "Wheel brake lever",
+   "kind": "lever",
+   "states": [
+    "released",
+    "held"
+   ],
+   "cold": "released",
+   "view": "none",
+   "panel": "Front of the stick",
+   "page": 70
+  },
+  {
+   "id": "lampEngStart",
+   "name": "ENGINE START light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "Main warning lights, right of the engine gauges",
+   "page": 32
+  },
+  {
+   "id": "lampAfb",
+   "name": "AFB light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "Main warning lights, right of the engine gauges",
+   "page": 32
+  },
+  {
+   "id": "lampDcGen",
+   "name": "DC GEN light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "Main warning lights, right of the engine gauges",
+   "page": 32
+  },
+  {
+   "id": "lampAcGen",
+   "name": "AC GEN light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "Main warning lights, right of the engine gauges",
+   "page": 32
+  },
+  {
+   "id": "lampNozzle",
+   "name": "NOZZLE OPEN light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "Main warning lights, right of the engine gauges",
+   "page": 32
+  },
+  {
+   "id": "lampBooster",
+   "name": "BOOSTER PRESSURE light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "Main warning lights, right of the engine gauges",
+   "page": 32
+  },
+  {
+   "id": "lampHyd",
+   "name": "HYDRAULIC PRESSURE light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "Main warning lights, right of the engine gauges",
+   "page": 32
+  },
+  {
+   "id": "lampOil",
+   "name": "Low oil pressure light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "Beside the tachometer",
+   "page": 36
+  },
+  {
+   "id": "lampSorc",
+   "name": "SORC (master caution) push-light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "Main panel, top",
+   "page": 44
+  },
+  {
+   "id": "lampTrim",
+   "name": "TRIM NEUTRAL light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "Warning column, left of the EGT gauge",
+   "page": 34
+  },
+  {
+   "id": "lampMarker",
+   "name": "MARKER light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "Warning column, left of the EGT gauge",
+   "page": 34
+  },
+  {
+   "id": "lampLnch",
+   "name": "LNCH light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "ASP-PFD gunsight",
+   "page": 40
+  },
+  {
+   "id": "lampLock",
+   "name": "LOCK light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "ASP-PFD gunsight",
+   "page": 40
+  },
+  {
+   "id": "lampBreak",
+   "name": "EGRESS (break-off) light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "ASP-PFD gunsight",
+   "page": 40
+  },
+  {
+   "id": "lampR60",
+   "name": "62 light (R-60 lock)",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "Right of the gunsight",
+   "page": 38
+  },
+  {
+   "id": "lampGear",
+   "name": "Gear position lights",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "green",
+    "red"
+   ],
+   "cold": "off",
+   "view": "lfront",
+   "panel": "Left front quarter",
+   "page": 57
+  },
+  {
+   "id": "lampFlaps",
+   "name": "FLAPS OUT light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "lfront",
+   "panel": "Left front quarter",
+   "page": 57
+  },
+  {
+   "id": "lampGearDown",
+   "name": "GEAR DOWN warning light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "lfront",
+   "panel": "Left front quarter",
+   "page": 57
+  }
+ ],
+ "procedures": [
+  {
+   "id": "cold-start",
+   "phase": "startup",
+   "crew": "pilot",
+   "name": "Cold start",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Power",
+     "t": "PO-750 inverter No 1 — <b>ON</b>",
+     "note": "Right wall, well aft. The inverters turn battery current into what the gyros and radio aids need.",
+     "want": {
+      "inv1": "on"
+     },
+     "page": 95
+    },
+    {
+     "g": "1 · Power",
+     "t": "PO-750 inverter No 2 — <b>ON</b>",
+     "want": {
+      "inv2": "on"
+     },
+     "page": 95
+    },
+    {
+     "g": "1 · Power",
+     "t": "Battery heat — <b>ON</b>",
+     "want": {
+      "battHeat": "on"
+     },
+     "page": 95
+    },
+    {
+     "g": "1 · Power",
+     "t": "Battery — <b>ON</b>",
+     "note": "Forward. The cockpit wakes up now.",
+     "want": {
+      "battSw": "on"
+     },
+     "page": 95
+    },
+    {
+     "g": "1 · Power",
+     "t": "Voltmeter — at least <b>24.5 V</b>",
+     "note": "The dial counts in tens, so the needle belongs near 2.5. Lower than that, ask the ground crew for power.",
+     "check": "Voltmeter at the foot of the front panel",
+     "page": 95
+    },
+    {
+     "g": "1 · Power",
+     "t": "DC generator — <b>ON</b>",
+     "want": {
+      "dcGen": "on"
+     },
+     "page": 95
+    },
+    {
+     "g": "1 · Power",
+     "t": "AC generator — <b>ON</b>",
+     "note": "Neither works until the engine turns; DC GEN and AC GEN stay red.",
+     "want": {
+      "acGen": "on"
+     },
+     "page": 95
+    },
+    {
+     "g": "1 · Power",
+     "t": "No 1 group fuel pump — <b>ON</b>",
+     "want": {
+      "pump1": "on"
+     },
+     "page": 95
+    },
+    {
+     "g": "1 · Power",
+     "t": "No 3 group fuel pump — <b>ON</b>",
+     "want": {
+      "pump3": "on"
+     },
+     "page": 95
+    },
+    {
+     "g": "1 · Power",
+     "t": "Dispenser tank pump — <b>ON</b>",
+     "note": "The dispenser tank is the one that feeds the engine; the others fill it.",
+     "want": {
+      "pumpDisp": "on"
+     },
+     "page": 95
+    },
+    {
+     "g": "2 · Radio",
+     "t": "RADIO — <b>ON</b>",
+     "note": "It needs about 5 seconds before it hears anything.",
+     "want": {
+      "radioPwr": "on"
+     },
+     "page": 96
+    },
+    {
+     "g": "2 · Radio",
+     "t": "Radio volume — as you like it",
+     "note": "Clockwise is louder.",
+     "want": {
+      "radioVol": "mid"
+     },
+     "page": 96
+    },
+    {
+     "g": "2 · Radio",
+     "t": "Kneeboard — find the tower's channel",
+     "note": "RCTRL+UP opens it, RCTRL+LEFT and RIGHT turn the pages to RADIO.",
+     "check": "Your airfield in the RADIO table",
+     "page": 96
+    },
+    {
+     "g": "2 · Radio",
+     "t": "Radio channel — <b>16</b> for Senaki-Kolkhi",
+     "note": "The orange cross turns the number. Another field, another channel.",
+     "want": {
+      "radioCh": "16"
+     },
+     "page": 96
+    },
+    {
+     "g": "2 · Radio",
+     "t": "Tower — ask for start-up",
+     "note": "Button on the end of the throttle, or the comms key.",
+     "want": {
+      "ptt": "pressed"
+     },
+     "check": "Tower answers",
+     "page": 96
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "FIRE EXT — <b>ON</b>",
+     "note": "Powers the extinguisher. You want it before you light anything.",
+     "want": {
+      "fireExt": "on"
+     },
+     "page": 97
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "ENG APU — <b>ON</b>",
+     "note": "There is no separate APU: this is the breaker of the electric starter on the engine.",
+     "want": {
+      "apuSw": "on"
+     },
+     "page": 97
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Engine stop lever — <b>UNLOCKED</b>",
+     "note": "Click the lever behind the throttle.",
+     "want": {
+      "throttleLock": "unlocked"
+     },
+     "page": 97
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Throttle — <b>MIN</b>",
+     "want": {
+      "throttle": "min"
+     },
+     "page": 97
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Starter mode — <b>NORMAL</b>",
+     "note": "Found like that. The COLD position is not part of a normal start.",
+     "want": {
+      "startMode": "normal"
+     },
+     "page": 97
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "ENGINE STARTER — hold for <b>4</b> seconds or more",
+     "note": "Left wall, aft of the nozzle and cone panel. Keep it pressed.",
+     "want": {
+      "startBtn": "pressed"
+     },
+     "page": 97
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "ENGINE START light — on",
+     "note": "The start runs by itself from here. Do not switch on anything else until it goes out.",
+     "check": "Red ENGINE START at the top of the main warning lights",
+     "page": 97
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "RPM rising — throttle a finger's width past MIN",
+     "note": "About half an inch.",
+     "want": {
+      "throttle": "aboveMin"
+     },
+     "check": "Needle 2 leads, needle 1 follows",
+     "page": 98
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "EGT below <b>700 °C</b>, idle within about <b>45 s</b>",
+     "note": "Hotter than that, no oil pressure, a fire or a rattle: throttle straight back to STOP with the stop lever.",
+     "check": "EGT gauge and oil pressure while the engine spools",
+     "page": 98
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Idle: N1 <b>35 %</b>, N2 <b>50 %</b>",
+     "note": "Needles 1 and 2 on the tachometer. ENGINE START goes out at the same moment.",
+     "check": "Tachometer steady, ENGINE START light out",
+     "page": 98
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Hydraulics — <b>170</b> kg/cm² or more",
+     "note": "Both needles of the double gauge.",
+     "check": "Booster and main hydraulic pressure",
+     "page": 98
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "BOOSTER PRESSURE and HYDRAULIC PRESSURE — out",
+     "check": "Both yellow lights out",
+     "page": 98
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Oil pressure — above <b>1</b> kg/cm²",
+     "note": "The red OIL lamp goes out at the same figure.",
+     "check": "Oil gauge on the pedestal, OIL lamp out",
+     "page": 98
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "DC GEN and AC GEN — out",
+     "note": "NOZZLE OPEN stays green. That is right at idle.",
+     "check": "Both red generator lights out",
+     "page": 98
+    },
+    {
+     "g": "4 · Gyros and radio aids",
+     "t": "ENGINE START light — really out",
+     "note": "The next switches pull a lot of current. Added too early they can break off the start.",
+     "check": "Top left main warning light dark",
+     "page": 99
+    },
+    {
+     "g": "4 · Gyros and radio aids",
+     "t": "Gyro No 1 — <b>ON</b>",
+     "note": "Feeds the KPP, NPP, autopilot and radar.",
+     "want": {
+      "gyro1": "on"
+     },
+     "page": 99
+    },
+    {
+     "g": "4 · Gyros and radio aids",
+     "t": "Gyro No 2 — <b>ON</b>",
+     "note": "Feeds the DA-200, NPP, autopilot and radar.",
+     "want": {
+      "gyro2": "on"
+     },
+     "page": 99
+    },
+    {
+     "g": "4 · Gyros and radio aids",
+     "t": "CONE — <b>ON</b>",
+     "note": "Top row, forward. Power for the inlet cone.",
+     "want": {
+      "conePwr": "on"
+     },
+     "page": 99
+    },
+    {
+     "g": "4 · Gyros and radio aids",
+     "t": "PUMP UNIT — <b>ON</b>",
+     "note": "The auxiliary hydraulic pump.",
+     "want": {
+      "hydPump": "on"
+     },
+     "page": 99
+    },
+    {
+     "g": "4 · Gyros and radio aids",
+     "t": "TRIM SYSTEM — <b>ON</b>",
+     "want": {
+      "trimPwr": "on"
+     },
+     "page": 99
+    },
+    {
+     "g": "4 · Gyros and radio aids",
+     "t": "ARC — <b>ON</b>",
+     "note": "Radio compass.",
+     "want": {
+      "arcPwr": "on"
+     },
+     "page": 99
+    },
+    {
+     "g": "4 · Gyros and radio aids",
+     "t": "RAD ALT — <b>ON</b>",
+     "note": "Radar altimeter. You will fly the approach by it.",
+     "want": {
+      "radAlt": "on"
+     },
+     "page": 99
+    },
+    {
+     "g": "4 · Gyros and radio aids",
+     "t": "RSBN — <b>ON</b>",
+     "want": {
+      "rsbnPwr": "on"
+     },
+     "page": 99
+    },
+    {
+     "g": "4 · Gyros and radio aids",
+     "t": "GYRO — <b>MAIN</b>",
+     "note": "Up. The red plate below it is the auxiliary position.",
+     "want": {
+      "gyroSel": "main"
+     },
+     "page": 99
+    },
+    {
+     "g": "4 · Gyros and radio aids",
+     "t": "FDS — <b>ON</b>",
+     "note": "Power for the course indicator.",
+     "want": {
+      "fdsPwr": "on"
+     },
+     "page": 99
+    },
+    {
+     "g": "4 · Gyros and radio aids",
+     "t": "KPP and NPP — wait for them to settle",
+     "note": "The gyros run up and level themselves.",
+     "check": "Horizon upright, compass card still",
+     "page": 99
+    },
+    {
+     "g": "4 · Gyros and radio aids",
+     "t": "AP — <b>ON</b>",
+     "note": "The placard above says why it comes after the gyros.",
+     "want": {
+      "apPwr": "on"
+     },
+     "page": 99
+    },
+    {
+     "g": "4 · Gyros and radio aids",
+     "t": "AP PITCH — <b>ON</b>",
+     "want": {
+      "apPitch": "on"
+     },
+     "page": 99
+    },
+    {
+     "g": "4 · Gyros and radio aids",
+     "t": "FDS button — hold about <b>5 s</b>",
+     "note": "Turns the course indicator onto magnetic heading.",
+     "want": {
+      "fdsBtn": "pressed"
+     },
+     "check": "NPP card swings round and stops at the parking heading",
+     "page": 100
+    },
+    {
+     "g": "5 · Left side, as found",
+     "t": "Aileron booster — <b>ON</b>",
+     "note": "This and the next seven are already right in a fresh jet. Run your eye over them.",
+     "want": {
+      "ailBoost": "on"
+     },
+     "page": 100
+    },
+    {
+     "g": "5 · Left side, as found",
+     "t": "Second-stage afterburner — <b>OFF</b>",
+     "want": {
+      "secondAfb": "off"
+     },
+     "page": 100
+    },
+    {
+     "g": "5 · Left side, as found",
+     "t": "Auto gear brake — <b>ON</b>",
+     "note": "Stops the wheels when the gear comes up.",
+     "want": {
+      "gearBrake": "on"
+     },
+     "page": 100
+    },
+    {
+     "g": "5 · Left side, as found",
+     "t": "AFB — <b>ON</b>",
+     "note": "Without this breaker there is no afterburner.",
+     "want": {
+      "afbSw": "on"
+     },
+     "page": 100
+    },
+    {
+     "g": "5 · Left side, as found",
+     "t": "ARU-3 — <b>AUTO</b>",
+     "note": "Sets how much tail the stick gives you for speed and height.",
+     "want": {
+      "aruMode": "auto"
+     },
+     "page": 100
+    },
+    {
+     "g": "5 · Left side, as found",
+     "t": "SPS — <b>AUTO</b>",
+     "note": "Blows air over the landing flaps.",
+     "want": {
+      "spsSw": "auto"
+     },
+     "page": 100
+    },
+    {
+     "g": "5 · Left side, as found",
+     "t": "Anti-surge doors — <b>AUTO</b>",
+     "want": {
+      "surgeDoors": "auto"
+     },
+     "page": 100
+    },
+    {
+     "g": "5 · Left side, as found",
+     "t": "Nose cone control — <b>AUTO</b>",
+     "want": {
+      "coneCtl": "auto"
+     },
+     "page": 100
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "IR-SAR HEAT — <b>ON</b>",
+     "note": "Warms the missiles while you taxi.",
+     "want": {
+      "irHeat": "on"
+     },
+     "page": 101
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "MSL RKT LNCH — <b>OFF</b>",
+     "note": "The missile master arm. It stays down until you need it.",
+     "want": {
+      "mslArm": "off"
+     },
+     "page": 101
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "PYLON 1-2 PWR — <b>ON</b>",
+     "note": "Inner pylons.",
+     "want": {
+      "pyl12": "on"
+     },
+     "page": 101
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "PYLON 3-4 PWR — <b>ON</b>",
+     "note": "Outer pylons.",
+     "want": {
+      "pyl34": "on"
+     },
+     "check": "PYLON lights on the pedestal for every loaded pylon",
+     "page": 101
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "FLIGHT REC — <b>ON</b>",
+     "note": "Optional.",
+     "want": {
+      "fltRec": "on"
+     },
+     "page": 101
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "GUN — <b>ON</b>",
+     "want": {
+      "gunPwr": "on"
+     },
+     "page": 101
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "SIGHT — <b>ON</b>",
+     "want": {
+      "sightPwr": "on"
+     },
+     "page": 101
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "CAM — <b>ON</b>",
+     "note": "The camera appears beside the sight, and blocks a little of the view.",
+     "want": {
+      "camPwr": "on"
+     },
+     "page": 101
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "SRZO — <b>ON</b>",
+     "want": {
+      "srzoPwr": "on"
+     },
+     "page": 101
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "IFF code — as briefed, else <b>1</b>",
+     "want": {
+      "iffCode": "1"
+     },
+     "page": 101
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "ATC transponder — <b>ON</b>",
+     "want": {
+      "atcPwr": "on"
+     },
+     "page": 102
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "WAVES — leave it unless told otherwise",
+     "note": "Three channels for air traffic control.",
+     "check": "Lever where you found it, or on the channel you were given",
+     "page": 102
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "TYP.81 — <b>ON</b>",
+     "note": "The half of the IFF that answers.",
+     "want": {
+      "typ81": "on"
+     },
+     "page": 102
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "RWR — <b>ON</b>",
+     "want": {
+      "rwrPwr": "on"
+     },
+     "page": 102
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "Radar — <b>STANDBY</b> (middle)",
+     "note": "Five minutes of warm-up start now. The alcohol that cools it also starts to run down.",
+     "want": {
+      "radarMode": "stby"
+     },
+     "page": 102
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "Fuel gauge — check, set if wrong",
+     "note": "It only counts down from what it is told: 2850 L clean, 3650 L with the 800 L belly tank. The ground crew normally sets it.",
+     "want": {
+      "fuelAdj": "set"
+     },
+     "check": "Fuel quantity needle agrees with the tanks you carry",
+     "page": 102
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "Pipper — <b>ON</b>",
+     "want": {
+      "pipper": "on"
+     },
+     "page": 103
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "Pipper brightness — as needed",
+     "want": {
+      "pipperBrt": "mid"
+     },
+     "page": 103
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "Fixed net — <b>ON</b> (left)",
+     "note": "Under the sight body.",
+     "want": {
+      "netSw": "on"
+     },
+     "page": 103
+    },
+    {
+     "g": "6 · Weapons, sight, IFF",
+     "t": "Fixed net brightness — as needed",
+     "want": {
+      "netBrt": "mid"
+     },
+     "check": "Pipper and net both visible on the glass",
+     "page": 103
+    },
+    {
+     "g": "7 · Canopy and last switches",
+     "t": "Canopy — <b>CLOSED</b>",
+     "note": "Click the handle at the top of the windscreen arch.",
+     "want": {
+      "canopy": "closed"
+     },
+     "page": 104
+    },
+    {
+     "g": "7 · Canopy and last switches",
+     "t": "Canopy locking lever — forward, <b>LOCKED</b>",
+     "note": "The longer of the two red-handled levers.",
+     "want": {
+      "canopyLock": "locked"
+     },
+     "page": 105
+    },
+    {
+     "g": "7 · Canopy and last switches",
+     "t": "Canopy sealing lever — forward, <b>SEALED</b>",
+     "note": "The little plunger on the rail above it shows when the seal is up.",
+     "want": {
+      "canopySeal": "sealed"
+     },
+     "page": 105
+    },
+    {
+     "g": "7 · Canopy and last switches",
+     "t": "SORC light — out",
+     "note": "The red push-light under the gunsight.",
+     "check": "SORC dark",
+     "page": 105
+    },
+    {
+     "g": "7 · Canopy and last switches",
+     "t": "Gear lever lock — <b>UNLOCKED</b>",
+     "note": "Swing the bar up out of the lever's slot. Easy to forget, and then the gear stays down.",
+     "want": {
+      "gearLock": "unlocked"
+     },
+     "page": 105
+    },
+    {
+     "g": "7 · Canopy and last switches",
+     "t": "Pitot selector — <b>MAIN</b>",
+     "note": "The long end of the handle points right.",
+     "want": {
+      "pitotSel": "main"
+     },
+     "page": 105
+    },
+    {
+     "g": "7 · Canopy and last switches",
+     "t": "Main pitot, clock and mirror heat — <b>ON</b>",
+     "note": "Left of the two on the pedestal, behind the stick.",
+     "want": {
+      "pitotHeat": "on"
+     },
+     "page": 105
+    },
+    {
+     "g": "7 · Canopy and last switches",
+     "t": "Emergency pitot heat — <b>ON</b>",
+     "want": {
+      "pitotHeatE": "on"
+     },
+     "page": 105
+    },
+    {
+     "g": "7 · Canopy and last switches",
+     "t": "Ground power — disconnected, if you used it",
+     "note": "Ask the ground crew.",
+     "check": "No ground cable on the jet",
+     "page": 105
+    },
+    {
+     "g": "7 · Canopy and last switches",
+     "t": "Tower — ask to taxi",
+     "want": {
+      "ptt": "pressed"
+     },
+     "check": "Clearance received",
+     "page": 106
+    }
+   ]
+  },
+  {
+   "id": "takeoff",
+   "phase": "takeoff",
+   "crew": "pilot",
+   "name": "Taxi and take-off",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Taxi",
+     "t": "Light switch — <b>TAXI</b> (middle)",
+     "want": {
+      "lightSw": "taxi"
+     },
+     "page": 108
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "Nosewheel brake — <b>OFF</b> (handle vertical)",
+     "note": "With it on, the nosewheel drags and the jet will not turn.",
+     "want": {
+      "noseBrake": "off"
+     },
+     "page": 108
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "Main air pressure — above <b>10</b> kg/cm²",
+     "note": "Brakes run on air, and nothing refills it until the ground crew does.",
+     "check": "Air pressure gauge, right console",
+     "page": 108
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "Throttle up until she rolls",
+     "want": {
+      "throttle": "lnd"
+     },
+     "page": 108
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "Steering — hold the brake lever and push a pedal",
+     "note": "There is no nosewheel steering. The pedal decides which wheel brakes.",
+     "want": {
+      "wheelBrake": "held"
+     },
+     "page": 108
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "Straight taxi: <b>80 %</b> N1, then <b>65 %</b> to hold 40-60 km/h",
+     "note": "At that speed the rudder steers and you save air.",
+     "check": "Needle 1 of the tachometer",
+     "fly": {
+      "ias": 27
+     },
+     "page": 109
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "Turns: slow to <b>15-20 km/h</b>",
+     "fly": {
+      "ias": 10
+     },
+     "page": 109
+    },
+    {
+     "g": "2 · Lined up",
+     "t": "Line up on the runway",
+     "note": "Roll a few meters straight so that the nosewheel is centered.",
+     "check": "Nose on the centerline",
+     "page": 110
+    },
+    {
+     "g": "2 · Lined up",
+     "t": "Light switch — <b>OFF</b>",
+     "want": {
+      "lightSw": "off"
+     },
+     "page": 110
+    },
+    {
+     "g": "2 · Lined up",
+     "t": "Navigation lights — <b>BRIGHT</b>",
+     "note": "Or dimmer, as you need.",
+     "want": {
+      "navLights": "bright"
+     },
+     "page": 110
+    },
+    {
+     "g": "2 · Lined up",
+     "t": "Flaps — <b>T/OFF</b>, 25°",
+     "note": "The middle button.",
+     "want": {
+      "flapTo": "in"
+     },
+     "check": "FLAPS OUT light on",
+     "page": 110
+    },
+    {
+     "g": "2 · Lined up",
+     "t": "Elevator trim — neutral",
+     "want": {
+      "elevTrim": "neutral"
+     },
+     "check": "TRIM NEUTRAL light on",
+     "page": 110
+    },
+    {
+     "g": "2 · Lined up",
+     "t": "Nosewheel brake — <b>ON</b> (handle horizontal)",
+     "note": "All the brakes you can get if you have to stop.",
+     "want": {
+      "noseBrake": "on"
+     },
+     "page": 110
+    },
+    {
+     "g": "2 · Lined up",
+     "t": "Autopilot — no mode lit",
+     "note": "If one is, the red AP OFF button on the stick clears it.",
+     "want": {
+      "sauStab": "off"
+     },
+     "check": "SAU panel dark",
+     "page": 110
+    },
+    {
+     "g": "2 · Lined up",
+     "t": "Gear lever lock — <b>UNLOCKED</b>",
+     "note": "Last chance to look.",
+     "want": {
+      "gearLock": "unlocked"
+     },
+     "page": 110
+    },
+    {
+     "g": "3 · Take-off run",
+     "t": "Hold the wheel brakes",
+     "want": {
+      "wheelBrake": "held"
+     },
+     "page": 111
+    },
+    {
+     "g": "3 · Take-off run",
+     "t": "Throttle — full afterburner",
+     "want": {
+      "throttle": "afb"
+     },
+     "page": 111
+    },
+    {
+     "g": "3 · Take-off run",
+     "t": "AFB and NOZZLE OPEN — on, then let go of the brakes",
+     "note": "Both green. No light, no afterburner.",
+     "want": {
+      "wheelBrake": "released"
+     },
+     "check": "AFB and NOZZLE OPEN lights",
+     "page": 111
+    },
+    {
+     "g": "3 · Take-off run",
+     "t": "Steer with the rudder only",
+     "note": "Touching a brake now costs a tyre or the runway.",
+     "fly": {
+      "ias": 108,
+      "alt": 0,
+      "ground": 0
+     },
+     "page": 111
+    },
+    {
+     "g": "3 · Take-off run",
+     "t": "At <b>250 km/h</b> — stick back, nose to <b>4-5°</b>",
+     "note": "Ten degrees on the angle of attack gauge is the other way to read it. Have the nose up before 300: the tyres burst if it stays down.",
+     "fly": {
+      "ias": 135,
+      "pitch": 5,
+      "aoa": 10
+     },
+     "page": 111
+    },
+    {
+     "g": "3 · Take-off run",
+     "t": "Off the ground at <b>350-360 km/h</b>",
+     "note": "About 15 to 17 seconds from brake release in a clean jet.",
+     "fly": {
+      "ias": 192,
+      "pitch": 5
+     },
+     "page": 111
+    },
+    {
+     "g": "4 · Clean up",
+     "t": "Above <b>10 m</b> — gear lever <b>UP</b>",
+     "note": "Green lights go out, then come back red when the legs are in.",
+     "want": {
+      "gearLever": "up"
+     },
+     "check": "Three red gear lights",
+     "fly": {
+      "ias": 200,
+      "alt": 33,
+      "pitch": 10
+     },
+     "page": 112
+    },
+    {
+     "g": "4 · Clean up",
+     "t": "Gear lever — <b>NEUTRAL</b>",
+     "note": "Not optional. Left at UP it keeps the wheel brakes on and empties the air you need to stop with.",
+     "want": {
+      "gearLever": "neutral"
+     },
+     "check": "Main air pressure steady",
+     "page": 112
+    },
+    {
+     "g": "4 · Clean up",
+     "t": "GEAR DOWN light with the flaps still out",
+     "note": "It means the opposite of what it says: flaps down, wheels up.",
+     "check": "GEAR DOWN red, FLAPS OUT green",
+     "page": 112
+    },
+    {
+     "g": "4 · Clean up",
+     "t": "Above <b>100 m</b> — flaps <b>UP</b>",
+     "want": {
+      "flapUp": "in"
+     },
+     "fly": {
+      "alt": 328
+     },
+     "page": 112
+    },
+    {
+     "g": "4 · Clean up",
+     "t": "FLAPS OUT and GEAR DOWN — out",
+     "check": "Both lights dark",
+     "page": 112
+    },
+    {
+     "g": "4 · Clean up",
+     "t": "Climb at <b>360-380 km/h</b>, <b>15°</b> nose up",
+     "fly": {
+      "ias": 200,
+      "pitch": 15
+     },
+     "page": 114
+    },
+    {
+     "g": "4 · Clean up",
+     "t": "By <b>600 m</b> — at least <b>600 km/h</b>",
+     "note": "Radar altimeter for the height.",
+     "fly": {
+      "ias": 324,
+      "alt": 1969
+     },
+     "page": 114
+    },
+    {
+     "g": "4 · Clean up",
+     "t": "Throttle — <b>95 %</b> N1, afterburner out",
+     "want": {
+      "throttle": "mil"
+     },
+     "check": "AFB light out",
+     "page": 114
+    }
+   ]
+  },
+  {
+   "id": "landing",
+   "phase": "landing",
+   "crew": "pilot",
+   "name": "Landing",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Before the descent",
+     "t": "Light switch — <b>LANDING</b> (up)",
+     "want": {
+      "lightSw": "landing"
+     },
+     "page": 121
+    },
+    {
+     "g": "1 · Before the descent",
+     "t": "Navigation lights — <b>BRIGHT</b>",
+     "want": {
+      "navLights": "bright"
+     },
+     "page": 121
+    },
+    {
+     "g": "1 · Before the descent",
+     "t": "Nosewheel brake — <b>ON</b> (horizontal)",
+     "note": "More braking, if the runway is short.",
+     "want": {
+      "noseBrake": "on"
+     },
+     "page": 121
+    },
+    {
+     "g": "1 · Before the descent",
+     "t": "Main air pressure — above <b>10</b> kg/cm²",
+     "note": "Below that you have neither brakes nor a chute door. The emergency brake lever gives half the braking.",
+     "check": "Air pressure gauge, right console",
+     "page": 121
+    },
+    {
+     "g": "1 · Before the descent",
+     "t": "Descend at <b>600-700 km/h</b>, <b>10 m/s</b> down",
+     "fly": {
+      "ias": 351,
+      "vs": -1968
+     },
+     "page": 121
+    },
+    {
+     "g": "1 · Before the descent",
+     "t": "Autopilot STAB — if you want it",
+     "note": "It damps the wobble in pitch and bank. Optional.",
+     "want": {
+      "sauStab": "on"
+     },
+     "check": "Green STAB light",
+     "page": 121
+    },
+    {
+     "g": "2 · Approach",
+     "t": "Level at <b>1000 m</b>, <b>600 km/h</b>",
+     "fly": {
+      "ias": 324,
+      "alt": 3281
+     },
+     "page": 122
+    },
+    {
+     "g": "2 · Approach",
+     "t": "Throttle — <b>80 %</b> N1",
+     "note": "Inside the LND marks on the quadrant.",
+     "want": {
+      "throttle": "lnd"
+     },
+     "page": 122
+    },
+    {
+     "g": "2 · Approach",
+     "t": "At <b>500 km/h</b> — gear lever <b>DOWN</b>",
+     "note": "Red lights go out, green come on. Never above 600.",
+     "want": {
+      "gearLever": "down"
+     },
+     "check": "Three green gear lights",
+     "fly": {
+      "ias": 270,
+      "alt": 3281
+     },
+     "page": 122
+    },
+    {
+     "g": "2 · Approach",
+     "t": "Down at <b>5-10 m/s</b>, no slower than <b>400 km/h</b>",
+     "note": "Read the sink rate on the DA-200.",
+     "fly": {
+      "ias": 243,
+      "vs": -1378
+     },
+     "page": 122
+    },
+    {
+     "g": "2 · Approach",
+     "t": "At <b>600 m</b>, below 500 km/h — flaps <b>T/OFF</b>, 25°",
+     "want": {
+      "flapTo": "in"
+     },
+     "fly": {
+      "alt": 1969
+     },
+     "page": 122
+    },
+    {
+     "g": "2 · Approach",
+     "t": "FLAPS OUT — on",
+     "check": "Green FLAPS OUT light",
+     "page": 122
+    },
+    {
+     "g": "3 · Final",
+     "t": "About <b>6 m/s</b> down, slowing to <b>380 km/h</b>",
+     "note": "With the throttle, not the airbrakes.",
+     "fly": {
+      "ias": 205,
+      "vs": -1181
+     },
+     "page": 123
+    },
+    {
+     "g": "3 · Final",
+     "t": "Listen for the markers — <b>4 km</b>, then <b>1 km</b> out",
+     "note": "MARKER lights and beeps over each one, where the field has them.",
+     "check": "MARKER light",
+     "page": 123
+    },
+    {
+     "g": "3 · Final",
+     "t": "Outer marker, <b>300 m</b>, 380 km/h — flaps <b>LAND</b>, 45°",
+     "note": "Four kilometers to go.",
+     "want": {
+      "flapLand": "in"
+     },
+     "fly": {
+      "ias": 205,
+      "alt": 984
+     },
+     "page": 123
+    },
+    {
+     "g": "3 · Final",
+     "t": "Keep the runway threshold just above the nose",
+     "note": "If you lose sight of it you are too slow: lower the nose and add power, but no afterburner.",
+     "check": "Threshold in the windscreen",
+     "page": 124
+    },
+    {
+     "g": "3 · Final",
+     "t": "Throttle — <b>83-87 %</b> N1",
+     "want": {
+      "throttle": "lnd"
+     },
+     "check": "Needle 1 between 83 and 87",
+     "page": 124
+    },
+    {
+     "g": "3 · Final",
+     "t": "<b>1 km</b> out: <b>80 m</b>, <b>5 m/s</b>, <b>340 km/h</b>",
+     "note": "That speed is the floor.",
+     "fly": {
+      "ias": 184,
+      "alt": 262,
+      "vs": -984
+     },
+     "page": 124
+    },
+    {
+     "g": "3 · Final",
+     "t": "Over the numbers at <b>2 m</b> — power off gently",
+     "note": "Small stick movements; she still wants to fly and will bounce. Fast and soft beats slow and hard, but never above 360.",
+     "fly": {
+      "ias": 178,
+      "alt": 7
+     },
+     "page": 124
+    },
+    {
+     "g": "4 · Roll-out",
+     "t": "Main wheels down — throttle <b>IDLE</b>, nose at <b>5°</b>",
+     "note": "Let the wing slow you.",
+     "want": {
+      "throttle": "min"
+     },
+     "fly": {
+      "pitch": 5,
+      "alt": 0
+     },
+     "page": 124
+    },
+    {
+     "g": "4 · Roll-out",
+     "t": "Below <b>320 km/h</b> — drag chute <b>OUT</b>",
+     "note": "Both main wheels firmly on. Any faster and the cable snaps.",
+     "want": {
+      "chuteOut": "pressed"
+     },
+     "fly": {
+      "ias": 167
+     },
+     "page": 125
+    },
+    {
+     "g": "4 · Roll-out",
+     "t": "Tap the wheel brakes",
+     "note": "Short presses, and not above 300.",
+     "want": {
+      "wheelBrake": "held"
+     },
+     "fly": {
+      "ias": 81
+     },
+     "page": 125
+    },
+    {
+     "g": "4 · Roll-out",
+     "t": "At <b>15-20 km/h</b> — chute cover open, chute <b>JETTISON</b>",
+     "want": {
+      "chuteCover": "open",
+      "chuteDrop": "pressed"
+     },
+     "fly": {
+      "ias": 10
+     },
+     "page": 125
+    },
+    {
+     "g": "4 · Roll-out",
+     "t": "Mirror — chute gone",
+     "check": "Nothing trailing in the periscope",
+     "page": 125
+    },
+    {
+     "g": "4 · Roll-out",
+     "t": "Nosewheel brake — <b>OFF</b> (vertical)",
+     "note": "To be able to turn off the runway.",
+     "want": {
+      "noseBrake": "off"
+     },
+     "page": 126
+    },
+    {
+     "g": "4 · Roll-out",
+     "t": "Autopilot — off",
+     "note": "AP OFF on the stick, if you used STAB.",
+     "want": {
+      "apOff": "pressed",
+      "sauStab": "off"
+     },
+     "check": "SAU panel dark",
+     "page": 126
+    }
+   ]
+  },
+  {
+   "id": "r60",
+   "phase": "combat",
+   "crew": "pilot",
+   "name": "R-60 shot with radar",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Missiles",
+     "t": "IR-SAR HEAT — <b>ON</b>",
+     "want": {
+      "irHeat": "on"
+     },
+     "page": 201
+    },
+    {
+     "g": "1 · Missiles",
+     "t": "MSL RKT LNCH — <b>ON</b>",
+     "note": "Missile master arm, up.",
+     "want": {
+      "mslArm": "on"
+     },
+     "page": 201
+    },
+    {
+     "g": "1 · Missiles",
+     "t": "PYLON 1-2 and 3-4 PWR — <b>ON</b>",
+     "note": "At least the pair that carries your R-60s.",
+     "want": {
+      "pyl12": "on",
+      "pyl34": "on"
+     },
+     "page": 201
+    },
+    {
+     "g": "1 · Missiles",
+     "t": "SIGHT — <b>ON</b>",
+     "want": {
+      "sightPwr": "on"
+     },
+     "page": 201
+    },
+    {
+     "g": "1 · Missiles",
+     "t": "Master mode — <b>AIR</b>",
+     "want": {
+      "masterMode": "air"
+     },
+     "page": 201
+    },
+    {
+     "g": "1 · Missiles",
+     "t": "Weapon selector — IR-SAR <b>1</b>",
+     "note": "One missile per press. The trigger then goes through pylons 1, 2, 3 and 4 until it finds a heat-seeker.",
+     "want": {
+      "wpnSel": "ir-1"
+     },
+     "page": 201
+    },
+    {
+     "g": "1 · Missiles",
+     "t": "Missile type — <b>IR</b>",
+     "want": {
+      "mslType": "ir"
+     },
+     "page": 201
+    },
+    {
+     "g": "2 · Sight",
+     "t": "Pipper — <b>ON</b>, fixed net — <b>ON</b>",
+     "note": "Brightness of both to taste.",
+     "want": {
+      "pipper": "on",
+      "netSw": "on"
+     },
+     "page": 202
+    },
+    {
+     "g": "2 · Sight",
+     "t": "GN / LNC — <b>LNC</b>",
+     "want": {
+      "sightGun": "lnc"
+     },
+     "page": 202
+    },
+    {
+     "g": "2 · Sight",
+     "t": "S / B — <b>S</b>",
+     "note": "Shoot, not bomb.",
+     "want": {
+      "sightShoot": "shoot"
+     },
+     "page": 202
+    },
+    {
+     "g": "2 · Sight",
+     "t": "AUT / MAN — <b>AUT</b>",
+     "want": {
+      "sightAuto": "auto"
+     },
+     "page": 202
+    },
+    {
+     "g": "2 · Sight",
+     "t": "MSL / GYRO — <b>MSL</b>",
+     "note": "The pipper stands still now. It is an aiming mark and follows nobody.",
+     "want": {
+      "sightMsl": "msl"
+     },
+     "page": 202
+    },
+    {
+     "g": "2 · Sight",
+     "t": "SRZO and TYP.81 — <b>ON</b>, code as briefed",
+     "want": {
+      "srzoPwr": "on",
+      "typ81": "on"
+     },
+     "page": 202
+    },
+    {
+     "g": "3 · Radar",
+     "t": "Radar — <b>STANDBY</b> for <b>3 to 5</b> minutes",
+     "note": "The coolant lasts 35 to 40 minutes in standby, much less when it transmits.",
+     "want": {
+      "radarMode": "stby"
+     },
+     "page": 203
+    },
+    {
+     "g": "3 · Radar",
+     "t": "Radar — <b>ON</b>",
+     "want": {
+      "radarMode": "on"
+     },
+     "check": "Sweep on the radar screen",
+     "page": 203
+    },
+    {
+     "g": "3 · Radar",
+     "t": "LOW ALT switch — as the height asks",
+     "note": "Middle cleans up ground clutter from the side lobes, up tilts the antenna 1.5 degrees.",
+     "want": {
+      "radarLow": "comp"
+     },
+     "page": 203
+    },
+    {
+     "g": "3 · Radar",
+     "t": "IFF button — interrogate the contact",
+     "note": "Two lines are a friend, one line is not. It works before the lock only.",
+     "want": {
+      "radIff": "pressed"
+     },
+     "check": "= friendly, – unknown",
+     "page": 203
+    },
+    {
+     "g": "3 · Radar",
+     "t": "Turn until the contact is on the center line",
+     "note": "The antenna does not steer. The whole aircraft does.",
+     "check": "Contact inside the narrow rectangle",
+     "page": 204
+    },
+    {
+     "g": "3 · Radar",
+     "t": "Twist grip — cue over the contact",
+     "note": "It moves up and down only.",
+     "want": {
+      "twistGrip": "onTarget"
+     },
+     "page": 204
+    },
+    {
+     "g": "3 · Radar",
+     "t": "Lock-on button — hold <b>3 to 5</b> seconds",
+     "note": "The picture changes from a map to the view ahead.",
+     "want": {
+      "radLock": "pressed"
+     },
+     "check": "Screen in lock mode",
+     "page": 204
+    },
+    {
+     "g": "3 · Radar",
+     "t": "LOCK light — on",
+     "check": "Green LOCK on the sight",
+     "page": 205
+    },
+    {
+     "g": "3 · Radar",
+     "t": "Fly the blip into the circle",
+     "note": "You are in radar range, seldom yet in missile range. The radar guides you, not the R-60.",
+     "check": "Blip inside the boresight circle",
+     "page": 205
+    },
+    {
+     "g": "4 · Shot",
+     "t": "Get behind him, target in the center of the net",
+     "note": "The guide lists the R-60M as able to lock from any side, but good only to about 4 km. From behind it is the surest.",
+     "check": "Target under the pipper",
+     "page": 206
+    },
+    {
+     "g": "4 · Shot",
+     "t": "Tone, LNCH light and the 62 light",
+     "note": "All three together mean the R-60 sees him.",
+     "check": "Growl in the headset, LNCH red, 62 green",
+     "page": 206
+    },
+    {
+     "g": "4 · Shot",
+     "t": "EGRESS light — if it comes on, pull away",
+     "note": "You are about to hit him with the aircraft.",
+     "check": "EGRESS dark",
+     "page": 206
+    },
+    {
+     "g": "4 · Shot",
+     "t": "Safety up, weapon release — hold until it goes",
+     "want": {
+      "wpnSafety": "open",
+      "wpnRel": "pressed"
+     },
+     "page": 207
+    },
+    {
+     "g": "4 · Shot",
+     "t": "ENGINE START runs about <b>5 s</b>",
+     "note": "The starter cuts in by itself so that missile smoke in the intake cannot put the engine out. Leave the throttle alone.",
+     "check": "ENGINE START on, then out",
+     "page": 207
+    },
+    {
+     "g": "4 · Shot",
+     "t": "RESET — drop the radar lock",
+     "want": {
+      "radReset": "pressed"
+     },
+     "check": "LOCK light out",
+     "page": 207
+    }
+   ]
+  },
+  {
+   "id": "shutdown",
+   "phase": "shutdown",
+   "crew": "pilot",
+   "name": "Shutdown",
+   "source": "derived",
+   "steps": [
+    {
+     "g": "1 · Make it safe",
+     "t": "Stop on the stand, throttle — <b>MIN</b>",
+     "note": "There is no parking brake in the guide. Hold the brake lever until the chocks are in.",
+     "want": {
+      "throttle": "min"
+     }
+    },
+    {
+     "g": "1 · Make it safe",
+     "t": "Weapons — MSL RKT LNCH, GUN, both pylons and IR-SAR HEAT <b>OFF</b>",
+     "note": "Master arm first.",
+     "want": {
+      "mslArm": "off",
+      "gunPwr": "off",
+      "pyl12": "off",
+      "pyl34": "off",
+      "irHeat": "off"
+     }
+    },
+    {
+     "g": "1 · Make it safe",
+     "t": "Weapon release cover — closed",
+     "want": {
+      "wpnSafety": "closed"
+     }
+    },
+    {
+     "g": "1 · Make it safe",
+     "t": "Second-stage afterburner — <b>OFF</b>",
+     "want": {
+      "secondAfb": "off"
+     }
+    },
+    {
+     "g": "1 · Make it safe",
+     "t": "Radar — <b>OFF</b>",
+     "note": "The coolant boils away for as long as it is warm.",
+     "want": {
+      "radarMode": "off"
+     }
+    },
+    {
+     "g": "1 · Make it safe",
+     "t": "Lights — <b>OFF</b>",
+     "want": {
+      "lightSw": "off",
+      "navLights": "off"
+     }
+    },
+    {
+     "g": "1 · Make it safe",
+     "t": "Flaps — <b>UP</b>",
+     "note": "While the engine still gives hydraulic pressure.",
+     "want": {
+      "flapUp": "in"
+     },
+     "check": "FLAPS OUT light out"
+    },
+    {
+     "g": "2 · Systems off",
+     "t": "AP PITCH and AP — <b>OFF</b>",
+     "note": "Autopilot before the gyros it leans on.",
+     "want": {
+      "apPitch": "off",
+      "apPwr": "off"
+     }
+    },
+    {
+     "g": "2 · Systems off",
+     "t": "Main and emergency pitot heat — <b>OFF</b>",
+     "want": {
+      "pitotHeat": "off",
+      "pitotHeatE": "off"
+     }
+    },
+    {
+     "g": "2 · Systems off",
+     "t": "Pipper, fixed net, SIGHT and CAM — <b>OFF</b>",
+     "want": {
+      "pipper": "off",
+      "netSw": "off",
+      "sightPwr": "off",
+      "camPwr": "off"
+     }
+    },
+    {
+     "g": "2 · Systems off",
+     "t": "SRZO, TYP.81, ATC and RWR — <b>OFF</b>",
+     "want": {
+      "srzoPwr": "off",
+      "typ81": "off",
+      "atcPwr": "off",
+      "rwrPwr": "off"
+     }
+    },
+    {
+     "g": "2 · Systems off",
+     "t": "FDS, RSBN, RAD ALT, ARC and FLIGHT REC — <b>OFF</b>",
+     "want": {
+      "fdsPwr": "off",
+      "rsbnPwr": "off",
+      "radAlt": "off",
+      "arcPwr": "off",
+      "fltRec": "off"
+     }
+    },
+    {
+     "g": "2 · Systems off",
+     "t": "CONE, PUMP UNIT and TRIM SYSTEM — <b>OFF</b>",
+     "want": {
+      "conePwr": "off",
+      "hydPump": "off",
+      "trimPwr": "off"
+     }
+    },
+    {
+     "g": "2 · Systems off",
+     "t": "Gyros No 1 and No 2 — <b>OFF</b>",
+     "want": {
+      "gyro1": "off",
+      "gyro2": "off"
+     }
+    },
+    {
+     "g": "3 · Engine",
+     "t": "Gear lever lock — <b>LOCKED</b>",
+     "note": "So that nobody folds the jet on the stand.",
+     "want": {
+      "gearLock": "locked",
+      "gearLever": "neutral"
+     }
+    },
+    {
+     "g": "3 · Engine",
+     "t": "Canopy — seal, lock, then <b>OPEN</b>",
+     "note": "The seal goes first, or the canopy is held by its own air.",
+     "want": {
+      "canopySeal": "open",
+      "canopyLock": "unlocked",
+      "canopy": "open"
+     }
+    },
+    {
+     "g": "3 · Engine",
+     "t": "Engine stop lever, throttle — <b>STOP</b>",
+     "want": {
+      "throttle": "stop",
+      "throttleLock": "locked"
+     },
+     "check": "Both tachometer needles run down"
+    },
+    {
+     "g": "3 · Engine",
+     "t": "All three fuel pumps — <b>OFF</b>",
+     "note": "After the engine has stopped, not before.",
+     "want": {
+      "pump1": "off",
+      "pump3": "off",
+      "pumpDisp": "off"
+     }
+    },
+    {
+     "g": "3 · Engine",
+     "t": "ENG APU and FIRE EXT — <b>OFF</b>",
+     "note": "The extinguisher last of the two, once nothing burns.",
+     "want": {
+      "apuSw": "off",
+      "fireExt": "off"
+     }
+    },
+    {
+     "g": "4 · Dark",
+     "t": "AC and DC generators — <b>OFF</b>",
+     "want": {
+      "acGen": "off",
+      "dcGen": "off"
+     }
+    },
+    {
+     "g": "4 · Dark",
+     "t": "RADIO — <b>OFF</b>",
+     "want": {
+      "radioPwr": "off"
+     }
+    },
+    {
+     "g": "4 · Dark",
+     "t": "Battery heat and both inverters — <b>OFF</b>",
+     "want": {
+      "battHeat": "off",
+      "inv1": "off",
+      "inv2": "off"
+     }
+    },
+    {
+     "g": "4 · Dark",
+     "t": "Battery — <b>OFF</b>",
+     "note": "Last.",
+     "want": {
+      "battSw": "off"
+     }
+    }
+   ]
+  }
+ ],
+ "numbers": [
+  {
+   "what": "battery voltage needed to start",
+   "value": "24.5 V",
+   "page": 95
+  },
+  {
+   "what": "radio warm-up",
+   "value": "5 seconds",
+   "page": 96
+  },
+  {
+   "what": "starter button hold",
+   "value": "4 seconds",
+   "page": 97
+  },
+  {
+   "what": "time from starter to idle",
+   "value": "45 seconds",
+   "page": 98
+  },
+  {
+   "what": "EGT limit during the start",
+   "value": "700 deg C",
+   "page": 98
+  },
+  {
+   "what": "idle N1",
+   "value": "35 %",
+   "page": 98
+  },
+  {
+   "what": "idle N2",
+   "value": "50 %",
+   "page": 98
+  },
+  {
+   "what": "hydraulic pressure after the start",
+   "value": "170 kg/cm2",
+   "page": 98
+  },
+  {
+   "what": "oil pressure at idle, minimum",
+   "value": "1 kg/cm2",
+   "page": 98
+  },
+  {
+   "what": "FDS button hold",
+   "value": "5 seconds",
+   "page": 100
+  },
+  {
+   "what": "radar warm-up in the start procedure",
+   "value": "5 minutes",
+   "page": 102
+  },
+  {
+   "what": "fuel gauge: clean / 490 L belly / 800 L belly",
+   "value": "2850 / 3340 / 3650 L",
+   "page": 102
+  },
+  {
+   "what": "fuel gauge with two wing tanks: 490 L belly / 800 L belly",
+   "value": "4320 / 4630 L",
+   "page": 102
+  },
+  {
+   "what": "air pressure for taxi and landing, minimum",
+   "value": "10 kg/cm2",
+   "page": 108
+  },
+  {
+   "what": "taxi speed straight",
+   "value": "40-60 km/h",
+   "page": 109
+  },
+  {
+   "what": "taxi N1: get rolling / hold",
+   "value": "80 / 65 %",
+   "page": 109
+  },
+  {
+   "what": "taxi speed in turns",
+   "value": "15-20 km/h",
+   "page": 109
+  },
+  {
+   "what": "take-off flaps",
+   "value": "25 deg",
+   "page": 110
+  },
+  {
+   "what": "nose up at",
+   "value": "250 km/h",
+   "page": 111
+  },
+  {
+   "what": "latest rotation before tyres burst",
+   "value": "300 km/h",
+   "page": 116
+  },
+  {
+   "what": "lift-off",
+   "value": "350-360 km/h",
+   "page": 111
+  },
+  {
+   "what": "take-off run time, clean",
+   "value": "15 to 17 seconds",
+   "page": 111
+  },
+  {
+   "what": "gear up / flaps up height",
+   "value": "10 / 100 m",
+   "page": 112
+  },
+  {
+   "what": "initial climb",
+   "value": "360-380 km/h, 15 deg",
+   "page": 114
+  },
+  {
+   "what": "afterburner off at N1",
+   "value": "95 %",
+   "page": 114
+  },
+  {
+   "what": "gear down height and speed",
+   "value": "1000 m, 500 km/h",
+   "page": 122
+  },
+  {
+   "what": "gear limit speed",
+   "value": "600 km/h",
+   "page": 148
+  },
+  {
+   "what": "flaps 25 at / flaps 45 at",
+   "value": "600 / 300 m",
+   "page": 127
+  },
+  {
+   "what": "final approach speed at the outer marker",
+   "value": "380 km/h",
+   "page": 123
+  },
+  {
+   "what": "outer / inner marker distance",
+   "value": "4 / 1 km",
+   "page": 123
+  },
+  {
+   "what": "final N1",
+   "value": "83-87 %",
+   "page": 124
+  },
+  {
+   "what": "speed and height 1 km out",
+   "value": "340 km/h, 80 m, 5 m/s",
+   "page": 124
+  },
+  {
+   "what": "touchdown speed limit",
+   "value": "330 km/h",
+   "page": 148
+  },
+  {
+   "what": "drag chute limit speed",
+   "value": "320 km/h",
+   "page": 125
+  },
+  {
+   "what": "wheel brakes below",
+   "value": "300 km/h",
+   "page": 129
+  },
+  {
+   "what": "maximum N1 dry / afterburner, N2",
+   "value": "101.5 / 103.5, 107.5 %",
+   "page": 138
+  },
+  {
+   "what": "maximum EGT dry / afterburner",
+   "value": "780 / 850 deg C",
+   "page": 138
+  },
+  {
+   "what": "oil pressure in steady running",
+   "value": "3-4 kg/cm2",
+   "page": 134
+  },
+  {
+   "what": "second-stage afterburner time limit",
+   "value": "3 min",
+   "page": 137
+  },
+  {
+   "what": "air relight: speed above / below 8,000 m",
+   "value": "550 / 450 km/h",
+   "page": 139
+  },
+  {
+   "what": "low fuel light",
+   "value": "450 L, 12 minutes",
+   "page": 144
+  },
+  {
+   "what": "radar coolant: standby / transmitting",
+   "value": "35 to 40 / 20-25 minutes",
+   "page": 152
+  },
+  {
+   "what": "R-60M range, maximum / effective",
+   "value": "8 / 4 km",
+   "page": 177
+  },
+  {
+   "what": "minimum speed in the air",
+   "value": "500 km/h",
+   "page": 148
+  },
+  {
+   "what": "radar lock button hold",
+   "value": "3 to 5 seconds",
+   "page": 204
+  }
+ ],
+ "systems": [
+  "Battery on gives DC for lights, radio and starter. The two PO-750 inverters make AC from it for gyros and radio aids. Under 24.5 V the ground crew has to plug in ground power (battery switch doubles as the ground power switch).",
+  "The three pump switches feed the engine: groups 1 and 3 fill the dispenser tank, the dispenser pump feeds the engine.",
+  "Electric start, no APU and no air needed: ENG APU is only the breaker of the starter-generator. Stop lever unlocked, throttle at MIN, mode NORMAL, then the starter button held 4 s or longer.",
+  "ENGINE START lights and the sequence runs alone; throttle half an inch past MIN when the RPM moves. About 45 s to idle: N1 35 %, N2 50 %, light out. The OIL lamp goes out above 1 kg/cm2.",
+  "BOOSTER PRESSURE and HYDRAULIC PRESSURE are lit until the pumps reach about 170 kg/cm2, DC GEN and AC GEN until the generators come on line. NOZZLE OPEN stays lit at idle.",
+  "Switching gyros and avionics on while ENGINE START is still lit can overload the battery and abort the start.",
+  "Autopilot power goes on only after the gyros have erected (placard on the panel). The NPP needs the FDS button held for about 5 s to find magnetic heading.",
+  "Preset in a fresh jet according to the guide: starter NORMAL, aileron booster on, second afterburner off, auto gear brake on, AFB on, ARU, SPS, anti-surge doors and cone all AUTO, fuel gauge set.",
+  "Radar: OFF, STANDBY, ON. Three to five minutes of standby before it works; without it no cue on the screen. It is cooled by alcohol that boils off, and it fails if it is run dry.",
+  "Air pressure is a fixed store: brakes, automatic wheel braking with the gear lever at UP, and the chute doors all use it. No air means no brakes and no chute. The emergency brake lever gives about half braking on the main wheels.",
+  "SORC (master caution) stays on until the canopy is locked and sealed.",
+  "Gear lever has three places. UP retracts and brakes the wheels, NEUTRAL shuts the air off, DOWN extends. Lights: green down, dark moving, red up. GEAR DOWN lights when the flaps are out and the gear is up. The lock bar must be up or the lever does not move.",
+  "No nosewheel steering: brake lever on the stick plus pedals. The nosewheel brake lever horizontal adds the front brake and drags in turns.",
+  "Afterburner needs the AFB breaker; AFB and NOZZLE OPEN light when it burns. Second stage has its own switch and its own light.",
+  "The engine starter runs by itself for about 5 s after a missile leaves, to keep the engine lit.",
+  "Flap buttons UP, T/OFF (25 deg) and LAND (45 deg) replace one another; the gear lamps panel shows FLAPS OUT for either."
+ ],
+ "wrongStart": {
+  "mslArm": "on",
+  "radarMode": "on",
+  "lightSw": "landing",
+  "noseBrake": "off",
+  "wpnSafety": "open",
+  "secondAfb": "on"
+ },
+ "openQuestions": [
+  "Cold positions were read off guide pictures taken before the step in question (pages 95 to 100, 103 to 105) or from the steps the guide marks as preset. What it never shows before setting is unknown: inverters, battery heat, battery, generators, fuel pumps, radio power, ENG APU, FIRE EXT, TYP.81, RWR, pipper and net. The guide only says that steps without the preset mark are not already done, which suggests off for all of them.",
+  "Navigation lights: the panel shows DIM, NORMAL and BRIGHT; the lever points straight down in the cold pictures. That fourth position is taken to be OFF, its label (NAVL) does not say so.",
+  "Gear lever: in the pictures of the parked jet (page 105) it stands where the guide elsewhere shows NEUTRAL, not DOWN. Worth one look in DCS.",
+  "AIR/GND at GND, missile type at SAR, LNC, S, AUT and GYRO as cold positions come from pictures 103 and 104 of the start-up; the guide never mentions them there. The weapon selector is too dark to read.",
+  "IFF code selector: only codes 1 and 2 are visible in the guide. How many positions it has is not stated.",
+  "WAVES: found at channel 3 in the pictures; the guide says to leave it.",
+  "Radar warm-up is 5 minutes on page 102 and 3 to 5 minutes elsewhere.",
+  "Page 98 gives the hydraulic pressure in km/cm2, plainly kg/cm2.",
+  "Initial climb is 15 degrees in the steps (114) and 10, then 15 after 100 m, in the summary (115). The fly blocks follow the summary up to 100 m and the steps after it.",
+  "Touchdown speed: below 340 over the threshold (127), 330 as a limit (148), tyre trouble above 360 (129). 330 is used.",
+  "Fuel gauge figures differ between pages: 2850 clean on 102, 2840 on 141, 2750 after dropping tanks on 143.",
+  "Flap buttons: the guide does not say which one is down in a cold jet, nor whether they stay in mechanically; there is also a flap reset button it does not explain.",
+  "Brightness, volume, twist grip and trim states (min / mid / max, low / onTarget and so on) are names chosen here for controls without marked positions.",
+  "No chocks, parking brake or shutdown anywhere in the guide. The shutdown order is derived; how the stop lever is worked to bring the throttle back to STOP is only hinted at on page 98."
+ ]
+}

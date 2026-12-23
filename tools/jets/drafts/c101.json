@@ -1,0 +1,2164 @@
+{
+ "id": "c101",
+ "name": "C-101CC Aviojet",
+ "guide": "C-101CC",
+ "seats": 2,
+ "photos": [
+  {
+   "view": "front",
+   "label": "Instrument Panel",
+   "shows": "The whole white instrument panel straight on: ANTISKID, WARNING and CAUTION lights, trim and airbrake/flap indicators, V/UHF radio, standby horizon, ADI and HSI, engine gauges and voltmeter, SCAR weapons panel at the bottom left, the small switch panel under the HSI.",
+   "how": "Front seat, eyes level with the middle of the panel, zoomed until the panel fills the frame. Pilot body off with RSHIFT+P. The stick hides only the pedestal from here.",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "pedestal",
+   "altOf": "front",
+   "label": "Pedestal",
+   "shows": "AHRS compass panel (COMP selector, sync indicator) and the IFF panel with its MASTER selector.",
+   "how": "Lean forward and look down between the knees past the stick; hold the stick aft or to one side so it clears both panels. Pilot body off.",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "lsub",
+   "label": "Left Sub-Panel",
+   "shows": "Canopy lock lever, gear indicator and gear handle, parking brake handle, AOA-STALL switches, PITOT HEAT, landing light switches.",
+   "how": "Turn left and slightly down, square to the panel left of the instrument panel. The parking brake handle can cover the stall warning power switch; shift your head until both AOA-STALL switches show.",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "lcon",
+   "label": "Left Console",
+   "shows": "FUEL and ENGINE panels, throttle quadrant with the flaps lever, EMERGENCY panel with the seat switch.",
+   "how": "Look straight down at the left console. Throttle at STOP so it is clear of the ENGINE panel. Pilot body off.",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "rsub",
+   "label": "Right Sub-Panel",
+   "shows": "The two columns of warning captions (CAWS) and the electrical switches beside them, including both battery OFF indicators.",
+   "how": "Turn right and slightly down, square to the panel right of the instrument panel. The canopy strut must not cross the switches.",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "rcon",
+   "label": "Right Console",
+   "shows": "Oxygen gauges, LIGHTING, VHF-NAV and AUDIO panels, and the oxygen lever on the wall above them.",
+   "how": "Look down and right far enough to keep the oxygen lever in the frame. Pilot body off so the kneeboard is out of the way.",
+   "state": "cold and dark, daylight"
+  }
+ ],
+ "controls": [
+  {
+   "id": "parkBrake",
+   "name": "PARKING brake handle (yellow and black)",
+   "kind": "lever",
+   "states": [
+    "released",
+    "engaged"
+   ],
+   "cold": "unknown",
+   "view": "lsub",
+   "panel": "left sub-panel, below the gear handle",
+   "page": 26
+  },
+  {
+   "id": "gearLever",
+   "name": "Landing gear handle (red knob)",
+   "kind": "lever",
+   "states": [
+    "up",
+    "down"
+   ],
+   "cold": "down",
+   "view": "lsub",
+   "panel": "left sub-panel",
+   "page": 89
+  },
+  {
+   "id": "stallPwr",
+   "name": "AOA-STALL WNG power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "lsub",
+   "panel": "left sub-panel, just left of the parking brake handle",
+   "page": 26
+  },
+  {
+   "id": "pitotHeat",
+   "name": "PITOT HEAT pushlight",
+   "kind": "push",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "lsub",
+   "panel": "left sub-panel",
+   "page": 26
+  },
+  {
+   "id": "canopyLock",
+   "name": "Canopy locking lever (yellow; forward is locked)",
+   "kind": "lever",
+   "states": [
+    "unlocked",
+    "locked"
+   ],
+   "cold": "unlocked",
+   "view": "lsub",
+   "panel": "top left, beside the instrument panel",
+   "page": 22
+  },
+  {
+   "id": "canopyHandle",
+   "name": "Canopy handle",
+   "kind": "lever",
+   "states": [
+    "open",
+    "closed"
+   ],
+   "cold": "open",
+   "view": "none",
+   "panel": "left canopy frame",
+   "page": 22
+  },
+  {
+   "id": "throttle",
+   "name": "Throttle",
+   "kind": "lever",
+   "states": [
+    "stop",
+    "idle",
+    "max"
+   ],
+   "cold": "stop",
+   "view": "none",
+   "panel": "left console",
+   "page": 20
+  },
+  {
+   "id": "speedBrake",
+   "name": "Speed brake switch (thumb, on the throttle)",
+   "kind": "sw",
+   "states": [
+    "in",
+    "neutral",
+    "out"
+   ],
+   "cold": "unknown",
+   "view": "none",
+   "panel": "throttle grip",
+   "page": 21
+  },
+  {
+   "id": "ignSw",
+   "name": "ENGINE START ignition switch (CONT IGN / off / START)",
+   "kind": "sw",
+   "states": [
+    "contign",
+    "off",
+    "start"
+   ],
+   "cold": "off",
+   "view": "lcon",
+   "panel": "ENGINE panel, left console",
+   "page": 23
+  },
+  {
+   "id": "starterSw",
+   "name": "Starter mode switch (NORMAL / off / CRANK)",
+   "kind": "sw",
+   "states": [
+    "normal",
+    "off",
+    "crank"
+   ],
+   "cold": "normal",
+   "view": "lcon",
+   "panel": "ENGINE panel, left console",
+   "page": 23
+  },
+  {
+   "id": "abortSw",
+   "name": "ABORT switch",
+   "kind": "sw",
+   "states": [
+    "abort",
+    "off"
+   ],
+   "cold": "off",
+   "view": "lcon",
+   "panel": "ENGINE panel, left console",
+   "page": 23
+  },
+  {
+   "id": "gpuBtn",
+   "name": "G.P.U. pushlight",
+   "kind": "push",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "lcon",
+   "panel": "ENGINE panel, left console",
+   "page": 23
+  },
+  {
+   "id": "antiIce",
+   "name": "ENGINE ANTI-ICE pushlight",
+   "kind": "push",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "lcon",
+   "panel": "ENGINE panel, left console",
+   "page": 23
+  },
+  {
+   "id": "engComp",
+   "name": "ENGINE COMPUTER pushlight (dark is automatic, MAN lit is manual)",
+   "kind": "push",
+   "states": [
+    "auto",
+    "man"
+   ],
+   "cold": "auto",
+   "view": "lcon",
+   "panel": "ENGINE panel, left console",
+   "page": 23
+  },
+  {
+   "id": "xferL",
+   "name": "LEFT wing tank transfer pump switch",
+   "kind": "sw",
+   "states": [
+    "man",
+    "off",
+    "auto"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "FUEL panel, left console",
+   "page": 24
+  },
+  {
+   "id": "xferC1",
+   "name": "CENTER tank transfer pump 1 switch",
+   "kind": "sw",
+   "states": [
+    "man",
+    "off",
+    "auto"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "FUEL panel, left console",
+   "page": 24
+  },
+  {
+   "id": "xferC2",
+   "name": "CENTER tank transfer pump 2 switch",
+   "kind": "sw",
+   "states": [
+    "man",
+    "off",
+    "auto"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "FUEL panel, left console",
+   "page": 24
+  },
+  {
+   "id": "xferR",
+   "name": "RIGHT wing tank transfer pump switch",
+   "kind": "sw",
+   "states": [
+    "man",
+    "off",
+    "auto"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "FUEL panel, left console",
+   "page": 24
+  },
+  {
+   "id": "fuelQty",
+   "name": "FUEL QUANTITY SELECTOR pushlight",
+   "kind": "push",
+   "states": [
+    "off",
+    "fus"
+   ],
+   "cold": "off",
+   "view": "lcon",
+   "panel": "FUEL panel, left console",
+   "page": 24
+  },
+  {
+   "id": "boostPump",
+   "name": "FUSELAGE TANK PUMP pushlight (OFF lit is off, dark is running), under a clear guard",
+   "kind": "push",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "lcon",
+   "panel": "FUEL panel, left console",
+   "page": 24
+  },
+  {
+   "id": "fuelSw",
+   "name": "FUEL SWITCH pushlight: fuel shutoff valve (OFF lit is shut, dark is open), under a clear guard",
+   "kind": "push",
+   "states": [
+    "off",
+    "open"
+   ],
+   "cold": "off",
+   "view": "lcon",
+   "panel": "FUEL panel, left console",
+   "page": 24
+  },
+  {
+   "id": "flapLever",
+   "name": "Flaps lever",
+   "kind": "lever",
+   "states": [
+    "up",
+    "takeoff",
+    "down"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "throttle quadrant, left console",
+   "page": 20
+  },
+  {
+   "id": "seatSw",
+   "name": "SEAT ELEVATION switch (aft lowers, forward raises)",
+   "kind": "sw",
+   "states": [
+    "lower",
+    "off",
+    "raise"
+   ],
+   "cold": "off",
+   "view": "lcon",
+   "panel": "EMERGENCY panel, left console behind the throttle",
+   "page": 19
+  },
+  {
+   "id": "warnBtn",
+   "name": "WARNING pushlight (red)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "top of the instrument panel, left of the gunsight",
+   "page": 29
+  },
+  {
+   "id": "cautBtn",
+   "name": "CAUTION pushlight (amber)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "top of the instrument panel, right of the gunsight",
+   "page": 33
+  },
+  {
+   "id": "antiSkid",
+   "name": "ANTISKID pushlight (OFF lit is off, dark is on)",
+   "kind": "push",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "top of the instrument panel, right of the gunsight",
+   "page": 33
+  },
+  {
+   "id": "gReset",
+   "name": "Accelerometer reset button",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "lower left corner of the accelerometer",
+   "page": 34
+  },
+  {
+   "id": "sbyHorizon",
+   "name": "Standby artificial horizon caging knob",
+   "kind": "knob",
+   "states": [
+    "caged",
+    "uncaged"
+   ],
+   "cold": "caged",
+   "view": "front",
+   "panel": "standby horizon, left side of the instrument panel",
+   "page": 29
+  },
+  {
+   "id": "radAlt",
+   "name": "R ALTIMETER power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "small switch panel under the HSI",
+   "page": 38
+  },
+  {
+   "id": "vuhfFunc",
+   "name": "V/UHF radio function selector",
+   "kind": "knob",
+   "states": [
+    "off",
+    "a3",
+    "a3g",
+    "df"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "V/UHF radio, left side of the instrument panel",
+   "page": 30
+  },
+  {
+   "id": "vuhfMode",
+   "name": "V/UHF radio mode selector (G guard / M manual / P preset)",
+   "kind": "knob",
+   "states": [
+    "guard",
+    "manual",
+    "preset"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "V/UHF radio, left side of the instrument panel",
+   "page": 30
+  },
+  {
+   "id": "masterArm",
+   "name": "MAST SW, weapons master switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "SCAR weapons panel, bottom left of the instrument panel",
+   "page": 28
+  },
+  {
+   "id": "pylonLOut",
+   "name": "Left outboard pylon selector pushlight",
+   "kind": "push",
+   "states": [
+    "off",
+    "sel"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "SCAR weapons panel, top row, far left",
+   "page": 28
+  },
+  {
+   "id": "pylonROut",
+   "name": "Right outboard pylon selector pushlight",
+   "kind": "push",
+   "states": [
+    "off",
+    "sel"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "SCAR weapons panel, top row, far right",
+   "page": 28
+  },
+  {
+   "id": "wpnMode",
+   "name": "Weapon MODE selector",
+   "kind": "knob",
+   "states": [
+    "nc",
+    "rip",
+    "bomb",
+    "saf",
+    "bm",
+    "roc",
+    "single",
+    "brst"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "SCAR weapons panel",
+   "page": 28
+  },
+  {
+   "id": "ahrsMode",
+   "name": "COMP selector: AHRS compass mode (DG / SLAVED / EMERG)",
+   "kind": "knob",
+   "states": [
+    "dg",
+    "slaved",
+    "emerg"
+   ],
+   "cold": "unknown",
+   "view": "pedestal",
+   "panel": "AHRS panel, centre pedestal",
+   "page": 39
+  },
+  {
+   "id": "iffMaster",
+   "name": "IFF MASTER selector",
+   "kind": "knob",
+   "states": [
+    "emer",
+    "norm",
+    "low",
+    "stby",
+    "off"
+   ],
+   "cold": "unknown",
+   "view": "pedestal",
+   "panel": "IFF panel, centre pedestal",
+   "page": 39
+  },
+  {
+   "id": "battSw",
+   "name": "BATTERIES master switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rsub",
+   "panel": "electrical panel, right sub-panel, right of the warning captions",
+   "page": 42
+  },
+  {
+   "id": "busTie",
+   "name": "BUS TIE switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rsub",
+   "panel": "electrical panel, right sub-panel",
+   "page": 42
+  },
+  {
+   "id": "genSw",
+   "name": "GENERATOR switch (RESET / off / ON)",
+   "kind": "sw",
+   "states": [
+    "reset",
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rsub",
+   "panel": "electrical panel, right sub-panel",
+   "page": 42
+  },
+  {
+   "id": "inverter",
+   "name": "INVERTER switch (STANDBY / off / NORMAL)",
+   "kind": "sw",
+   "states": [
+    "standby",
+    "off",
+    "normal"
+   ],
+   "cold": "off",
+   "view": "rsub",
+   "panel": "electrical panel, right sub-panel",
+   "page": 42
+  },
+  {
+   "id": "posLt",
+   "name": "NAV LIGHTS switch",
+   "kind": "sw",
+   "states": [
+    "dim",
+    "off",
+    "bright"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "LIGHTING panel, right console",
+   "page": 44
+  },
+  {
+   "id": "antiColl",
+   "name": "ANTICOLL. light switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "LIGHTING panel, right console",
+   "page": 44
+  },
+  {
+   "id": "fmtLt",
+   "name": "FORMATION lights switch",
+   "kind": "sw",
+   "states": [
+    "dim",
+    "off",
+    "bright"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "LIGHTING panel, right console",
+   "page": 44
+  },
+  {
+   "id": "oxyValve",
+   "name": "OXYGEN valve lever",
+   "kind": "lever",
+   "states": [
+    "closed",
+    "open"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "right side wall above the consoles",
+   "page": 45
+  },
+  {
+   "id": "audInt",
+   "name": "INT audio knob (pull up is on, turn for volume)",
+   "kind": "knob",
+   "states": [
+    "down",
+    "up"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "AUDIO panel, right console",
+   "page": 45
+  },
+  {
+   "id": "audVuhf",
+   "name": "V/UHF audio knob (pull up is on, turn for volume)",
+   "kind": "knob",
+   "states": [
+    "down",
+    "up"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "AUDIO panel, right console",
+   "page": 45
+  },
+  {
+   "id": "audVhf",
+   "name": "VHF audio knob (pull up is on, turn for volume)",
+   "kind": "knob",
+   "states": [
+    "down",
+    "up"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "AUDIO panel, right console",
+   "page": 45
+  },
+  {
+   "id": "audHot",
+   "name": "HOT MIC audio knob (pull up is on, turn for volume)",
+   "kind": "knob",
+   "states": [
+    "down",
+    "up"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "AUDIO panel, right console",
+   "page": 45
+  },
+  {
+   "id": "audTalk",
+   "name": "HOT MIC TALK audio knob (pull up is on, turn for volume)",
+   "kind": "knob",
+   "states": [
+    "down",
+    "up"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "AUDIO panel, right console",
+   "page": 45
+  },
+  {
+   "id": "intSel",
+   "name": "Intercom selector, the large round knob",
+   "kind": "knob",
+   "states": [
+    "int",
+    "vuhf",
+    "vhf"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "AUDIO panel, right console",
+   "page": 45
+  },
+  {
+   "id": "vhfPwr",
+   "name": "VHF COMM mode knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "pwr",
+    "test"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "VHF-NAV panel, right console",
+   "page": 45
+  },
+  {
+   "id": "storesGuard",
+   "name": "Stores release safety guard",
+   "kind": "sw",
+   "states": [
+    "closed",
+    "open"
+   ],
+   "cold": "closed",
+   "view": "none",
+   "panel": "stick",
+   "page": 40
+  },
+  {
+   "id": "storesBtn",
+   "name": "Stores release button",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "none",
+   "panel": "stick",
+   "page": 40
+  },
+  {
+   "id": "gndPower",
+   "name": "Ground electric power, asked for over the radio menu",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "none",
+   "panel": "ground crew, radio menu F8, not a cockpit switch",
+   "page": 78
+  }
+ ],
+ "procedures": [
+  {
+   "id": "cold-start",
+   "phase": "startup",
+   "crew": "pilot",
+   "name": "Cold start",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Pre-flight checks",
+     "t": "Parking brake — <b>ENGAGED</b> (handle pulled out)",
+     "note": "The chocks go as soon as the jet takes ground power, so the brake is what holds you.",
+     "want": {
+      "parkBrake": "engaged"
+     },
+     "page": 78
+    },
+    {
+     "g": "1 · Pre-flight checks",
+     "t": "Throttle — check <b>STOP</b>",
+     "note": "All the way back. It stays there until the starter has the engine turning.",
+     "want": {
+      "throttle": "stop"
+     },
+     "page": 78
+    },
+    {
+     "g": "1 · Pre-flight checks",
+     "t": "Ignition switch — check <b>OFF</b> (middle)",
+     "note": "Forward is START and springs back; aft is continuous ignition and stays put.",
+     "want": {
+      "ignSw": "off"
+     },
+     "page": 78
+    },
+    {
+     "g": "1 · Pre-flight checks",
+     "t": "Starter switch — check <b>NORMAL</b> (aft)",
+     "note": "NORMAL gives the automatic start. CRANK turns the engine without lighting it, for clearing out fuel after a failed start.",
+     "want": {
+      "starterSw": "normal"
+     },
+     "page": 78
+    },
+    {
+     "g": "2 · Ground power",
+     "t": "Ground crew — ask for <b>GROUND ELECTRIC POWER, ON</b>",
+     "note": "Radio menu, ground crew (F8), then ground electric power (F2), then on (F1).",
+     "want": {
+      "gndPower": "on"
+     },
+     "page": 78
+    },
+    {
+     "g": "2 · Ground power",
+     "t": "GPU light on, its ON half still dark",
+     "note": "The cart is plugged in, but the jet is not using it yet.",
+     "check": "G.P.U. pushlight on the ENGINE panel: green GPU above, nothing below.",
+     "page": 78
+    },
+    {
+     "g": "3 · Cabin set-up",
+     "t": "Accelerometer — <b>RESET</b>",
+     "note": "Clears the marks left by the last flight.",
+     "want": {
+      "gReset": "in"
+     },
+     "check": "The needles sit at 1 G.",
+     "page": 78
+    },
+    {
+     "g": "3 · Cabin set-up",
+     "t": "AHRS compass selector — <b>SLAVED</b>",
+     "note": "The gyro heading then follows the magnetic sensor by itself.",
+     "want": {
+      "ahrsMode": "slaved"
+     },
+     "page": 78
+    },
+    {
+     "g": "3 · Cabin set-up",
+     "t": "NAV LIGHTS — <b>BRIGHT</b>",
+     "want": {
+      "posLt": "bright"
+     },
+     "page": 79
+    },
+    {
+     "g": "3 · Cabin set-up",
+     "t": "ANTICOLL. light — <b>ON</b>",
+     "want": {
+      "antiColl": "on"
+     },
+     "page": 79
+    },
+    {
+     "g": "3 · Cabin set-up",
+     "t": "FORMATION lights — <b>BRIGHT</b>",
+     "want": {
+      "fmtLt": "bright"
+     },
+     "page": 79
+    },
+    {
+     "g": "3 · Cabin set-up",
+     "t": "Oxygen valve — <b>OPEN</b> (forward)",
+     "note": "The lever is on the right wall, not on the console.",
+     "want": {
+      "oxyValve": "open"
+     },
+     "check": "FRONT flow indicator on the OXYGEN panel shows white.",
+     "page": 79
+    },
+    {
+     "g": "3 · Cabin set-up",
+     "t": "Audio knobs INT, V/UHF, VHF, HOT MIC and TALK — <b>UP</b>",
+     "note": "Pulled up is on; turning one sets its volume.",
+     "want": {
+      "audInt": "up",
+      "audVuhf": "up",
+      "audVhf": "up",
+      "audHot": "up",
+      "audTalk": "up"
+     },
+     "page": 79
+    },
+    {
+     "g": "3 · Cabin set-up",
+     "t": "Intercom selector — <b>INT</b>",
+     "note": "You talk to the back seat and the ground crew for now. It goes to a radio at the end of this list.",
+     "want": {
+      "intSel": "int"
+     },
+     "page": 79
+    },
+    {
+     "g": "4 · Batteries and buses",
+     "t": "Battery switch — <b>ON</b>",
+     "note": "The warning captions light up, and WARNING and CAUTION come on with them.",
+     "want": {
+      "battSw": "on"
+     },
+     "page": 80
+    },
+    {
+     "g": "4 · Batteries and buses",
+     "t": "WARNING light — press to <b>RESET</b>",
+     "want": {
+      "warnBtn": "in"
+     },
+     "page": 80
+    },
+    {
+     "g": "4 · Batteries and buses",
+     "t": "CAUTION light — press to <b>RESET</b>",
+     "want": {
+      "cautBtn": "in"
+     },
+     "page": 80
+    },
+    {
+     "g": "4 · Batteries and buses",
+     "t": "GPU button — press, <b>ON</b> lights up",
+     "note": "Now the ground cart feeds the whole jet.",
+     "want": {
+      "gpuBtn": "on"
+     },
+     "page": 80
+    },
+    {
+     "g": "4 · Batteries and buses",
+     "t": "Wheel chocks — taken away by the ground crew",
+     "note": "They do this on their own once the jet is on ground power. From here the parking brake is on duty.",
+     "check": "Nothing to press. If the jet rolls, the parking brake was not pulled.",
+     "page": 80
+    },
+    {
+     "g": "4 · Batteries and buses",
+     "t": "Batteries and generator — off line by themselves",
+     "note": "Ground power pushes both of them off the bus.",
+     "check": "Both battery indicators on the electrical panel read OFF, and the GENERATOR caption is lit.",
+     "page": 80
+    },
+    {
+     "g": "4 · Batteries and buses",
+     "t": "Voltmeter — at least 28 V",
+     "check": "DC voltmeter, bottom right of the engine gauges.",
+     "page": 80
+    },
+    {
+     "g": "4 · Batteries and buses",
+     "t": "BUS TIE — <b>ON</b>",
+     "note": "Joins the two DC buses, so one source can feed everything.",
+     "want": {
+      "busTie": "on"
+     },
+     "page": 80
+    },
+    {
+     "g": "4 · Batteries and buses",
+     "t": "WARNING light — press to <b>RESET</b>",
+     "want": {
+      "warnBtn": "in"
+     },
+     "page": 80
+    },
+    {
+     "g": "4 · Batteries and buses",
+     "t": "CAUTION light — press to <b>RESET</b>",
+     "want": {
+      "cautBtn": "in"
+     },
+     "page": 80
+    },
+    {
+     "g": "4 · Batteries and buses",
+     "t": "Inverter — <b>NORMAL</b> (up)",
+     "note": "Makes AC for the instruments out of the DC supply. Down is the standby inverter.",
+     "want": {
+      "inverter": "normal"
+     },
+     "page": 80
+    },
+    {
+     "g": "5 · Seat and fuel",
+     "t": "Seat height — set it",
+     "note": "High enough to see the pitot tube just over the nose. The switch lowers the seat aft and raises it forward.",
+     "check": "The tip of the pitot tube shows above the nose.",
+     "page": 81
+    },
+    {
+     "g": "5 · Seat and fuel",
+     "t": "Engine computer — check <b>AUTO</b>",
+     "note": "Dark is what you want. A lit MAN means the computer is not looking after the engine.",
+     "want": {
+      "engComp": "auto"
+     },
+     "page": 81
+    },
+    {
+     "g": "5 · Seat and fuel",
+     "t": "Fuel transfer pumps — <b>AUTO</b> for every tank that has fuel",
+     "note": "Leave the switch in the middle for a tank whose flag is red, because it is empty. AUTO stops the pump when its tank runs dry.",
+     "want": {
+      "xferL": "auto",
+      "xferC1": "auto",
+      "xferC2": "auto",
+      "xferR": "auto"
+     },
+     "check": "LEFT, CENTER and RIGHT flags: green has fuel, red is empty, white has no power.",
+     "page": 81
+    },
+    {
+     "g": "5 · Seat and fuel",
+     "t": "Fuel quantity selector — <b>FUS</b>",
+     "note": "The gauge then reads the fuselage tank alone.",
+     "want": {
+      "fuelQty": "fus"
+     },
+     "page": 81
+    },
+    {
+     "g": "5 · Seat and fuel",
+     "t": "Fuselage tank pump — <b>ON</b>",
+     "note": "Lift the clear guard first. The OFF legend goes out when the pump runs.",
+     "want": {
+      "boostPump": "on"
+     },
+     "page": 81
+    },
+    {
+     "g": "5 · Seat and fuel",
+     "t": "Fuel switch — <b>OPEN</b>",
+     "note": "Also under a guard, and also dark when it is right. The FUEL VALVE caption goes out with it.",
+     "want": {
+      "fuelSw": "open"
+     },
+     "page": 81
+    },
+    {
+     "g": "6 · Engine start",
+     "t": "Voltmeter — 28 to 30 V",
+     "note": "The starter is electric, so weak power means a weak start.",
+     "check": "DC voltmeter.",
+     "page": 82
+    },
+    {
+     "g": "6 · Engine start",
+     "t": "Warning captions — five lit and no more",
+     "note": "All five belong to an engine that is not turning and a canopy that is open.",
+     "check": "CANOPY, HYD PRESS, OIL PRESS and GENERATOR in red, FUEL PRESS in amber.",
+     "page": 82
+    },
+    {
+     "g": "6 · Engine start",
+     "t": "Ignition switch — hold <b>START</b> for 2 seconds, then let go",
+     "note": "It springs back to the middle and the automatic start carries on.",
+     "want": {
+      "ignSw": "start"
+     },
+     "page": 82
+    },
+    {
+     "g": "6 · Engine start",
+     "t": "Ignition light — on",
+     "check": "Yellow light at the corner of the ENGINE panel.",
+     "page": 82
+    },
+    {
+     "g": "6 · Engine start",
+     "t": "Voltage — stays above 15 V",
+     "note": "The starter pulls it down. Lower than this and the start will not make it.",
+     "check": "DC voltmeter while the engine spins up.",
+     "page": 82
+    },
+    {
+     "g": "6 · Engine start",
+     "t": "At about 10 % N2: throttle — <b>IDLE</b>",
+     "note": "This lets the fuel in. Click the throttle over the stop.",
+     "want": {
+      "throttle": "idle"
+     },
+     "check": "N2, the lowest of the three left engine gauges.",
+     "page": 82
+    },
+    {
+     "g": "6 · Engine start",
+     "t": "N1 turning before N2 gets to 20 %",
+     "note": "If N1 stays at zero, the fan is not moving. Stop the start.",
+     "check": "N1, top left engine gauge.",
+     "page": 82
+    },
+    {
+     "g": "6 · Engine start",
+     "t": "Oil pressure and ITT — rising within 10 seconds, short of the red",
+     "note": "If either goes over, hit the ABORT switch.",
+     "check": "ITT in the middle left gauge, oil pressure bottom right.",
+     "page": 83
+    },
+    {
+     "g": "6 · Engine start",
+     "t": "Fuel flow — settles at 200 lb/h",
+     "check": "FUEL FLOW gauge, top right of the engine group.",
+     "page": 83
+    },
+    {
+     "g": "6 · Engine start",
+     "t": "Hydraulic pressure — 3000 psi",
+     "check": "Small PSI gauge above the engine group.",
+     "page": 83
+    },
+    {
+     "g": "6 · Engine start",
+     "t": "Ignition light — out at 50 % N2",
+     "note": "The engine now runs by itself.",
+     "check": "Ignition light on the ENGINE panel.",
+     "page": 83
+    },
+    {
+     "g": "6 · Engine start",
+     "t": "Idle — N1 29 to 33 %, N2 58 to 71 %",
+     "check": "N1 and N2 gauges, both steady.",
+     "page": 83
+    },
+    {
+     "g": "6 · Engine start",
+     "t": "Engine computer — still in <b>AUTO</b>",
+     "want": {
+      "engComp": "auto"
+     },
+     "check": "MAN legend dark.",
+     "page": 83
+    },
+    {
+     "g": "7 · Off ground power",
+     "t": "GPU button — press, <b>ON</b> goes out",
+     "note": "The jet lets go of the cart before the cart is pulled.",
+     "want": {
+      "gpuBtn": "off"
+     },
+     "page": 84
+    },
+    {
+     "g": "7 · Off ground power",
+     "t": "Batteries — back on line by themselves",
+     "check": "Both battery indicators dark; OFF is gone.",
+     "page": 84
+    },
+    {
+     "g": "7 · Off ground power",
+     "t": "Ground crew — <b>GROUND ELECTRIC POWER, OFF</b>",
+     "note": "Same radio menu as before, F8 then F2, and off is F2.",
+     "want": {
+      "gndPower": "off"
+     },
+     "page": 84
+    },
+    {
+     "g": "7 · Off ground power",
+     "t": "Generator — down to <b>RESET</b>",
+     "note": "It will not come on line without this.",
+     "want": {
+      "genSw": "reset"
+     },
+     "page": 84
+    },
+    {
+     "g": "7 · Off ground power",
+     "t": "Generator — up to <b>ON</b>",
+     "want": {
+      "genSw": "on"
+     },
+     "check": "The GENERATOR caption goes out.",
+     "page": 84
+    },
+    {
+     "g": "7 · Off ground power",
+     "t": "Voltmeter — at least 28 V",
+     "note": "This time the reading comes from your own generator.",
+     "check": "DC voltmeter.",
+     "page": 84
+    },
+    {
+     "g": "8 · Systems and navigation",
+     "t": "Standby horizon — <b>UNCAGE</b>",
+     "note": "Turn the knob on its corner. Caged, it shows nothing you can trust.",
+     "want": {
+      "sbyHorizon": "uncaged"
+     },
+     "page": 84
+    },
+    {
+     "g": "8 · Systems and navigation",
+     "t": "IFF master — <b>STBY</b>",
+     "note": "DCS does not simulate this panel. It is here for the habit.",
+     "want": {
+      "iffMaster": "stby"
+     },
+     "page": 84
+    },
+    {
+     "g": "8 · Systems and navigation",
+     "t": "Radar altimeter — <b>ON</b>",
+     "want": {
+      "radAlt": "on"
+     },
+     "check": "RAD ALT digits light up in the ADI, close to zero on the ground.",
+     "page": 85
+    },
+    {
+     "g": "8 · Systems and navigation",
+     "t": "Both altimeters — set to the field elevation",
+     "note": "Turn the pressure knobs on the main and the standby altimeter until they read the height of the airfield. The F10 map has it.",
+     "check": "The two altimeters agree with the airfield elevation.",
+     "page": 85
+    },
+    {
+     "g": "8 · Systems and navigation",
+     "t": "Stall warning — <b>ON</b>",
+     "note": "The switch sits right beside the parking brake handle and is easy to miss.",
+     "want": {
+      "stallPwr": "on"
+     },
+     "page": 85
+    },
+    {
+     "g": "8 · Systems and navigation",
+     "t": "Pitot heat — <b>ON</b>",
+     "want": {
+      "pitotHeat": "on"
+     },
+     "check": "ON lit in the PITOT HEAT button.",
+     "page": 85
+    },
+    {
+     "g": "8 · Systems and navigation",
+     "t": "Engine anti-ice — <b>OFF</b> unless there is ice about",
+     "note": "It costs thrust. Above 10 °C in dry air, leave it dark.",
+     "want": {
+      "antiIce": "off"
+     },
+     "page": 85
+    },
+    {
+     "g": "8 · Systems and navigation",
+     "t": "Canopy handle — <b>CLOSE</b>",
+     "note": "Click the handle. Have the back seat canopy shut as well.",
+     "want": {
+      "canopyHandle": "closed"
+     },
+     "page": 86
+    },
+    {
+     "g": "8 · Systems and navigation",
+     "t": "Canopy lock lever — <b>FORWARD</b>",
+     "want": {
+      "canopyLock": "locked"
+     },
+     "check": "The CANOPY caption goes out.",
+     "page": 86
+    },
+    {
+     "g": "8 · Systems and navigation",
+     "t": "V/UHF radio — <b>A3</b>, then <b>M</b>, then your frequency",
+     "note": "M takes the frequency from the five wheels. P would use a preset channel.",
+     "want": {
+      "vuhfFunc": "a3",
+      "vuhfMode": "manual"
+     },
+     "page": 86
+    },
+    {
+     "g": "8 · Systems and navigation",
+     "t": "VHF radio — <b>PWR</b> and set the frequency",
+     "note": "The two knobs under the COMM window also turn to tune it.",
+     "want": {
+      "vhfPwr": "pwr"
+     },
+     "page": 86
+    },
+    {
+     "g": "8 · Systems and navigation",
+     "t": "Intercom selector — <b>V/UHF</b> or <b>VHF</b>",
+     "note": "Pick the radio you will talk to the tower on.",
+     "want": {
+      "intSel": "vuhf"
+     },
+     "page": 86
+    },
+    {
+     "g": "8 · Systems and navigation",
+     "t": "AHRS — wait until it is aligned",
+     "note": "When the three agree, the gyros are up and in step.",
+     "check": "Magnetic compass, HSI and RMI all show the same heading.",
+     "page": 86
+    }
+   ]
+  },
+  {
+   "id": "takeoff",
+   "phase": "takeoff",
+   "crew": "pilot",
+   "name": "Taxi and takeoff",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Taxi",
+     "t": "Parking brake — <b>RELEASED</b> (handle in)",
+     "want": {
+      "parkBrake": "released"
+     },
+     "page": 87
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "Antiskid — <b>ON</b>",
+     "note": "Press it and the OFF legend goes out.",
+     "want": {
+      "antiSkid": "on"
+     },
+     "page": 87
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "Taxi clearance — ask ground",
+     "check": "Ground frequency, on the radio the intercom selector points at.",
+     "page": 87
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "Brake check — hold both pedals at 50 % N1",
+     "note": "The jet should not creep.",
+     "check": "N1 gauge at the target, jet standing still.",
+     "page": 87
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "Brakes off and roll",
+     "note": "The nosewheel only follows. Steer with one brake at a time and keep the throttle at idle in the turn.",
+     "fly": {
+      "taxi": true
+     },
+     "page": 87
+    },
+    {
+     "g": "2 · Lined up",
+     "t": "Parking brake — check <b>RELEASED</b>",
+     "want": {
+      "parkBrake": "released"
+     },
+     "page": 88
+    },
+    {
+     "g": "2 · Lined up",
+     "t": "Roll a few metres to straighten the nosewheel",
+     "note": "It is free to swing, and a cocked wheel pulls you off the line when you add power.",
+     "fly": {
+      "taxi": true
+     },
+     "page": 88
+    },
+    {
+     "g": "2 · Lined up",
+     "t": "Airbrake — <b>IN</b>",
+     "want": {
+      "speedBrake": "neutral"
+     },
+     "check": "AIRBRAKE IN lit, top left of the instrument panel.",
+     "page": 88
+    },
+    {
+     "g": "2 · Lined up",
+     "t": "Flaps — <b>TAKEOFF</b>",
+     "want": {
+      "flapLever": "takeoff"
+     },
+     "check": "T.OFF lit in the FLAPS lights.",
+     "page": 88
+    },
+    {
+     "g": "2 · Lined up",
+     "t": "Aileron trim — centred",
+     "check": "TRIM indicator, middle scale at zero.",
+     "page": 88
+    },
+    {
+     "g": "2 · Lined up",
+     "t": "Elevator trim — -1.5°",
+     "note": "The scale runs from -2 at the bottom to +6.5 at the top.",
+     "check": "TRIM indicator, right-hand scale, a little below neutral.",
+     "page": 88
+    },
+    {
+     "g": "2 · Lined up",
+     "t": "Ignition switch — <b>CONT IGN</b> (aft)",
+     "note": "If the flame goes out on the roll, the igniters are already sparking.",
+     "want": {
+      "ignSw": "contign"
+     },
+     "check": "Ignition light on.",
+     "page": 88
+    },
+    {
+     "g": "3 · Roll and climb",
+     "t": "Brakes held, throttle — <b>MAX</b>",
+     "note": "The engine is slow to spool. Let it get there before you let go.",
+     "want": {
+      "throttle": "max"
+     },
+     "check": "N1, ITT and N2 steady and out of the red.",
+     "page": 89
+    },
+    {
+     "g": "3 · Roll and climb",
+     "t": "Brakes — release",
+     "note": "Below 40 kt keep straight with the brakes, above that with the rudder.",
+     "fly": {
+      "roll": true
+     },
+     "page": 89
+    },
+    {
+     "g": "3 · Roll and climb",
+     "t": "Start to pull at 100 to 105 kt",
+     "note": "For 4800 kg. A heavier jet needs more speed.",
+     "fly": {
+      "ias": 105
+     },
+     "page": 89
+    },
+    {
+     "g": "3 · Roll and climb",
+     "t": "Nosewheel off at 110 to 115 kt",
+     "note": "Same weight, and again faster when you carry more.",
+     "fly": {
+      "ias": 115
+     },
+     "page": 89
+    },
+    {
+     "g": "3 · Roll and climb",
+     "t": "Climbing: gear — <b>UP</b> by 120 kt",
+     "want": {
+      "gearLever": "up"
+     },
+     "check": "Three UP flags in the GEAR lights.",
+     "fly": {
+      "ias": 120
+     },
+     "page": 89
+    },
+    {
+     "g": "3 · Roll and climb",
+     "t": "Flaps — <b>UP</b> before 125 kt",
+     "want": {
+      "flapLever": "up"
+     },
+     "check": "UP lit in the FLAPS lights.",
+     "fly": {
+      "ias": 125
+     },
+     "page": 89
+    },
+    {
+     "g": "3 · Roll and climb",
+     "t": "Settle at climb speed",
+     "note": "The guide gives no figure for it.",
+     "fly": {
+      "climb": true
+     },
+     "page": 89
+    },
+    {
+     "g": "3 · Roll and climb",
+     "t": "Passing 6000 ft: ignition switch — <b>OFF</b> (middle)",
+     "want": {
+      "ignSw": "off"
+     },
+     "check": "Ignition light out.",
+     "fly": {
+      "alt": 6000
+     },
+     "page": 89
+    }
+   ]
+  },
+  {
+   "id": "landing",
+   "phase": "landing",
+   "crew": "pilot",
+   "name": "Landing",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Before the pattern",
+     "t": "Ignition switch — <b>CONT IGN</b> (aft)",
+     "note": "Same reason as on takeoff: low and slow is no place for a flame-out.",
+     "want": {
+      "ignSw": "contign"
+     },
+     "page": 92
+    },
+    {
+     "g": "1 · Before the pattern",
+     "t": "Antiskid — <b>ON</b>",
+     "want": {
+      "antiSkid": "on"
+     },
+     "check": "OFF legend dark.",
+     "page": 92
+    },
+    {
+     "g": "1 · Before the pattern",
+     "t": "Radar altimeter — check <b>ON</b>",
+     "want": {
+      "radAlt": "on"
+     },
+     "check": "RAD ALT digits showing in the ADI.",
+     "page": 92
+    },
+    {
+     "g": "2 · Pattern",
+     "t": "Initial — 260 kt at 1500 ft above the ground",
+     "note": "These two are printed in the pattern drawing.",
+     "fly": {
+      "ias": 260,
+      "alt": 1500
+     },
+     "page": 91
+    },
+    {
+     "g": "2 · Pattern",
+     "t": "Crosswind turn: throttle between idle and 75 % N1",
+     "fly": {
+      "n1": 75
+     },
+     "page": 92
+    },
+    {
+     "g": "2 · Pattern",
+     "t": "Speed brake — <b>OUT</b>",
+     "note": "Hold it until the light says OUT.",
+     "want": {
+      "speedBrake": "out"
+     },
+     "check": "AIRBRAKE OUT lit.",
+     "page": 92
+    },
+    {
+     "g": "2 · Pattern",
+     "t": "Speed brake switch — <b>NEUTRAL</b>",
+     "note": "Do not leave it at OUT. The trim runs nose-down for as long as the switch is there, and you cannot trim it back.",
+     "want": {
+      "speedBrake": "neutral"
+     },
+     "page": 92
+    },
+    {
+     "g": "2 · Pattern",
+     "t": "Downwind, below 200 kt: gear — <b>DOWN</b>",
+     "want": {
+      "gearLever": "down"
+     },
+     "check": "Three green GEAR lights.",
+     "fly": {
+      "ias": 200
+     },
+     "page": 92
+    },
+    {
+     "g": "2 · Pattern",
+     "t": "Base, below 150 kt: flaps — <b>DOWN</b>",
+     "want": {
+      "flapLever": "down"
+     },
+     "check": "DOWN lit in the FLAPS lights.",
+     "fly": {
+      "ias": 150
+     },
+     "page": 92
+    },
+    {
+     "g": "2 · Pattern",
+     "t": "Trim for on-speed",
+     "note": "Trim the angle of attack, not the airspeed.",
+     "check": "AoA indexer beside the gunsight: green circle, no arrows.",
+     "page": 93
+    },
+    {
+     "g": "3 · Final and touchdown",
+     "t": "Final — 115 to 120 kt",
+     "fly": {
+      "ias": 120
+     },
+     "page": 94
+    },
+    {
+     "g": "3 · Final and touchdown",
+     "t": "Over the threshold — 110 kt, and flare",
+     "fly": {
+      "ias": 110
+     },
+     "page": 94
+    },
+    {
+     "g": "3 · Final and touchdown",
+     "t": "Touch down on the main wheels at 95 kt",
+     "fly": {
+      "ias": 95
+     },
+     "page": 94
+    },
+    {
+     "g": "3 · Final and touchdown",
+     "t": "Hold the nose up, then brake once it is down",
+     "note": "Keep pulling until the stick is on the stop and the nosewheel lowers itself. The rudder fades as you slow, so finish with the brakes.",
+     "fly": {
+      "rollout": true
+     },
+     "page": 94
+    }
+   ]
+  },
+  {
+   "id": "combat-ir",
+   "phase": "combat",
+   "crew": "pilot",
+   "name": "Heat-seeking missile",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Set up the missile",
+     "t": "MAST SW — <b>ON</b>",
+     "note": "Arms the weapons panel.",
+     "want": {
+      "masterArm": "on"
+     },
+     "page": 107
+    },
+    {
+     "g": "1 · Set up the missile",
+     "t": "Pylons with missiles — <b>SELECT</b>",
+     "note": "In the guide's picture they hang on the two outboard pylons. A selected pylon shows yellow over green.",
+     "want": {
+      "pylonLOut": "sel",
+      "pylonROut": "sel"
+     },
+     "check": "Yellow bars on the buttons, and the matching lights on the SCAR display.",
+     "page": 107
+    },
+    {
+     "g": "1 · Set up the missile",
+     "t": "Weapon mode — <b>NC</b>",
+     "note": "The odd one out: heat-seeking missiles use the position marked as having no function.",
+     "want": {
+      "wpnMode": "nc"
+     },
+     "page": 107
+    },
+    {
+     "g": "1 · Set up the missile",
+     "t": "ERR light — out",
+     "note": "Lit, it means the switches do not add up to a shot.",
+     "check": "ERR. on the SCAR display, right of the gunsight.",
+     "page": 107
+    },
+    {
+     "g": "2 · Shoot",
+     "t": "Get close — listen for the low growl",
+     "note": "The seeker is awake but has nothing yet.",
+     "check": "Low tone in the headset.",
+     "page": 107
+    },
+    {
+     "g": "2 · Shoot",
+     "t": "High growl — the seeker has him",
+     "check": "The tone jumps to a higher pitch.",
+     "page": 107
+    },
+    {
+     "g": "2 · Shoot",
+     "t": "Stores release guard — <b>OPEN</b>",
+     "want": {
+      "storesGuard": "open"
+     },
+     "page": 107
+    },
+    {
+     "g": "2 · Shoot",
+     "t": "Stores release button — <b>PRESS</b>",
+     "note": "RALT + SPACE on the keyboard. It is not the gun trigger.",
+     "want": {
+      "storesBtn": "in"
+     },
+     "page": 107
+    }
+   ]
+  },
+  {
+   "id": "shutdown",
+   "phase": "shutdown",
+   "crew": "pilot",
+   "name": "Shutdown",
+   "source": "derived",
+   "steps": [
+    {
+     "g": "1 · Clear of the runway",
+     "t": "Ignition switch — <b>OFF</b> (middle)",
+     "note": "Continuous ignition did its job on the approach.",
+     "want": {
+      "ignSw": "off"
+     }
+    },
+    {
+     "g": "1 · Clear of the runway",
+     "t": "Stores release guard — <b>CLOSED</b>",
+     "want": {
+      "storesGuard": "closed"
+     }
+    },
+    {
+     "g": "1 · Clear of the runway",
+     "t": "MAST SW — <b>OFF</b>, weapon mode — <b>SAF</b>",
+     "note": "Before anybody walks in front of the jet.",
+     "want": {
+      "masterArm": "off",
+      "wpnMode": "saf"
+     }
+    },
+    {
+     "g": "1 · Clear of the runway",
+     "t": "Speed brake — <b>IN</b>",
+     "note": "Needs hydraulic pressure, so do it while the engine runs.",
+     "want": {
+      "speedBrake": "in"
+     },
+     "check": "AIRBRAKE IN lit."
+    },
+    {
+     "g": "1 · Clear of the runway",
+     "t": "Speed brake switch — <b>NEUTRAL</b>",
+     "note": "Left at IN it keeps driving the trim.",
+     "want": {
+      "speedBrake": "neutral"
+     }
+    },
+    {
+     "g": "1 · Clear of the runway",
+     "t": "Flaps — <b>UP</b>",
+     "note": "Hydraulic too.",
+     "want": {
+      "flapLever": "up"
+     },
+     "check": "UP lit in the FLAPS lights."
+    },
+    {
+     "g": "1 · Clear of the runway",
+     "t": "Pitot heat — <b>OFF</b>",
+     "note": "It overheats without air moving past.",
+     "want": {
+      "pitotHeat": "off"
+     }
+    },
+    {
+     "g": "1 · Clear of the runway",
+     "t": "Stall warning — <b>OFF</b>",
+     "want": {
+      "stallPwr": "off"
+     }
+    },
+    {
+     "g": "1 · Clear of the runway",
+     "t": "Engine anti-ice — <b>OFF</b>",
+     "want": {
+      "antiIce": "off"
+     }
+    },
+    {
+     "g": "2 · Parked",
+     "t": "Parking brake — <b>ENGAGED</b> (handle out)",
+     "note": "Before the engine stops, while there is pressure behind it.",
+     "want": {
+      "parkBrake": "engaged"
+     }
+    },
+    {
+     "g": "2 · Parked",
+     "t": "Radar altimeter — <b>OFF</b>",
+     "want": {
+      "radAlt": "off"
+     }
+    },
+    {
+     "g": "2 · Parked",
+     "t": "IFF master — <b>OFF</b>",
+     "want": {
+      "iffMaster": "off"
+     }
+    },
+    {
+     "g": "2 · Parked",
+     "t": "V/UHF and VHF radios — <b>OFF</b>",
+     "note": "Take the load off before the generator goes.",
+     "want": {
+      "vuhfFunc": "off",
+      "vhfPwr": "off"
+     }
+    },
+    {
+     "g": "2 · Parked",
+     "t": "Standby horizon — <b>CAGED</b>",
+     "note": "Cage it while the gyro still turns.",
+     "want": {
+      "sbyHorizon": "caged"
+     }
+    },
+    {
+     "g": "3 · Engine off",
+     "t": "Throttle — <b>STOP</b>",
+     "note": "Back over the stop to cut the fuel.",
+     "want": {
+      "throttle": "stop"
+     },
+     "check": "N2 and ITT both falling."
+    },
+    {
+     "g": "3 · Engine off",
+     "t": "Fuel switch — <b>OFF</b>",
+     "note": "Shuts the valve behind the engine.",
+     "want": {
+      "fuelSw": "off"
+     },
+     "check": "FUEL VALVE caption on."
+    },
+    {
+     "g": "3 · Engine off",
+     "t": "Fuselage tank pump — <b>OFF</b>",
+     "want": {
+      "boostPump": "off"
+     }
+    },
+    {
+     "g": "3 · Engine off",
+     "t": "Fuel transfer pumps — <b>OFF</b> (middle)",
+     "want": {
+      "xferL": "off",
+      "xferC1": "off",
+      "xferC2": "off",
+      "xferR": "off"
+     }
+    },
+    {
+     "g": "3 · Engine off",
+     "t": "Generator — <b>OFF</b> (middle)",
+     "note": "It dropped off line as the engine ran down.",
+     "want": {
+      "genSw": "off"
+     }
+    },
+    {
+     "g": "4 · Dead jet",
+     "t": "Inverter — <b>OFF</b> (middle)",
+     "want": {
+      "inverter": "off"
+     }
+    },
+    {
+     "g": "4 · Dead jet",
+     "t": "BUS TIE — <b>OFF</b>",
+     "want": {
+      "busTie": "off"
+     }
+    },
+    {
+     "g": "4 · Dead jet",
+     "t": "Position, anticollision and formation lights — <b>OFF</b>",
+     "note": "The anticollision light tells the ground crew the engine may be turning. Out means they can come.",
+     "want": {
+      "posLt": "off",
+      "antiColl": "off",
+      "fmtLt": "off"
+     }
+    },
+    {
+     "g": "4 · Dead jet",
+     "t": "Oxygen valve — <b>CLOSED</b>",
+     "want": {
+      "oxyValve": "closed"
+     }
+    },
+    {
+     "g": "4 · Dead jet",
+     "t": "Battery switch — <b>OFF</b>",
+     "note": "Last, because the warning captions run on it.",
+     "want": {
+      "battSw": "off"
+     }
+    },
+    {
+     "g": "4 · Dead jet",
+     "t": "Canopy lock — <b>AFT</b>, canopy handle — <b>OPEN</b>",
+     "want": {
+      "canopyLock": "unlocked",
+      "canopyHandle": "open"
+     }
+    }
+   ]
+  }
+ ],
+ "numbers": [
+  {
+   "what": "bus voltage on ground power, before start",
+   "value": "at least 28 V",
+   "page": 80
+  },
+  {
+   "what": "voltage wanted for the start",
+   "value": "28-30 V",
+   "page": 82
+  },
+  {
+   "what": "lowest voltage while the starter pulls",
+   "value": "15 V",
+   "page": 82
+  },
+  {
+   "what": "START held for",
+   "value": "2 s",
+   "page": 82
+  },
+  {
+   "what": "N2 for throttle to IDLE",
+   "value": "10 %",
+   "page": 82
+  },
+  {
+   "what": "N1 must be moving before N2 reaches",
+   "value": "20 %",
+   "page": 82
+  },
+  {
+   "what": "oil pressure and ITT must be rising within",
+   "value": "10 s",
+   "page": 83
+  },
+  {
+   "what": "idle fuel flow",
+   "value": "200 lb/h",
+   "page": 83
+  },
+  {
+   "what": "hydraulic pressure running",
+   "value": "3000 psi",
+   "page": 83
+  },
+  {
+   "what": "ignition light goes out at N2",
+   "value": "50 %",
+   "page": 83
+  },
+  {
+   "what": "idle N1",
+   "value": "29-33 %",
+   "page": 83
+  },
+  {
+   "what": "idle N2",
+   "value": "58-71 %",
+   "page": 83
+  },
+  {
+   "what": "brake check N1",
+   "value": "50 %",
+   "page": 87
+  },
+  {
+   "what": "aileron trim range",
+   "value": "-3 to +3 deg",
+   "page": 88
+  },
+  {
+   "what": "elevator trim range",
+   "value": "-2 to +6.5 deg",
+   "page": 88
+  },
+  {
+   "what": "elevator trim for takeoff",
+   "value": "-1.5 deg",
+   "page": 88
+  },
+  {
+   "what": "rotation at 4800 kg",
+   "value": "100-105 kt",
+   "page": 89
+  },
+  {
+   "what": "nosewheel liftoff at 4800 kg",
+   "value": "110-115 kt",
+   "page": 89
+  },
+  {
+   "what": "gear up by",
+   "value": "120 kt",
+   "page": 89
+  },
+  {
+   "what": "flaps up by",
+   "value": "125 kt",
+   "page": 89
+  },
+  {
+   "what": "continuous ignition off at",
+   "value": "6000 ft",
+   "page": 89
+  },
+  {
+   "what": "power in the crosswind turn",
+   "value": "idle to 75 % N1",
+   "page": 92
+  },
+  {
+   "what": "gear down below",
+   "value": "200 kt",
+   "page": 92
+  },
+  {
+   "what": "flaps down below",
+   "value": "150 kt",
+   "page": 92
+  },
+  {
+   "what": "final approach",
+   "value": "115-120 kt",
+   "page": 94
+  },
+  {
+   "what": "threshold",
+   "value": "110 kt",
+   "page": 94
+  },
+  {
+   "what": "touchdown",
+   "value": "95 kt",
+   "page": 94
+  },
+  {
+   "what": "MPR extra thrust",
+   "value": "400 lb",
+   "page": 96
+  },
+  {
+   "what": "maximum speed",
+   "value": "450 kt or Mach 0.8",
+   "page": 99
+  },
+  {
+   "what": "pattern entry (in the pattern drawing)",
+   "value": "260 kt",
+   "page": 91
+  },
+  {
+   "what": "pattern height (in the pattern drawing)",
+   "value": "1500 ft AGL",
+   "page": 91
+  },
+  {
+   "what": "ITT limit during start (table picture)",
+   "value": "860 deg C",
+   "page": 98
+  },
+  {
+   "what": "ITT maximum continuous (table picture)",
+   "value": "795 deg C",
+   "page": 98
+  },
+  {
+   "what": "oil pressure at idle (table picture)",
+   "value": "25-46 psi",
+   "page": 98
+  },
+  {
+   "what": "hydraulic pressure normal (table picture)",
+   "value": "2850-3050 psi",
+   "page": 98
+  },
+  {
+   "what": "starter cycle, first and second try (table picture)",
+   "value": "30 s on, 1 min off",
+   "page": 98
+  }
+ ],
+ "systems": [
+  "One engine (Garrett TFE731-5), two spools. The starter-generator turns N2 electrically. There is no APU and no air cart.",
+  "Two sources before the start: the battery switch, and a ground cart that the crew plugs in from the radio menu. GPU lit means plugged in; the pilot still has to press the button (GPU ON) before the jet uses it.",
+  "With GPU ON, both batteries and the generator are pushed off the bus and the battery indicators read OFF. Releasing the GPU brings the batteries back; the generator needs RESET and then ON.",
+  "The ground crew pulls the chocks by itself once the jet is on GPU power.",
+  "Start: starter mode NORMAL, ignition held to START for 2 s energises igniters and starter, the light comes on and the sequence runs by itself. Throttle to IDLE at about 10 % N2 lets fuel in. ITT and oil pressure rise, the light goes out at 50 % N2, and the engine idles.",
+  "Captions before start: CANOPY, HYD PRESS, OIL PRESS, GENERATOR, FUEL PRESS. FUEL VALVE is a sixth until the fuel switch is open. They clear in turn: fuel, oil and hydraulic pressure with the engine, GENERATOR with the generator switch, CANOPY with the lock lever.",
+  "Korry pushlights read backwards from each other: ANTISKID, FUSELAGE TANK PUMP and FUEL SWITCH show OFF when off and go dark when on. PITOT HEAT, ANTI-ICE and FUS light when on. COMPUTER is dark in automatic and shows MAN in manual.",
+  "Fuel tank flags: white without power, green with fuel in the tank, red when empty. A transfer pump in AUTO runs until its tank is empty, in MAN until it is switched off.",
+  "The speed brake switch drives the pitch trim as well: held at OUT it keeps trimming nose-down, held at IN nose-up. It must go back to neutral.",
+  "No nosewheel steering: the nosewheel casters, and the jet is steered with the brakes, then with the rudder above 40 kt.",
+  "Below 2000 psi hydraulic (page 168 picture) there is no normal braking, antiskid, speed brake or flaps."
+ ],
+ "wrongStart": {
+  "antiSkid": "off",
+  "radAlt": "off",
+  "ignSw": "off",
+  "speedBrake": "out",
+  "masterArm": "on",
+  "wpnMode": "nc",
+  "antiIce": "on"
+ },
+ "openQuestions": [
+  "Cold positions of the parking brake, transfer pumps, lights, oxygen valve, audio knobs, radios, AHRS mode, IFF, stall warning, radar altimeter, flaps lever and weapons panel: the guide only shows them after they are set, so they are marked unknown.",
+  "Fuel panel on page 80 (picture 4b, GPU ON) shows the fuselage pump, fuel switch and FUS already set, while page 81 shows them OFF and the FUEL VALVE caption on page 80 is lit. The page 81 state is used as cold; confirm in the jet.",
+  "The limits table (page 98), the ground start cycles (page 83) and the landing pattern drawing (page 91) are pictures, so their numbers were read by eye and are not in the guide text.",
+  "Idle fuel flow, idle ITT (about 525 °C in the page 83 picture) and spool-up times: only the 200 lb/h is stated.",
+  "The guide says nothing about how long the AHRS takes to align.",
+  "The guide calls the red gear handle the \"emergency landing gear lever\" on page 26 but points at the same handle for normal gear on pages 89 and 92. The separate EMERG GEAR handle is on the left console (page 19).",
+  "Climb speed is not given.",
+  "The guide has no after-landing list and no shutdown: the shutdown here is derived. Whether DCS lets the throttle go straight back over the IDLE stop, and whether the generator drops off before or after the switch, needs a try in the jet.",
+  "No rear-seat start checklist exists in the guide, only the reminder that the rear canopy must be closed.",
+  "Landing lights are described (page 26) but no procedure uses them.",
+  "Page 107 says \"select pylons with missiles\"; the two outboard ones are read off the picture. The guide has no step for the gunsight with a missile.",
+  "Lamp test positions and the ABORT behaviour (what the engine does after it is pressed) are not described."
+ ]
+}

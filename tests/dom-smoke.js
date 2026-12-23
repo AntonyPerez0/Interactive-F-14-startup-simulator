@@ -310,7 +310,10 @@ if (!failed) {
     byId.btnReset.click(); frames(90);
     const says = n => (frames(2), n.getAttribute('aria-label'));
     const hot = () => registry.filter(n => n._classes.has('hs') && n.parentNode && n.parentNode.children.includes(n));
-    const plain = ac.controls.find(c => c.view === ac.views[0].id && c.kind === 'sw' && c.states.length === 3 && !c.spring && !c.holdFor && !c.live && !c.tray && !c.stack);
+    /* on the first photo that has a plain three-way switch */
+    const plainOn = v => ac.controls.find(c => c.view === v.id && c.kind === 'sw' && c.states.length === 3 && !c.spring && !c.holdFor && !c.live && !c.tray && !c.stack);
+    const homeOf = ac.views.find(plainOn), plain = plainOn(homeOf);
+    if (homeOf !== ac.views[0]) { doc.querySelectorAll('.tab').find(t => t.dataset.view === homeOf.id).click(); frames(90); }
     const sw = hot().filter(n => n.dataset.id === plain.id).at(-1), on = { target: { closest: q => q.includes('.hs') ? sw : null } };
     const down = p => { fire(win, 'pointerdown', { ...on, ...p }); fire(stage, 'pointerdown', { ...on, ...p }); };
     const up = () => fire(win, 'pointerup', on);
@@ -334,10 +337,11 @@ if (!failed) {
     byId.btnReset.click(); frames(120);
     let took = 0;
     for (let i = 0; i < 25 && !took; i++) {
+      byId.btnHint.click(); frames(60);                      // it may be on another photo
       const cue = hot().find(n => n._classes.has('cue')), c = cue && ac.controls.find(x => x.id === cue.dataset.id);
       if (!c || c.holdFor || c.spring) { byId.btnSkip.click(); frames(100); continue; }
       const at = { target: { closest: q => q.includes('.hs') ? cue : null } };
-      for (const way of ['tapup', 'tapdown']) {
+      for (const way of ['tapup', 'tapup', 'tapdown', 'tapdown']) {      // skipping may have left it two positions away
         byId[way].click(); fire(win, 'pointerdown', at); fire(win, 'pointerup', at); fire(world, 'click', at); frames(1);
         if (doc.body._classes.has('did')) break;
       }
@@ -374,7 +378,7 @@ if (!failed) {
 
   /* Start again puts a landing back in the air where it began. */
   if (PROC) {
-    const alt = AC === 'f14b' ? 'inAlt' : 'dgStbyAlt';
+    const alt = AC === 'f14b' ? 'inAlt' : ac.kit ? 'alt' : 'dgStbyAlt';
     const home = ac.views.find(v => v.id === ac.gauges.find(g => g.id === alt).view).id;
     const show = () => { const tab = doc.querySelectorAll('.tab').find(t => t.dataset.view === home); tab.click(); frames(90);
       return insts().filter(n => n.dataset.id === alt).at(-1)._val.textContent; };

@@ -660,7 +660,9 @@ export function createChecklist(sim, ac) {
         if (lost.length) rows.push(['Never put right', lost.map(name).join(''), true]);
       }
       // one line of context that suits the phase
-      if (M.phase === 'startup')
+      if (ac.drawn && M.phase === 'startup') {               // the drawn jets keep no mode, and some align nothing
+        if (ac.insPct && ac.insPct(S)) rows.push(['Alignment', S.ins.complete ? 'finished' : 'not finished', !S.ins.complete]);
+      } else if (M.phase === 'startup')
         rows.push(['Alignment', !S.ins.mode ? 'none' : S.ins.complete || S.ins.aligned ? S.ins.mode.toUpperCase() : 'not finished',
                    !(S.ins.mode && (S.ins.complete || S.ins.aligned))]);
       else if (M.phase === 'combat') {
@@ -668,7 +670,7 @@ export function createChecklist(sim, ac) {
       } else if (M.phase === 'shutdown' && M.crew === 'rio')   // no throttles back there
         rows.push(['WCS', S.rio.wcsUp ? 'still up' : 'down', S.rio.wcsUp]);
       else if (M.phase === 'shutdown')
-        rows.push(['Engines', S.eng.L.n2 < 1 && S.eng.R.n2 < 1 ? 'both run down' : 'still turning',
+        rows.push([S.eng.L === S.eng.R ? 'Engine' : 'Engines', S.eng.L.n2 < 1 && S.eng.R.n2 < 1 ? S.eng.L === S.eng.R ? 'run down' : 'both run down' : 'still turning',
                    !(S.eng.L.n2 < 1 && S.eng.R.n2 < 1)]);
       else
         rows.push(['Fuel remaining', Math.round(S.fuel) + ' lb', false]);

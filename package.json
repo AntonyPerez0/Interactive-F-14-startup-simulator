@@ -1,11 +1,11 @@
 {
   "name": "dcs-cockpit-trainer",
   "version": "1.0.0",
-  "description": "Browser trainer for DCS cockpit procedures on the F-14B and F/A-18C.",
+  "description": "Browser trainer for DCS cockpit procedures for DCS jets.",
   "type": "module",
   "scripts": {
     "dev": "python3 -m http.server 8000",
-    "test": "node tests/all.js && node tests/fa18c.mjs && node tests/audit.mjs && node tools/audit-review.mjs && node tools/build-pages.mjs --check && node tests/a11y.mjs && python3 tools/bundle.py && node tests/bundle-smoke.mjs",
+    "test": "node tests/all.js && node tools/build-jet.mjs --check && node tests/fa18c.mjs && node tests/audit.mjs && node tools/audit-review.mjs && node tools/build-pages.mjs --check && node tests/a11y.mjs && python3 tools/bundle.py && node tests/bundle-smoke.mjs",
     "bundle": "python3 tools/bundle.py",
     "audit": "node tools/audit-review.mjs",
     "a11y": "node tests/a11y.mjs",

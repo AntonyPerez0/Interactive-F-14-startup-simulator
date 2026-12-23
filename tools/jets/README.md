@@ -1,0 +1,91 @@
+# Jet sheets
+
+Every jet but the first two is made of:
+
+- a **sheet**, `tools/jets/<id>.json`: its pictures, switches and checklists;
+- **where things are**, `tools/jets/<id>/<view>.json`, measured on each picture;
+- **cut-outs**, `tools/parts/<id>/<view>.json` for what is worked and `tools/instruments/<id>/<view>.json` for needles ([switches](../parts/README.md), [needles](../instruments/README.md));
+- its **instruments**, `src/aircraft/<id>/instruments/<view>.js`, and its **systems**, `src/aircraft/<id>/systems.js`, written by hand.
+
+```bash
+node tools/build-jet.mjs f16c                 # the sheet → src/aircraft/f16c/index.js. Says what is wrong with it; --draft lets it be unfinished
+python3 tools/build-instruments.py --only f16c/front    # before the switches: the jet has to load for those
+python3 tools/build-parts.py --ac f16c
+node tools/build-pages.mjs && python3 tools/build-sw.py    # last, as always
+```
+
+The pictures are `assets/<id>/<view>-<rev>.jpg`, 1920x1080, DCS from the pilot's seat, and a `.webp` twin. To change one that is on the
+site raise the view's `rev`: `/assets` is cached for good. `tools/build-parts.py` and `build-instruments.py` call a picture by its file name, `front-1`.
+
+## The sheet
+
+```json
+{ "id":"f16c", "name":"F-16C Viper", "maker":"Eagle Dynamics", "source":"Chuck's DCS F-16C guide, Parts 4-6 and 11", "photo":true,
+  "pictures":"DCS screenshots from Chuck's Guides (chucksguides.com)",
+  "views":[{ "id":"front", "label":"Front \u00b7 ICP", "crew":"pilot" }], "controls":[…], "procedures":[…], "menus":{…}, "kneeboard":[…],
+  "start":{…}, "scramble":{…}, "strip":[…], "cautions":[…] }
+```
+
+The first view is the one on the jet's card. Tab names are short: there may be a dozen.
+
+**controls** — `{ "id", "kind", "name", "states", "view", … }`, kind `sw`, `knob`, `push`, `lever` or `lamp`. States run **bottom to top**, or left to right
+or clockwise, so that a left click always goes up or right. Ids and states match `\w+`; the code says `s.sw.<id>`.
+
+- `init` is where it is in a cold jet (the first state if left out). `lab` is the word for each state.
+- a `push` has the states `["out","in"]` and lets go again by itself after a second; `"latch":true` stays, with any two states.
+- `"spring":true` for one that goes back by itself: also give it a `springs` entry in the systems file.
+- `"tray":["Throttle quadrant","Throttle","throttle"]` puts what no picture shows among the levers under them: where it is, its
+  short name, and `throttle`, `lever`, `bat`, `thumb`, `stripe`, `wheel` or `press`. For the stick, throttles, seat, pedals, canopy.
+- `watch`, on a lamp or a button that lights: the lamp's name in the systems file, or code. `holdFor` seconds, for a button that must be held.
+
+**where things are** — `{ "controls":{ "mainPwr":{ "box":[x,y,w,h] }, "engFeed":{ "box":[…], "angles":[…] } }, "gauges":["rpm"] }`: what is clicked, the angle of each detent
+of a knob, and the instruments in this picture that a checklist may point at. Those that are only there to look right have `deco:true` and are not listed.
+
+**instruments** — records for `src/core/instruments.js`. `needle()` in `src/aircraft/kit/needles.js` makes a dial of a face and a cut-out needle. Every one that is
+listed has to move or change its words at some point in the jet's checklists. Nothing in a picture may contradict a cold jet: burned-in displays are dark without power, needles rest, lamps are out.
+
+**procedures** — `{ "id", "phase", "crew", "name", "view", "setup", "scramble", "ending":{ "title","sub" }, "steps":[…] }`. Phases: `startup`, `takeoff`,
+`combat`, `landing`, `shutdown`. `crew` is `pilot`, or `wso` for a back seat, whose views have the same `crew`. `setup` is
+`{ "kind":"cold" | "running" | "flight", "sw":{…}, "air":{ "ias":300, "alt":1500, "hdg":90 } }`; `sw` puts switches elsewhere than the systems file does.
+
+A step:
+
+```json
+{ "g":"1 · Power", "t":"MAIN PWR — <b>BATT</b>", "note":"Why, in a sentence or two.", "want":{ "mainPwr":"batt" } }
+{ "g":"…", "t":"RPM climbs to <b>20%</b>", "look":["rpm"], "when":"s.eng.E.n2>=20" }
+{ "g":"…", "t":"Hydraulics in the green", "look":["hydA"] }
+{ "g":"…", "t":"Downwind at <b>210 kt</b>", "fly":{ "ias":210, "alt":1500, "hdg":270 }, "look":["asi","alt"] }
+{ "g":"…", "t":"Ground crew — chocks out", "call":"chocksOut" }
+```
+
+- `want`: the switches and where they go; done when all are there, and `when` (code, `s` the state) holds too if given.
+- `look` with `when`: done when it is so. `look` alone: something to read, that ticks by itself after a few seconds.
+- `fly`: see `src/core/flight.js`: kt, ft and degrees whatever the jet's dials say. With no `want` it needs a `look`.
+- `call`: a row of `menus` with that `act`.
+- `wait`: code that gives words while the step has to wait, `""` when it can go on. `waitFor(s,'align','Aligning')` counts one of the timers down.
+- `first`: code that gives the id of a switch that has to be put right before this step can go on, or something false.
+- `look` things must all be in one picture. `keeps:["parkBrake"]` says it stays as it is from here.
+
+Rules the tests hold you to:
+
+1. One button or sprung switch to a step, and last in its `want`: it lets go again. The same button in two steps running is fine.
+2. In anything but a cold start, **no switch may already be right** when its step comes up: put it wrong in `setup.sw`. A cold start begins as DCS leaves the jet.
+3. No step may say left click or right click. The page works out the words.
+4. Anything the page tells you to do must work, from any position of the switches, however often: no state that cannot be got out of again. A press that toggles something
+   hidden is a trap; make it set the thing instead. A press that only counts later ("at 70 kt, press") is two steps: get there, then press. An engine that was shut off by mistake relights by itself when its fuel is opened again (see the kit).
+5. A figure in a note with ft/min in it must match the step's `vs`.
+6. A landing ends on the ground: under 60 kt, wings level, `alt` 0 (or the deck's `ground`). Below 1000 ft and 200 kt no steeper than 1100 ft/min. `hdg` runs on past 360 in a turn that way. `aoa` and `pitch` stay as set: put them back to 0 on the ground.
+7. `scramble` on a procedure lists switches it may be started with wrong; the sheet's own `scramble` gives the wrong position. Only ones that a step of that procedure puts right, and not where they already are.
+8. The flying has to get where each step says in about a minute.
+
+`start` is what the engine test does: `{ "ready":"s=>{s.set('mainPwr','main')}", "wait":"10", "crank":"[['L',s=>s.set('starter','l'),20,s=>s.set('throttleL','idle')]]", "idle":"[60,80]" }`:
+`ready` and seconds to wait, then for each engine its key, what turns it, the % at which it takes fuel, and what gives it fuel. An engine that needs nothing more after `ready` has `null` for what turns it.
+
+`strip` is the line of figures under the picture, `cautions` the lamps named beside it. `kneeboard` is a list of pages, `rows` of two and a `foot`.
+
+## The systems file
+
+`export const sys = makeSystems({ … })`, described at the top of `src/aircraft/kit/systems.js`; `src/aircraft/f16c/systems.js` is a full example. Anything else it exports
+can be used in the sheet's code as `own.name(…)`. What the state holds: `S.eng.L` `S.eng.R` or `S.eng.E` (`n2` %, `rpm`, `egt`, `ff`, `oil`, `lit`, `gen`, `ab`), `S.power`, `S.gen`, `S.hyd`, `S.on` (latches),
+`S.tm` (timers: `t`, `need`, `ok`), `S.caution` (lamps), `S.did` (when a button was last pressed), `S.call`, `S.gear` 0-1, `S.flaps`, `S.fuel`, `S.air`, and whatever its own `state()` adds.
+Everything on the state must survive `structuredClone`: no functions in it.

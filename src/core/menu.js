@@ -60,7 +60,7 @@ const phasesOf = procedures => {
 export const inOrder = procedures =>
   phasesOf(procedures).flatMap(ph => procedures.filter(p => p.meta.phase === ph.id));
 
-const SEATS = { pilot:'Pilot', rio:'RIO' };
+const SEATS = { pilot:'Pilot', rio:'RIO', wso:'WSO' };
 const seatsOf = ac => Object.keys(SEATS).filter(s => ac.procedures.some(p => p.meta.crew === s));
 
 /* A tandem canopy from the side, nose to the left, two heads under it and yours
@@ -69,7 +69,7 @@ const seatIcon = crew =>
   '<svg class="tandem" viewBox="0 0 36 15" width="36" height="15" aria-hidden="true" ' +
   'fill="none" stroke="currentColor" stroke-width="1.2">' +
   '<path d="M1 14.4 9 9.6h26M9 9.6C12 3.4 16 .8 22 .8S32 4 35 9.6" opacity=".6"/>' +
-  [['pilot', 16.5], ['rio', 26]].map(([id, x]) =>
+  [['pilot', 16.5], [crew === 'wso' ? 'wso' : 'rio', 26]].map(([id, x]) =>
     `<circle cx="${x}" cy="6" r="2.9"${id === crew ? ' fill="currentColor"' : ''}/>`).join('') + '</svg>';
 
 /* The aircraft's own first cockpit photo; menu.css picks the part of it worth
@@ -412,8 +412,8 @@ export function createMenu(catalogue, onPick, stats, presence) {
       note.innerHTML =
         'An unofficial, non-commercial fan project. Not affiliated with or ' +
         'endorsed by <b>Eagle Dynamics</b>, <b>Heatblur Simulations</b> or any ' +
-        'other developer. Cockpit imagery belongs to them and is used here to ' +
-        'teach switch positions.';
+        'other developer. The cockpit pictures show their artwork and ' +
+        'are used here to teach switch positions. Those of the other jets are screenshots from <a href="https://chucksguides.com" target="_blank" rel="noopener noreferrer">Chuck\'s Guides</a>.';
       foot.appendChild(note);
 
       /* Where the squadron actually stands: they reviewed it, they did not
@@ -481,6 +481,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
       brief.innerHTML = photo(ac) +
         `<div class="menuhead"><h1>${ac.name}</h1>` +
         `<p class="lede">${entry.maker} module. Procedures follow ${ac.source}.</p>` +
+        (ac.pictures ? `<p class="lede">Cockpit pictures: ${ac.pictures}.</p>` : '') +
         (ac.procedures.some(rec) ? `<p class="lede">${done} of ${ac.procedures.length} finished.</p>` : '') +
         '</div>';
       if (next) brief.appendChild(this.nextUp(entry, next));
@@ -655,8 +656,8 @@ export function createMenu(catalogue, onPick, stats, presence) {
           '<li>nothing sold, shared or used for advertising</li>' +
         '</ul>' +
         '<h2>Credit where it is due</h2>' +
-        '<p>The cockpit photographs are Eagle Dynamics and Heatblur artwork, used ' +
-        'to teach switch positions. The procedures follow Chuck\'s guide, corrected ' +
+        '<p>The cockpit pictures show the artwork of Eagle Dynamics, Heatblur and the other module makers, used ' +
+        'to teach switch positions. Those of the other jets are screenshots from <a href="https://chucksguides.com" target="_blank" rel="noopener noreferrer">Chuck\'s Guides</a>. The procedures follow Chuck\'s guide, corrected ' +
         'by aircrew from the Virtual Weapons Academy, who I fly with but do not ' +
         'speak for. This is an unofficial, non-commercial community tool with no ' +
         'affiliation to any of them.</p>' +
