@@ -27,7 +27,7 @@ export function createSim(aircraft) {
       this.S = {
         t: 0, rate: 1, running: true,
         sw, touched: {}, faults: [],
-        hand: {},                          // the switches just moved by hand, for the checklist to look at
+        hand: {},                          // the switches just moved by hand and where to, for the checklist to look at
         kb: { open: false, page: 0 },      // the pilot's kneeboard
         air: parked(),                     // what the flight instruments read
       };
@@ -49,8 +49,12 @@ export function createSim(aircraft) {
       const c = aircraft.controls.find(c => c.id === id);
       if (!c || !c.states) return;
       S.touched[id] = true;
-      S.hand[c.sets ? c.sets.id : id] = true;
-
+      this.turn(c, dir, frac);
+      const moved = c.sets ? c.sets.id : id;
+      S.hand[moved] = S.sw[moved];
+    },
+    turn(c, dir, frac) {
+      const S = this.S, id = c.id;
       if (aircraft.beforeChange && aircraft.beforeChange(this, c, dir, frac) === false) return;
 
       // a mode button: momentary, and what it does is select a state elsewhere

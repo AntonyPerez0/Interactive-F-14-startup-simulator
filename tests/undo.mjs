@@ -3,8 +3,8 @@
 
    Every step of every checklist is reached as a student reaches it. Then one of the
    switches the checklist has to do with is moved to each place it can be moved to, a
-   few seconds go by, and the student does what the page says and nothing else. The
-   step has to get done, and the switch has to be back where it was, or where a later
+   few seconds go by, and the student does what the page says and nothing else, or after
+   one go at it the wrong way. The step has to get done, and the switch has to be back where it was, or where a later
    step wants it.
 
    node tests/undo.mjs [aircraft [procedure [step]]]    one, and every way of breaking it
@@ -80,7 +80,7 @@ function back(i, c, x) {
   const V = views(ac, sim), hand = ways % 3 ? { touch: true, tap: ways % 3 === 1 ? 1 : -1 } : {};
   x.clicks.forEach(([d, f]) => sim.click(c.id, d, f));
   for (let t = 0; t < LATER; t += TICK) frame();
-  let presses = 0, last = '';
+  let presses = 0, last = '', fumbled = ways % 2;
   for (let t = 0; t < LIMIT;) {
     if (K.curStep > i || K.sync().every(Boolean)) {
       const away = K.out[c.id] !== undefined && S.sw[c.id] !== K.kept[c.id];
@@ -89,7 +89,10 @@ function back(i, c, x) {
     K._want = null;
     const id = K.target(), ctl = ac.controls.find(q => q.id === id && q.states), g = ac.gauges.find(q => q.id === id);
     if (id && !ctl && !(g && !g.hits)) return '';          // a call, a page or a track to hook: the page is leading on
-    const did = ctl ? obey(ac, K, V, hand) : {};
+    // every other time the first go at putting it back is the wrong way
+    if (ctl && !fumbled && K.astray()) { const w = K.wants(); if (w && w.dir) { fumbled = 1; sim.click(id, -w.dir); frame(); K._want = null; } }
+    if (K.target() !== id) continue;
+    const did = ctl ? obey(ac, K, V, hand, frame) : {};
     if (did.no) return did.no;
     if (K.current().hold === 0 && !K.moved()) K.confirm();  // it says Done, and waits for you
     if (did.says) {

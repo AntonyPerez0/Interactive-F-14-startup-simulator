@@ -100,7 +100,8 @@ export function createViews(sim, ac) {
     nodes: {}, gnodes: {}, cue: null,
     labels: false, labelled: false, edit: false, guided: true, lastCue: null,
     imgs: {}, altImgs: {}, altOn: false,
-    insts: [], hot: [], near: [],
+    insts: [], hot: [], near: [], arts: {},
+    fresh: 0,
     pace: 16, drawnAt: 0, turn: 0,                   // ms a frame, lately, and whose turn it is to be drawn
     seen: { x: 0, y: 0, w: 1920, h: 1080 },          // the part of the photo on the screen
     over: null, told: null,                          // whose name is showing: pointed at, tapped
@@ -343,8 +344,8 @@ export function createViews(sim, ac) {
       if (!c || !c.states || !c.states.includes(to)) return;
       if (l && l.kind === 'modes') {           // buttons, one each: nothing in between
         sim.S.touched[id] = true;
-        sim.S.hand[id] = true;
         sim.set(id, to);
+        sim.S.hand[id] = sim.S.sw[id];
         return;
       }
       sim.S.touched[id] = true;                // pressed where it already is: looked at, and left
@@ -358,14 +359,18 @@ export function createViews(sim, ac) {
     },
 
     /* The switches cut out of this photo (see parts.js), made when it is first
-       shown. The alternate photo is the same shot with the throttle moved, so it
+       shown and kept for when it is shown again. The alternate photo is the same shot with the throttle moved, so it
        keeps them and adds the few that only it shows. */
     showParts() {
       const alt = this.view + ':alt';
       const keys = [this.view, ...(this.altOn ? [alt] : [])].filter(k => ac.parts && ac.parts[k]);
       keys.filter(k => !this.arts[k]).forEach(k => {
         this.arts[k] = buildParts(ac.parts[k], ac.controls, () => this.settle());
-        $('#overlay').insertBefore(this.arts[k].node, $('#overlay').firstChild);
+      });
+      keys.map(k => this.arts[k]).filter(a => a.node.parentNode !== $('#overlay')).forEach(a => {
+        $('#overlay').insertBefore(a.node, $('#overlay').firstChild);
+        a.still(true);
+        this.fresh = 2;                              // frames until they may be seen to move
       });
       Object.entries(this.arts).forEach(([k, a]) => { a.node.style.display = keys.includes(k) ? '' : 'none'; });
       const sets = this.sets = keys.map(k => this.arts[k]);
@@ -386,9 +391,11 @@ export function createViews(sim, ac) {
     settle() {
       const world = $('#world'), sets = this.sets || [];
       const img = (this.altOn ? this.altImgs : this.imgs)[this.view];
-      const blank = !!img && img.complete === false;
+      const blank = !!img && (img.complete === false || !!img.decode && !img._drawn);      // fetched is not yet unpacked
       if (blank && !img._settles) {
         img._settles = true;
+        const seen = () => { img._drawn = true; this.settle(); };
+        if (img.decode) img.decode().then(seen, seen);
         ['load', 'error'].forEach(t => img.addEventListener(t, () => this.settle()));
       }
       world.classList.toggle('blank', blank);
@@ -408,7 +415,7 @@ export function createViews(sim, ac) {
       const ov = $('#overlay');
       ov.innerHTML = '';
       this.gnodes = {};
-      this.arts = {};
+      Object.entries(this.arts).forEach(([k, a]) => { a.node.remove(); a.rest(); if (a.ready === false) delete this.arts[k]; });
       this.showParts();
       this.nodes = Object.fromEntries(
         Object.entries(this.nodes).filter(([k]) => k.startsWith('tray:')));
@@ -496,12 +503,18 @@ export function createViews(sim, ac) {
       this._tell = setTimeout(() => this.tell(null), 6000);
     },
 
-    /* The buttons that lie over the photo, in photo coordinates. */
+    /* What lies over the photo, on the stage in screen pixels: the buttons, and on a
+       phone the messages. */
+    covers() {
+      const top = $('#stage').getBoundingClientRect();
+      return ['#tapdir', '#zoompad', '#databack', '#tray', '#toast'].map(q => $(q) && $(q).getBoundingClientRect())
+        .filter(r => r && r.width && r.height && r.left < top.right && r.right > top.left && r.top < top.bottom && r.bottom > top.top)
+        .map(r => ({ x: r.left - top.left, y: r.top - top.top, w: r.width, h: r.height }));
+    },
+    /* the same in photo coordinates */
     buttons() {
-      const top = $('#stage').getBoundingClientRect(), z = this.zoom;
-      return ['#tapdir', '#zoompad', '#databack', '#tray'].map(q => $(q) && $(q).getBoundingClientRect())
-        .filter(r => r && r.width && r.top < top.bottom && r.bottom > top.top)
-        .map(r => ({ x: (r.left - top.left - this.panX) / z, y: (r.top - top.top - this.panY) / z, w: r.width / z, h: r.height / z }));
+      const z = this.zoom;
+      return this.covers().map(r => ({ x: (r.x - this.panX) / z, y: (r.y - this.panY) / z, w: r.w / z, h: r.h / z }));
     },
 
     /* Put a name where it covers least of what is around it. */
@@ -516,7 +529,7 @@ export function createViews(sim, ac) {
          display that do something on this page */
       const keep = this.insts.filter(it => !it.g.deco && it.g !== r && (this.keep.includes(it.g.id) || (c && by(c)(it.g)))).map(it => it.g)
         .concat(this.hot.filter(h => h.c !== r && (this.keep.includes(h.c.id) || (!c && h.c.live && h.c.live(S)))).map(h => h.c));
-      const key = [v.textContent, box.x, box.y, this.zoom, this.panX, this.panY, !!this.tray && this.tray.classList.contains('shut'), ...keep.map(k => k.id)].join();
+      const key = [v.textContent, box.x, box.y, this.zoom, this.panX, this.panY, !!this.tray && this.tray.classList.contains('shut'), smallScreen() && $('#toast').childElementCount, ...keep.map(k => k.id)].join();
       if (v._put === key) return;
       v.classList.add('put');
       const w = v.offsetWidth, h = v.offsetHeight;
@@ -607,22 +620,26 @@ export function createViews(sim, ac) {
       const z = this.zoom;
       return { x: b.x * z + this.panX, y: b.y * z + this.panY, w: (b.w || 40) * z, h: (b.h || 40) * z };
     },
-    onScreen(b) {
+    inFrame(b) {
       const st = $('#stage'), s = this.screen(b);
       return s.x >= 0 && s.y >= 0 && s.x + s.w <= st.clientWidth && s.y + s.h <= st.clientHeight;
     },
-    /* Lift the photo until this is clear of the buttons over its foot. */
+    /* in the picture, and with nothing lying over it */
+    onScreen(b) {
+      const s = this.screen(b);
+      return this.inFrame(b) && !this.covers().some(r => s.x < r.x + r.w && r.x < s.x + s.w && s.y < r.y + r.h && r.y < s.y + s.h);
+    },
+    /* Lift the photo until this is clear of the buttons over its foot, or lower it out
+       from under the messages at its head. */
     dodge(b) {
-      const top = $('#stage').getBoundingClientRect(), s = this.screen(b);
-      let up = 0;
-      ['#tapdir', '#zoompad', '#databack', '#tray'].forEach(q => {
-        const r = $(q) && $(q).getBoundingClientRect();
-        if (!r || !r.width || r.top < top.top) return;
-        const x = r.left - top.left, y = r.top - top.top;
-        if (s.x < x + r.width + 6 && x < s.x + s.w + 6 && s.y + s.h > y - 6 && s.y < y + r.height && y >= s.h + 10)
-          up = Math.max(up, s.y + s.h + 10 - y);
+      const high = $('#stage').clientHeight, s = this.screen(b);
+      let up = 0, down = 0;
+      this.covers().forEach(r => {
+        if (s.x >= r.x + r.w + 6 || r.x >= s.x + s.w + 6 || s.y + s.h <= r.y - 6 || s.y >= r.y + r.h + 6) return;
+        if (r.y + r.h / 2 > high / 2) { if (r.y >= s.h + 10) up = Math.max(up, s.y + s.h + 10 - r.y); }
+        else if (high - r.y - r.h >= s.h + 10) down = Math.max(down, r.y + r.h + 10 - s.y);
       });
-      this.panY -= up;
+      this.panY += up ? -up : down;
     },
     /* Slide the photo just far enough to show this. */
     bring(b) {
@@ -801,6 +818,7 @@ export function createViews(sim, ac) {
         if (big && did) { spent += did; this.turn = i + 1; }
       }
       new Set([this.cue, this.over, this.told, this.focused]).forEach(n => this.tag(n));
+      if (this.fresh && !--this.fresh) (this.sets || []).forEach(a => a.still(false));
     },
   };
   return V;

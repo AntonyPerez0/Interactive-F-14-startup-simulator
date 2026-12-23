@@ -31,8 +31,8 @@ Ships two aircraft: the **F-14B Tomcat** and the **F/A-18C Hornet**.
 | phase | procedure | steps |
 |---|---|---|
 | start-up | Cold start | 58 |
-| takeoff | Carrier launch | 27 |
-| landing | CASE I recovery | 29 |
+| takeoff | Carrier launch | 28 |
+| landing | CASE I recovery | 30 |
 | combat | Combat systems | 14 |
 | shutdown | Shutdown | 27 |
 

@@ -7,7 +7,7 @@
 
    The one part that is not arbitrary: the wings have to go to oversweep while
    the engines are still turning, because that takes hydraulic pressure. */
-import { shutdownSetup, nextOf } from '../systems.js';
+import { shutdownSetup, nextOf, wingsText, SWEEP } from '../systems.js';
 
 export const setup = sim => shutdownSetup(sim);
 export const meta = { id:'shutdown-pilot', crew:'pilot', phase:'shutdown',
@@ -36,11 +36,12 @@ export const steps = [
 
 /* ---------------- on the line ---------------- */
 { g:'2 · On The Line', t:'Parking brake — <b>SET</b>',
-  tgt:'parkBrake', view:'front', done:s=>s.sw.parkBrake==='set' },
+  look:['parkBrake'], tgt:'parkBrake', view:'front', done:s=>s.sw.parkBrake==='set' },
 { g:'2 · On The Line', t:'Wings — <b>OVERSWEEP</b>, while you still have hydraulics',
   look:['inSweep'],
   note:'75°, further back than they ever go in the air, so the jet takes up less room on a packed deck. The OVER flag shows in the wing sweep indicator. Do this before the engines go, because the sweep runs off the hydraulic system.',
-  tgt:'wingSweep', view:'consoles', done:s=>s.sw.wingSweep==='oversweep'&&s.sweep>=67.5 },
+  wait:s=>wingsText(s, SWEEP.over),
+  tgt:'wingSweep', view:'consoles', done:s=>s.sw.wingSweep==='oversweep'&&(s.sweep>=67.5||!!s.wingsStuck) },
 { g:'2 · On The Line', t:'Chocks in, and the ground crew clear',
   ack:true, done:()=>false },
 
@@ -82,5 +83,5 @@ export const steps = [
   tgt:'oxygen', view:'consoles', done:s=>s.sw.oxygen==='off' },
 { g:'4 · Shut Down', t:'Parking brake — <b>LEAVE IT SET</b>',
   note:'It stays engaged through shutdown so it is already set for the next start. Engaged keeps the hydraulic pressure that powers it; release it and that pressure drains away.',
-  tgt:'parkBrake', view:'front', done:s=>s.sw.parkBrake==='set' },
+  look:['parkBrake'], tgt:'parkBrake', view:'front', done:s=>s.sw.parkBrake==='set' },
 ];

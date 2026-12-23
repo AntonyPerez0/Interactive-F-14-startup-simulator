@@ -8,14 +8,13 @@
    step ticks itself off when the aircraft actually reaches that state rather
    than when you claim it has.
    ============================================================ */
-import { stamp, slowTo } from './_common.js';
-import { nextOf, setRunning, weight, height } from '../systems.js';
+import { stamp, slowTo, LIT } from './_common.js';
+import { nextOf, setRunning, height } from '../systems.js';
 import { toPage, pageUp } from '../pushbuttons.js';
-
-const MAX_TRAP = 33000;
+import { ufcNow } from '../ufc.js';
 
 export const meta = { id:'case1-landing', crew:'pilot', phase:'landing', variant:'carrier',
-                      name:'CASE I recovery', view:'front', scramble:['masterArm', 'dispenser'],
+                      name:'CASE I recovery', view:'front', scramble:['masterArm', 'dispenser'], keep:LIT,
                       ending:{ title:'In the Wires', sub:'Hook up, wings folded, clear of the landing area.' } };
 
 /* Three miles astern of the ship on her heading: clean, wings locked, and light enough
@@ -35,16 +34,27 @@ export const steps = stamp([
    tgt:'comm1Vol', done:s=>s.sw.comm1Vol==='up'},
   {g:'1 · Inbound', t:'UFC — CLR, type 127500, ENT (carrier on 127.5 FM)',
    note:'Select FM with the option button first, the fourth one down — ":FM" appears when it takes. Then check in, and the deck lights come on.',
-   tgt:s=>nextOf(s,[['ufcOsb','in'],['ufcClr','in'],['ufcKeypad','in'],['ufcEnt','in']]),
-   done:s=>s.sw.ufcOsb==='in'&&s.sw.ufcClr==='in'&&s.sw.ufcKeypad==='in'&&s.sw.ufcEnt==='in'},
+   // whatever has been typed so far, on to 127.5 entered
+   tgt:s=>{
+     const u = ufcNow(s);
+     if (u.page!=='comm1') return 'comm1Vol';
+     return s.sw.ufcOsb!=='in'?'ufcOsb':u.typed===null?'ufcClr':u.typed===''?'ufcKeypad':'ufcEnt';
+   },
+   how:s=>ufcNow(s).page!=='comm1'&&s.sw.comm1Vol==='up'?'The UFC is showing something else. Click COMM 1 to DOWN, then back to UP.':'',
+   ctx:['dgUfcPad'],
+   done:s=>s.sw.ufcOsb==='in'&&ufcNow(s).value.comm1==='127500'},
   {g:'1 · Inbound', t:'ECM selector — STBY',
    tgt:'ecmKnob', done:s=>s.sw.ecmKnob==='stby'},
   {g:'1 · Inbound', t:'MASTER ARM — SAFE',
    tgt:'masterArm', done:s=>s.sw.masterArm==='safe'},
+  {g:'1 · Inbound', t:'Right DDI — select the CHKLST page (MENU until SUPT, then CHKLST)',
+   note:'CHKLST is the top button on the right. The page has the weight of the jet on it.',
+   tgt:s=>toPage(s,'r','chklst'), ctx:['scDdiR'], done:s=>pageUp(s,'r','chklst')},
   {g:'1 · Inbound', t:'Weight — CHECK 33,000 lb or less',
-   note:'The most a Hornet may weigh in the wires. Bring up CHKLST on the right DDI (MENU until SUPT, then the top button on the right) and read A/C WT. Over it, you dump fuel before you come down.',
-   tgt:s=>toPage(s,'r','chklst'), ctx:['scDdiR'],
-   done:s=>(pageUp(s,'l','chklst')||pageUp(s,'r','chklst')||pageUp(s,'m','chklst'))&&weight(s)<=MAX_TRAP},
+   note:'The most a Hornet may weigh in the wires. Read A/C WT. Over it, you dump fuel before you come down.',
+   first:s=>!pageUp(s,'r','chklst')&&toPage(s,'r','chklst'),
+   wait:s=>pageUp(s,'r','chklst')?'':'The page has gone. Bring CHKLST back up on the right DDI.',
+   tgt:'scDdiR', look:['scDdiR'], ack:true},
   {g:'2 · The landing checklist', t:'ANTI SKID — OFF',
    note:'Fourth of the six on the LANDING placard by your right knee. At the boat, off.',
    tgt:'antiSkid', done:s=>s.sw.antiSkid==='off'},
@@ -104,12 +114,13 @@ export const steps = stamp([
    look:['scDdiL'], ack:true},
   {g:'6 · In the wires', fly:{ alt:62, ground:62, vs:700, rng:0 }, t:'At touchdown — both throttles to MIL',
    note:'Every time, whether you think you have a wire or not. If the hook misses you are flying again before the end of the angle.',
-   wait:s=>height(s)>3?'Not down yet: hold what you have until the wheels hit.':'', look:['scDdiL','dgIfeiEng'],
-   tgt:s=>nextOf(s,[['throttleL','mil'],['throttleR','mil']]),
-   done:s=>s.sw.throttleL==='mil'&&s.sw.throttleR==='mil'},
+   // hook and flaps are asked for here, so that neither can be put away on the approach
+   wait:s=>height(s)>3&&s.sw.hookLever==='down'&&s.sw.flapSw==='full'?'Not down yet: hold what you have until the wheels hit.':'', look:['scDdiL','dgIfeiEng'],
+   tgt:s=>nextOf(s,[['hookLever','down'],['flapSw','full'],['throttleL','mil'],['throttleR','mil']]),
+   done:s=>s.sw.hookLever==='down'&&s.sw.flapSw==='full'&&s.sw.throttleL==='mil'&&s.sw.throttleR==='mil'},
   {g:'6 · In the wires', fly:{ ias:0, accel:60, aoa:0 }, t:'Stopped by the wire — both throttles to IDLE',
-   wait:s=>s.air.ias>3?`Still moving: ${Math.round(s.air.ias)} kt.`:'', look:['scDdiL'],
-   tgt:s=>nextOf(s,[['throttleL','idle'],['throttleR','idle']]),
+   wait:s=>s.air.ias>3&&s.sw.hookLever==='down'?`Still moving: ${Math.round(s.air.ias)} kt.`:'', look:['scDdiL'],
+   tgt:s=>nextOf(s,[...s.air.ias>3?[['hookLever','down']]:[],['throttleL','idle'],['throttleR','idle']]),
    done:s=>s.sw.throttleL==='idle'&&s.sw.throttleR==='idle'},
   {g:'6 · In the wires', t:'HOOK — UP, clear of the wire',
    tgt:'hookLever', ctx:['hookLight'], done:s=>s.sw.hookLever==='up'},

@@ -9,6 +9,9 @@ import { gauges } from '../gauges.js';
 
 const VIEW = Object.fromEntries([...gauges, ...controls.filter(c => !c.tray)].map(c => [c.id, c.view]));
 
+/* On from the start and needed all the way: what the displays run on, and the displays. */
+export const LIT = ['battSw', 'lGen', 'rGen', 'ddiLBright', 'ddiRBright', 'ampcdBright'];
+
 /* What a step waits for, in words, or nothing once the jet is there. */
 export const slowTo = kt => s => s.air.ias > kt ? `Slowing: ${Math.round(s.air.ias)} kt. Wait for ${kt}.` : '';
 

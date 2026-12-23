@@ -1,5 +1,5 @@
 /* F-14B · RIO INS ALIGNMENT (CARRIER) — guide Part 4 section 5, plus section 6. */
-import { DECK } from '../systems.js';
+import { DECK, wrongOne } from '../systems.js';
 import { RIO_PRE, RIO_POST } from './rio-common.js';
 
 /* The front-seater runs his own start-up alongside you, on a script. */
@@ -8,6 +8,9 @@ export const setup = sim => { sim.S.frontSeater = true; sim.S.air.alt = sim.S.ai
 export const meta = { id:'rio-carrier', crew:'rio', phase:'startup', variant:'carrier',
                       name:'INS alignment · carrier', view:'rioL' , scramble:['flareMode'],
                       ending:{ title:'Aligned', sub:'CAINS complete, ready for the cat.' } };
+
+/* The alignment runs in CVA, on what the ship sends. */
+const onShip = s => wrongOne(s,[['navMode','cva'],['dlPower','on'],['dlModeSw','cains'],['dlFreq','209']]);
 
 export const MID = [
 {g:'2 · Carrier Datalink', t:'Open the kneeboard, page to <b>TACTICAL DATALINK SYSTEMS</b>',
@@ -28,12 +31,12 @@ export const MID = [
  note:'Carrier INS alignment. No present position to type — the ship hands it over.',
  tgt:'navMode', view:'rioC', done:s=>s.sw.navMode==='cva'},
 {g:'3 · Alignment', t:'Monitor the alignment on the TID',
- tgt:'scTid_rioC', view:'rioC', done:s=>s.ins.mode!==null&&s.ins.t>5},
+ first:onShip, tgt:'scTid_rioC', view:'rioC', done:s=>s.sw.navMode==='cva'&&s.ins.mode!==null&&s.ins.t>5},
 {g:'3 · Alignment', t:'Second marker — <b>weapons employment</b>, the caret becomes a diamond',
   note:'About six minutes in. READY comes on by the scope.',
- tgt:'scTid_rioC', view:'rioC', done:s=>s.ins.t>=360},
+ first:onShip, tgt:'scTid_rioC', view:'rioC', done:s=>s.sw.navMode==='cva'&&s.ins.t>=360},
 {g:'3 · Alignment', t:'Wait for <b>FULL FINE</b> — about <b>9 minutes</b> on the boat',
- tgt:'scTid_rioC', view:'rioC', done:s=>s.ins.complete},
+ first:onShip, tgt:'scTid_rioC', view:'rioC', done:s=>s.sw.navMode==='cva'&&s.ins.complete},
 {g:'3 · Alignment', t:'Navigation Mode Selector — <b>INS</b>',
  tgt:'navMode', view:'rioC', done:s=>s.sw.navMode==='ins'},
 ]

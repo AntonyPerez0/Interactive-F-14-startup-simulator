@@ -45,7 +45,7 @@ export const steps = [
   note:'After the WCS, not before. It is the cooling that lets the AWG-9 run.',
   tgt:'liquidCool', view:'rioL', done:s=>s.sw.liquidCool==='off' },
 { g:'3 · Secure', t:'Confirm the TID and DDD have gone <b>dark</b>',
-  tgt:'scTid_rioC', view:'rioC', done:s=>!s.rio.wcsUp },
+  look:['scTid_rioC','scDdd_rioC'], tgt:'scTid_rioC', view:'rioC', done:s=>!s.rio.wcsUp },
 { g:'3 · Secure', t:'Ejection seat — <b>SAFE</b>',
   tgt:'ejectSeat', done:s=>s.sw.ejectSeat==='safe' },
 { g:'3 · Secure', t:'RIO Oxygen — <b>OFF</b>',

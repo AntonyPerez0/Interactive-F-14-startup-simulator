@@ -17,7 +17,7 @@ export const placard = (c, st) => legend(c, st).split(' \u00b7 ')[0];
 /* A button the jet only answers to when it is held: for how many seconds. */
 export const holdOf = (c, S) => (typeof c.holdFor === 'function' ? c.holdFor(S) : c.holdFor) || 0;
 
-const titled = c => c.name.replace(/\s*\([^)]*\)\s*$/, '');
+export const titled = c => c.name.replace(/\s*\([^)]*\)\s*$/, '');
 
 /* `touch` is a finger, which has no right button: `tap` is the way its taps go
    now, 1 up or -1 down. `knob` is a lever under the photo with a button and no
@@ -26,9 +26,14 @@ export function howTo(K, { touch = false, tap = 1, knob = () => false } = {}) {
   const S = K.sim.S, st = K.current(), id = K.target();
   const c = K.ac.controls.find(x => x.id === id);
   if (K.already || !c || !c.states) return '';
-  if (K.astray()) return 'You moved this. ' + order(K, c, { touch, tap, knob });
-  const own = typeof st.how === 'function' ? st.how(S) : st.first && st.first(S) ? '' : st.how;
-  return own || order(K, c, { touch, tap, knob });
+  const out = K.astray(), says = () => order(K, c, { touch, tap, knob });
+  if (out) return 'You moved this. ' + (K.wants() || c.sets ? says() : 'It was at ' + placard(c, out.value) + '.');
+  const pre = st.first && st.first(S);
+  const own = typeof st.how === 'function' ? st.how(S) : pre ? '' : st.how;
+  if (own) return own;
+  // the step is about another switch, so this one is named
+  const to = says(), it = titled(c), main = typeof st.tgt === 'function' ? st.tgt(S) : st.tgt;
+  return to && pre && pre !== main && !to.includes(it) ? 'First, ' + it + '. ' + to : to;
 }
 
 function order(K, c, { touch, tap, knob }) {

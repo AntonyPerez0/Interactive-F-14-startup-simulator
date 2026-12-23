@@ -12,11 +12,11 @@
    has in life. */
 
 import { setAirborne, nextOf, DECK } from '../systems.js';
-import { slowing, STOWED, AFT, NO_CAUTIONS } from './landing-common.js';
+import { slowing, STOWED, AFT, DLC, FIT, NO_CAUTIONS } from './landing-common.js';
 
 /* This one starts in the air, not cold and dark: five miles behind the ship, over the
    sea. The angled deck points 8 degrees left of the ship's heading. */
-export const setup = sim => setAirborne(sim, { air:{ rng:5, brg:70, final:62 } });
+export const setup = sim => setAirborne(sim, { landing:'carrier', air:{ rng:5, brg:70, final:62 } });
 
 export const meta = { id:'landing-carrier', crew:'pilot', phase:'landing',
                       name:'Landing · carrier Case I', view:'front' ,
@@ -88,7 +88,7 @@ export const steps = [
 /* ============ 4. configure on the downwind ============ */
 { g:'4 · Configure', fly:{ ias:290, aoa:9, accel:4 }, t:'At <b>300 kt</b> — wings to <b>AUTO</b>, let them come forward',
   note:'Thumb switch forward — the CADC takes them back to 20° on its own. Any slower with the wings back and you will fall like a brick.',
-  wait:slowing(300, 'Wings'), ...STOWED },
+  ...STOWED(300) },
 { g:'4 · Configure', fly:{ ias:245, accel:4 }, t:'At <b>250 kt</b> — <b>gear down</b>',
   wait:slowing(250, 'Gear'), look:['inAsi'],
   tgt:'gearHandle', view:'front', done:s=>s.sw.gearHandle==='down' },
@@ -98,8 +98,7 @@ export const steps = [
   tgt:'flapsLever', view:'consoles', done:s=>s.sw.flapsLever==='down' },
 { g:'4 · Configure', t:'Gear and flaps down — pop the <b>DLC</b>',
   note:'Inboard spoilers to an intermediate position; the spring-loaded thumbwheel then trims lift instantly. It also adds drag, so the engines sit at a higher and far more responsive power setting. Check the mirrors, or the control surface indicator, to confirm they are out.',
-  look:['dgSurf'],
-  tgt:'dlc', done:s=>s.dlcActive },
+  look:['dgSurf'], ...DLC },
 
 /* ============ 5. downwind ============ */
 { g:'5 · Downwind', fly:{ ias:165, accel:4, rng:1.4, brg:180 }, t:'Throttles <b>back up</b> from idle, to hold the speed',
@@ -114,53 +113,53 @@ export const steps = [
   look:['inIndexer','inAoa','inVsi'], ack:true, done:()=>false },
 { g:'5 · Downwind', t:'Landing checklist — <b>wings 20 auto, gear down, flaps full, DLC checked, hook down, harness locked, boards, brakes off, fuel</b>',
   note:'And the glide slope, for the groove. It is flown on the throttles, in three stages. Low: add power, take it off just before you reach the slope, then add a little back. High: reduce, add to stop the descent, then reduce a little. If power alone is not enough, dip the nose a fraction with it and bring it straight back.',
-  look:['dgGear','dgFuel','inSweep'], ack:true, done:()=>false },
+  look:['dgGear','dgFuel','inSweep'], ...FIT, ack:true, done:()=>false },
 
 /* ============ 6. abeam ============ */
 { g:'6 · Abeam', fly:{ rng:1.3, brg:160 }, t:'Abeam the LSO platform — level <b>600 ft</b>, on speed, <b>1.1 to 1.3 nm</b>',
   note:'Abeam is when the TACAN pointer on the HSD is at nine o\u2019clock; the distance is top left. At 1.3 nm, or in much wind, turn just past it. At 1.1 wait for the white round-down of the landing area to come into view. The trainer flies the groove at about 350 ft/min down, to leave time to read. The jet does about 700.',
-  look:['scHsd','inIndexer'], ack:true, done:()=>false },
+  look:['scHsd','inIndexer'], ...FIT, ack:true, done:()=>false },
 { g:'6 · Abeam', fly:{ alt:573, vs:-200, hdg:-147, turn:-22, through:true, rng:1.25, brg:140 }, t:'Start the turn — <b>22°</b> of bank at 1.3 nm, <b>27°</b> at 1.1',
   note:'Down at 100–200 ft/min. Add a little power, because bank costs lift.',
-  look:['scVdi','inAlt','inVsi'], hold:4, ack:true, done:()=>false },
+  look:['scVdi','inAlt','inVsi'], ...FIT, hold:4, ack:true, done:()=>false },
 
 /* ============ 7. the 90 ============ */
 { g:'7 · The 90', fly:{ alt:456, vs:-500, hdg:-212, turn:-22, through:true, rng:1.15, brg:108 }, t:'At the 90 — <b>450 ft</b>, increase to <b>400–500 ft/min</b> down',
   note:'You are on instruments from here. If your numbers are right the ICLS needles come alive about now.',
-  look:['inVsi','inAlt','scVdi'], hold:4, ack:true, done:()=>false },
+  look:['inVsi','inAlt','scVdi'], ...FIT, hold:4, ack:true, done:()=>false },
 { g:'7 · The 90', fly:{ alt:368, vs:-500, hdg:-261, turn:-22, through:true, rng:.95, brg:80 }, t:'Cross the wake at <b>about 360 ft</b>',
-  look:['inVsi','inAlt','scVdi'], hold:4, ack:true, done:()=>false },
+  look:['inVsi','inAlt','scVdi'], ...FIT, hold:4, ack:true, done:()=>false },
 
 /* ============ 8. the groove ============ */
 { g:'8 · The Groove', fly:{ alt:304, vs:-350, hdg:-298, turn:-22, rng:.75, brg:62 }, t:'Roll out <b>three quarters of a mile</b> behind — no further',
   note:'Level wings make more lift, so come back on the power. No more than 15 seconds in the groove.',
-  look:GROOVE, hold:.8, ack:true, done:()=>false },
+  look:GROOVE, ...FIT, hold:.8, ack:true, done:()=>false },
 { g:'8 · The Groove', fly:{ alt:272, vs:-350, through:true, rng:.65 }, t:'<b>Call the ball</b>',
   note:'Side number, type, fuel: “four-oh-three, Tomcat ball, three point oh.”',
-  look:GROOVE, hold:4, ack:true, done:()=>false },
+  look:GROOVE, ...FIT, hold:4, ack:true, done:()=>false },
 { g:'8 · The Groove', fly:{ alt:239, vs:-350, through:true, rng:.55 }, t:'Scan <b>ball — lineup — AoA</b>, and repeat',
   note:'Nothing else. Do not trust the ICLS needles in close.',
-  look:GROOVE, hold:4, ack:true, done:()=>false },
+  look:GROOVE, ...FIT, hold:4, ack:true, done:()=>false },
 { g:'8 · The Groove', fly:{ alt:204, vs:-350, through:true, rng:.44 }, t:'Glide slope on the <b>throttles</b>',
   note:'Low: add, take it off, add a little. High: the other way round.',
-  look:GROOVE, hold:4, ack:true, done:()=>false },
+  look:GROOVE, ...FIT, hold:4, ack:true, done:()=>false },
 { g:'8 · The Groove', fly:{ alt:172, vs:-350, through:true, rng:.34 }, t:'Lineup — aim a shade <b>left</b> of centreline',
   note:'The deck is moving away to the right.',
-  look:GROOVE, hold:4, ack:true, done:()=>false },
+  look:GROOVE, ...FIT, hold:4, ack:true, done:()=>false },
 { g:'8 · The Groove', fly:{ alt:137, vs:-350, through:true, rng:.23 }, t:'Hold <b>15 units</b> — the ball is only honest on speed',
   note:'Fast, the hook rides high. Slow, it hangs low.',
-  look:GROOVE, hold:4, ack:true, done:()=>false },
+  look:GROOVE, ...FIT, hold:4, ack:true, done:()=>false },
 { g:'8 · The Groove', fly:{ alt:102, vs:-350, through:true, rng:.12 }, t:'The <b>burble</b> — updraft, then a downdraft at the ramp',
   note:'A little power out, then back in before the drop.',
-  look:GROOVE, hold:4, ack:true, done:()=>false },
+  look:GROOVE, ...FIT, hold:4, ack:true, done:()=>false },
 
 /* ============ 9. touchdown ============ */
 { g:'9 · Touchdown', fly:{ alt:DECK, ground:DECK, vs:-350, rng:0 }, t:'Fly the ball onto the deck — <b>do not cut power, do not aim for the three wire</b>',
   note:'Done right, it takes you by surprise.',
-  look:['inIndexer','inVsi','inAlt'], hold:0.5, ack:true, done:()=>false },
+  look:['inIndexer','inVsi','inAlt'], ...FIT, hold:0.5, ack:true, done:()=>false },
 { g:'9 · Touchdown', fly:{ ias:0, accel:50, aoa:0 }, t:'On deck — <b>MIL power</b>, and only pull it off once you are stopped',
   note:'If you caught a wire you stop anyway. If you did not, you need every bit of thrust, and the engines take time.',
-  wait:s=>s.air.ias>5 && s.sw.throttleL==='mil' ? 'On the wire: '+Math.round(s.air.ias)+' kt.' : '',
+  wait:s=>s.air.ias>5 && s.sw.throttleL==='mil' && s.sw.throttleR==='mil' ? 'On the wire: '+Math.round(s.air.ias)+' kt.' : '',
   tgt:s=>nextOf(s,[['throttleL','mil'],['throttleR','mil']]), ctx:['throttleR'], view:'consoles', done:s=>s.sw.throttleL==='mil'&&s.sw.throttleR==='mil' },
 { g:'9 · Touchdown', t:'Stopped — <b>throttles idle, hook up, flaps up, wings back</b>, then follow the taxi director',
   note:'Get clear so the jet behind you can land.',

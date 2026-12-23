@@ -9,12 +9,16 @@ import { nextOf } from '../systems.js';
    done(s) is evaluated every frame; a step ticks itself off when the aircraft
    actually reaches that state. */
 
+/* What the starter runs on: power, and all the air there is. */
+const air = s => !s.power || !s.airCart ? 'comms:ground' : s.sw.airSource !== 'off' && 'airSource';
+const toStart = k => s => !s.eng[k].lit && air(s);
 /* The engine went out while it was being watched. Back to the crank while it is turning
    too slowly to light, and then to the throttle. */
 const relight = k => s => s.eng[k].lit ? false : s.sw['throttle' + k] !== 'off' ? 'throttle' + k
-  : s.eng[k].n2 < 20 ? 'engCrank' : 'throttle' + k;
-/* The crank let go of before there was enough to light on. */
-const toCrank = k => s => !s.eng[k].lit && s.eng[k].n2 < 20 && s.sw.engCrank !== (k === 'R' ? 'right' : 'left') && 'engCrank';
+  : s.eng[k].n2 < 20 ? air(s) || 'engCrank' : 'throttle' + k;
+/* The crank let go of before there was enough to light on, or the air going elsewhere. */
+const toCrank = k => s => !s.eng[k].lit && s.eng[k].n2 < 20 &&
+  (air(s) || s.sw.engCrank !== (k === 'R' ? 'right' : 'left') && 'engCrank');
 
 export function build(boat) {
   const steps = [
@@ -62,7 +66,7 @@ export function build(boat) {
  tgt:s=>nextOf(s,[['masterGenL','norm'],['masterGenR','norm']]), ctx:['masterGenR'], done:s=>s.sw.masterGenL==='norm'&&s.sw.masterGenR==='norm'},
 {g:'2 · Engine Start', t:'Engine Crank — <b>R</b> (right engine first)',
  note:'The L / OFF / R switch below the INLET RAMPS switches. START VALVE lights and N2 winds up to about 20%.',
- tgt:'engCrank', done:s=>s.sw.engCrank==='right'||s.eng.R.lit},
+ first:toStart('R'), tgt:'engCrank', done:s=>s.sw.engCrank==='right'||s.eng.R.lit},
 {g:'2 · Engine Start', t:'At <b>20% N2</b> — right throttle <b>OFF → IDLE</b>',
  note:'Opens the fuel valves. Igniters fire, and TIT should move within 5–15 seconds.',
  first:toCrank('R'), tgt:'throttleR', done:s=>s.eng.R.lit},
@@ -76,7 +80,7 @@ export function build(boat) {
  first:relight('R'), tgt:'clRGen', done:s=>s.eng.R.n2>=62&&!s.caution.rGen},
 {g:'2 · Engine Start', t:'Engine Crank — <b>L</b> (left engine)',
  note:'The same switch, the other way.',
- tgt:'engCrank', done:s=>s.sw.engCrank==='left'||s.eng.L.lit},
+ first:toStart('L'), tgt:'engCrank', done:s=>s.sw.engCrank==='left'||s.eng.L.lit},
 {g:'2 · Engine Start', t:'At <b>20% N2</b> — left throttle <b>OFF → IDLE</b>',
  first:toCrank('L'), tgt:'throttleL', done:s=>s.eng.L.lit},
 {g:'2 · Engine Start', t:'Monitor — oil pressure rising, TIT below <b>890 °C</b>',
@@ -133,7 +137,7 @@ export function build(boat) {
  ctx:['afcsRoll','afcsYaw'], view:'consoles',
  done:s=>s.sw.afcsPitch==='on'&&s.sw.afcsRoll==='on'&&s.sw.afcsYaw==='on'},
 {g:'3 · Pilot Post-Start', t:'WING/EXT TRANS — <b>AUTO</b>',
- tgt:'wingExtTrans', view:'front', done:s=>s.sw.wingExtTrans==='auto'},
+ look:['wingExtTrans'], tgt:'wingExtTrans', view:'front', done:s=>s.sw.wingExtTrans==='auto'},
 {g:'3 · Pilot Post-Start', t:'UHF 1 function selector — <b>BOTH</b>',
  tgt:'uhfFunc', view:'consoles', done:s=>s.sw.uhfFunc==='both'},
 {g:'3 · Pilot Post-Start', t:'TACAN function selector — <b>T/R</b>',
@@ -179,10 +183,10 @@ export function build(boat) {
     steps.push(
 {g:'4 · Before Taxi', t:'Wings — <b>leave them in OVERSWEEP</b>',
  note:'You taxi a Tomcat across a deck in oversweep, because there is no room to do anything else. The emergency handle stays aft, and the whole sweep sequence — handle forward, detent, MASTER RESET, AUTO — happens at the catapult.',
- tgt:'wingSweep', view:'consoles', done:s=>s.sw.wingSweep==='oversweep'},
+ look:['wingSweep'], tgt:'wingSweep', view:'consoles', done:s=>s.sw.wingSweep==='oversweep'},
 {g:'4 · Before Taxi', t:'ANTI-SKID / SPOILER BK — <b>OFF</b> (centre)',
  note:'Neither system is used off the boat. Anti-skid and the spoiler brakes both stay off.',
- tgt:'antiSkid', view:'front', done:s=>s.sw.antiSkid==='off'},
+ look:['antiSkid'], tgt:'antiSkid', view:'front', done:s=>s.sw.antiSkid==='off'},
 {g:'4 · Before Taxi', t:'HOOK BYPASS — <b>CARRIER</b> (aft)',
  note:'Aft is carrier, forward is field. In CARRIER you get a warning on approach if the hook is still up, which is exactly the mistake it exists to catch.',
  tgt:'hookBypass', view:'consoles', done:s=>s.sw.hookBypass==='carrier'},
@@ -190,8 +194,8 @@ export function build(boat) {
  note:'Three positions, spring-loaded to OFF: KNEEL retracts the strut and unlocks the launch bar, EXTD raises and locks it again. You kneel at the catapult and nowhere else — a lowered launch bar also drops nosewheel steering out, which is the last thing you want while taxiing across a deck.',
  tgt:'noseStrut', done:s=>s.sw.noseStrut==='off'},
 {g:'4 · Before Taxi', t:'HUD master mode — <b>TAKEOFF</b>',
- note:'Confirm it by looking up: vertical speed appears down the left of the HUD, plus and minus a thousand feet a minute with a caret against it.',
- tgt:'masterMode', view:'front', done:s=>s.sw.masterMode==='to'},
+ note:'In the jet, confirm it by looking up: vertical speed appears down the left of the HUD, plus and minus a thousand feet a minute with a caret against it. The HUD is not drawn here, so look at the button.',
+ look:['masterMode'], tgt:'masterMode', view:'front', done:s=>s.sw.masterMode==='to'},
     );
   }
 

@@ -8,12 +8,12 @@
    step ticks itself off when the aircraft actually reaches that state rather
    than when you claim it has.
    ============================================================ */
-import { stamp } from './_common.js';
-import { nextOf, setRunning, catTrim, height } from '../systems.js';
+import { stamp, LIT } from './_common.js';
+import { nextOf, setRunning, catTrim, weight, height, atMax, onWheels } from '../systems.js';
 import { toPage, pageUp } from '../pushbuttons.js';
 
 export const meta = { id:'carrier-launch', crew:'pilot', phase:'takeoff', variant:'carrier',
-                      name:'Carrier launch', view:'front', scramble:['flapSw', 'wingFold'],
+                      name:'Carrier launch', view:'front', scramble:['flapSw', 'wingFold'], keep:LIT,
                       ending:{ title:'Off the Cat', sub:'Gear up, flaps auto, clear of the ship and climbing.' } };
 
 /* Aligned and running, still chocked and in the cold-start configuration, with
@@ -21,6 +21,17 @@ export const meta = { id:'carrier-launch', crew:'pilot', phase:'takeoff', varian
 export const setup = sim => setRunning(sim, {
   flapSw:'half', altSw:'rdr', antiSkid:'on', launchBar:'extend', canopy:'open', radAltKnob:'80',
 }, { alt:62, ground:62, rng:0, brg:250 });
+
+/* what the catapult wants, and what holds her up off the end of it */
+const ready = s => atMax(s)&&s.sw.flapSw==='half';
+/* The weight is there to be read before the levers come out over it on a phone. */
+const SEEN = 5;
+const chklst = s => ['r','l','m'].find(d=>pageUp(s,d,'chklst'));
+const reading = s => {
+  const d = chklst(s);
+  return d&&s.ddiSeen[d]<SEEN&&s.sw.stabTrim!==String(catTrim(s))
+    ?`Read A/C WT: ${(Math.round(weight(s)/10)*10).toLocaleString('en-US')} lb, so ${catTrim(s)}°.`:'';
+};
 
 export const steps = stamp([
   {g:'1 · Off the chocks', t:'INS knob — confirm IFA (or NAV) after the CV alignment',
@@ -69,10 +80,13 @@ export const steps = stamp([
    tgt:'launchBar', done:s=>s.sw.launchBar==='retract'},
   {g:'3 · Ready for launch', t:'Trim — SET by weight (16° / 17° / 19° nose up)',
    note:'T/O TRIM alone gives about 12°, which is not enough off a catapult: 16° up to 44,000 lb, 17° to 48,000, 19° above. Bring up CHKLST on the right DDI (MENU until SUPT, then the top button on the right): it shows A/C WT, and STAB POS as you trim. The trim switch is on the stick, so it is with the levers under the photo.',
-   tgt:s=>pageUp(s,'l','chklst')||pageUp(s,'r','chklst')||pageUp(s,'m','chklst')||s.sw.stabTrim===String(catTrim(s))?'stabTrim':toPage(s,'r','chklst'),
-   ctx:['scDdiR'], done:s=>s.sw.stabTrim===String(catTrim(s))},
+   tgt:s=>chklst(s)||s.sw.stabTrim===String(catTrim(s))?'stabTrim':toPage(s,'r','chklst'),
+   look:['scDdiR'], wait:reading, done:s=>s.sw.stabTrim===String(catTrim(s))},
+  {g:'3 · Ready for launch', t:'Right DDI — back to the FCS page (MENU until SUPT, then FCS)',
+   note:'It shows where every control surface is, so it is what you watch in the next step.',
+   tgt:s=>toPage(s,'r','fcs'), ctx:['scDdiR'], done:s=>pageUp(s,'r','fcs')},
   {g:'3 · Ready for launch', t:'Speed brake — IN. Control wipeout — stick and rudder to all four stops.',
-   note:'On the FCS page, which MENU, SUPT and FCS bring up, every surface follows the stick.', look:['scDdiR','scDdiL'], ack:true},
+   note:'There is no stick here. In the jet, watch every surface follow it on the FCS page.', look:['scDdiR','scDdiL'], ack:true},
   {g:'3 · Ready for launch', t:'MASTER ARM — as briefed',
    note:'Armed on the cat only if the mission calls for it. Deck crew are standing inside the weapons envelope.',
    tgt:'masterArm', done:s=>s.sw.masterArm==='arm'},
@@ -86,9 +100,11 @@ export const steps = stamp([
   {g:'4 · Airborne', fly:{ ias:185, alt:500, vs:1500, accel:65, aoa:8, ground:0, rng:.3 }, t:'Positive rate — GEAR UP before 240 kt',
    note:'About 150 kt in two seconds, and only then does she climb. Look for the height going up on the HUD before you touch the handle. The handle lights up until the wheels are in.',
    look:['scDdiL'],
-   wait:s=>s.air.ias>120&&height(s)>60&&s.air.vs>300||height(s)>150?'':'Off the end: wait until she climbs.',
+   // no catapult without the throttles at MAX, and no climb without them and the flaps
+   wait:s=>!ready(s)||s.air.ias>120&&height(s)>60&&s.air.vs>300||height(s)>150?'':'Off the end: wait until she climbs.',
    key:'G',
-   tgt:'gearHandle', done:s=>s.sw.gearHandle==='up'},
+   first:s=>!ready(s)&&nextOf(s,[...onWheels(s)&&!atMax(s)?[['fingerLifts','up']]:[],['throttleL','max'],['throttleR','max'],['flapSw','half']]),
+   tgt:'gearHandle', done:s=>s.sw.gearHandle==='up'&&s.sw.throttleL==='max'&&s.sw.throttleR==='max'&&s.sw.flapSw==='half'},
   {g:'4 · Airborne', fly:{ ias:240, vs:1500, aoa:5, rng:.8 }, t:'FLAPS — AUTO',
    note:'Not before 200 kt: half flap is part of what holds you up.',
    wait:s=>s.air.ias<200?`Let her accelerate: ${Math.round(s.air.ias)} kt.`:'',

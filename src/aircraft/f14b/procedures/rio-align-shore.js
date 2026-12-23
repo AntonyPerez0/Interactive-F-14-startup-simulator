@@ -2,6 +2,9 @@
 import { RIO_PRE, RIO_POST } from './rio-common.js';
 import { capCue } from '../systems.js';
 
+/* The alignment only runs with the selector here. */
+const onGnd = s => s.sw.navMode !== 'gnd' && 'navMode';
+
 /* The front-seater runs his own start-up alongside you, on a script. */
 export const setup = sim => { sim.S.frontSeater = true; };
 
@@ -18,7 +21,7 @@ export const MID = [
  tgt:'kb:ground', done:s=>s.kb.open&&s.kb.page===0},
 {g:'2 · Present Position', t:'CAP CATEGORY selector — <b>NAV</b>, and <b>OWN A/C</b> selected',
  note:'The selected message button lights up, so you can see which one the keypad is feeding.',
- tgt:s=>s.sw.capCategory!=='nav'?'capCategory':'msgOwnAC', view:'rioL', done:s=>s.sw.capCategory==='nav'&&s.rio.msg==='ownac'},
+ look:['msgOwnAC'], tgt:s=>s.sw.capCategory!=='nav'?'capCategory':'msgOwnAC', view:'rioL', done:s=>s.sw.capCategory==='nav'&&s.rio.msg==='ownac'},
 {g:'2 · Present Position', t:'Enter latitude — <b>N 25°01.4′</b>',
  note:'CLEAR → 1 (LAT) → N-E → 2 5 0 1 4 → ENTER. Watch the top of the TID as you type.',
  tgt:s=>capCue(s,'lat','25014'), ctx:KEYPAD, view:'rioL', done:s=>s.rio.entered.lat},
@@ -37,16 +40,16 @@ export const MID = [
  tgt:'navMode', view:'rioC', done:s=>s.sw.navMode==='gnd'},
 {g:'3 · Alignment', t:'Monitor the alignment on the TID',
  note:'The number by the caret is minutes in tenths — 23 means 2.3 minutes. STBY and READY both lit is normal for the first 45 seconds.',
- tgt:'scTid_rioC', view:'rioC', done:s=>s.ins.mode!==null&&s.ins.t>5},
+ first:onGnd, tgt:'scTid_rioC', view:'rioC', done:s=>s.sw.navMode==='gnd'&&s.ins.mode!==null&&s.ins.t>5},
 {g:'3 · Alignment', t:'First marker — <b>coarse align</b> at about 2.0 minutes',
  note:'Good enough to navigate on, not good enough to fight with.',
- tgt:'scTid_rioC', view:'rioC', done:s=>s.ins.t>=120},
+ first:onGnd, tgt:'scTid_rioC', view:'rioC', done:s=>s.sw.navMode==='gnd'&&s.ins.t>=120},
 {g:'3 · Alignment', t:'Second marker — <b>weapons employment</b> at about 4.9 minutes',
  note:'The caret becomes a diamond and READY comes on. The AWG-9 is now precise enough to guide AIM-7 and AIM-54.',
- tgt:'scTid_rioC', view:'rioC', done:s=>s.ins.t>=294},
+ first:onGnd, tgt:'scTid_rioC', view:'rioC', done:s=>s.sw.navMode==='gnd'&&s.ins.t>=294},
 {g:'3 · Alignment', t:'Third marker — <b>full fine align</b> at about 7.0 minutes',
  note:'Progression stops here. It keeps refining, but it is considered aligned.',
- tgt:'scTid_rioC', view:'rioC', done:s=>s.ins.complete},
+ first:onGnd, tgt:'scTid_rioC', view:'rioC', done:s=>s.sw.navMode==='gnd'&&s.ins.complete},
 {g:'3 · Alignment', t:'Navigation Mode Selector — <b>INS</b>',
  tgt:'navMode', view:'rioC', done:s=>s.sw.navMode==='ins'},
 ];

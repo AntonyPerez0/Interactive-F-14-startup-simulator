@@ -9,7 +9,7 @@
    than when you claim it has.
    ============================================================ */
 import { stamp } from './_common.js';
-import { nextOf, toApu, toCrank, toLight, toPower, toRelight, blowOut } from '../systems.js';
+import { nextOf, toApu, toCrank, toLight, toPower, toRelight, blowOut, toAligned, aligning, offIdle } from '../systems.js';
 import { toPage, toFcsBit, toAlign, pageUp } from '../pushbuttons.js';
 
 export const meta = { id:'cold-start', crew:'pilot', phase:'startup', variant:'shore',
@@ -19,7 +19,13 @@ export const meta = { id:'cold-start', crew:'pilot', phase:'startup', variant:'s
 
 /* what the fire test lights, from one end of the front panel to the other */
 const FIRE_LIGHTS = ['fireExtgh','dgWarnL','fireExtghR'];
-const testing = (s, ch) => s.sw.fireTest===ch&&s.fireTest.held<5?'Testing: the red lights come on. Listen for all of it.':'';
+const testing = (s, ch) => {
+  const now = s.sw.fireTest;
+  if (now!=='norm'&&now!==ch) return `That is TEST ${now==='testa'?'A':'B'}. Wait until it springs back, then go to TEST ${ch==='testa'?'A':'B'}.`;
+  return now===ch&&s.fireTest.held<5?'Testing: the red lights come on. Listen for all of it.':'';
+};
+const BINGO = 8000;
+const times = n => n===1?'once':n===2?'twice':n+' times';
 
 export const steps = stamp([
   {g:'1 · Before power', t:'Ejection seat lever — DOWN and ARMED, harness lever — LOCKED (forward)',
@@ -62,7 +68,7 @@ export const steps = stamp([
   {g:'3 · APU and the right engine', t:'At 25% RPM — right throttle OFF to IDLE',
    note:'This opens the fuel valves. Too early and there is not enough airflow to light cleanly; too late and the starter runs out of air. 25% is the number. If it does not light, raise the finger lifts, bring the throttle back to OFF, keep cranking to blow the fuel out, and try again. The throttles are among the levers under the photo.',
    key:'RSHIFT + HOME',
-   first:s=>toLight(s,'R'), tgt:'throttleR', ctx:['fingerLifts'], look:['dgIfeiEng'], wait:s=>blowOut(s,'R'), done:s=>s.eng.R.lit},
+   first:s=>toLight(s,'R'), tgt:'throttleR', ctx:['fingerLifts'], look:['dgIfeiEng'], wait:s=>blowOut(s,'R'), done:s=>s.eng.R.lit&&s.sw.throttleR==='idle'},
   {g:'3 · APU and the right engine', t:'EGT below 750 °C, right RPM stabilised 60–65%, R GEN caution out',
    note:'The generator caption going out is your confirmation the engine is actually making electricity, not just noise.',
    first:s=>toRelight(s,'R'), tgt:'dgIfeiEng', look:['dgIfeiEng'], done:s=>s.eng.R.gen&&s.eng.R.n2>=60&&s.eng.R.egt<750},
@@ -100,8 +106,8 @@ export const steps = stamp([
    note:'QUAL falls toward 0.5 while TIME counts up; wait for OK beside it. Eight minutes for a normal alignment, about ninety seconds if you press STD HDG, second from the left under the AMPCD, to take the stored heading. The Clock at the top runs time faster.',
    first:s=>toPower(s), tgt:s=>toAlign(s), look:['scAmpcd'], done:s=>s.ins.complete},
   {g:'6 · FCS and the left engine', t:'INS knob — IFA once aligned',
-   note:'IFA blends GPS with the inertial platform and stops the drift. You will see POS/AINS on the HSI when it takes. If the mission predates GPS, NAV is the position to use in the jet.',
-   tgt:'insKnob', done:s=>s.sw.insKnob==='ifa'},
+   note:'IFA blends GPS with the inertial platform and stops the drift. You will see POS/AINS on the HSI when it takes. If the mission predates GPS, NAV is the position to use in the jet. Turned to OFF, the knob throws the alignment away: then it is CV or GND, STD HDG and the wait for OK again.',
+   first:s=>toPower(s), tgt:s=>toAligned(s), wait:s=>toPower(s)?'':aligning(s), done:s=>s.sw.insKnob==='ifa'&&s.ins.aligned},
   {g:'6 · FCS and the left engine', t:'Left DDI — select the FCS page (MENU → SUPT → FCS)',
    note:'Each button round a display does whatever is written beside it. MENU is the middle one at the bottom: it brings up TAC, and pressed again SUPT. FCS is then the lowest on the right.',
    first:s=>toPower(s), tgt:s=>toPage(s,'l','fcs'), ctx:['scDdiL'], done:s=>pageUp(s,'l','fcs')},
@@ -120,7 +126,7 @@ export const steps = stamp([
   {g:'7 · Configure for taxi', t:'At 25% RPM — left throttle OFF to IDLE',
    note:'A different modifier from the right engine. Getting this wrong is the single most common start-up error. If it does not light: finger lifts up, throttle to OFF, keep cranking, then IDLE again.',
    key:'RALT + HOME',
-   first:s=>toLight(s,'L'), tgt:'throttleL', ctx:['fingerLifts'], look:['dgIfeiEng'], wait:s=>blowOut(s,'L'), done:s=>s.eng.L.lit},
+   first:s=>toLight(s,'L'), tgt:'throttleL', ctx:['fingerLifts'], look:['dgIfeiEng'], wait:s=>blowOut(s,'L'), done:s=>s.eng.L.lit&&s.sw.throttleL==='idle'},
   {g:'7 · Configure for taxi', t:'Left engine stabilised, L GEN caution out, APU shuts down automatically',
    note:'About a minute after both engines settle, the APU stops on its own. You do not switch it off.',
    first:s=>toRelight(s,'R')||toRelight(s,'L'), tgt:'dgIfeiEng', look:['dgIfeiEng'], done:s=>s.eng.L.gen&&s.sw.apuSw==='off'},
@@ -158,9 +164,10 @@ export const steps = stamp([
   {g:'8 · Avionics', t:'Standby attitude indicator — UNCAGE',
    note:'The red OFF flag disappears. This is your last attitude reference if both DDIs and the HUD go, so it is worth the two seconds.',
    tgt:'stbyAdiCage', done:s=>s.sw.stbyAdiCage==='uncaged'},
-  {g:'8 · Avionics', t:'BINGO fuel — SET on the IFEI (8,000 lb is a reasonable default)',
-   note:'Up and down arrows on the IFEI, 1,000 lb a press; keep going to your number. BINGO is the fuel at which you stop doing whatever you are doing and go home.',
-   tgt:'ifeiUp', done:s=>s.bingo>0},
+  {g:'8 · Avionics', t:'BINGO fuel — SET 8,000 lb on the IFEI, a reasonable default',
+   note:'Up and down arrows on the IFEI, 1,000 lb a press. In the jet you go on to your own number. BINGO is the fuel at which you stop doing whatever you are doing and go home.',
+   how:s=>`BINGO reads ${s.bingo.toLocaleString('en-US')}. Press it ${times(Math.abs(BINGO-s.bingo)/1000)}.`,
+   tgt:s=>s.bingo>BINGO?'ifeiDown':'ifeiUp', ctx:['dgIfeiFuel'], done:s=>s.bingo===BINGO},
   {g:'8 · Avionics', t:'ALR-67 POWER — PRESS',
    note:'Radar warning receiver. Nothing at all appears on the azimuth indicator until this button is in.',
    tgt:'alr67Power', done:s=>s.sw.alr67Power==='on'},
@@ -190,8 +197,9 @@ export const steps = stamp([
   {g:'9 · Lights and chocks', t:'FORMATION lights — BRT',
    tgt:'formationLt', done:s=>s.sw.formationLt==='brt'},
   {g:'9 · Lights and chocks', t:'LDG / TAXI light — ON',
-   tgt:'ldgTaxiLight', done:s=>s.sw.ldgTaxiLight==='on'},
+   // and until now the brake has to have been on
+   first:s=>s.sw.parkBrake!=='engaged'&&'parkBrake', tgt:'ldgTaxiLight', done:s=>s.sw.ldgTaxiLight==='on'&&s.sw.parkBrake==='engaged'},
   {g:'9 · Lights and chocks', t:'Parking brake — RELEASE (push it in)',
-   note:'Last item, deliberately. Everything before this could be done with the jet immobile.',
-   tgt:'parkBrake', done:s=>s.sw.parkBrake==='released'},
+   note:'Last item, deliberately. Everything before this could be done with the jet immobile. Both throttles at IDLE first, or she moves as you let go.',
+   first:s=>offIdle(s), tgt:'parkBrake', done:s=>s.sw.parkBrake==='released'&&!offIdle(s)},
 ]);

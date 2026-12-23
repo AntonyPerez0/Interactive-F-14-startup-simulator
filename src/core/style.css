@@ -148,6 +148,7 @@ button.srow:disabled{opacity:.5;cursor:default;background:none}
 /* the switches: pixels of the photo, put back where the switch is set (parts.js) */
 .parts{position:absolute;inset:0;pointer-events:none}
 .parts.wait{visibility:hidden}
+.parts.still .part{transition:none!important}
 /* until the cut-outs arrive the photo may show a switch where it is not set */
 #world.waiting img{filter:brightness(.6)}
 #world.blank .part,#world.blank .gauge{visibility:hidden}
@@ -405,7 +406,7 @@ body.nodata #databack{display:block}
 .step .t{flex:1 1 auto;min-width:0}
 .step .t b{font-weight:600;color:var(--white)}
 .step .what{display:block;width:100%;text-align:left}
-.step .do,.step .note,.step .keys,.step .how,.step .wait,.step .where{display:none}
+.step .do,.step .back,.step .note,.step .keys,.step .how,.step .wait,.step .where{display:none}
 .step.done{color:var(--txt-dim)}
 .step.done .t b{color:inherit;font-weight:400}
 .step.done .n{font-size:0}
@@ -431,6 +432,15 @@ body.nodata #databack{display:block}
 .step.now .wait:not(:empty){display:block;margin-top:8px;padding:6px 10px;border-left:3px solid var(--txt-dim);background:var(--placard);font-size:14px;color:var(--white);font-variant-numeric:tabular-nums}
 .step.now.already{border-left-color:var(--lit)}
 .step.now.already .do{color:var(--lit)}
+/* a switch you have knocked out: that comes first, and the step itself waits below it */
+.step.now.astray .t{display:flex;flex-direction:column}
+.step.now.astray .back{display:block;margin-top:1px;font-size:17px;line-height:1.3;font-weight:700;color:var(--white)}
+.step.now.astray .how{margin-top:4px}
+.step.now.astray .what{order:1;margin-top:10px;padding-top:8px;border-top:1px solid var(--seam-hi);font-size:14px;color:var(--txt-dim)}
+.step.now.astray .what b{font-weight:600;color:inherit}
+.step.now.astray .what::before{content:"Then: "}
+.step.now.astray .note,.step.now.astray .keys{display:none}
+.step.now.astray #nowacts{order:2}
 #nowacts{display:none;gap:6px;margin-top:11px}
 .step.now #nowacts{display:flex}
 #nowacts .btn{min-height:38px}
@@ -702,7 +712,7 @@ background:var(--panel);border-top:1px solid #000;
   #rail{flex-basis:430px}
   .railhead h2{font-size:20px} #stepcount,.grp .gcount{font-size:15px}
   .grp{min-height:42px;font-size:16px} .step{font-size:16px} .step .n{font-size:15px;line-height:22px;flex-basis:22px}
-  .step.now .do,.step.now .where:not(:empty){font-size:15px} .step.now .what{font-size:20px}
+  .step.now .do,.step.now .where:not(:empty){font-size:15px} .step.now .what,.step.now.astray .back{font-size:20px} .step.now.astray .what{font-size:16px}
   .step.now .note,.step.now .keys,.step.now .how:not(:empty),.step.now .wait:not(:empty){font-size:16px}
   .btn,#nowacts .btn{min-height:44px;font-size:16px}
   .srow,.helpcols ul,#comms .row,.ctab,#toast .tst{font-size:16px} .srow small,.sfine{font-size:14.5px}
@@ -714,7 +724,7 @@ background:var(--panel);border-top:1px solid #000;
 }
 @media (min-width:2300px) and (min-height:1100px){
   #rail{flex-basis:480px}
-  .step.now .what{font-size:22px} .step,.grp,.step.now .note,.step.now .keys,.step.now .how:not(:empty),.step.now .wait:not(:empty){font-size:17.5px}
+  .step.now .what,.step.now.astray .back{font-size:22px} .step.now.astray .what{font-size:17.5px} .step,.grp,.step.now .note,.step.now .keys,.step.now .how:not(:empty),.step.now .wait:not(:empty){font-size:17.5px}
   .step.now .do,.step.now .where:not(:empty){font-size:16px}
   #toast{width:460px}
   .val{font-size:calc(15px / var(--z,1))}

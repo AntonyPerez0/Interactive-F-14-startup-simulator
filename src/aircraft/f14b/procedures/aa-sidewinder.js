@@ -1,9 +1,13 @@
 /* F-14B · AIM-9M SIDEWINDER — Chuck's guide Part 10 sections 3.4 and 3.5. */
-import { bvrSetup, cooling, coolText } from '../systems.js';
+import { bvrSetup, wrongOne, cooling, coolText, seamLock } from '../systems.js';
+import { KEEP, shot } from './aa-common.js';
 
-export const setup = sim => bvrSetup(sim, 'sidewinder');
+export const setup = sim => bvrSetup(sim, 'sidewinder', 'sw');
+
+/* The seeker sees nothing until all of these are right. */
+const seeker = s => wrongOne(s,[['weaponSel','sw'],['swCool','on'],['cageSeam','seam']]);
 export const meta = { id:'aa-sidewinder', crew:'pilot', phase:'combat',
-                      name:'AIM-9M Sidewinder', view:'front' , scramble:['modeStp'],
+                      name:'AIM-9M Sidewinder', view:'front' , scramble:['modeStp'], keep:KEEP,
                       ending:{ title:'Fox Two Away', sub:'Sidewinder off the rail.' } };
 
 export const steps = [
@@ -29,8 +33,11 @@ export const steps = [
   tgt:'cageSeam', done:s=>s.sw.cageSeam==='seam' },
 { g:'2 · Employ', t:'Listen for the growl to turn <b>high-pitched</b>, and check <b>SEAM LOCK</b> stays lit',
   note:'The low growl is only the seeker searching. The loud, high tone is the seeker looking at something hot, and that is when you shoot. You need the sound on to hear it: key M.',
-  look:['dgAcm'], ack:true, done:()=>false },
+  look:['dgAcm'], ctx:['weaponSel','swCool','cageSeam'],
+  first:seeker, wait:s=>coolText(s) || (seamLock(s) ? '' : 'SEAM LOCK is out: the seeker is not on him.'),
+  ack:true, done:()=>false },
 { g:'2 · Employ', t:'<b>Trigger, second stage</b> — Fox 2',
-  look:['dgAcm'],
-  tgt:'trigger', done:s=>!!s.bvr && s.bvr.swFired },
+  look:['dgAcm'], ctx:['weaponSel','masterArm','swCool','cageSeam'],
+  ...shot(s=>wrongOne(s,[['weaponSel','sw'],['masterArm','on']]) || seeker(s), coolText),
+  tgt:s=>cooling(s) ? null : 'trigger', done:s=>!!s.bvr && s.bvr.swFired },
 ];

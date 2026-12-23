@@ -184,6 +184,8 @@ for (const ac of aircraft) {
     if (!p.steps.some(s => s.fly) && air.ias < 40 && (air.ias || Math.abs(air.alt - air.ground) > 1 || air.vs || air.bank)) parkedWrong.push(p.meta.id);
     let want = {};
     p.steps.forEach((s, i) => {
+      // the levers where the step wants them: a jet that is not fit to land does not
+      for (const [, id, to] of String(s.done).matchAll(/s\.sw\.(\w+)\s*===\s*'(\w+)'/g)) sim.S.sw[id] = to;
       if (!s.fly) return;
       want = { ...want, ...s.fly }; flown++;
       flyTo(sim.S, p.steps, i);

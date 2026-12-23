@@ -3,6 +3,8 @@
 import { aircraft, catalogue as AC_CATALOGUE } from '../src/aircraft/registry.js';
 import { createSim } from '../src/core/sim.js';
 import { arrived } from '../src/core/flight.js';
+import { createChecklist } from '../src/core/checklist.js';
+import { howTo } from '../src/core/howto.js';
 import { student } from './kit.mjs';
 
 let failures = 0;
@@ -1854,6 +1856,160 @@ head('Geometry and wiring');
   const leaks = AC.controls.filter(c => c.view === 'pilotBoth')
     .filter(c => (AC.sharedViews.pilotBoth || []).some(v => v.startsWith('rio')));
   ok('shared controls stay in the pilot pit', leaks.length === 0);
+}
+
+/* ------------------------------------------ switches knocked out again */
+head('Switches knocked out');
+{
+  /* A jet of seven switches, so each rule can be looked at by itself: tests/undo.mjs
+     does the real ones. */
+  const sw = (id, states, more) => ({ id, name: id.toUpperCase() + ' switch', kind:'sw', states, init: states[0], view:'v', x:0, y:0, w:20, h:20, ...more });
+  const jet = {
+    id:'toy', views:[{ id:'v' }], gauges:[{ id:'dial', name:'Dial' }], sharedViews:{},
+    controls:[
+      sw('knob', ['off','low','mid','high']), sw('batt', ['off','on']), sw('gear', ['up','down']),
+      sw('aa', ['off','aa'], { kind:'push' }), sw('ag', ['off','ag'], { kind:'push' }),
+      sw('reset', ['out','in'], { kind:'push' }), sw('crank', ['l','off','r'], { init:'off' }),
+      sw('mode', ['stby','rws','tws']),
+      { ...sw('mRws', ['out'], { kind:'push' }), name:'RWS', sets:{ id:'mode', value:'rws' } },
+      { ...sw('mTws', ['out'], { kind:'push' }), name:'TWS', sets:{ id:'mode', value:'tws' } },
+    ],
+    scramble:{ batt:'off', gear:'up' },
+    initState(S) { S.eng = { L:{ n2:0 }, R:{ n2:0 } }; S.ins = {}; },
+    onChange(sim, id, to) { if (id === 'aa' && to === 'aa') sim.S.sw.ag = 'off'; if (id === 'ag' && to === 'ag') sim.S.sw.aa = 'off'; },
+    tick(sim) { if (sim.S.run) sim.S.sw.crank = 'off'; if (sim.S.pop) { sim.S.sw.batt = 'off'; sim.S.pop = false; } },
+    procedures:[],
+  };
+  const last = { t:'Last', tgt:null, done: s => !!s.end };
+  const list = (steps, meta) => ({ meta:{ id:'p', phase:'startup', ...meta }, steps });
+  const realDoc = globalThis.document;
+  const node = () => ({ classList:{ add(){}, remove(){}, toggle(){} }, children:[], appendChild(){}, setAttribute(){} });
+  const go = (steps, meta) => {
+    jet.procedures = [list(steps, meta)];
+    const sim = createSim(jet), K = createChecklist(sim, jet);
+    const frame = (n = 1) => { while (n--) { sim.tick(.1); K.check(.1); } };
+    const click = (id, d = 1) => { sim.click(id, d); frame(); };
+    K.check(0);
+    return { sim, K, S: sim.S, frame, click, says: () => { K._want = null; return howTo(K); } };
+  };
+  const knob = { t:'Knob MID', tgt:'knob', done: s => s.sw.knob === 'mid' };
+  const batt = { t:'Batt ON', tgt:'batt', done: s => s.sw.batt === 'on' };
+
+  {
+    const { K, S, click, frame, says } = go([knob, batt, last]);
+    click('knob'); click('knob'); frame(20);
+    ok('a switch that a step has set is remembered', K.curStep === 1 && K.kept.knob === 'mid');
+    click('knob', -1);
+    ok('knocked out, it is pointed at and named', K.target() === 'knob' && K.lost() === 'KNOB switch', K.target());
+    ok('and the words say how to put it back', says() === 'You moved this. Left-click it to mid.', says());
+    click('knob', -1);
+    ok('turned further the wrong way it is still out', K.target() === 'knob' && says() === 'You moved this. Left-click it twice to mid.', says());
+    click('knob');
+    ok('and half way back is not back', K.target() === 'knob' && S.sw.knob === 'low', S.sw.knob);
+    click('batt'); frame(20);
+    ok('nothing ticks while it is out', K.curStep === 1 && !K.done.p[1]);
+    click('knob'); frame(20);
+    ok('back where it was, the list goes on', K.curStep === 2 && !K.moved());
+  }
+  {
+    const later = { t:'Batt OFF', tgt:'batt', done: s => s.sw.batt === 'off' };
+    const { K, click, frame } = go([batt, knob, later, last]);
+    click('batt'); frame(20); click('batt');
+    ok('working ahead is not a mistake', !K.moved() && K.target() === 'knob');
+    K.done.p[2] = true;                                      // that step has been and gone, as when you go back to one you skipped
+    ok('unless that step is over', K.target() === 'batt');
+  }
+  {
+    const { K, S, click, frame, says } = go([batt, knob, last]);
+    click('batt'); frame(20);
+    S.pop = true; frame();
+    ok('one the jet moves by itself stays where that is', S.sw.batt === 'off' && !K.moved() && K.kept.batt === 'off');
+    ok('and the words are the step\'s own', !/You moved/.test(says()), says());
+  }
+  {
+    const aa = { t:'A/A', tgt:'aa', done: s => s.sw.aa === 'aa' };
+    const { K, S, click, frame } = go([aa, knob, last]);
+    click('aa'); frame(20); click('ag');
+    ok('one that went with a switch you knocked out has to go back too', S.sw.aa === 'off' && K.target() === 'aa');
+    click('aa');
+    ok('and does', !K.moved() && S.sw.ag === 'off');
+  }
+  {
+    const press = { t:'RESET', tgt:'reset', done: s => s.sw.reset === 'in' };
+    const { K, click, frame } = go([press, knob, last]);
+    click('reset'); frame(20); click('reset');
+    ok('a button pressed a second time has undone nothing', !K.moved());
+  }
+  {
+    const crank = { t:'Crank R', tgt:'crank', done: s => s.sw.crank === 'r' };
+    const { K, S, click, frame } = go([crank, knob, last]);
+    click('crank'); frame(20); click('crank', -1);
+    ok('a crank switch let go too soon', K.target() === 'crank');
+    S.run = true; S.rate = 16; click('crank');
+    ok('put back, and sprung out again by the jet in the same frame, is done with', S.sw.crank === 'off' && !K.moved());
+  }
+  {
+    const tws = { t:'TWS', tgt:'mTws', done: s => s.sw.mode === 'tws' };
+    const { K, click, frame, says } = go([tws, knob, last]);
+    click('mTws'); frame(20); click('mRws');
+    ok('a mode is put back with the button for it', K.target() === 'mTws' && says() === 'You moved this. Press TWS.', says());
+    click('mTws');
+    ok('and pressing it is all it takes', !K.moved());
+  }
+  {
+    const fly = { t:'Fly it', ack:true, hold:4, keeps:['gear'], done: () => false };
+    const { K, S, click, frame } = go([{ t:'Gear', tgt:'gear', done: s => s.sw.gear === 'down' }, fly, last]);
+    click('gear'); frame(20); click('gear');
+    K.confirm(); frame(60);
+    ok('a flown step does not go on or take Done with the gear knocked up', K.curStep === 1 && K.ackT === 0 && K.target() === 'gear');
+    click('gear'); K.confirm();
+    ok('and does once it is down again', K.done.p[1] === true && S.sw.gear === 'down');
+  }
+  {
+    globalThis.document = { querySelector: () => null, createElement: node };
+    const { K, S, click, frame } = go([batt, { t:'Gear', tgt:'gear', done: s => s.sw.gear === 'down' }, knob, last]);
+    click('batt'); frame(20); click('gear'); frame(20); click('batt'); click('gear');
+    ok('two of them out', K.moved().id === 'batt' && Object.keys(K.out).length === 2);
+    K.skip(); frame();
+    ok('Skip takes them as they are, and one step with them', !K.moved() && K.curStep === 3 && K.skips === 1, 'at step ' + (K.curStep + 1));
+    K.goBack(2); frame();
+    ok('and going back to that step asks for its own switch', K.curStep === 2 && K.target() === 'knob');
+    click('gear');
+    K.resetProgress(); createSim(jet); frame(0); K.check(0);
+    ok('from the top, nothing is remembered', !K.moved() && !Object.keys(K.out).length && !K.kept.batt && K.curStep === 0);
+
+    /* finished, and playing about: nothing is wrong until a step is taken up again */
+    const done = go([batt, knob, last]);
+    done.S.end = true; done.click('batt'); done.frame(20); done.K.skip(); done.frame(40);
+    done.K.completed = true; done.click('batt');
+    ok('after the end nothing is put back', done.K.done.p.every(Boolean) && !done.K.moved());
+    globalThis.document = realDoc;
+  }
+  {
+    const h = go([knob, batt, last], { keep:['gear', 'batt'], scramble:['gear'] });
+    h.sim.set('gear', 'down'); h.K.kept = null;
+    h.K.scramble(() => 0);
+    ok('the drill sets one wrong and does not say so', h.S.sw.gear === 'up' && !h.K.moved());
+    h.frame(); h.click('gear');
+    ok('put right, it is found and not asked to go back', h.K.wrong[0].found && !h.K.moved() && h.S.sw.gear === 'down');
+    h.click('gear');
+    ok('and from there on it is kept', h.K.target() === 'gear');
+  }
+  {
+    const pre = { t:'Batt ON', tgt:'batt', first: s => s.sw.knob !== 'high' && 'knob', done: s => s.sw.batt === 'on' };
+    const { K, S, click, frame, says } = go([knob, pre, last]);
+    click('knob'); click('knob'); frame(20);
+    ok('what has to come first is named', says() === 'First, KNOB switch. Left-click it to high.', says());
+    click('knob'); click('batt'); frame(20);
+    ok('and goes back after', S.sw.batt === 'on' && K.curStep === 2 && K.target() === 'knob', K.target());
+  }
+  {
+    let asked = 0;
+    const { K, click, frame } = go([batt, knob, { t:'Batt OFF', tgt:'batt', done: s => { asked++; return s.sw.batt === 'off'; } }, last]);
+    click('batt'); frame(20); asked = 0; frame(100);
+    ok('with nothing out the steps to come are not looked at', asked === 0, asked + ' times in 100 frames');
+    ok('a dial to look at is a check, not a job', K.ask({ look:['dial'], done(){} }) === 'Check this now' && K.ask(knob) === 'Do this now');
+  }
 }
 
 console.log('\n' + (failures ? failures + ' FAILURE(S)' : 'all checks passed'));

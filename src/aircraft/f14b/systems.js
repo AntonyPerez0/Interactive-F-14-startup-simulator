@@ -73,7 +73,7 @@ export function initState(S, sw) {
               hydPress:false, canopy:false, masterCaution:false },
     jester:{ startupRequested:false, startupT:0, commCheckPending:false,
              commCheckDone:false, canopyT:0, readyCalled:false },
-    ins:{ mode:null, t:0, complete:false, handset:false },
+    ins:{ mode:null, t:0, complete:false, handset:false, handsetArmed:false },
     radalt:{ t:0, bitDone:false, value:0 },
     cadcReset:false, insHungWarned:false, dlcActive:false, rioSeat:false, autoT:0, autoI:0,
     rio:{ wcsT:0, wcsUp:false, msg:'ownac', cleared:false,
@@ -131,6 +131,7 @@ export function setAirborne(sim, opts = {}) {
   S.sweep = SWEEP.forward;
   S.cadcReset = true;               // the wing sweep computer has been running since the start-up
   S.fuel = opts.fuel ?? 5200;
+  S.landing = opts.landing;         // 'shore' or 'carrier'
   S.ins = { mode:'fine', t:9999, complete:true, handset:false };
   S.radalt = { t:9999, bitDone:true, value:0 };
   // three miles out on the initial, unless the procedure starts somewhere else
@@ -149,6 +150,48 @@ export function nextOf(S, pairs) {
     if (!ok) return id;
   }
   return pairs[pairs.length - 1][0];
+}
+/* The same for `first`: the first one that is wrong, or false when none is. */
+export const wrongOne = (S, pairs) => (pairs.find(([id, want]) => S.sw[id] !== want) || [false])[0];
+
+/* Where the handle, or the computer once it has them, wants the wings. */
+const sweepTo = S => S.sw.wingSweep === 'oversweep' ? SWEEP.over
+  : S.sw.wingSweep === 'detent' && S.cadcReset && S.power && S.sw.sweepThumb === 'aft' ? SWEEP.aft : SWEEP.forward;
+const hydraulics = S => Math.max(S.hydFlt, S.hydComb) > 500;
+/* What a step says while they are on their way to where it wants them. */
+export const wingsText = (S, want) => sweepTo(S) === want && hydraulics(S) && Math.abs(S.sweep - want) > .5
+  ? `Wings moving: ${Math.round(S.sweep)}\u00b0.` : '';
+
+/* ---------------- fit to land ----------------
+   The first thing that is not as it has to be on touchdown: the lever, what is wrong
+   and what to do about it. The hook only counts on the boat. */
+export const unfit = S => S.sw.gearHandle !== 'down' ? ['gearHandle', 'The gear is up.', 'Put the landing gear handle down.']
+  : S.sw.flapsLever !== 'down' ? ['flapsLever', 'The flaps are up.', 'Put the flaps lever down.']
+  : S.landing === 'carrier' && S.sw.hookHandle !== 'down' ? ['hookHandle', 'The hook is up.', 'Put the hook handle down.']
+  : S.sweep <= SWEEP.forward + 1 ? null
+  : S.sw.wingSweep !== 'detent' ? ['wingSweep', 'The wings are swept.', 'Stow the wing sweep handle in its detent.']
+  : !S.cadcReset ? ['masterReset', 'The wings are swept.', 'Press MASTER RESET.']
+  : ['sweepThumb', 'The wings are swept.', 'Put the thumb switch forward.'];
+
+/* The jet flies the approach by itself, so it must not fly itself on to the runway
+   with the wheels up: it stops short, at 150 ft, until that is put right. And on a
+   runway it only slows down once both throttles are at idle. */
+function approach(sim) {
+  const S = sim.S, a = S.air, t = a.to;
+  if (!S.landing || !t) return;
+  const deck = t.ground ?? a.ground, down = a.alt <= a.ground + 3;
+  if (down) {
+    if (S.landing === 'shore' && t.ias === 0 && (S.sw.throttleL !== 'idle' || S.sw.throttleR !== 'idle')) a.to = { ...t, ias: a.ias };
+    return;
+  }
+  if (t.ias === 0 && unfit(S)) {                 // you skipped putting it right, so that is how it lands
+    sim.fault('Touched down unfit to land. ' + unfit(S)[1]);
+    return;
+  }
+  const no = t.alt < deck + 150 && unfit(S);
+  if (no) a.to = { ...t, alt: Math.min(a.alt, deck + 150), rng: t.rng === undefined ? undefined : Math.max(t.rng, Math.min(a.rng, .5)) };
+  if (no && S.held !== no[1]) sim.emit(no[1] + ' The jet waits here, short of the ' + (S.landing === 'carrier' ? 'ship' : 'runway') + ', until that is put right.', 'bad');
+  S.held = no ? no[1] : null;
 }
 
 /* ---------------- BVR: radar picture and Phoenix employment ----------------
@@ -189,7 +232,9 @@ const SCENE = {
 };
 const NAMES = ['Bandit 1', 'Bandit 2', 'Bandit 3', 'Trailer'];
 
-export function bvrSetup(sim, scene = 'far') {
+/* `drill` is the weapon it is about, and `lock` is for one that is shot from a single
+   target track only. */
+export function bvrSetup(sim, scene = 'far', drill = 'ph', lock = drill === 'sp') {
   const F = SCENE[scene];
   setAirborne(sim, { sw:{ masterArm:'off', wcsMode:'xmt', mslPrep:'off', swCool:'off', tidRange:F.scale },
                        air:{ ias:320, alt:28000, hdg:90, aoa:8 } });
@@ -200,7 +245,7 @@ export function bvrSetup(sim, scene = 'far') {
       { id:i + 1, name:NAMES[i], rng, az, alt, iff:'unknown', tracked:false, prio:null, noAttack:false })),
     hooked:null, shots:[], fired:0, sttLock:null, tidBlind:false, seamT:0,
     closure:F.closure, rate:F.rate, least:F.least, tail:!!F.tail, from:F.at[0][0],
-    hdg:S.air.hdg, steady:false,
+    hdg:S.air.hdg, steady:false, drill, lock,
   };
   return S;
 }
@@ -263,7 +308,10 @@ export function bvrTick(sim, dt) {
       if (pick) { B.sttLock = pick.id; B.steady = false; sim.emit('Single target track on ' + pick.name + '.','radio'); }
     }
     B.contacts.forEach(c => { c.tracked = c.id === B.sttLock; });
-  } else B.sttLock = null;
+  } else {
+    if (B.sttLock) sim.emit(S.rioSeat ? 'Single target track dropped.' : 'The lock is gone. Ask Jester to lock him up again.', 'bad');
+    B.sttLock = null;
+  }
   steer(S, dt);
 
   // priorities: hostile or unknown, nearest first, skipping anything told not to attack
@@ -318,6 +366,8 @@ export function seamLock(S) {
   return !!S.power && !!B && B.weapon === 'sw' && B.cooled && S.sw.cageSeam === 'seam' && (B.seamT < 4.5 || !!ahead(S));
 }
 
+const inTws = S => S.sw.radarMode === 'twsman' || S.sw.radarMode === 'twsauto';
+
 /* Who the A/A LAUNCH button would shoot at this moment, or null. The button is
    lit while there is somebody: that is the jet's hot trigger. */
 export function launchTarget(S) {
@@ -325,7 +375,7 @@ export function launchTarget(S) {
   if (!B || !S.power || !S.rio.wcsUp || !B.armed || !B.prepped) return null;
   const lock = B.contacts.find(c => c.id === B.sttLock) || null;
   if (B.weapon === 'sp') return lock && lock.rng <= RANGE.sp[0] ? lock : null;
-  if (B.weapon !== 'ph') return null;
+  if (B.weapon !== 'ph' || !lock && (B.lock || !inTws(S))) return null;
   const c = lock || B.contacts.find(k => k.prio === 1);
   return c && c.rng <= shotRange(B)[0] && !B.shots.some(s => s.target === c.id) ? c : null;
 }
@@ -340,15 +390,17 @@ export function hotTrigger(S) {
 const outOfRange = (sim, c, max) => sim.emit('Out of range. ' + c.name + ' is at ' + Math.ceil(c.rng) + ' nm, and this shot is good from ' +
   max + '. He is closing, so wait for HOT TRIG.', 'bad');
 
-/* fired from the launch button */
-export function bvrLaunch(sim, viaTrigger = false) {
+const WEAPON = { gun:'The gun', sw:'Sidewinder', sp:'Sparrow', ph:'Phoenix' };
+/* fired with the trigger, or with the RIO's launch button */
+export function bvrLaunch(sim) {
   const S = sim.S, B = S.bvr;
   if (!B) return;
   if (!B.armed) return sim.emit('Master arm is off.','bad');
 
-  const w = B.weapon;
-  if (!viaTrigger && (w === 'gun' || w === 'sw'))
-    return sim.emit('The LAUNCH button only fires Sparrow and Phoenix. The pilot has ' + (w === 'gun' ? 'the gun' : 'Sidewinder') + ' selected.','bad');
+  const w = S.sw.weaponSel;
+  if (w !== B.drill)
+    return sim.emit(WEAPON[w] + ' is selected, and this drill is for ' + WEAPON[B.drill].replace(/^The/, 'the') + '. ' +
+      (S.rioSeat ? 'Ask the front seat to select ' : 'Turn the weapon selector to ') + B.drill.toUpperCase() + '.','bad');
   if (w === 'gun') {
     if (S.sw.masterMode !== 'aa') return sim.emit('HUD is not in A/A mode.','bad');
     if (!ahead(S)) return sim.emit('Nobody inside gun range, 1.5 nm. Hold your fire.','bad');
@@ -356,12 +408,13 @@ export function bvrLaunch(sim, viaTrigger = false) {
     return sim.emit('Guns, guns, guns.','good');
   }
   if (w === 'sw') {
-    if (!B.cooled) return sim.emit('Sidewinder seeker is not cooled yet.','bad');
+    if (!B.cooled) return sim.emit(S.sw.swCool === 'on' ? 'Sidewinder seeker is not cooled yet.' : 'SW COOL is off, so the seeker is not cooled.','bad');
     if (!ahead(S)) return sim.emit('Nobody the seeker can reach: inside 8 nm and within 20 degrees of the nose.','bad');
     B.swFired = true; B.fired++;
     return sim.emit('Fox 2.','good');
   }
-  if (!B.prepped) return sim.emit('Missiles are still in prep — wait for them to show white.','bad');
+  if (!B.prepped) return sim.emit(S.sw.mslPrep === 'on' ? 'Missiles are still in prep — wait for them to show white.'
+    : 'MSL PREP is off, so the missiles are cold.' + (S.rioSeat ? ' Ask the front seat for it.' : ''),'bad');
   if (w === 'sp') {
     if (!B.sttLock) return sim.emit('Sparrow needs a single target track.','bad');
     const him = B.contacts.find(c => c.id === B.sttLock);
@@ -369,7 +422,8 @@ export function bvrLaunch(sim, viaTrigger = false) {
     B.spFired = true; B.fired++;
     return sim.emit('Fox 1.','good');
   }
-  if (w !== 'ph') return sim.emit('Phoenix is not the selected weapon.','bad');
+  if (!B.sttLock && B.lock) return sim.emit('No single target track. Ask Jester to lock him up first.','bad');
+  if (!B.sttLock && !inTws(S)) return sim.emit('The radar is not in TWS, so there is nobody to send it to. Press TWS AUTO first.','bad');
   const tgt = B.sttLock
     ? B.contacts.find(c => c.id === B.sttLock)
     : B.contacts.find(c => c.prio === 1);
@@ -549,7 +603,7 @@ export function onChange(sim, id, to) {
         if(to==='set'){ S.sw.noAttack='clear'; bvrNoAttack(sim); }
         break;
       case 'trigger':
-        if(to==='fire'){ S.sw.trigger='off'; bvrLaunch(sim, true); }
+        if(to==='fire'){ S.sw.trigger='off'; bvrLaunch(sim); }
         break;
       case 'nextLaunch':
         if(to==='in'){
@@ -777,11 +831,13 @@ export function tick(sim, dt, dtReal = dt) {
        It all runs off the hydraulics, so with none they stay where they are. */
     /* off the stow the handle has the wings, and only MASTER RESET gives them back */
     if (S.sw.wingSweep !== 'detent') S.cadcReset = false;
-    const auto = S.sw.wingSweep === 'detent' && S.cadcReset;
-    const swT = S.sw.wingSweep === 'oversweep' ? SWEEP.over
-              : auto && S.power && S.sw.sweepThumb === 'aft' ? SWEEP.aft : SWEEP.forward;
-    if (Math.max(S.hydFlt, S.hydComb) > 500)
-    S.sweep += Math.sign(swT - S.sweep) * Math.min(Math.abs(swT-S.sweep), 7*dt);
+    const swT = sweepTo(S);
+    if (hydraulics(S)) S.sweep += Math.sign(swT - S.sweep) * Math.min(Math.abs(swT-S.sweep), 7*dt);
+    else if (S.shuttingDown && swT === SWEEP.over && S.sweep < SWEEP.aft - .5 && !S.wingsStuck) {
+      S.wingsStuck = true;                       // too late to put right, so the checklist lets it go
+      sim.fault('Engines shut down before the wings were swept');
+      sim.emit('No hydraulics: the wings stay at ' + Math.round(S.sweep) + '\u00b0. Next time sweep them before you cut the throttles.','bad');
+    }
 
     /* QTY SEL is sprung to FEED. It is let go a few seconds after you press it,
        long enough to read the counters. */
@@ -839,6 +895,7 @@ export function tick(sim, dt, dtReal = dt) {
     }
 
     if (S.bvr) bvrTick(sim, dt);
+    approach(sim);
 
     /* The scripted front-seater only belongs to the alignment drills. It was
        running in every RIO procedure, so a combat or shutdown drill had someone
@@ -898,7 +955,9 @@ export function tick(sim, dt, dtReal = dt) {
        wrong mode, or change the frequency and CAINS is gone: the alignment falls
        back to handset and starts from the beginning. Flashing HS says so.
        Once the selector has moved on to INS the link no longer matters. */
-    if (A.mode === 'cva' && S.sw.navMode === 'cva') {
+    // it belongs to CVA, and turning the selector away from there is the end of it
+    if (A.mode !== 'cva' || S.sw.navMode !== 'cva') A.handset = A.handsetArmed = false;
+    else {
       /* Fed over CAINS/WAYPT on the ship's own frequency. Power off, wrong
          mode, or dialling the wheels somewhere else all lose it. */
       const linkOk = S.sw.dlPower === 'on' && S.sw.dlModeSw === 'cains' &&

@@ -8,11 +8,11 @@
    step ticks itself off when the aircraft actually reaches that state rather
    than when you claim it has.
    ============================================================ */
-import { stamp } from './_common.js';
+import { stamp, LIT } from './_common.js';
 import { setRunning } from '../systems.js';
 
 export const meta = { id:'combat', crew:'pilot', phase:'combat', variant:'shore',
-                      name:'Combat systems', view:'front', scramble:['dispenser', 'selectJett'],
+                      name:'Combat systems', view:'front', scramble:['dispenser', 'selectJett'], keep:LIT,
                       ending:{ title:'Armed and Safed', sub:'Master arm back to SAFE before the break.' } };
 
 /* Airborne and clean. */

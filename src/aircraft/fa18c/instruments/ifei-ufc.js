@@ -5,7 +5,8 @@
    24-17 and 24-21. A colon marks the option that is selected.
    ============================================================ */
 import { art } from './ifei.art.js';
-import { soft, mains, memory } from './ifei-lcd.js';
+import { soft, mains } from './ifei-lcd.js';
+import { ufc, pulled } from '../ufc.js';
 
 /* ---------------- the characters ---------------- */
 /* One bar each, as x0,y0,x1,y1 in a cell one wide and one high. The top, the
@@ -45,44 +46,10 @@ function lit(c, bright, path) {
 }
 
 /* ---------------- what it is showing ---------------- */
-/* Only one function at a time, and the last one asked for wins; asking for the
-   same one again clears it. The switches cannot say which came last, so that is
-   kept here, along with what has been typed and what has been turned on. */
-const PAGES = { ufcAP: 'ap', ufcIFF: 'iff', ufcTCN: 'tcn', ufcILS: 'ils', ufcDL: 'dl', ufcBCN: 'bcn' };
-const KEYS = ['ufcClr', 'ufcKeypad', 'ufcEnt'];
-const TYPED = { comm1: '127500', comm2: '127500', tcn: '74', ils: '11', dl: '8' };
-const pulled = (sw, id) => sw[id] === 'up';
-
-const desk = memory(S => {
-  const flying = S.air.ias > 60;                      // up here somebody has already set it all up
-  return { was: null, page: null, typed: null, osb: null,
-           on: { iff: flying, tcn: flying, ils: flying, dl: flying, bcn: false },
-           value: { comm1: '305000', comm2: '305000', tcn: '1', ils: '1', dl: '' } };
-});
-
-function look(S) {
-  const m = desk(S), sw = S.sw, was = m.was;
-  const ids = [...Object.keys(PAGES), ...KEYS, 'comm1Vol', 'comm2Vol', 'ufcOnOff', 'ufcOsb'];
-  const hit = id => was ? was[id] !== sw[id] : !['out', 'down'].includes(sw[id]);
-  const show = p => { m.page = p; m.typed = null; };
-  for (const id in PAGES) if (hit(id)) {
-    const second = id === 'ufcDL' ? sw[id] === 'out' : m.page === PAGES[id];     // D/L steps through two links
-    show(second ? null : PAGES[id]);
-  }
-  for (const k of ['comm1', 'comm2']) if (hit(k + 'Vol')) show(pulled(sw, k + 'Vol') ? k : m.page === k ? null : m.page);
-  /* the D/L button lets go of ON/OFF by itself, which nobody pressed */
-  if (hit('ufcOnOff') && !(was && hit('ufcDL')) && m.page in m.on) m.on[m.page] = !m.on[m.page];
-  if (hit('ufcClr')) m.typed = '';
-  if (hit('ufcKeypad') && TYPED[m.page]) m.typed = TYPED[m.page];
-  if (hit('ufcEnt') && m.typed) { m.value[m.page] = m.typed; m.typed = null; }
-  m.was = Object.fromEntries(ids.map(id => [id, sw[id]]));
-  return m;
-}
-
 /* -> { pad: [two letters, seven figures], opts: five windows, ch: [comm 1, comm 2] } */
 export function ufcShows(S) {
   if (!mains(S)) return null;
-  const m = look(S), sw = S.sw, p = m.page;
+  const m = ufc(S), sw = S.sw, p = m.page;
   const out = { pad: ['', ''], opts: ['', '', '', '', ''], ch: [pulled(sw, 'comm1Vol') ? 'M' : '1', pulled(sw, 'comm2Vol') ? 'M' : '1'] };
   const val = m.typed ?? m.value[p] ?? '';
   if (sw.emcon === 'emcon') out.opts = [...'EMCON'];

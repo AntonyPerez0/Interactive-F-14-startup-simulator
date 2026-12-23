@@ -34,7 +34,7 @@ document.querySelector('[data-brand]').textContent = ac.name.split(' ')[0];
 
 /* A new photo starts framed whole. The pan and zoom left over from the last one
    mean nothing on it. */
-const showView = id => { V.setView(id); V.reset(); };
+const showView = id => { V.setView(id); V.reset(); if (current && !K.completed) seeCue(controlOf(K.target()) || gaugeOf(K.target())); };
 
 const tabs = $('#tabs');
 ac.views.forEach((v, i) => {
@@ -850,9 +850,13 @@ const whatNext = () => {
 /* Where the current step's switch is, for the line on its card. */
 const nameHere = id => ((controlOf(id) || gaugeOf(id) || {}).name || '').replace(/\s*\([^)]*\)\s*$/, '');
 K.whereIs = () => {
-  const t = K.target(), st = K.current(), ack = st && st.ack;
+  const t = K.target(), st = K.current(), ack = st && st.ack && !K.moved();      // no Done while a switch is out
   const by = ack && !K.said ? ((st.hold ?? K.ackHold) > 0 ? ' Moves on by itself, or press Done.' : ' Then press Done.') : '';
   const watch = lookIds(st).map(nameHere).filter(Boolean);
+  const place = r => {
+    const on = viewsOf(r), v = ac.views.find(x => x.id === on[0]);
+    return on.includes(V.view) ? 'on this photo.' : v ? 'on the ' + v.label + ' photo.' : '';
+  };
   if (!t) {
     if (watch.length) return 'Watch: ' + watch.join(', ') + '.' + (by || (K.already ? '' : ' Ticks itself.'));
     return ack ? (arrived(sim.S) ? '' : 'The jet is on its way.') + by : 'Ticks itself when the aircraft gets there.';
@@ -862,14 +866,26 @@ K.whereIs = () => {
   if (t.startsWith('kb:')) return touching ? 'On the kneeboard.' : 'On the kneeboard, key Shift K';
   const c = controlOf(t) || gaugeOf(t);
   if (!c) return '';
+  /* its switch is worked and the page has gone to what comes of it: say which dial that is */
+  const dial = looked && c.states && !inHand() && !(c.tray && K.wants()) && !viewsOf(c).includes(V.view) && lookIds(st).map(id => gaugeOf(id)).find(g => viewsOf(g).length);
+  if (dial) return 'Watch: ' + nameHere(dial.id) + ', ' + place(dial) + (K.already || ack ? '' : ' Ticks itself.') + by;
   if (c.tray) return 'Not in the photos: use the levers under them.';
-  const on = viewsOf(c), v = ac.views.find(x => x.id === on[0]);
-  const place = on.includes(V.view) ? 'On this photo.' : v ? 'On the ' + v.label + ' photo.' : '';
-  return (c.states || K.already ? place : (nameHere(t) + ', ' + place.replace(/^On/, 'on')).replace(/^, on/, 'On') + (ack ? '' : ' Ticks itself.')) + by;
+  if (c.states || K.already) return place(c).replace(/^on/, 'On') + by;
+  return [nameHere(t), place(c)].filter(Boolean).join(', ').replace(/^on/, 'On') + (ack ? '' : ' Ticks itself.') + by;
 };
 
 /* What to do to it, in words: see howto.js. Not said when you are testing yourself. */
-K.howTo = () => (V.guided ? howTo(K, { touch: touching, tap: tapDir, knob: c => !(V.levers.find(l => l.c === c) || { spots: [] }).spots.length }) : '');
+K.howTo = () => (V.guided ? howTo(K, { touch: touching, tap: tapDir, knob: c => !(V.levers.find(l => l.c === c) || { spots: [] }).spots.length }) : K.astray() ? 'You moved this.' : '');
+/* A switch you have knocked out is said aloud too: nothing the keyboard is on has changed. */
+const aloud = document.body.appendChild(el('div', 'sr'));
+aloud.setAttribute('role', 'status');
+let strayWas = '';
+function sayStray() {
+  const name = K.completed ? '' : K.lost();
+  if (name === strayWas) return;
+  put(aloud, name ? 'Put this back: ' + name + '. ' + K.howTo() : 'Back in place.');
+  strayWas = name;
+}
 
 /* The step's buttons sit on the step, so a press must not also count as a tap on it. */
 const press = (id, fn) => { $(id).onclick = e => { e.stopPropagation(); fn(e); }; };
@@ -1087,17 +1103,22 @@ let lastStepLabel = '';
 let lastCue = null, stepbarFlown = false, barWas = {};
 document.fonts?.ready.then(() => { barWas = {}; });   // measured again in the real lettering
 
+/* On this photo but out of sight, the ring would be too: show the whole of it. Under a
+   button or a message, it only has to move clear. */
+function seeCue(c) {
+  if (!V.guided || !c || c.tray || c.peek || !viewsOf(c).includes(V.view) || V.onScreen(V.at(c))) return;
+  if (!V.inFrame(V.at(c))) V.reset();
+  if (!V.onScreen(V.at(c))) V.bring(V.at(c));
+}
 /* The cue has moved on. If the switch is on another photo its tab says so, and
    if it is a lever folded away, the levers come out for it. */
 function cueMoved(tgt) {
   const c = tgt && controlOf(tgt) || gaugeOf(tgt);
   // first, or the photo is lifted clear of a panel that is about to go
   if (!docked && !(V.guided && c && c.tray)) V.shutTray(true);
-  /* On this photo but out of sight, the ring would be too: show the whole of it. */
-  if (V.guided && c && !c.tray && !c.peek && viewsOf(c).includes(V.view) && !V.onScreen(V.at(c))) {
-    V.reset();
-    if (!V.onScreen(V.at(c))) V.bring(V.at(c));
-  }
+  seeCue(c);
+  // one you have knocked out is somewhere you were, not somewhere you are being led
+  if (V.guided && c && !c.tray && K.astray() && !viewsOf(c).includes(V.view)) frameSwitch(c);
   if (c && KB.open) KB.clear([c, ...[].concat(K.current().ctx || []).map(gaugeOf)].filter(Boolean).map(r => V.nodes[r.id] || V.gnodes[r.id]), true);
   if (!V.guided || !c || !c.tray) return;
   /* A way out of a mistake can need a lever nobody thought this procedure had. */
@@ -1120,6 +1141,7 @@ function stepMoved() {
     const on = document.activeElement;
     if (st.ack && !controlOf(sw) && on && on._works) on.blur();
   }
+  if (K.astray()) { looked = waited = false; return; }        // that first, and then all of it again
   if (waits !== waited && lookIds(st).length) {
     waited = waits;
     const c = controlOf(sw);
@@ -1169,7 +1191,7 @@ function frame(now) {
     K.check(Math.min(0.25, dt));   // real seconds, for the flown-step dwell
   }
   const tgt = K.completed ? null : K.target();        // finished: nothing left to point at
-  if (tgt !== lastCue) { lastCue = tgt; cueMoved(tgt); }
+  if (tgt !== lastCue || !menu.isOpen && !K.completed && K.curStep !== lastStep) { lastCue = tgt; cueMoved(tgt); }
   if (!menu.isOpen) {              // it covers all of this
     if (!K.completed) stepMoved();
     const w = V.want = V.guided && !K.completed && !K.waiting(K.current()) ? K.wants() : null;
@@ -1180,6 +1202,7 @@ function frame(now) {
     paintTabs(tgt);
   }
   K.render();
+  if (!menu.isOpen) sayStray();
 
   const S = sim.S;
   stripCells.forEach(c => {
@@ -1190,10 +1213,11 @@ function frame(now) {
   const stepN = cur && !K.completed ? String(cur.n ?? '') : '';
   /* Done where Done is what the step needs: at once if there is nothing to be
      shown, or else once you have been shown it. */
-  const flown = !!(cur && cur.ack && !K.completed && (!K.target() || shown === K.curStep));
+  const flown = !!(cur && cur.ack && !K.completed && !K.moved() && (!K.target() || shown === K.curStep));
   stepbarFlown = flown;
   put($('#stepbarShow'), K.completed ? 'What next' : flown ? $('#btnOk').textContent : 'Show me');
-  const stepT = K.completed ? (K.skips ? 'End of the checklist' : 'Complete') : (cur ? cur.t.replace(/<[^>]+>/g, '') : '—');
+  const out = K.completed ? '' : K.lost();
+  const stepT = out ? 'Put back: ' + out : K.completed ? (K.skips ? 'End of the checklist' : 'Complete') : (cur ? cur.t.replace(/<[^>]+>/g, '') : '—');
   $('#stepbar').classList.toggle('waits', !K.completed && !!K.waiting(cur));
   const stepLabel = `Current step: ${[stepN, stepT].filter(Boolean).join(" ")}. Open the checklist`;
   if (stepLabel !== lastStepLabel) {   /* name carries the visible text (WCAG 2.5.3) */

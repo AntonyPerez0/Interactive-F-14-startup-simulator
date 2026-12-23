@@ -14,7 +14,8 @@
 import { clamp, approach } from '../../core/sim.js';
 import { parked } from '../../core/flight.js';
 import { scale } from '../../core/glyphs.js';
-import { pressButton, KNOB, POWER_UP, onLine } from './pushbuttons.js';
+import { pressButton, KNOB, POWER_UP, onLine, toAlign } from './pushbuttons.js';
+import { ufc } from './ufc.js';
 
 /* ---------------- engine constants ---------------- */
 const MOTOR_N2   = 25;    // what the ATS can motor to on APU air
@@ -96,11 +97,13 @@ export function initState(S, sw) {
     fcsOk: false,                 // until then the flaps and ailerons are Xd out on the FCS page
     fcsBit: { run: false, t: 0, go: false, restart: false }, fcsHoldT: 0,
     ddiPage: { ...POWER_UP },     // what is on the displays: see pushbuttons.js
+    ddiSeen: { l: 0, r: 0, m: 0 }, ddiWas: {},   // and for how many real seconds
+    ufc: null,                    // see ufc.js
     fireTest: { held: 0, tapeT: 0, doneA: false, doneB: false },
     ltTestT: 0, ltTest: false,
     warn: {},
     cautionAck: {},               // captions MASTER CAUTION has been pressed for
-    chocks: true, launchRequested: false,
+    chocks: true, launchRequested: false, shot: null,
     caution: {
       apuAcc: false, ckSeat: false, battSw: false, fcsHot: false,
       genTie: false, fuelLo: false, fces: false, lGen: false, rGen: false,
@@ -176,6 +179,11 @@ export const catTrim = S => weight(S) <= 44000 ? 16 : weight(S) <= 48000 ? 17 : 
 
 /* ---------------- vetoes and side effects on a click ---------------- */
 
+/* past light-off, whatever its generator switch says */
+const running = e => e.lit && e.n2 >= GEN_ONLINE;
+/* where one click would take a switch */
+const nextPos = (S, c, dir) => c.states[clamp(c.states.indexOf(S.sw[c.id]) + (dir > 0 ? 1 : -1), 0, c.states.length - 1)];
+
 /* With weight on the wheels, afterburner is locked out while the hook or the
    launch bar is down, and on the catapult the shuttle keeps the bar down. */
 const lockedOut = S => onWheels(S) && (S.sw.launchBar === 'extend' || S.sw.hookLever === 'down' || S.onCat);
@@ -198,8 +206,13 @@ export function beforeChange(sim, c, dir) {
   }
   /* and in DCS going past IDLE is a key of its own: a running engine is not shut down by
      one press too many, unless this is a shutdown */
-  if ((c.id === 'throttleL' || c.id === 'throttleR') && !S.mayCut && dir < 0 && S.sw[c.id] === 'idle' && S.eng[c.id === 'throttleL' ? 'L' : 'R'].gen) {
+  if ((c.id === 'throttleL' || c.id === 'throttleR') && !S.mayCut && dir < 0 && S.sw[c.id] === 'idle' && running(S.eng[c.id === 'throttleL' ? 'L' : 'R'])) {
     sim.emit('The throttle stays at IDLE. OFF would shut the engine down, and nothing here asks for that.', 'warn');
+    return false;
+  }
+  /* nor is an alignment that is in use thrown away by one */
+  if (c.id === 'insKnob' && !S.mayCut && S.ins.aligned && nextPos(S, c, dir) === 'off') {
+    sim.emit('The knob stays out of OFF. That would throw the alignment away, and nothing here asks for it.', 'warn');
     return false;
   }
   if (c.id === 'gearHandle' && S.sw.gearHandle === 'down' && onWheels(S) && S.sw.downLockOride !== 'oride') {
@@ -311,7 +324,8 @@ export function onChange(sim, id, to) {
      for it again. */
   if (id === 'ufcDL') S.sw.ufcOnOff = 'out';
 
-  if (id === 'launchBar' && to === 'extend') S.onCat = S.air.ground > 0 && onWheels(S) && S.sw.wingFold === 'spreadlocked';
+  /* the bar down and the wings locked, whichever comes last: into the shuttle */
+  if ((id === 'launchBar' || id === 'wingFold') && S.sw.launchBar === 'extend') S.onCat = S.air.ground > 0 && onWheels(S) && S.sw.wingFold === 'spreadlocked';
 
   if (id === 'engCrank') leftFirst(sim);
 
@@ -333,9 +347,19 @@ export function onChange(sim, id, to) {
 }
 
 /* ---------------- the clock ---------------- */
+export const atMax = S => S.sw.throttleL === 'max' && S.sw.throttleR === 'max';
 
 export function tick(sim, dt, real) {
   const S = sim.S, sw = S.sw;
+  ufc(S);
+  for (const d in S.ddiPage) {
+    S.ddiSeen[d] = S.ddiWas[d] === S.ddiPage[d] ? S.ddiSeen[d] + real : 0;
+    S.ddiWas[d] = S.ddiPage[d];
+  }
+  /* The catapult fires at full power and not before. */
+  const to = S.air.to;
+  if (S.onCat && to && to.accel && S.air.ias < 5 && !atMax(S)) { S.shot = to; S.air.to = null; }
+  else if (S.shot && atMax(S)) { S.air.to = to || S.shot; S.shot = null; }
 
   /* APU.
      DERIVED FROM BOTH SWITCHES, EVERY FRAME — never latched.
@@ -548,6 +572,12 @@ export function insLeft(S) {
   return Math.max(0, insNeeds(S) - S.ins.t);
 }
 
+/* Where to go to have the jet on a finished alignment, and what there is to wait for on
+   the way. OFF starts it all again, and at NAV or IFA it stops counting. */
+export const toAligned = S => S.ins.complete ? 'insKnob' : toAlign(S);
+export const aligning = S => S.ins.complete || !S.ins.stored || S.sw.insKnob !== S.ins.mode ? ''
+  : `Aligning: ${Math.ceil(insLeft(S))} s to go. Wait for OK on the AMPCD.`;
+
 /** Alignment progress, 0..1. */
 export function insPct(S) {
   if (!S.ins.mode) return 0;
@@ -584,6 +614,8 @@ export const toApu = S => !S.power ? 'battSw' : !S.apu.on ? 'apuSw' : 'apuReady'
 /* For what needs an engine that is running: the way back if it has been shut down,
    or false while it runs. */
 export const toRelight = (S, side) => !S.eng[side].lit && toLight(S, side);
+/* A running engine that is not at IDLE, or false. */
+export const offIdle = S => ['L', 'R'].filter(k => S.eng[k].lit && S.sw['throttle' + k] !== 'idle').map(k => 'throttle' + k)[0] || false;
 /* and for what needs a generator, as the displays and the lights test do */
 export const toPower = S => !onLine(S) && (toRelight(S, 'R') || (S.sw.rGen === 'off' && 'rGen'));
 

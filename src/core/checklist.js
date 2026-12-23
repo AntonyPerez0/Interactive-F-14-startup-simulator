@@ -7,6 +7,7 @@
    ============================================================ */
 import { $, el, finishCard, media, put, toast } from './dom.js';
 import { flyTo, arrived } from './flight.js';
+import { titled } from './howto.js';
 
 /* A step that is already right when you get to it stays up this long, in real
    seconds, so you see where its switch is before the list moves on. */
@@ -16,16 +17,25 @@ const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times';
 
 const aimOf = (st, S) => typeof st.tgt === 'function' ? st.tgt(S) : st.tgt;
 /* The switches a step asks about: the ones its done() reads and the one it points at. */
-const ASKS = new WeakMap();
-export function asks(st) {
-  if (!ASKS.has(st)) {
+const READS = new WeakMap(), ASKS = new WeakMap();
+function reads(st) {
+  if (!READS.has(st)) {
     const ids = new Set([...String(st.done || '').matchAll(/s\.sw\.(\w+)/g)].map(m => m[1]));
     if (typeof st.tgt === 'string') ids.add(st.tgt);
-    (st.keeps || []).forEach(id => ids.add(id));
-    ASKS.set(st, ids);
+    READS.set(st, ids);
   }
+  return READS.get(st);
+}
+/* and with them the ones it says are to stay as they are from here on (`keeps`) */
+export function asks(st) {
+  if (!ASKS.has(st)) ASKS.set(st, new Set([...reads(st), ...(st.keeps || [])]));
   return ASKS.get(st);
 }
+/* the positions its done() asks for by name */
+const named = (st, id) => [...String(st.done || '').matchAll(new RegExp('s\\.sw\\.' + id + "\\s*===\\s*'(\\w+)'", 'g'))].map(m => m[1]);
+/* Back where it was by itself: a crank switch, or a button that was only pressed, where
+   'in' just records that it was. Pressed again, nothing has been undone. */
+const returns = c => !!c.spring || c.kind === 'push' && c.states.length === 2 && c.states[1] === 'in' && !c.latch;
 
 export function createChecklist(sim, ac) {
   const K = {
@@ -41,7 +51,10 @@ export function createChecklist(sim, ac) {
     kept: null,                   // where the steps so far have left each switch
     out: {},                      // the ones among them you have moved since
     aim: null,                    // what was pointed at when you last had a hand on something
-    wrong: [],                    // switches set wrong on purpose: { id, value, found }
+    back: null,                   // and the switch it wanted put back, if that is what it was
+    detour: false,                // or it was something that had to come `first`
+    peek: false,                  // you are looking up another step, see build()
+    wrong: [],                    // switches set wrong on purpose: { id, value, was, found }
 
     steps() { return this.procedure.steps; },
     key()   { return this.procedure.meta.id; },
@@ -61,9 +74,10 @@ export function createChecklist(sim, ac) {
     fresh() {
       this.completed = this.again = false;
       this.skips = 0;
-      this.said = this.already = this.flush = false;
+      this.said = this.already = this.flush = this.detour = false;
       this.wrong = [];
-      this.kept = this.aim = null;
+      this.kept = this.aim = this.back = null;
+      this.out = {};
       this.seen = -1; this.dwell = 0;
       this.runStart = sim.S.t;
       finishCard(false);
@@ -115,7 +129,7 @@ export function createChecklist(sim, ac) {
         const keys = st.key && st.key.split(/( \+ | and | → )/)
           .map((k, n) => n % 2 ? k : `<kbd>${k}</kbd>`).join('');
         d.innerHTML = `<div class="n">${st.n ?? i + 1}</div><div class="t">` +
-          `<div class="do">${this.ask(st)}</div>` +
+          `<div class="do">${this.ask(st)}</div><div class="back" data-back></div>` +
           // a button, so the list can be worked from the keyboard
           `<button class="what">${st.t}<span class="sr" data-state></span></button>` +
           (st.note ? `<div class="note">${st.note}</div>` : '') +
@@ -127,8 +141,12 @@ export function createChecklist(sim, ac) {
           if (st.ack && i === this.curStep) { this.confirm(); return; }
           if (this.skipped()[i]) { this.goBack(i); return; }
           this.rows.forEach(r => r.classList.toggle('peek', r === d));   // its note, to read ahead
+          const at = this.curStep;
           this.curStep = i;
+          this.peek = true;                    // this step's switch, not one you have knocked out
           this.onHint?.();
+          this.peek = false;
+          this.curStep = at;                   // or the count on a flown step would begin again
         });
         b.appendChild(d);
         this.rows.push(d);
@@ -160,6 +178,7 @@ export function createChecklist(sim, ac) {
       this.handled();
       for (let i = 0; i < L.length; i++) {
         if (done[i]) continue;
+        this.curStep = i;
         if (this.moved()) { this.seen = i; this.dwell = 0; now = false; break; }
         if (L[i].ack) break;                 // waits for you to confirm it
         let ok = false;
@@ -171,12 +190,16 @@ export function createChecklist(sim, ac) {
           this.dwell += dtReal;
           if (this.dwell < (L[i].look ? READ : DWELL)) { now = true; break; }
         }
-        done[i] = true; this.dwell = 0;
-        this.keep(L[i]);
+        this.dwell = 0;
+        this.tick(i);
       }
       this.already = now;
       this.flush = false;
-      this.wrong.forEach(w => { if (S.sw[w.id] !== w.value) w.found = true; });
+      this.wrong.forEach(w => {
+        if (S.sw[w.id] === w.value) return;
+        w.found = true;
+        if (S.sw[w.id] === w.was && this.stays(w.id) && !(w.id in this.kept)) this.kept[w.id] = w.was;
+      });
       const i = done.findIndex(d => !d);
       this.curStep = i < 0 ? L.length - 1 : i;
       if (this.curStep !== was) { this.ackT = 0; this.readT = 0; this.said = false; }
@@ -193,14 +216,17 @@ export function createChecklist(sim, ac) {
         if (this.waiting(cur) || this.moved() || !arrived(S)) this.ackT = 0;
         else if (hold > 0 || this.said) {
           this.ackT += dtReal;
-          if (this.said || this.left(cur) <= 0) { done[this.curStep] = true; this.ackT = 0; }
+          if (this.said || this.left(cur) <= 0) { this.tick(this.curStep); this.ackT = 0; }
         }
       } else {
         this.ackT = 0;
       }
-      this.aim = this.target();
-      this.detour = !!cur && !!cur.first && !this.astray() && !!cur.first(S) && this.aim !== aimOf(cur, S);
+      const out = this.astray();
+      this.back = out && out.id;
+      this.aim = i < 0 ? null : this.target();             // finished: nothing is asked for
+      this.detour = !!cur && !out && !!cur.first && !!cur.first(S) && this.aim !== aimOf(cur, S);
     },
+    tick(i) { this.sync()[i] = true; this.keep(this.steps()[i]); },
 
     /* ---------- what you have already set ----------
        A step that ticks leaves its switches where it wanted them, and that is
@@ -209,45 +235,69 @@ export function createChecklist(sim, ac) {
        pointed at is never wrong, and nor is a switch that a step still to come
        wants where you have put it: that is working ahead. */
     keep(st) {
-      asks(st).forEach(id => { const c = ac.controls.find(x => x.id === id); if (c && c.states && !c.spring && sim.S.sw[id] !== undefined) this.kept[id] = sim.S.sw[id]; });
+      asks(st).forEach(id => {
+        const c = ac.controls.find(x => x.id === id);
+        if (c && c.states && !returns(c) && sim.S.sw[id] !== undefined) this.kept[id] = sim.S.sw[id];
+      });
+    },
+    /* `meta.keep`: right from the start, and to stay so */
+    stays(id) { return (this.procedure.meta.keep || []).includes(id); },
+    begin() {
+      this.kept = {}; this.out = {}; sim.S.hand = {};
+      (this.procedure.meta.keep || []).forEach(id => { this.kept[id] = sim.S.sw[id]; });
     },
     handled() {
       const S = sim.S;
-      if (!this.kept) {                                          // `meta.keep`: right from the start, and to stay so
-        this.kept = {}; this.out = {}; S.hand = {};
-        (this.procedure.meta.keep || []).forEach(id => { this.kept[id] = S.sw[id]; });
-      }
+      if (!this.kept) this.begin();
+      const at = ac.controls.find(x => x.id === this.aim);
+      const asked = id => id === this.aim || !!at && !!at.sets && at.sets.id === id;
+      let slip = false;
       for (const id in S.hand) {
-        const at = ac.controls.find(x => x.id === this.aim);
-        const asked = id === this.aim || at && at.sets && at.sets.id === id;
+        if (!asked(id) && !this.ahead(id)) slip = true;
         if (!(id in this.kept)) continue;
-        // what had to come `first` is only for now: after it the switch goes back
-        if (asked && !this.detour) this.kept[id] = S.sw[id];
-        else this.out = { ...this.out, [id]: S.sw[id] };
+        /* What had to come `first` is only for now: after it the switch goes back. And
+           one that is on its way back has not got there until it is where it was, though
+           the jet may have moved it on since, as it does a crank switch. */
+        if (asked(id) && !this.detour && (this.back !== id || S.hand[id] === this.kept[id])) { this.kept[id] = S.sw[id]; delete this.out[id]; }
+        else this.out[id] = S.sw[id];
+      }
+      /* One the jet has moved by itself, as a page or a switch does that turns itself off,
+         stays where that is. But not when it went with one you knocked out. */
+      for (const id in this.kept) {
+        if (S.sw[id] === (id in this.out ? this.out[id] : this.kept[id])) continue;
+        if (slip) this.out[id] = S.sw[id];
+        else { this.kept[id] = S.sw[id]; delete this.out[id]; }
       }
       S.hand = {};
-      // one the jet has moved by itself, a crank switch springing back, stays where that is
-      for (const id in this.kept) if (S.sw[id] !== (id in this.out ? this.out[id] : this.kept[id])) { this.kept[id] = S.sw[id]; delete this.out[id]; }
     },
     /* The first switch that is not where you left it, as { id, value }, or nothing. */
     moved() {
       const S = sim.S, st = this.current();
-      if (!this.kept) return null;
+      if (!this.kept || this.peek) return null;
       for (const id in this.out) {
         if (S.sw[id] === this.kept[id]) { delete this.out[id]; continue; }
-        if (this.completed || !st || asks(st).has(id) || this.ahead(id)) continue;
+        if (this.completed || !st || this.own(st, id) || this.ahead(id) || this.firstAt(st, id, this.kept[id]) === id) continue;
         return { id, value: this.kept[id] };
       }
       return null;
     },
+    /* What would have to come first with that switch there? The one itself: then it cannot
+       go back until this step is over. */
+    firstAt(st, id, value) { return st.first && st.first({ ...sim.S, sw: { ...sim.S.sw, [id]: value } }); },
+    /* Is it the business of this step anyway? Not if the step wants it back where it was
+       and is pointing at something else. */
+    own(st, id) {
+      if (aimOf(st, sim.S) === id) return true;
+      if (!reads(st).has(id)) return false;
+      const to = named(st, id);
+      return !to.includes(this.kept[id]) || to.includes(sim.S.sw[id]);
+    },
     /* Is it where the next step to ask about it will want it? */
     ahead(id) {
-      const S = sim.S, st = this.steps().slice(this.curStep + 1).find(x => x.done && asks(x).has(id));
+      const S = sim.S, done = this.sync(), st = this.steps().find((x, i) => i > this.curStep && !done[i] && reads(x).has(id));
       if (!st) return false;
-      const to = v => { try { return !!st.done({ ...S, sw: { ...S.sw, [id]: v } }); } catch (e) { return false; } };
-      if (to(S.sw[id])) return true;
-      const said = [...st.done.toString().matchAll(new RegExp('s\\.sw\\.' + id + "\\s*===\\s*'(\\w+)'", 'g'))].map(m => m[1]);
-      return said.includes(S.sw[id]);
+      try { if (st.done(S)) return true; } catch (e) { /* not that far yet */ }
+      return named(st, id).includes(S.sw[id]);
     },
 
     /* Seconds until a flown step moves on: the dwell, and time to have read it,
@@ -259,7 +309,8 @@ export function createChecklist(sim, ac) {
 
     current() { return this.steps()[this.curStep]; },
     ask(st) {
-      return st.ack ? (st.tgt || st.look ? 'Check this now' : 'Fly this now') : 'Do this now';
+      if (st.ack) return st.tgt || st.look ? 'Check this now' : 'Fly this now';
+      return st.look && !aimOf(st, sim.S) ? 'Check this now' : 'Do this now';        // nothing to work: it is read
     },
 
     /* You are working ahead: do not hold you up on what is already right. */
@@ -278,7 +329,7 @@ export function createChecklist(sim, ac) {
       if (this.already) { this.hurry(); return; }
       if (!st || !st.ack || this.completed || this.moved()) return;
       this.said = true;
-      if (arrived(sim.S)) this.sync()[this.curStep] = true;
+      if (arrived(sim.S)) this.tick(this.curStep);
       else sim.S.air.rush = true;
     },
 
@@ -326,10 +377,11 @@ export function createChecklist(sim, ac) {
     },
     scramble(rand = Math.random) {
       const S = sim.S, all = ac.scramble;
+      this.begin();                                              // what is right is written down first
       const usable = this.canScramble().filter(id => S.sw[id] !== all[id] && !this.solvedBy(id, all[id]));
       const picked = usable.filter(() => rand() < 0.6);
-      this.wrong = (picked.length ? picked : usable.slice(0, 2)).map(id => ({ id, value: all[id], found: false }));
-      this.wrong.forEach(w => { S.sw[w.id] = w.value; });
+      this.wrong = (picked.length ? picked : usable.slice(0, 2)).map(id => ({ id, value: all[id], was: S.sw[id], found: false }));
+      this.wrong.forEach(w => { S.sw[w.id] = w.value; delete this.kept[w.id]; });
       return this.wrong.length;
     },
 
@@ -427,8 +479,17 @@ export function createChecklist(sim, ac) {
        step needs `first` goes before it: an engine that has been shut down takes
        more than its throttle back at IDLE. */
     astray() {
-      const st = this.current(), out = this.moved(), pre = out && st.first && st.first(sim.S);
-      return pre && pre !== aimOf(st, sim.S) ? null : out;
+      const st = this.current(), S = sim.S, out = this.moved(), pre = out && st.first && st.first(S);
+      if (!pre || pre === aimOf(st, S)) return out;
+      // what comes first may be the very switch you moved, and all it wants is to be put back
+      const value = this.kept[pre];
+      return pre in this.out && this.firstAt(st, pre, value) !== pre ? { id: pre, value } : null;
+    },
+
+    /* its name, as the page gives it */
+    lost() {
+      const out = this.astray(), c = out && ac.controls.find(x => x.id === this.button(out));
+      return c ? titled(c) : '';
     },
 
     /* a mode picked with a row of buttons is put back with the button for it */
@@ -439,14 +500,15 @@ export function createChecklist(sim, ac) {
 
     skip() {
       if (this.completed || this.sync()[this.curStep]) return;   // nothing left to skip
-      const out = this.moved();                                  // leave it where it is, then
-      if (out) { this.kept[out.id] = sim.S.sw[out.id]; }
-      this.sync()[this.curStep] = true;
       this.dwell = 0;
-      if (this.already) return;                                  // it was right: nothing was missed
+      if (this.already) { this.tick(this.curStep); return; }     // it was right: nothing was missed
+      const out = this.moved();
+      for (const id in this.out) this.kept[id] = sim.S.sw[id];   // what you have moved may stay there, then
+      this.out = {};
+      this.sync()[this.curStep] = true;
       this.skipped()[this.curStep] = true;
       this.skips++;
-      toast('Step skipped. Press it in the list to go back to it.');
+      toast((out ? titled(ac.controls.find(c => c.id === out.id)) + ' stays where it is. ' : '') + 'Step skipped. Press it in the list to go back to it.');
     },
     /* Take up a step you skipped, also from the end: the card comes up again
        once it is done. */
@@ -497,7 +559,8 @@ export function createChecklist(sim, ac) {
       $('#btnNext').classList.toggle('gone', !all);
 
       /* A flown step counts itself down on its own button. */
-      const flown = !!(cs && cs.ack && !all), wait = all || !cs ? '' : this.waiting(cs);
+      const out = all ? null : this.astray();
+      const flown = !!(cs && cs.ack && !all && !this.moved()), wait = all || !cs ? '' : this.waiting(cs);
       const hold = flown ? (cs.hold ?? this.ackHold) : 0;
       const ok = $('#btnOk');
       ok.classList.toggle('gone', !flown);
@@ -511,8 +574,10 @@ export function createChecklist(sim, ac) {
         put(row.querySelector('[data-where]'), !all && this.whereIs ? this.whereIs() : '');
         put(row.querySelector('[data-wait]'), wait);
         put(row.querySelector('[data-how]'), all || wait || !this.howTo ? '' : this.howTo());
-        put(row.querySelector('.do'), this.already ? 'Already set' : wait ? 'Wait' : this.ask(cs));
+        put(row.querySelector('.do'), out ? 'Put this back' : this.already ? 'Already set' : wait ? 'Wait' : this.ask(cs));
+        put(row.querySelector('[data-back]'), out ? this.lost() : '');
         row.classList.toggle('already', this.already && !all);
+        row.classList.toggle('astray', !!out);
       }
 
       if (all && !this.completed) { this.completed = true; this.showComplete(); }
@@ -575,7 +640,8 @@ export function createChecklist(sim, ac) {
       }
       // one line of context that suits the phase
       if (M.phase === 'startup')
-        rows.push(['Alignment', S.ins.mode ? S.ins.mode.toUpperCase() : '—', false]);
+        rows.push(['Alignment', !S.ins.mode ? 'none' : S.ins.complete || S.ins.aligned ? S.ins.mode.toUpperCase() : 'not finished',
+                   !(S.ins.mode && (S.ins.complete || S.ins.aligned))]);
       else if (M.phase === 'combat') {
         if (S.bvr) rows.push(['Weapons away', String(S.bvr.fired), false]);
       } else if (M.phase === 'shutdown' && M.crew === 'rio')   // no throttles back there

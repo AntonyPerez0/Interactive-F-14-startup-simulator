@@ -168,7 +168,17 @@ export function student(ac, proc, dt = 1 / 60) {
     return JSON.stringify(copy.S) !== was;
   };
 
+  /* A switch that has to go back where it was, after a step that needed it elsewhere. */
+  function putBack() {
+    if (!K.astray()) return null;
+    const id = K.target(), c = ac.controls.find(x => x.id === id);
+    K._want = null;
+    const w = K.wants(), d = w && w.dir || 1, f = c.stack && w ? (c.states.indexOf(w.to) + .5) / c.states.length : null;
+    return { say: 'back: ' + id, do: s => s.click(id, d, f) };
+  }
   function next(st, made) {
+    const back = putBack();
+    if (back) return back;
     const t = target(st, S), all = presses(t);
     if (helps(st, null, 1.5, .05)) return null;
     for (const p of all) if (helps(st, p.do, 1.5, .05)) return p;
@@ -197,7 +207,7 @@ export function student(ac, proc, dt = 1 / 60) {
       const i = K.curStep, st = proc.steps[i], l = log[i];
       if (l.t === null) { l.t = S.t; wait = pause; }
       if (wait <= 0) {
-        const p = st.ack ? null : next(st, new Set(l.presses));
+        const p = st.ack ? putBack() : next(st, new Set(l.presses));
         if (p) {
           // the page says which way a switch goes: is that the way that works?
           const c = p.dir && ac.controls.find(c => c.id === p.id);
@@ -233,18 +243,19 @@ export function views(ac, sim) {
   return V;
 }
 /* `hand` is a mouse, or a finger with the way its taps go: { touch, tap }. Gives back what
-   it was told, nothing if there was nothing to do yet, and `no` if it did not work. */
-export function obey(ac, K, V, hand) {
+   it was told, nothing if there was nothing to do yet, and `no` if it did not work. A page
+   that is running has a frame between one click and the next: that is `beat`. */
+export function obey(ac, K, V, hand, beat = () => {}) {
   const { sim } = K, S = sim.S, st = K.current(), id = K.target(), c = ac.controls.find(x => x.id === id);
   const kind = lever(ac, c), own = typeof st.how === 'function' ? st.how(S) : st.how;
-  const says = howTo(K, { ...hand, knob: x => lever(ac, x) === 'press' }).replace(/^You moved this\. /, '');
-  if (!says || /^Not yet/.test(says)) return {};
+  const says = howTo(K, { ...hand, knob: x => lever(ac, x) === 'press' }).replace(/^(You moved this|First, .+?)\. /, '');
+  if (!says || /^(Not yet|It was at)/.test(says)) return {};
   const way = /^(?:(Left-click|Click|Tap)|(Right-click)|Press (Up|Down), then tap) it(?: (twice|(\d+) times))?(?: to (.+?))?( first)?\.$/.exec(says);
   if (says === own || holdOf(c, S) || says === 'Press it.') sim.click(id, 1);
   else if (way) {
     if (way[3]) hand.tap = way[3] === 'Up' ? 1 : -1;
     const d = way[2] ? -1 : hand.touch ? hand.tap : 1;
-    for (let n = way[4] === 'twice' ? 2 : +way[5] || 1; n--;) sim.click(id, d);
+    for (let n = way[4] === 'twice' ? 2 : +way[5] || 1; n--;) { sim.click(id, d); if (n) beat(); }
     if (way[6] && placard(c, S.sw[id]) !== way[6]) return { says, no: `"${says}" leaves ${id} at ${placard(c, S.sw[id])}` };
   } else {
     const to = /^Press (.+)\.$/.exec(says)?.[1], k = c.states.findIndex(v => placard(c, v) === to);
