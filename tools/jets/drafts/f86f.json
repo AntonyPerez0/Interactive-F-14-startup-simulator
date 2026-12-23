@@ -1,0 +1,1320 @@
+{
+ "id": "f86f",
+ "name": "F-86F Sabre",
+ "guide": "F-86F_Sabre",
+ "seats": 1,
+ "photos": [
+  {
+   "view": "front",
+   "label": "Instrument Panel",
+   "shows": "Whole main panel from the hydraulic gauge and selector to the tachometer and EGT, plus the A-4 sight above it: wingspan scale, cage lever, radar light, range dial, RADAR RANGE SWEEP",
+   "how": "Look straight ahead with the panel square on, sat a little high so the sight base and the panel are both in frame. Pilot body off with RSHIFT+P; the stick covers the turn indicator and clock, so move it aside or hide it if DCS allows",
+   "state": "cold and dark, daylight, canopy open"
+  },
+  {
+   "view": "ped",
+   "label": "Armament Pedestal",
+   "shows": "The panel between the knees: weapon selector, sight function selector, gun heater, bomb and rocket switches",
+   "how": "Look down between the knees. The stick stands right in front of it: hide it, or push it hard to one side",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "lfwd",
+   "label": "Left Forward",
+   "shows": "CANOPY switch, PARK BRAKE handle, landing gear lever, three gear windows, landing light and pitot heat switches, fuel tank selector, green OXYGEN SUPPLY lever",
+   "how": "Look left and down past the edge of the instrument panel, head a little to the right. The manual pip control box overhangs the canopy switch: get low enough to see under it",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "lcon",
+   "label": "Left Console",
+   "shows": "Throttle quadrant with OFF, IDLE and OPEN readable, throttle grip buttons, WING FLAP lever and its UP / HOLD / DOWN marks, red-plated FLIGHT CONT switch, gun selector on the wall",
+   "how": "Look down and left at the quadrant. Pilot body off. Throttle at OFF: it does not cover any switch used, but it does cover part of the quadrant lettering",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "rcon",
+   "label": "Right Slope Panel and Console",
+   "shows": "ENGINE MASTER, BATTERY / STARTER, STOP STARTER, guarded GENERATOR, light switches, then the UHF and IFF panels further back",
+   "how": "Look right and down. If the UHF and IFF lettering is too small in one picture, take a second, closer one of the console",
+   "state": "cold and dark, daylight"
+  }
+ ],
+ "controls": [
+  {
+   "id": "groundPower",
+   "name": "Ground electric power (ground crew menu)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "none",
+   "panel": "communications menu, F8 ground crew, F2",
+   "page": 55
+  },
+  {
+   "id": "flightCtlSw",
+   "name": "FLIGHT CONT switch (red guard plate)",
+   "kind": "sw",
+   "states": [
+    "reset",
+    "normal",
+    "alternate"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "flight control / trim panel, left console",
+   "page": 38
+  },
+  {
+   "id": "hydGaugeSel",
+   "name": "HYD PRESS gauge selector",
+   "kind": "sw",
+   "states": [
+    "alternate",
+    "normal",
+    "utility"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "instrument panel, upper left, beside the hydraulic gauge",
+   "page": 26
+  },
+  {
+   "id": "altOnLt",
+   "name": "ALTERNATE ON light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "instrument panel, right of the hydraulic selector",
+   "page": 26
+  },
+  {
+   "id": "throttle",
+   "name": "Throttle",
+   "kind": "lever",
+   "states": [
+    "off",
+    "outboard",
+    "idle",
+    "open"
+   ],
+   "cold": "off",
+   "view": "lcon",
+   "panel": "throttle quadrant, left console",
+   "page": 56
+  },
+  {
+   "id": "engMaster",
+   "name": "ENGINE MASTER switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "right slope panel",
+   "page": 22
+  },
+  {
+   "id": "battSw",
+   "name": "BATTERY / STARTER switch",
+   "kind": "sw",
+   "states": [
+    "starter",
+    "off",
+    "battery"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "right slope panel, below ENGINE MASTER",
+   "page": 22
+  },
+  {
+   "id": "stopStarter",
+   "name": "PUSH TO STOP STARTER button",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "rcon",
+   "panel": "right slope panel, below the battery switch",
+   "page": 22
+  },
+  {
+   "id": "speedBrakeSw",
+   "name": "SPEED BRAKES switch",
+   "kind": "sw",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "top of the throttle grip",
+   "page": 37
+  },
+  {
+   "id": "wheelBrakes",
+   "name": "Toe brakes",
+   "kind": "lever",
+   "states": [
+    "released",
+    "pressed"
+   ],
+   "cold": "released",
+   "view": "none",
+   "panel": "rudder pedals",
+   "page": 58
+  },
+  {
+   "id": "parkBrake",
+   "name": "PARK BRAKE handle (yellow)",
+   "kind": "lever",
+   "states": [
+    "released",
+    "engaged"
+   ],
+   "cold": "unknown",
+   "view": "lfwd",
+   "panel": "left edge of the instrument panel",
+   "page": 32
+  },
+  {
+   "id": "uhfPower",
+   "name": "UHF (AN/ARC-27) function selector",
+   "kind": "knob",
+   "states": [
+    "off",
+    "tr",
+    "tr_guard",
+    "adf"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "UHF panel, right console",
+   "page": 140
+  },
+  {
+   "id": "iffMaster",
+   "name": "IFF (AN/APX-6) MASTER selector",
+   "kind": "knob",
+   "states": [
+    "emergency",
+    "norm",
+    "low",
+    "stby"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "IFF panel, right console, outboard of the UHF",
+   "page": 151
+  },
+  {
+   "id": "flapLever",
+   "name": "WING FLAP lever",
+   "kind": "lever",
+   "states": [
+    "down",
+    "hold",
+    "up"
+   ],
+   "cold": "hold",
+   "view": "lcon",
+   "panel": "inboard side of the throttle quadrant",
+   "page": 44
+  },
+  {
+   "id": "trimHat",
+   "name": "Trim hat",
+   "kind": "sw",
+   "states": [
+    "centre",
+    "up",
+    "down",
+    "left",
+    "right"
+   ],
+   "cold": "centre",
+   "view": "none",
+   "panel": "top of the stick",
+   "page": 33
+  },
+  {
+   "id": "oxySupply",
+   "name": "OXYGEN SUPPLY lever (green)",
+   "kind": "lever",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "lfwd",
+   "panel": "oxygen regulator, low on the left below the slope panel",
+   "page": 35
+  },
+  {
+   "id": "canopySw",
+   "name": "CANOPY switch",
+   "kind": "sw",
+   "states": [
+    "open",
+    "close"
+   ],
+   "cold": "unknown",
+   "view": "lfwd",
+   "panel": "left canopy frame, under the manual pip control",
+   "page": 32
+  },
+  {
+   "id": "nws",
+   "name": "Nosewheel steering button",
+   "kind": "push",
+   "states": [
+    "released",
+    "held"
+   ],
+   "cold": "released",
+   "view": "none",
+   "panel": "front of the stick grip",
+   "page": 33
+  },
+  {
+   "id": "gearLever",
+   "name": "Landing gear lever",
+   "kind": "lever",
+   "states": [
+    "down",
+    "up"
+   ],
+   "cold": "down",
+   "view": "lfwd",
+   "panel": "instrument panel, lower left corner",
+   "page": 30
+  },
+  {
+   "id": "weaponSel",
+   "name": "Weapon selector (OFF / SIGHT CAMERA & RADAR / GUNS / MISSILE)",
+   "kind": "knob",
+   "states": [
+    "off",
+    "sight",
+    "guns",
+    "missile"
+   ],
+   "cold": "unknown",
+   "view": "ped",
+   "panel": "armament pedestal, top right, between the knees",
+   "page": 29
+  },
+  {
+   "id": "gunSel",
+   "name": "Gun selector",
+   "kind": "knob",
+   "states": [
+    "off",
+    "upper",
+    "mid",
+    "lower",
+    "all"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "left cockpit wall above the throttle",
+   "page": 36
+  },
+  {
+   "id": "wingspan",
+   "name": "Sight target wingspan lever (ft)",
+   "kind": "lever",
+   "states": [
+    "other",
+    "30"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "base of the A-4 sight",
+   "page": 27
+  },
+  {
+   "id": "sightCage",
+   "name": "Mechanical sight cage lever",
+   "kind": "lever",
+   "states": [
+    "caged",
+    "uncaged"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "right side of the A-4 sight",
+   "page": 27
+  },
+  {
+   "id": "twistGrip",
+   "name": "Throttle twist grip (manual sight range)",
+   "kind": "knob",
+   "states": [
+    "full_cw",
+    "mid",
+    "full_ccw"
+   ],
+   "cold": "unknown",
+   "view": "none",
+   "panel": "throttle grip, rotates",
+   "page": 104
+  },
+  {
+   "id": "radarSweep",
+   "name": "RADAR RANGE SWEEP rheostat",
+   "kind": "knob",
+   "states": [
+    "reduced",
+    "maximum"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "left of the A-4 sight",
+   "page": 27
+  },
+  {
+   "id": "elecCage",
+   "name": "Sight electrical cage button",
+   "kind": "push",
+   "states": [
+    "released",
+    "held"
+   ],
+   "cold": "released",
+   "view": "lcon",
+   "panel": "top of the throttle grip, marked CAGE",
+   "page": 37
+  },
+  {
+   "id": "trigger",
+   "name": "Gun trigger",
+   "kind": "push",
+   "states": [
+    "released",
+    "squeezed"
+   ],
+   "cold": "released",
+   "view": "none",
+   "panel": "front of the stick grip",
+   "page": 33
+  }
+ ],
+ "procedures": [
+  {
+   "id": "cold-start",
+   "phase": "startup",
+   "crew": "pilot",
+   "name": "Cold start",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Ground power and hydraulics",
+     "t": "Ask the ground crew for <b>GROUND ELECTRIC POWER</b> — <b>ON</b>",
+     "note": "Comms menu key, F8, F2, then F1. Leave the parking brake for later: it needs hydraulic pressure, and the pumps that give it are turned by the engine.",
+     "want": {
+      "groundPower": "on"
+     },
+     "page": 55
+    },
+    {
+     "g": "1 · Ground power and hydraulics",
+     "t": "FLIGHT CONT switch — <b>ALTERNATE ON</b>, and the ALTERNATE ON light is lit",
+     "note": "Forward. The alternate system runs without the engine, so it feeds the flight controls until the engine takes over.",
+     "want": {
+      "flightCtlSw": "alternate",
+      "altOnLt": "on"
+     },
+     "check": "Yellow ALTERNATE ON light beside the hydraulic gauge is lit",
+     "page": 55
+    },
+    {
+     "g": "1 · Ground power and hydraulics",
+     "t": "HYD PRESS selector — <b>ALTERNATE</b> (down), then read the gauge",
+     "note": "One gauge serves three systems; the selector says which one it is showing.",
+     "want": {
+      "hydGaugeSel": "alternate"
+     },
+     "check": "Hydraulic gauge up off zero; the picture in the guide shows it close to the 3 mark",
+     "page": 55
+    },
+    {
+     "g": "2 · Engine start",
+     "t": "Throttle — <b>OFF</b>",
+     "note": "Right at the back of the quadrant, so that no fuel goes in while the starter begins to turn.",
+     "want": {
+      "throttle": "off"
+     },
+     "page": 56
+    },
+    {
+     "g": "2 · Engine start",
+     "t": "ENGINE MASTER — <b>ON</b> (up)",
+     "note": "It powers the starting and ignition circuit and lets the fuel shut-off valve open when the throttle comes forward.",
+     "want": {
+      "engMaster": "on"
+     },
+     "page": 56
+    },
+    {
+     "g": "2 · Engine start",
+     "t": "Battery switch — hold at <b>STARTER</b> (down) for 2 to 3 seconds",
+     "note": "This engages the starter. Watch the small inner needle of the tachometer begin to move.",
+     "want": {
+      "battSw": "starter"
+     },
+     "page": 56
+    },
+    {
+     "g": "2 · Engine start",
+     "t": "Battery switch — up to <b>BATTERY</b>",
+     "note": "The starter goes on turning by itself once engaged. The next steps are done against the tachometer.",
+     "want": {
+      "battSw": "battery"
+     },
+     "page": 56
+    },
+    {
+     "g": "2 · Engine start",
+     "t": "Wait for <b>3 %</b> RPM",
+     "note": "Not there after 1 minute: press the red STOP STARTER button, ENGINE MASTER OFF, battery switch OFF, and begin again from the throttle.",
+     "check": "Tachometer, small inner scale, passes 3 %",
+     "page": 56
+    },
+    {
+     "g": "2 · Engine start",
+     "t": "At 3 % — throttle <b>OUTBOARD</b>",
+     "note": "Pushed sideways while still at OFF: this switches on ignition and the boost pumps. RALT+HOME once.",
+     "want": {
+      "throttle": "outboard"
+     },
+     "page": 56
+    },
+    {
+     "g": "2 · Engine start",
+     "t": "At <b>6 %</b> — throttle <b>IDLE</b>",
+     "note": "RALT+HOME a second time. Fuel goes in and the exhaust temperature rises. Ignition cuts itself off near 23 % RPM.",
+     "want": {
+      "throttle": "idle"
+     },
+     "check": "Tachometer at 6 % before moving it, then EGT climbing",
+     "page": 56
+    },
+    {
+     "g": "3 · Hydraulics over to the engine",
+     "t": "Let the engine pass <b>25 %</b> RPM",
+     "note": "That is about where the engine-driven pumps of the normal system start to deliver.",
+     "check": "Tachometer above 25 %",
+     "page": 57
+    },
+    {
+     "g": "3 · Hydraulics over to the engine",
+     "t": "FLIGHT CONT switch — <b>RESET</b> for 2-3 seconds",
+     "note": "Aft. It hands the flight controls back to the normal system, provided that system has pressure.",
+     "want": {
+      "flightCtlSw": "reset"
+     },
+     "page": 57
+    },
+    {
+     "g": "3 · Hydraulics over to the engine",
+     "t": "FLIGHT CONT switch — <b>NORMAL</b>, and the ALTERNATE ON light goes out",
+     "note": "If the light stays on, the engine was too slow. Let it spool up and do the reset again.",
+     "want": {
+      "flightCtlSw": "normal",
+      "altOnLt": "off"
+     },
+     "check": "ALTERNATE ON light dark",
+     "page": 57
+    },
+    {
+     "g": "3 · Hydraulics over to the engine",
+     "t": "HYD PRESS selector — <b>NORMAL</b> (middle), then read the gauge",
+     "note": "Now you are looking at the pressure the engine makes.",
+     "want": {
+      "hydGaugeSel": "normal"
+     },
+     "check": "Hydraulic gauge up off zero on the normal system",
+     "page": 57
+    },
+    {
+     "g": "3 · Hydraulics over to the engine",
+     "t": "Speed brakes — <b>IN</b>",
+     "note": "The panels on the rear fuselage sit open on a parked jet. There is no indicator, so look outside or ask.",
+     "want": {
+      "speedBrakeSw": "in"
+     },
+     "page": 57
+    },
+    {
+     "g": "3 · Hydraulics over to the engine",
+     "t": "Parking brake — pull the yellow handle and hold it",
+     "note": "It only works now that there is hydraulic pressure.",
+     "want": {
+      "parkBrake": "engaged"
+     },
+     "page": 58
+    },
+    {
+     "g": "3 · Hydraulics over to the engine",
+     "t": "Press the toe brakes while you hold the handle",
+     "want": {
+      "wheelBrakes": "pressed"
+     },
+     "page": 58
+    },
+    {
+     "g": "3 · Hydraulics over to the engine",
+     "t": "Let go of the toe brakes, then of the handle",
+     "note": "The handle stays out by itself when the brake has locked.",
+     "want": {
+      "wheelBrakes": "released",
+      "parkBrake": "engaged"
+     },
+     "check": "Handle still out",
+     "page": 58
+    },
+    {
+     "g": "4 · Radios, flaps, trim, oxygen",
+     "t": "UHF function selector — <b>T/R</b>",
+     "note": "Transmit and receive, one step on from OFF.",
+     "want": {
+      "uhfPower": "tr"
+     },
+     "page": 59
+    },
+    {
+     "g": "4 · Radios, flaps, trim, oxygen",
+     "t": "IFF MASTER — <b>NORM</b>",
+     "note": "Set the two mode switches above it only if the briefing gives you a mode.",
+     "want": {
+      "iffMaster": "norm"
+     },
+     "page": 59
+    },
+    {
+     "g": "4 · Radios, flaps, trim, oxygen",
+     "t": "WING FLAP lever — fully <b>DOWN</b>",
+     "note": "Aft on the quadrant. Give the flaps a few seconds to run out; nothing in the cockpit shows where they are.",
+     "want": {
+      "flapLever": "down"
+     },
+     "page": 60
+    },
+    {
+     "g": "4 · Radios, flaps, trim, oxygen",
+     "t": "WING FLAP lever — back to <b>HOLD</b>, the middle",
+     "note": "Otherwise the electric motor keeps running against the stop. The flaps stay down.",
+     "want": {
+      "flapLever": "hold"
+     },
+     "page": 60
+    },
+    {
+     "g": "4 · Radios, flaps, trim, oxygen",
+     "t": "Trim with the hat until the <b>TAKE-OFF POS. IND.</b> light blinks",
+     "note": "It only flashes as the trim passes through the take-off position, so trim slowly and go back if you miss it.",
+     "check": "TAKE-OFF POS. IND. light, top of the instrument panel, blinks",
+     "page": 60
+    },
+    {
+     "g": "4 · Radios, flaps, trim, oxygen",
+     "t": "OXYGEN SUPPLY lever — <b>ON</b> (forward)",
+     "note": "Green lever, low on the left.",
+     "want": {
+      "oxySupply": "on"
+     },
+     "page": 60
+    },
+    {
+     "g": "5 · Ready to taxi",
+     "t": "Ask the ground crew to switch ground power <b>OFF</b>",
+     "note": "Comms menu key, F8, F2, then F2 again. The generator carries the load now; its switch is guarded and already ON.",
+     "want": {
+      "groundPower": "off"
+     },
+     "page": 60
+    },
+    {
+     "g": "5 · Ready to taxi",
+     "t": "CANOPY switch — <b>CLOSE</b> (forward)",
+     "want": {
+      "canopySw": "close"
+     },
+     "page": 61
+    },
+    {
+     "g": "5 · Ready to taxi",
+     "t": "Tap the toe brakes to let the parking brake <b>off</b>",
+     "note": "Only when you are ready to move.",
+     "want": {
+      "parkBrake": "released"
+     },
+     "check": "Yellow handle has gone back in",
+     "page": 61
+    }
+   ]
+  },
+  {
+   "id": "takeoff",
+   "phase": "takeoff",
+   "crew": "pilot",
+   "name": "Takeoff",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Taxi and line up",
+     "t": "Throttle up to about <b>60 %</b> to get rolling, then back to <b>IDLE</b>",
+     "note": "The jet keeps rolling at idle once it has started.",
+     "want": {
+      "throttle": "idle"
+     },
+     "check": "Tachometer near 60 % until the jet moves",
+     "page": 64
+    },
+    {
+     "g": "1 · Taxi and line up",
+     "t": "Hold the <b>nosewheel steering</b> button and steer with the pedals onto the runway",
+     "note": "It will not engage with the nosewheel more than 21 degrees off centre; straighten it with a toe brake first. S key.",
+     "want": {
+      "nws": "held"
+     },
+     "page": 64
+    },
+    {
+     "g": "1 · Taxi and line up",
+     "t": "Flaps down, flap lever at <b>HOLD</b>, speed brakes <b>IN</b>",
+     "note": "Look at the wings, or ask your wingman.",
+     "want": {
+      "flapLever": "hold",
+      "speedBrakeSw": "in"
+     },
+     "check": "Flaps seen down on the wings",
+     "page": 64
+    },
+    {
+     "g": "1 · Taxi and line up",
+     "t": "Trim until the <b>TAKE-OFF POS. IND.</b> light blinks",
+     "check": "TAKE-OFF POS. IND. light blinks",
+     "page": 64
+    },
+    {
+     "g": "2 · The roll",
+     "t": "Toe brakes — <b>HOLD</b>",
+     "want": {
+      "wheelBrakes": "pressed",
+      "nws": "released"
+     },
+     "page": 65
+    },
+    {
+     "g": "2 · The roll",
+     "t": "Throttle — slowly to <b>full</b>",
+     "note": "The J47 is slow to answer. Shoved forward it can stall its compressor.",
+     "want": {
+      "throttle": "open"
+     },
+     "page": 65
+    },
+    {
+     "g": "2 · The roll",
+     "t": "Toe brakes — <b>release</b> at full power",
+     "note": "Keep straight with the rudder, not with the nosewheel steering.",
+     "want": {
+      "wheelBrakes": "released"
+     },
+     "page": 65
+    },
+    {
+     "g": "2 · The roll",
+     "t": "At <b>95 to 100 kt</b> — stick fully back, nosewheel off",
+     "note": "A light jet. At 18,000 lb the nose comes up at 110 kt, at 20,000 lb at 120 kt.",
+     "fly": {
+      "ias": 100
+     },
+     "page": 65
+    },
+    {
+     "g": "2 · The roll",
+     "t": "It flies off at <b>110 to 115 kt</b>",
+     "note": "Later when heavy: 135 kt at 18,000 lb and 140 kt at 20,000 lb.",
+     "fly": {
+      "ias": 115
+     },
+     "page": 65
+    },
+    {
+     "g": "3 · Clean up and climb",
+     "t": "Rotate at 120 to 125 kt and stay under <b>125 kt</b>",
+     "note": "So that you do not overrun the gear and flap speeds while they are still moving.",
+     "fly": {
+      "ias": 125
+     },
+     "page": 65
+    },
+    {
+     "g": "3 · Clean up and climb",
+     "t": "Climbing — landing gear <b>UP</b>",
+     "note": "All of it away before 155 kt. The three windows go from wheels to stripes to UP.",
+     "want": {
+      "gearLever": "up"
+     },
+     "check": "Three gear windows read UP",
+     "page": 66
+    },
+    {
+     "g": "3 · Clean up and climb",
+     "t": "WING FLAP lever — <b>UP</b>",
+     "note": "Should be up before 140 kt. Look at the wings to be sure.",
+     "want": {
+      "flapLever": "up"
+     },
+     "check": "Flaps seen up on the wings",
+     "page": 67
+    },
+    {
+     "g": "3 · Clean up and climb",
+     "t": "WING FLAP lever — back to <b>HOLD</b>",
+     "want": {
+      "flapLever": "hold"
+     },
+     "page": 67
+    },
+    {
+     "g": "3 · Clean up and climb",
+     "t": "Accelerate low to <b>455 kt</b>, then climb",
+     "note": "Give away about 50 kt for each 10,000 ft: 400 kt at 10,000 ft, 350 at 20,000, 300 at 30,000.",
+     "fly": {
+      "ias": 455
+     },
+     "page": 67
+    }
+   ]
+  },
+  {
+   "id": "landing",
+   "phase": "landing",
+   "crew": "pilot",
+   "name": "Landing",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Slow down",
+     "t": "Speed brakes — <b>OUT</b>, slow to <b>185 kt</b>",
+     "note": "That is the limit for both gear and flaps, the yellow mark on the airspeed indicator.",
+     "want": {
+      "speedBrakeSw": "out"
+     },
+     "fly": {
+      "ias": 185
+     },
+     "page": 71
+    },
+    {
+     "g": "2 · Gear and flaps",
+     "t": "Below 185 kt — landing gear <b>DOWN</b>",
+     "note": "Look for a wheel in each of the three windows, not just the lever.",
+     "want": {
+      "gearLever": "down"
+     },
+     "check": "Three gear windows show wheels",
+     "page": 71
+    },
+    {
+     "g": "2 · Gear and flaps",
+     "t": "WING FLAP lever — <b>DOWN</b>",
+     "note": "Too fast, and the flaps can jam.",
+     "want": {
+      "flapLever": "down"
+     },
+     "page": 71
+    },
+    {
+     "g": "2 · Gear and flaps",
+     "t": "After a few seconds, WING FLAP lever — <b>HOLD</b>",
+     "note": "Stops the flap motor. The flaps stay where they are.",
+     "want": {
+      "flapLever": "hold"
+     },
+     "page": 44
+    },
+    {
+     "g": "3 · Final and touchdown",
+     "t": "Hold about <b>140 kt</b>",
+     "fly": {
+      "ias": 140
+     },
+     "page": 71
+    },
+    {
+     "g": "3 · Final and touchdown",
+     "t": "Keep the touchdown point, just past the threshold, still in the windscreen",
+     "note": "If it slides up you are short, if it slides down you are long.",
+     "check": "Aim point and runway line steady in the windscreen",
+     "page": 71
+    },
+    {
+     "g": "3 · Final and touchdown",
+     "t": "Break the descent at <b>3-5 ft</b> and bring the throttle to <b>IDLE</b>",
+     "note": "Fly level just over the runway and let the speed run off.",
+     "want": {
+      "throttle": "idle"
+     },
+     "page": 71
+    },
+    {
+     "g": "3 · Final and touchdown",
+     "t": "Ease the stick back — mainwheels touch at about <b>115 kt</b>",
+     "fly": {
+      "ias": 115
+     },
+     "page": 71
+    },
+    {
+     "g": "3 · Final and touchdown",
+     "t": "Hold the nose up through the first part of the roll",
+     "note": "The raised wing slows the jet for nothing.",
+     "check": "Nose stays up until it drops by itself",
+     "page": 71
+    },
+    {
+     "g": "3 · Final and touchdown",
+     "t": "Nosewheel down — toe brakes",
+     "note": "As hard as the runway left over asks for.",
+     "want": {
+      "wheelBrakes": "pressed"
+     },
+     "page": 71
+    },
+    {
+     "g": "4 · Clear of the runway",
+     "t": "Off the runway — WING FLAP lever <b>UP</b>, speed brakes <b>IN</b>",
+     "want": {
+      "flapLever": "up",
+      "speedBrakeSw": "in"
+     },
+     "page": 71
+    },
+    {
+     "g": "4 · Clear of the runway",
+     "t": "Taxi to the parking area",
+     "check": "Clear of the runway and rolling at taxi speed",
+     "page": 71
+    }
+   ]
+  },
+  {
+   "id": "guns",
+   "phase": "combat",
+   "crew": "pilot",
+   "name": "Guns, air to air",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Ten minutes out",
+     "t": "Weapon selector — <b>GUNS</b>",
+     "note": "About 10 minutes before you need it: the A-4 sight has to warm up. This also powers the ranging radar.",
+     "want": {
+      "weaponSel": "guns"
+     },
+     "page": 110
+    },
+    {
+     "g": "1 · Ten minutes out",
+     "t": "Gun selector — <b>ALL GUNS</b>",
+     "note": "Left wall above the throttle. Six .50 calibre guns, 300 rounds each.",
+     "want": {
+      "gunSel": "all"
+     },
+     "page": 110
+    },
+    {
+     "g": "2 · Sight and radar",
+     "t": "Target wingspan — about <b>30 ft</b>",
+     "note": "The MiG-15. The sight sizes its ring of diamonds from this figure.",
+     "want": {
+      "wingspan": "30"
+     },
+     "page": 110
+    },
+    {
+     "g": "2 · Sight and radar",
+     "t": "Mechanical cage lever — right, <b>UNCAGED</b>",
+     "note": "Caged, the pipper stays put and gives you no lead.",
+     "want": {
+      "sightCage": "uncaged"
+     },
+     "page": 110
+    },
+    {
+     "g": "2 · Sight and radar",
+     "t": "Throttle twist grip — fully <b>counter-clockwise</b>",
+     "note": "The other end shortens the range the sight will work with. This end leaves the radar its full reach.",
+     "want": {
+      "twistGrip": "full_ccw"
+     },
+     "page": 109
+    },
+    {
+     "g": "2 · Sight and radar",
+     "t": "RADAR RANGE SWEEP — <b>MAXIMUM</b>",
+     "note": "Turn it down when you fight low, or the radar locks on to the ground.",
+     "want": {
+      "radarSweep": "maximum"
+     },
+     "page": 109
+    },
+    {
+     "g": "3 · Attack",
+     "t": "Close until the red radar light burns <b>steady</b>",
+     "note": "The radar reaches only about 1600 ft. Flickering means it sees something but is not tracking; below 6000 ft ground clutter spoils it.",
+     "check": "Red target light left of the sight steady, range dial following the target",
+     "page": 111
+    },
+    {
+     "g": "3 · Attack",
+     "t": "Hold the <b>CAGE</b> button on the throttle for a few seconds",
+     "note": "It stops the pipper swinging about while you pull into the turn.",
+     "want": {
+      "elecCage": "held"
+     },
+     "page": 111
+    },
+    {
+     "g": "3 · Attack",
+     "t": "Release the <b>CAGE</b> button and track",
+     "note": "The sight starts working out the lead. Hold the centre dot on him and let it settle.",
+     "want": {
+      "elecCage": "released"
+     },
+     "check": "Pipper settles, range dial counts down",
+     "page": 111
+    },
+    {
+     "g": "3 · Attack",
+     "t": "His wingtips fill the ring — <b>trigger</b>",
+     "note": "Second detent. Short bursts.",
+     "want": {
+      "trigger": "squeezed"
+     },
+     "page": 112
+    }
+   ]
+  },
+  {
+   "id": "shutdown",
+   "phase": "shutdown",
+   "crew": "pilot",
+   "name": "Shutdown",
+   "source": "derived",
+   "steps": [
+    {
+     "g": "1 · Parked",
+     "t": "Stopped — pull and hold the <b>PARK BRAKE</b> handle, press the toe brakes",
+     "note": "First, while the engine still makes hydraulic pressure. There are no chocks in the ground crew menu.",
+     "want": {
+      "parkBrake": "engaged",
+      "wheelBrakes": "pressed"
+     }
+    },
+    {
+     "g": "1 · Parked",
+     "t": "Release the toe brakes, then the handle",
+     "want": {
+      "wheelBrakes": "released",
+      "parkBrake": "engaged"
+     },
+     "check": "Yellow handle stays out"
+    },
+    {
+     "g": "1 · Parked",
+     "t": "Weapon selector — <b>OFF</b>",
+     "note": "Takes the power off the guns, the sight and the radar.",
+     "want": {
+      "weaponSel": "off"
+     }
+    },
+    {
+     "g": "1 · Parked",
+     "t": "Gun selector — <b>OFF</b>",
+     "want": {
+      "gunSel": "off"
+     }
+    },
+    {
+     "g": "1 · Parked",
+     "t": "Mechanical sight lever — left, <b>CAGED</b>",
+     "want": {
+      "sightCage": "caged"
+     }
+    },
+    {
+     "g": "1 · Parked",
+     "t": "CANOPY switch — <b>OPEN</b> (aft)",
+     "note": "It is electric, so while there is still power.",
+     "want": {
+      "canopySw": "open"
+     }
+    },
+    {
+     "g": "2 · Everything off",
+     "t": "WING FLAP lever — <b>HOLD</b>, flaps seen up",
+     "note": "If they were left down, take the lever to UP first and wait.",
+     "want": {
+      "flapLever": "hold"
+     },
+     "check": "Flaps up on the wings"
+    },
+    {
+     "g": "2 · Everything off",
+     "t": "IFF MASTER — <b>STANDBY</b>",
+     "want": {
+      "iffMaster": "stby"
+     }
+    },
+    {
+     "g": "2 · Everything off",
+     "t": "UHF function selector — <b>OFF</b>",
+     "want": {
+      "uhfPower": "off"
+     }
+    },
+    {
+     "g": "2 · Everything off",
+     "t": "OXYGEN SUPPLY lever — <b>OFF</b> (aft)",
+     "want": {
+      "oxySupply": "off"
+     }
+    },
+    {
+     "g": "3 · Engine and battery",
+     "t": "Throttle — <b>OFF</b>",
+     "note": "END key. It shuts the fuel valve; without fuel the engine runs down.",
+     "want": {
+      "throttle": "off"
+     },
+     "check": "Tachometer and EGT falling"
+    },
+    {
+     "g": "3 · Engine and battery",
+     "t": "ENGINE MASTER — <b>OFF</b>",
+     "note": "After the throttle, and with the engine already running down.",
+     "want": {
+      "engMaster": "off"
+     }
+    },
+    {
+     "g": "3 · Engine and battery",
+     "t": "Battery switch — <b>OFF</b> (middle)",
+     "note": "Last. Stop at the middle: all the way down is the starter. Leave the generator under its red guard at ON.",
+     "want": {
+      "battSw": "off"
+     }
+    }
+   ]
+  }
+ ],
+ "numbers": [
+  {
+   "what": "starter switch held at STARTER",
+   "value": "2 to 3 s",
+   "page": 56
+  },
+  {
+   "what": "RPM for throttle outboard",
+   "value": "3 %",
+   "page": 56
+  },
+  {
+   "what": "longest wait for that RPM before aborting",
+   "value": "1 minute",
+   "page": 56
+  },
+  {
+   "what": "RPM for throttle to idle",
+   "value": "6 %",
+   "page": 56
+  },
+  {
+   "what": "ignition switches itself off",
+   "value": "about 23 % RPM",
+   "page": 77
+  },
+  {
+   "what": "engine-driven hydraulic pumps start to deliver",
+   "value": "around 25 % RPM",
+   "page": 57
+  },
+  {
+   "what": "FLIGHT CONT held at RESET",
+   "value": "2-3 s",
+   "page": 57
+  },
+  {
+   "what": "governed RPM range (idle to full) of the main fuel control",
+   "value": "30% to 100%",
+   "page": 84
+  },
+  {
+   "what": "engine speed at full thrust",
+   "value": "7950 RPM",
+   "page": 75
+  },
+  {
+   "what": "start limit EGT, up to idle",
+   "value": "950 deg C or above for 2 s; idle within 2 minutes",
+   "page": 78
+  },
+  {
+   "what": "highest EGT to hold",
+   "value": "685 deg C",
+   "page": 78
+  },
+  {
+   "what": "EGT overheat: 690 to 750",
+   "value": "40 s",
+   "page": 78
+  },
+  {
+   "what": "EGT overheat: 750 to 800",
+   "value": "10 s",
+   "page": 78
+  },
+  {
+   "what": "EGT overheat: above 800",
+   "value": "2 s",
+   "page": 78
+  },
+  {
+   "what": "full throttle limit",
+   "value": "30 minutes",
+   "page": 77
+  },
+  {
+   "what": "normal cruise RPM",
+   "value": "85 % to 95 %",
+   "page": 77
+  },
+  {
+   "what": "RPM to start rolling",
+   "value": "60%",
+   "page": 64
+  },
+  {
+   "what": "nosewheel steering range each side",
+   "value": "21 deg",
+   "page": 64
+  },
+  {
+   "what": "nosewheel lift speed at 15000 / 18000 / 20000 lb",
+   "value": "100 / 110 / 120 kt",
+   "page": 65
+  },
+  {
+   "what": "takeoff speed at 15000 / 18000 / 20000 lb",
+   "value": "115 / 135 / 140 kt",
+   "page": 65
+  },
+  {
+   "what": "gear fully up by",
+   "value": "155 kt",
+   "page": 66
+  },
+  {
+   "what": "flaps fully up by",
+   "value": "140 kt",
+   "page": 67
+  },
+  {
+   "what": "gear and flap limit speed",
+   "value": "185 kt",
+   "page": 71
+  },
+  {
+   "what": "approach speed, gear and flaps down",
+   "value": "140 kt",
+   "page": 71
+  },
+  {
+   "what": "touchdown speed",
+   "value": "115 kt",
+   "page": 71
+  },
+  {
+   "what": "best climb speed at sea level / 10000 / 20000 / 30000 ft",
+   "value": "455 / 400 / 350 / 300 kt",
+   "page": 67
+  },
+  {
+   "what": "air relight speed",
+   "value": "185 to 225 kt",
+   "page": 81
+  },
+  {
+   "what": "A-4 sight warm-up",
+   "value": "10 minutes",
+   "page": 110
+  },
+  {
+   "what": "ranging radar reach given for the DCS jet",
+   "value": "1600 ft",
+   "page": 111
+  },
+  {
+   "what": "manual sight range span",
+   "value": "1,200 to 2,700 ft",
+   "page": 104
+  },
+  {
+   "what": "hydraulic gauge in the start-up pictures, read by eye",
+   "value": "about 3 on a dial in thousands of psi",
+   "page": 55
+  }
+ ],
+ "systems": [
+  "There is no APU and no air start. An electric starter turns the engine; ground crew power supplies it, asked for on the comms menu.",
+  "Holding the battery switch at STARTER for a few seconds latches the starter, and it goes on turning after the switch is moved to BATTERY. The red STOP STARTER button drops it.",
+  "ENGINE MASTER arms the start circuit and the fuel shut-off valve. With it on, pushing the throttle outboard at OFF gives ignition and boost pumps, and moving it to IDLE opens the valve and puts fuel in. Ignition goes off by itself near 23 %.",
+  "Two hydraulic supplies feed the flight controls. The alternate pump is electric and works with the engine stopped; the normal pump is on the engine and is useful from about 25 % RPM. FLIGHT CONT at RESET moves the controls back to normal only if the normal system has pressure; the ALTERNATE ON light follows.",
+  "One hydraulic gauge, three systems: utility, normal or alternate by the selector next to it.",
+  "Parking brake, speed brakes and gear are hydraulic. The brake cannot be set before the engine runs, and a tap on the toe brakes releases it. The speed brakes are found open on the parked jet.",
+  "Flaps are electric and have no indicator. The lever runs the motor while it is at UP or DOWN, and HOLD stops it.",
+  "The gear windows show a wheel when down, stripes when moving, UP when up.",
+  "The fuel selector at ALL TANKS OFF burns internal fuel only. With drop tanks fitted it has to be at OUTBD or INBD to use them. The guide has no start-up step for this.",
+  "The generator switch sits under a red guard and is ON by default. The failure light is on the lower left of the instrument panel.",
+  "The weapon selector at anything but OFF powers the sight and the ranging radar; GUNS also makes the trigger live, MISSILE arms the GAR-8 instead."
+ ],
+ "wrongStart": {
+  "weaponSel": "guns",
+  "gunSel": "all",
+  "sightCage": "uncaged",
+  "flapLever": "down"
+ },
+ "openQuestions": [
+  "Idle RPM at sea level is not stated. The chart on page 84 starts at a little over 30 % and rises with altitude; read the real figure in DCS.",
+  "Idle EGT, oil pressure and fuel flow are not given as numbers. Page 78 has an oil pressure chart only.",
+  "Not shown untouched: FLIGHT CONT switch, hydraulic selector, ENGINE MASTER, UHF, IFF, oxygen lever, canopy switch, parking brake, weapon and gun selectors, sight settings. All marked unknown; the owner's own cold photos settle them.",
+  "Battery OFF, throttle OFF and gear DOWN are taken as cold positions because the jet is parked and dead, not because a caption says so. The flap lever is seen at HOLD on page 56, during the start and before the flap step.",
+  "The speed brakes are seen open on the parked jet (page 57), but not where the switch stands. The guide names only IN and OUT; the picture suggests a middle position that is not described.",
+  "Page 36 labels the flap lever aft = retracted, forward = up. The lettering on the quadrant and the pictures on page 60 show aft = DOWN, middle = HOLD, forward = UP, and that is what is used here.",
+  "The guide calls its takeoff speeds liftoff at 110 to 115 kt and then rotate at 120 to 125 kt. Both are kept in its order; they overlap oddly.",
+  "Wingspan is 30 ft in the gun section and 32 ft for the same MiG-15 on page 104. The scale has no printed 30 in the pictures: its lowest readable mark is 40.",
+  "Ranging radar reach: page 108 says 450 to 9,000 ft, pages 109 and 111 say 1600 ft in the current DCS. The smaller one is used.",
+  "Radio channel is left to the mission, so no channel step. There are 19 presets.",
+  "The guns checklist stops at firing; what to do with the switches afterwards is not said for guns. For the missile, page 115 puts the selector back to OFF.",
+  "Whether DCS can hide the stick is not in the guide. It hides the pedestal and part of the panel.",
+  "Shutdown is not in the guide: order and positions are derived. Whether the canopy still moves on battery alone with the engine stopped is not stated."
+ ]
+}

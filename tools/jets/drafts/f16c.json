@@ -1,0 +1,3914 @@
+{
+ "id": "f16c",
+ "name": "F-16C Viper",
+ "guide": "F-16C_Viper",
+ "seats": 1,
+ "units": {
+  "ias": "kt",
+  "alt": "ft above ground",
+  "aoa": "deg",
+  "pitch": "deg",
+  "bank": "deg",
+  "rpm": "%",
+  "note": "a fly value is the middle of the range in the step text"
+ },
+ "photos": [
+  {
+   "view": "front",
+   "label": "Front Panel",
+   "shows": "ICP keypad and wheels, DED, both MFDs with all their buttons, MISC panel with MASTER ARM, standby attitude indicator, right eyebrow lights, engine gauges, NWS light, FUEL QTY SEL knob low on the pedestal",
+   "how": "look straight ahead, zoomed so the bezel buttons are readable; pilot body off with RSHIFT+P",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "leftAux",
+   "label": "Left Auxiliary Console",
+   "shows": "gear panel, CMDS, HMCS knob, speed brake indicator, canopy switch with the yellow guard hanging open",
+   "how": "look left and down at the panel under the left MFD",
+   "state": "cold and dark, daylight, canopy open, spider guard open"
+  },
+  {
+   "view": "leftAuxGuard",
+   "label": "Left Auxiliary Console, guard closed",
+   "altOf": "leftAux",
+   "shows": "THREAT WARNING AUX panel with the RWR POWER button, which the open spider guard covers",
+   "how": "same head position, spider guard folded up",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "leftAft",
+   "label": "Left Console, Aft",
+   "shows": "TEST, FLT CONTROL, MANUAL TRIM, FUEL, IFF and EXT LIGHTING panels",
+   "how": "look left and straight down, head back; pilot body off",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "leftFwd",
+   "label": "Left Console, Forward",
+   "shows": "EPU, ELEC, ENG & JET START, MANUAL PITCH, UHF and AUDIO 1 panels",
+   "how": "look left and down, head leaning right so you see round the throttle; throttle OFF",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "leftFwdClear",
+   "label": "Left Console, throttle forward",
+   "altOf": "leftFwd",
+   "shows": "the COMM knobs and the ENG CONT guard that the throttle hides at OFF",
+   "how": "same head position, throttle pushed fully forward",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "rightAux",
+   "label": "Right Auxiliary Console",
+   "shows": "caution panel, HYD PRESS A and B, fuel gauge, EPU FUEL gauge",
+   "how": "look right and down, head moved left; the stick top covers part of the caution panel if you sit straight",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "rightFwd",
+   "label": "Right Console, Forward",
+   "shows": "SNSR PWR, HUD, LIGHTING and AIR COND panels",
+   "how": "look right and down behind the stick; fold the elbow rest up or it covers AIR SOURCE",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "rightAft",
+   "label": "Right Console, Aft",
+   "shows": "OXYGEN and AVIONICS POWER panels, data cartridge slot",
+   "how": "look right and well aft and down; pilot body off, elbow rest folded up",
+   "state": "cold and dark, daylight"
+  }
+ ],
+ "controls": [
+  {
+   "id": "flcsPwrTest",
+   "name": "FLCS PWR TEST switch",
+   "kind": "sw",
+   "states": [
+    "maint",
+    "norm",
+    "test"
+   ],
+   "cold": "norm",
+   "view": "leftAft",
+   "panel": "TEST panel, left console",
+   "page": 17
+  },
+  {
+   "id": "probeHeat",
+   "name": "PROBE HEAT switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on",
+    "test"
+   ],
+   "cold": "unknown",
+   "view": "leftAft",
+   "panel": "TEST panel, left console",
+   "page": 17
+  },
+  {
+   "id": "fireTest",
+   "name": "FIRE & OHEAT DETECT button",
+   "kind": "push",
+   "states": [
+    "out",
+    "held"
+   ],
+   "cold": "out",
+   "view": "leftAft",
+   "panel": "TEST panel, left console",
+   "page": 17
+  },
+  {
+   "id": "malIndTest",
+   "name": "MAL & IND LTS button",
+   "kind": "push",
+   "states": [
+    "out",
+    "held"
+   ],
+   "cold": "out",
+   "view": "leftAft",
+   "panel": "TEST panel, left console",
+   "page": 17
+  },
+  {
+   "id": "epuGenTest",
+   "name": "EPU/GEN test switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "held"
+   ],
+   "cold": "off",
+   "view": "leftAft",
+   "panel": "TEST panel, left console",
+   "page": 17
+  },
+  {
+   "id": "flcsBit",
+   "name": "FLCS BIT switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "bit"
+   ],
+   "cold": "off",
+   "view": "leftAft",
+   "panel": "FLT CONTROL panel, left console",
+   "page": 18
+  },
+  {
+   "id": "dbuSw",
+   "name": "DIGITAL BACKUP switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "backup"
+   ],
+   "cold": "off",
+   "view": "leftAft",
+   "panel": "FLT CONTROL panel, left console",
+   "page": 18
+  },
+  {
+   "id": "trimApDisc",
+   "name": "TRIM / AP DISC switch",
+   "kind": "sw",
+   "states": [
+    "disc",
+    "norm"
+   ],
+   "cold": "norm",
+   "view": "leftAft",
+   "panel": "MANUAL TRIM panel, left console",
+   "page": 18
+  },
+  {
+   "id": "yawTrim",
+   "name": "YAW TRIM knob",
+   "kind": "knob",
+   "states": [
+    "left",
+    "centre",
+    "right"
+   ],
+   "cold": "unknown",
+   "view": "leftAft",
+   "panel": "MANUAL TRIM panel, left console",
+   "page": 18
+  },
+  {
+   "id": "engFeed",
+   "name": "ENG FEED knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "norm",
+    "aft",
+    "fwd"
+   ],
+   "cold": "unknown",
+   "view": "leftAft",
+   "panel": "FUEL panel, left console",
+   "page": 19
+  },
+  {
+   "id": "iffMaster",
+   "name": "IFF MASTER knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "stby",
+    "low",
+    "norm",
+    "emer"
+   ],
+   "cold": "off",
+   "view": "leftAft",
+   "panel": "IFF panel, left console",
+   "page": 19
+  },
+  {
+   "id": "cniKnob",
+   "name": "C & I knob",
+   "kind": "knob",
+   "states": [
+    "backup",
+    "ufc"
+   ],
+   "cold": "backup",
+   "view": "leftAft",
+   "panel": "IFF panel, left console",
+   "page": 19
+  },
+  {
+   "id": "antiColl",
+   "name": "ANTI-COLL knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "1",
+    "2",
+    "3",
+    "4",
+    "a",
+    "b",
+    "c"
+   ],
+   "cold": "unknown",
+   "view": "leftAft",
+   "panel": "EXT LIGHTING panel, left console",
+   "page": 20
+  },
+  {
+   "id": "posLt",
+   "name": "POSITION lights FLASH / STEADY switch",
+   "kind": "sw",
+   "states": [
+    "flash",
+    "steady"
+   ],
+   "cold": "unknown",
+   "view": "leftAft",
+   "panel": "EXT LIGHTING panel, left console",
+   "page": 20
+  },
+  {
+   "id": "wingTailLt",
+   "name": "WING/TAIL position lights switch",
+   "kind": "sw",
+   "states": [
+    "brt",
+    "off",
+    "dim"
+   ],
+   "cold": "unknown",
+   "view": "leftAft",
+   "panel": "EXT LIGHTING panel, left console",
+   "page": 20
+  },
+  {
+   "id": "fuseLt",
+   "name": "FUSELAGE lights switch",
+   "kind": "sw",
+   "states": [
+    "brt",
+    "off",
+    "dim"
+   ],
+   "cold": "unknown",
+   "view": "leftAft",
+   "panel": "EXT LIGHTING panel, left console",
+   "page": 20
+  },
+  {
+   "id": "formLt",
+   "name": "FORM lights knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "brt"
+   ],
+   "cold": "unknown",
+   "view": "leftAft",
+   "panel": "EXT LIGHTING panel, left console",
+   "page": 20
+  },
+  {
+   "id": "masterLt",
+   "name": "MASTER lights knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "covertAll",
+    "covertAC",
+    "covertForm",
+    "norm"
+   ],
+   "cold": "unknown",
+   "view": "leftAft",
+   "panel": "EXT LIGHTING panel, left console",
+   "page": 20
+  },
+  {
+   "id": "mainPwr",
+   "name": "MAIN PWR switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "batt",
+    "main"
+   ],
+   "cold": "off",
+   "view": "leftFwd",
+   "panel": "ELEC panel, left console",
+   "page": 22
+  },
+  {
+   "id": "jfsSw",
+   "name": "JET FUEL starter (JFS) switch",
+   "kind": "sw",
+   "states": [
+    "start2",
+    "off",
+    "start1"
+   ],
+   "cold": "off",
+   "view": "leftFwd",
+   "panel": "ENG & JET START panel, left console",
+   "page": 29
+  },
+  {
+   "id": "engCont",
+   "name": "ENG CONT switch",
+   "kind": "sw",
+   "states": [
+    "pri",
+    "sec"
+   ],
+   "cold": "pri",
+   "view": "leftFwd",
+   "panel": "ENG & JET START panel, left console",
+   "page": 29
+  },
+  {
+   "id": "engContGuard",
+   "name": "ENG CONT switch guard",
+   "kind": "sw",
+   "states": [
+    "closed",
+    "open"
+   ],
+   "cold": "closed",
+   "view": "leftFwd",
+   "panel": "ENG & JET START panel, left console",
+   "page": 29
+  },
+  {
+   "id": "mpoSw",
+   "name": "MANUAL PITCH override switch",
+   "kind": "sw",
+   "states": [
+    "norm",
+    "ovrd"
+   ],
+   "cold": "norm",
+   "view": "leftFwd",
+   "panel": "MANUAL PITCH panel, left console, ahead of the starter panel",
+   "page": 29
+  },
+  {
+   "id": "comm1Vol",
+   "name": "COMM 1 power / volume knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftFwd",
+   "panel": "AUDIO 1 panel, left console",
+   "page": 27
+  },
+  {
+   "id": "comm2Vol",
+   "name": "COMM 2 power / volume knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftFwd",
+   "panel": "AUDIO 1 panel, left console",
+   "page": 27
+  },
+  {
+   "id": "comm1Mode",
+   "name": "COMM 1 mode knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "sql",
+    "gd"
+   ],
+   "cold": "unknown",
+   "view": "leftFwd",
+   "panel": "AUDIO 1 panel, left console",
+   "page": 27
+  },
+  {
+   "id": "comm2Mode",
+   "name": "COMM 2 mode knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "sql",
+    "gd"
+   ],
+   "cold": "unknown",
+   "view": "leftFwd",
+   "panel": "AUDIO 1 panel, left console",
+   "page": 27
+  },
+  {
+   "id": "uhfFunc",
+   "name": "UHF function knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "main",
+    "both",
+    "adf"
+   ],
+   "cold": "unknown",
+   "view": "leftFwd",
+   "panel": "UHF backup radio panel, left console",
+   "page": 28
+  },
+  {
+   "id": "parkBrake",
+   "name": "PARKING BRAKE / ANTI-SKID switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "antiskid",
+    "park"
+   ],
+   "cold": "unknown",
+   "view": "leftAux",
+   "panel": "gear panel, left auxiliary console",
+   "page": 33
+  },
+  {
+   "id": "storesConfig",
+   "name": "STORES CONFIG switch",
+   "kind": "sw",
+   "states": [
+    "cat1",
+    "cat3"
+   ],
+   "cold": "unknown",
+   "view": "leftAux",
+   "panel": "gear panel, left auxiliary console",
+   "page": 33
+  },
+  {
+   "id": "ldgTaxiLt",
+   "name": "LANDING / TAXI lights switch",
+   "kind": "sw",
+   "states": [
+    "landing",
+    "off",
+    "taxi"
+   ],
+   "cold": "off",
+   "view": "leftAux",
+   "panel": "gear panel, left auxiliary console",
+   "page": 33
+  },
+  {
+   "id": "gearHandle",
+   "name": "Landing gear handle",
+   "kind": "lever",
+   "states": [
+    "up",
+    "down"
+   ],
+   "cold": "down",
+   "view": "leftAux",
+   "panel": "gear panel, left auxiliary console",
+   "page": 33
+  },
+  {
+   "id": "canopySw",
+   "name": "Canopy control switch",
+   "kind": "sw",
+   "states": [
+    "up",
+    "hold",
+    "down"
+   ],
+   "cold": "hold",
+   "view": "leftAux",
+   "panel": "under the left canopy sill, behind the yellow spider guard",
+   "page": 30
+  },
+  {
+   "id": "canopyGuard",
+   "name": "Canopy switch spider guard",
+   "kind": "sw",
+   "states": [
+    "open",
+    "closed"
+   ],
+   "cold": "open",
+   "view": "leftAux",
+   "panel": "under the left canopy sill",
+   "page": 30
+  },
+  {
+   "id": "rwrPower",
+   "name": "RWR system POWER button",
+   "kind": "push",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftAux",
+   "panel": "THREAT WARNING AUX panel, left auxiliary console",
+   "page": 31
+  },
+  {
+   "id": "cmdsRwr",
+   "name": "CMDS RWR switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftAux",
+   "panel": "CMDS panel, left auxiliary console",
+   "page": 32
+  },
+  {
+   "id": "cmdsJmr",
+   "name": "CMDS JMR switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftAux",
+   "panel": "CMDS panel, left auxiliary console",
+   "page": 32
+  },
+  {
+   "id": "cmdsMws",
+   "name": "CMDS MWS switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "leftAux",
+   "panel": "CMDS panel, left auxiliary console",
+   "page": 32
+  },
+  {
+   "id": "cmdsChaff",
+   "name": "CMDS CH (chaff) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftAux",
+   "panel": "CMDS panel, left auxiliary console",
+   "page": 32
+  },
+  {
+   "id": "cmdsFlare",
+   "name": "CMDS FL (flare) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftAux",
+   "panel": "CMDS panel, left auxiliary console",
+   "page": 32
+  },
+  {
+   "id": "cmdsMode",
+   "name": "CMDS MODE knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "stby",
+    "man",
+    "semi",
+    "auto",
+    "byp"
+   ],
+   "cold": "unknown",
+   "view": "leftAux",
+   "panel": "CMDS panel, left auxiliary console",
+   "page": 32
+  },
+  {
+   "id": "cmdsPrgm",
+   "name": "CMDS PRGM knob",
+   "kind": "knob",
+   "states": [
+    "bit",
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "cold": "unknown",
+   "view": "leftAux",
+   "panel": "CMDS panel, left auxiliary console",
+   "page": 32
+  },
+  {
+   "id": "hmcsInt",
+   "name": "HMCS SYMBOLOGY INT knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "inc"
+   ],
+   "cold": "off",
+   "view": "leftAux",
+   "panel": "HMCS panel, left auxiliary console",
+   "page": 32
+  },
+  {
+   "id": "masterArm",
+   "name": "MASTER ARM switch",
+   "kind": "sw",
+   "states": [
+    "simulate",
+    "off",
+    "arm"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "MISC panel, left of the left MFD",
+   "page": 34
+  },
+  {
+   "id": "hudSym",
+   "name": "SYM wheel (HUD symbology)",
+   "kind": "knob",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "ICP, top left thumbwheel",
+   "page": 41
+  },
+  {
+   "id": "icpList",
+   "name": "ICP LIST button",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "ICP, centre of the front panel",
+   "page": 41
+  },
+  {
+   "id": "icpIff",
+   "name": "ICP IFF button",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "ICP, centre of the front panel",
+   "page": 41
+  },
+  {
+   "id": "icpAa",
+   "name": "ICP A-A button",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "ICP, centre of the front panel",
+   "page": 41
+  },
+  {
+   "id": "icpEntr",
+   "name": "ICP ENTR button",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "ICP, centre of the front panel",
+   "page": 41
+  },
+  {
+   "id": "icpTime",
+   "name": "ICP 6 / TIME button",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "ICP, centre of the front panel",
+   "page": 41
+  },
+  {
+   "id": "icpMsel",
+   "name": "ICP 0 / M-SEL button",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "ICP, centre of the front panel",
+   "page": 41
+  },
+  {
+   "id": "icpRcl",
+   "name": "ICP RCL button",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "ICP, centre of the front panel",
+   "page": 41
+  },
+  {
+   "id": "icpDcs",
+   "name": "DCS switch (\"dobber\")",
+   "kind": "sw",
+   "states": [
+    "centre",
+    "up",
+    "down",
+    "rtn",
+    "seq"
+   ],
+   "cold": "centre",
+   "view": "front",
+   "panel": "ICP, bottom row",
+   "page": 41
+  },
+  {
+   "id": "saiCage",
+   "name": "SAI caging knob",
+   "kind": "knob",
+   "states": [
+    "caged",
+    "uncaged"
+   ],
+   "cold": "caged",
+   "view": "front",
+   "panel": "standby attitude indicator, above the right MFD",
+   "page": 57
+  },
+  {
+   "id": "osbFcr",
+   "name": "Left MFD button below FCR",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "left MFD, bottom row, second from the left",
+   "page": 47
+  },
+  {
+   "id": "osbDte",
+   "name": "Left MFD button below DTE",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "left MFD, bottom row, fourth from the left",
+   "page": 109
+  },
+  {
+   "id": "osbLoad",
+   "name": "Left MFD button above LOAD",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "left MFD, top row, third from the left (DTE page up)",
+   "page": 109
+  },
+  {
+   "id": "osbXmt",
+   "name": "Right MFD button beside XMT",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "right MFD, right column, top (HSD page up)",
+   "page": 100
+  },
+  {
+   "id": "osbMslType",
+   "name": "Right MFD button beside the missile type",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "right MFD, right column, second from the top (SMS page up)",
+   "page": 555
+  },
+  {
+   "id": "osbSlave",
+   "name": "Right MFD button beside SLAVE / BORE",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "right MFD, left column, second from the top (SMS page up)",
+   "page": 555
+  },
+  {
+   "id": "fuelQtySel",
+   "name": "FUEL QTY SEL knob",
+   "kind": "knob",
+   "states": [
+    "test",
+    "norm",
+    "rsvr",
+    "intWing",
+    "extWing",
+    "extCtr"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "centre pedestal, right of the EHSI",
+   "page": 55
+  },
+  {
+   "id": "leftHdpt",
+   "name": "LEFT HDPT power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rightFwd",
+   "panel": "SNSR PWR panel, right console",
+   "page": 64
+  },
+  {
+   "id": "rightHdpt",
+   "name": "RIGHT HDPT power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rightFwd",
+   "panel": "SNSR PWR panel, right console",
+   "page": 64
+  },
+  {
+   "id": "fcrPwr",
+   "name": "FCR power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rightFwd",
+   "panel": "SNSR PWR panel, right console",
+   "page": 64
+  },
+  {
+   "id": "rdrAlt",
+   "name": "RDR ALT power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "stby",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rightFwd",
+   "panel": "SNSR PWR panel, right console",
+   "page": 64
+  },
+  {
+   "id": "airSource",
+   "name": "AIR SOURCE knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "norm",
+    "dump",
+    "ram"
+   ],
+   "cold": "unknown",
+   "view": "rightFwd",
+   "panel": "AIR COND panel, right console, under the elbow rest",
+   "page": 66
+  },
+  {
+   "id": "mmcSw",
+   "name": "MMC power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rightAft",
+   "panel": "AVIONICS POWER panel, right console",
+   "page": 69
+  },
+  {
+   "id": "stStaSw",
+   "name": "ST STA power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rightAft",
+   "panel": "AVIONICS POWER panel, right console",
+   "page": 69
+  },
+  {
+   "id": "mfdSw",
+   "name": "MFD power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rightAft",
+   "panel": "AVIONICS POWER panel, right console",
+   "page": 69
+  },
+  {
+   "id": "ufcSw",
+   "name": "UFC power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rightAft",
+   "panel": "AVIONICS POWER panel, right console",
+   "page": 69
+  },
+  {
+   "id": "gpsSw",
+   "name": "GPS power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rightAft",
+   "panel": "AVIONICS POWER panel, right console",
+   "page": 69
+  },
+  {
+   "id": "dlSw",
+   "name": "DL power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rightAft",
+   "panel": "AVIONICS POWER panel, right console",
+   "page": 69
+  },
+  {
+   "id": "mapSw",
+   "name": "MAP power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rightAft",
+   "panel": "AVIONICS POWER panel, right console",
+   "page": 69
+  },
+  {
+   "id": "insKnob",
+   "name": "INS knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "storHdg",
+    "norm",
+    "nav",
+    "cal",
+    "inFltAlign",
+    "att"
+   ],
+   "cold": "off",
+   "view": "rightAft",
+   "panel": "AVIONICS POWER panel, right console",
+   "page": 69
+  },
+  {
+   "id": "midsLvt",
+   "name": "MIDS LVT knob",
+   "kind": "knob",
+   "states": [
+    "zero",
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "rightAft",
+   "panel": "AVIONICS POWER panel, right console",
+   "page": 69
+  },
+  {
+   "id": "oxySupply",
+   "name": "Oxygen SUPPLY lever",
+   "kind": "lever",
+   "states": [
+    "off",
+    "on",
+    "pbg"
+   ],
+   "cold": "unknown",
+   "view": "rightAft",
+   "panel": "OXYGEN panel, right console",
+   "page": 68
+  },
+  {
+   "id": "oxyEmer",
+   "name": "Oxygen emergency lever",
+   "kind": "lever",
+   "states": [
+    "testMask",
+    "normal",
+    "emergency"
+   ],
+   "cold": "unknown",
+   "view": "rightAft",
+   "panel": "OXYGEN panel, right console",
+   "page": 68
+  },
+  {
+   "id": "oxyDiluter",
+   "name": "Oxygen diluter lever",
+   "kind": "lever",
+   "states": [
+    "norm",
+    "100"
+   ],
+   "cold": "unknown",
+   "view": "rightAft",
+   "panel": "OXYGEN panel, right console",
+   "page": 68
+  },
+  {
+   "id": "ejectLever",
+   "name": "Ejection seat safety lever",
+   "kind": "lever",
+   "states": [
+    "safe",
+    "armed"
+   ],
+   "cold": "safe",
+   "view": "none",
+   "panel": "left side of the seat; down is armed",
+   "page": 86
+  },
+  {
+   "id": "throttle",
+   "name": "Throttle",
+   "kind": "lever",
+   "states": [
+    "off",
+    "idle",
+    "mid",
+    "mil",
+    "ab"
+   ],
+   "cold": "off",
+   "view": "none",
+   "panel": "left wall quadrant",
+   "page": 25
+  },
+  {
+   "id": "speedBrake",
+   "name": "Speed brake switch",
+   "kind": "sw",
+   "states": [
+    "closed",
+    "open"
+   ],
+   "cold": "closed",
+   "view": "none",
+   "panel": "throttle grip",
+   "page": 24
+  },
+  {
+   "id": "cursorEnable",
+   "name": "Radar cursor / enable switch",
+   "kind": "push",
+   "states": [
+    "centre",
+    "slew",
+    "in"
+   ],
+   "cold": "centre",
+   "view": "none",
+   "panel": "throttle grip",
+   "page": 24
+  },
+  {
+   "id": "nwsBtn",
+   "name": "NWS A/R DISC & MSL STEP button",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "none",
+   "panel": "outer side of the stick",
+   "page": 59
+  },
+  {
+   "id": "tmsSw",
+   "name": "TMS hat",
+   "kind": "sw",
+   "states": [
+    "centre",
+    "up",
+    "down",
+    "left",
+    "right"
+   ],
+   "cold": "centre",
+   "view": "none",
+   "panel": "stick",
+   "page": 59
+  },
+  {
+   "id": "dmsSw",
+   "name": "DMS hat",
+   "kind": "sw",
+   "states": [
+    "centre",
+    "up",
+    "down",
+    "left",
+    "right"
+   ],
+   "cold": "centre",
+   "view": "none",
+   "panel": "stick",
+   "page": 59
+  },
+  {
+   "id": "weaponRelease",
+   "name": "Weapon release button",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "none",
+   "panel": "top of the stick",
+   "page": 59
+  },
+  {
+   "id": "wheelBrakes",
+   "name": "Wheel brakes",
+   "kind": "lever",
+   "states": [
+    "released",
+    "held"
+   ],
+   "cold": "released",
+   "view": "none",
+   "panel": "toe pedals",
+   "page": 113
+  },
+  {
+   "id": "helmet",
+   "name": "Helmet device (radio menu, ground crew)",
+   "kind": "sw",
+   "states": [
+    "none",
+    "hmcs",
+    "nvg"
+   ],
+   "cold": "unknown",
+   "view": "none",
+   "panel": "not in the cockpit: ground crew menu",
+   "page": 105
+  },
+  {
+   "id": "ltFlcsRly",
+   "name": "FLCS RLY light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftFwd",
+   "panel": "ELEC panel, left console",
+   "page": 22
+  },
+  {
+   "id": "ltToFlcs",
+   "name": "TO FLCS light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftFwd",
+   "panel": "ELEC panel, left console",
+   "page": 22
+  },
+  {
+   "id": "ltFlcsPmg",
+   "name": "FLCS PMG light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftFwd",
+   "panel": "ELEC panel, left console",
+   "page": 22
+  },
+  {
+   "id": "ltMainGen",
+   "name": "MAIN GEN light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftFwd",
+   "panel": "ELEC panel, left console",
+   "page": 22
+  },
+  {
+   "id": "ltStbyGen",
+   "name": "STBY GEN light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftFwd",
+   "panel": "ELEC panel, left console",
+   "page": 22
+  },
+  {
+   "id": "ltEpuGen",
+   "name": "EPU GEN and EPU PMG lights",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftFwd",
+   "panel": "ELEC panel, left console",
+   "page": 22
+  },
+  {
+   "id": "ltEpuRun",
+   "name": "EPU RUN light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftFwd",
+   "panel": "EPU panel, left console",
+   "page": 22
+  },
+  {
+   "id": "ltEpuAir",
+   "name": "EPU AIR light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftFwd",
+   "panel": "EPU panel, left console",
+   "page": 22
+  },
+  {
+   "id": "ltJfsRun",
+   "name": "JFS RUN light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftFwd",
+   "panel": "ENG & JET START panel, left console",
+   "page": 29
+  },
+  {
+   "id": "ltFlcsPwr",
+   "name": "Four FLCS PWR lights (A B C D)",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftAft",
+   "panel": "TEST panel, left console",
+   "page": 17
+  },
+  {
+   "id": "ltBitRun",
+   "name": "FLCS BIT RUN / FAIL lights",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftAft",
+   "panel": "FLT CONTROL panel, left console",
+   "page": 18
+  },
+  {
+   "id": "ltEngFire",
+   "name": "ENG FIRE light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "right eyebrow, above the engine gauges",
+   "page": 56
+  },
+  {
+   "id": "ltEngine",
+   "name": "ENGINE light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "right eyebrow, above the engine gauges",
+   "page": 56
+  },
+  {
+   "id": "ltHydOil",
+   "name": "HYD/OIL PRESS light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "right eyebrow, above the engine gauges",
+   "page": 56
+  },
+  {
+   "id": "ltFlcs",
+   "name": "FLCS warning light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "right eyebrow, above the engine gauges",
+   "page": 56
+  },
+  {
+   "id": "ltDbu",
+   "name": "DBU ON light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "right eyebrow, above the engine gauges",
+   "page": 56
+  },
+  {
+   "id": "ltCanopy",
+   "name": "CANOPY light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "right eyebrow, above the engine gauges",
+   "page": 56
+  },
+  {
+   "id": "ltNws",
+   "name": "AR / NWS light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "right of the HUD",
+   "page": 56
+  },
+  {
+   "id": "ltElecSys",
+   "name": "ELEC SYS caution",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rightAux",
+   "panel": "caution panel, right auxiliary console",
+   "page": 61
+  },
+  {
+   "id": "ltSec",
+   "name": "SEC caution",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rightAux",
+   "panel": "caution panel, right auxiliary console",
+   "page": 61
+  },
+  {
+   "id": "ltProbe",
+   "name": "PROBE HEAT caution",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rightAux",
+   "panel": "caution panel, right auxiliary console",
+   "page": 61
+  },
+  {
+   "id": "ltOverheat",
+   "name": "OVERHEAT caution",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rightAux",
+   "panel": "caution panel, right auxiliary console",
+   "page": 61
+  },
+  {
+   "id": "ltFuelLow",
+   "name": "FWD and AFT FUEL LOW cautions",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "rightAux",
+   "panel": "caution panel, right auxiliary console",
+   "page": 61
+  },
+  {
+   "id": "ltGear",
+   "name": "Three green WHEELS lights",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftAux",
+   "panel": "gear panel, left auxiliary console",
+   "page": 33
+  },
+  {
+   "id": "indSpdBrk",
+   "name": "SPEED BRAKE indicator",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "leftAux",
+   "panel": "above the CMDS panel, left auxiliary console",
+   "page": 31
+  }
+ ],
+ "procedures": [
+  {
+   "id": "cold-start",
+   "phase": "startup",
+   "crew": "pilot",
+   "name": "Cold start",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Power",
+     "t": "Ejection seat lever — <b>ARMED</b>",
+     "note": "Down. Many pilots leave this until just before takeoff; the guide lists it first.",
+     "want": {
+      "ejectLever": "armed"
+     },
+     "page": 86
+    },
+    {
+     "g": "1 · Power",
+     "t": "MAIN PWR — <b>BATT</b>",
+     "note": "Middle position. The battery now feeds the essential systems. You have about five minutes before it is flat.",
+     "want": {
+      "mainPwr": "batt"
+     },
+     "page": 86
+    },
+    {
+     "g": "1 · Power",
+     "t": "FLCS RLY light — <b>on</b>",
+     "note": "It shows that the flight control monitoring is alive.",
+     "check": "FLCS RLY lit on the ELEC panel",
+     "look": [
+      "ltFlcsRly"
+     ],
+     "page": 86
+    },
+    {
+     "g": "1 · Power",
+     "t": "FLCS PWR TEST — <b>HOLD in TEST</b>",
+     "note": "Optional. It checks that the battery can run the flight controls.",
+     "want": {
+      "flcsPwrTest": "test"
+     },
+     "page": 86,
+     "optional": true
+    },
+    {
+     "g": "1 · Power",
+     "t": "Four FLCS PWR lights, TO FLCS and FLCS PMG — <b>on</b>, FLCS RLY — <b>out</b>",
+     "note": "Look while you are still holding the switch.",
+     "check": "A B C D lit on the TEST panel; on the ELEC panel TO FLCS and FLCS PMG lit, FLCS RLY dark",
+     "look": [
+      "ltFlcsPwr",
+      "ltToFlcs",
+      "ltFlcsPmg",
+      "ltFlcsRly"
+     ],
+     "page": 86,
+     "optional": true
+    },
+    {
+     "g": "1 · Power",
+     "t": "FLCS PWR TEST — <b>NORM</b>",
+     "note": "Let go and it springs back.",
+     "want": {
+      "flcsPwrTest": "norm"
+     },
+     "page": 86,
+     "optional": true
+    },
+    {
+     "g": "1 · Power",
+     "t": "MAIN PWR — <b>MAIN PWR</b>",
+     "note": "Fully forward. The generators can now take over as soon as the engine turns them.",
+     "want": {
+      "mainPwr": "main"
+     },
+     "page": 86
+    },
+    {
+     "g": "1 · Power",
+     "t": "ENGINE, HYD/OIL PRESS, ELEC SYS, SEC and FLCS RLY — <b>on</b>",
+     "note": "All five are normal with the engine stopped.",
+     "check": "ENGINE and HYD/OIL PRESS on the right eyebrow, ELEC SYS and SEC on the caution panel, FLCS RLY on the ELEC panel",
+     "look": [
+      "ltEngine",
+      "ltHydOil",
+      "ltElecSys",
+      "ltSec",
+      "ltFlcsRly"
+     ],
+     "page": 87
+    },
+    {
+     "g": "1 · Power",
+     "t": "EPU GEN and EPU PMG lights — <b>out</b>",
+     "note": "A lit one means the emergency power unit thinks it is needed.",
+     "check": "both dark on the ELEC panel",
+     "look": [
+      "ltEpuGen"
+     ],
+     "page": 87
+    },
+    {
+     "g": "2 · Before start",
+     "t": "PARKING BRAKE — <b>ON</b>",
+     "note": "Up. It holds the jet without your feet on the pedals.",
+     "want": {
+      "parkBrake": "park"
+     },
+     "page": 88
+    },
+    {
+     "g": "2 · Before start",
+     "t": "Canopy switch — <b>HOLD DOWN</b> until closed",
+     "note": "Behind the yellow spider guard, left canopy sill.",
+     "want": {
+      "canopySw": "down"
+     },
+     "key": "LCTRL + C",
+     "page": 88
+    },
+    {
+     "g": "2 · Before start",
+     "t": "Spider guard — <b>CLOSED</b>",
+     "note": "It covers the switch so nothing can knock it.",
+     "want": {
+      "canopyGuard": "closed"
+     },
+     "page": 88
+    },
+    {
+     "g": "2 · Before start",
+     "t": "CANOPY light — <b>out</b>",
+     "note": "Out means closed and locked.",
+     "check": "CANOPY dark on the right eyebrow",
+     "look": [
+      "ltCanopy"
+     ],
+     "page": 88
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "ENG FEED — <b>NORM</b>",
+     "note": "All fuel pumps on, and the jet balances its own tanks.",
+     "want": {
+      "engFeed": "norm"
+     },
+     "page": 90
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "AIR SOURCE — <b>NORM</b>",
+     "note": "Bleed air for cockpit pressure and for cooling the avionics once the engine runs. Lift the elbow rest if it hides the knob.",
+     "want": {
+      "airSource": "norm"
+     },
+     "page": 90
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Throttle — check <b>OFF</b>",
+     "want": {
+      "throttle": "off"
+     },
+     "key": "RSHIFT + END",
+     "page": 90
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "JFS — <b>START 2</b>",
+     "note": "Aft. It spends both air bottles; START 1 uses one and is often enough on a cool day.",
+     "want": {
+      "jfsSw": "start2"
+     },
+     "page": 90
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "JFS RUN light — <b>on</b>, within 30 seconds",
+     "note": "TO FLCS comes on; FLCS RLY and FLCS PMG are out.",
+     "check": "green RUN light beside the JFS switch; TO FLCS lit, FLCS RLY and FLCS PMG dark on the ELEC panel",
+     "look": [
+      "ltJfsRun",
+      "ltToFlcs",
+      "ltFlcsRly",
+      "ltFlcsPmg"
+     ],
+     "page": 90
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Engine RPM climbs to 20-25%",
+     "note": "The little starter engine is turning the big one through the gearbox.",
+     "check": "RPM gauge, right of the right MFD, between 20 and 25",
+     "page": 91
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Throttle — <b>IDLE</b>",
+     "note": "Too early and it lights hot, or hangs below idle and goes no further.",
+     "want": {
+      "throttle": "idle"
+     },
+     "check": "RPM between 20 and 25 before you move it",
+     "key": "RSHIFT + HOME",
+     "page": 91
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Light-off within 10 seconds",
+     "note": "Only RPM and FTIT work this early; the other engine gauges wait for the standby generator.",
+     "check": "RPM and FTIT both rising",
+     "page": 91
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "SEC caution — <b>out</b> above 20%",
+     "check": "SEC dark on the caution panel",
+     "look": [
+      "ltSec"
+     ],
+     "page": 92
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "About 60% RPM: ENGINE and STBY GEN lights — <b>out</b>",
+     "note": "The standby generator is on line.",
+     "check": "ENGINE dark on the right eyebrow, STBY GEN dark on the ELEC panel",
+     "look": [
+      "ltEngine",
+      "ltStbyGen"
+     ],
+     "page": 92
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "MAIN GEN light — <b>out</b>",
+     "note": "Five to ten seconds after the standby generator.",
+     "check": "MAIN GEN dark on the ELEC panel",
+     "look": [
+      "ltMainGen"
+     ],
+     "page": 92
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "JFS — check <b>OFF</b>",
+     "note": "It drops out by itself at about 55%. Switch it off if it did not.",
+     "want": {
+      "jfsSw": "off"
+     },
+     "look": [
+      "ltJfsRun"
+     ],
+     "page": 92
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Engine gauges settled at idle",
+     "note": "HYD/OIL PRESS out, fuel flow 700-1700 pph, oil 15 psi or more, nozzle above 94%.",
+     "check": "HYD/OIL PRESS dark; fuel flow 700-1700 pph, oil at least 15 psi, nozzle above 94 % on the gauges right of the right MFD",
+     "look": [
+      "ltHydOil"
+     ],
+     "page": 92
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "RPM 62-80%, FTIT 650 °C or less, both hydraulic gauges 2850-3250 psi",
+     "check": "RPM and FTIT right of the right MFD; HYD PRESS A and B on the right auxiliary console",
+     "page": 92
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "MMC — <b>ON</b>",
+     "note": "Only now: without engine bleed air through AIR SOURCE NORM the avionics cook.",
+     "want": {
+      "mmcSw": "on"
+     },
+     "page": 93
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "ST STA — <b>ON</b>",
+     "note": "Store stations.",
+     "want": {
+      "stStaSw": "on"
+     },
+     "page": 93
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "MFD — <b>ON</b>",
+     "want": {
+      "mfdSw": "on"
+     },
+     "page": 93
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "UFC — <b>ON</b>",
+     "note": "Powers the ICP keypad and the data entry display.",
+     "want": {
+      "ufcSw": "on"
+     },
+     "page": 93
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "GPS — <b>ON</b>",
+     "note": "Early, because the datalink needs GPS time later and that takes a minute.",
+     "want": {
+      "gpsSw": "on"
+     },
+     "page": 93
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "DL and MAP — leave <b>OFF</b>",
+     "note": "They do nothing on this version of the jet.",
+     "want": {
+      "dlSw": "off",
+      "mapSw": "off"
+     },
+     "page": 93
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "Displays run their self-tests",
+     "check": "both MFDs go through test pictures and then show pages",
+     "page": 93
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "LEFT HDPT — <b>OFF</b> without a HARM pod",
+     "note": "ON only when the HTS pod hangs on the left chin station.",
+     "want": {
+      "leftHdpt": "off"
+     },
+     "accept": {
+      "leftHdpt": [
+       "off",
+       "on"
+      ]
+     },
+     "page": 94
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "RIGHT HDPT — <b>ON</b> with a targeting pod",
+     "note": "Leave it OFF without one.",
+     "want": {
+      "rightHdpt": "on"
+     },
+     "accept": {
+      "rightHdpt": [
+       "off",
+       "on"
+      ]
+     },
+     "page": 94
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "FCR — <b>ON</b>",
+     "note": "The radar tests itself for a few minutes. It cannot radiate on the ground.",
+     "want": {
+      "fcrPwr": "on"
+     },
+     "page": 94
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "RDR ALT — <b>STBY</b>",
+     "note": "Middle. It goes to ON when you line up.",
+     "want": {
+      "rdrAlt": "stby"
+     },
+     "page": 94
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "COMM 1 and COMM 2 power knobs — <b>ON</b>",
+     "note": "Turn both up to the volume you like.",
+     "want": {
+      "comm1Vol": "on",
+      "comm2Vol": "on"
+     },
+     "page": 95
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "COMM 1 and COMM 2 mode knobs — <b>SQL</b>",
+     "want": {
+      "comm1Mode": "sql",
+      "comm2Mode": "sql"
+     },
+     "page": 95
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "UHF function knob — <b>BOTH</b>",
+     "note": "MAIN works too; BOTH also listens on guard.",
+     "want": {
+      "uhfFunc": "both"
+     },
+     "accept": {
+      "uhfFunc": [
+       "both",
+       "main"
+      ]
+     },
+     "page": 95
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "SYM wheel — <b>UP</b>",
+     "note": "This wheel is also the HUD power switch.",
+     "want": {
+      "hudSym": "on"
+     },
+     "page": 95
+    },
+    {
+     "g": "4 · Avionics",
+     "t": "C & I — <b>UFC</b>",
+     "note": "Hands radios, navigation and IFF to the ICP keypad.",
+     "want": {
+      "cniKnob": "ufc"
+     },
+     "page": 95
+    },
+    {
+     "g": "5 · INS alignment",
+     "t": "INS — <b>ALIGN NORM</b>",
+     "note": "About 8 minutes. STOR HDG takes about 90 seconds, but only if the mission prepared it, and it drifts sooner.",
+     "want": {
+      "insKnob": "norm"
+     },
+     "accept": {
+      "insKnob": [
+       "norm",
+       "storHdg"
+      ]
+     },
+     "page": 96
+    },
+    {
+     "g": "5 · INS alignment",
+     "t": "DED shows the INS page",
+     "note": "Minutes so far on the left of the slash, status on the right. Status starts at 99 and counts down.",
+     "check": "INS page on the data entry display, right of the ICP",
+     "page": 96
+    },
+    {
+     "g": "5 · INS alignment",
+     "t": "LAT on the DED — matches the F10 map",
+     "note": "You have two minutes from the start of the alignment to confirm the position. Skip these four steps for a stored heading.",
+     "check": "latitude between the two asterisks agrees with the map",
+     "page": 97
+    },
+    {
+     "g": "5 · INS alignment",
+     "t": "ENTR — <b>PRESS</b> (latitude)",
+     "want": {
+      "icpEntr": "in"
+     },
+     "page": 97
+    },
+    {
+     "g": "5 · INS alignment",
+     "t": "DCS switch — <b>DOWN</b>",
+     "note": "The asterisks jump to LNG.",
+     "want": {
+      "icpDcs": "down"
+     },
+     "page": 97
+    },
+    {
+     "g": "5 · INS alignment",
+     "t": "LNG checked, ENTR — <b>PRESS</b>",
+     "want": {
+      "icpEntr": "in"
+     },
+     "check": "longitude agrees with the map",
+     "page": 97
+    },
+    {
+     "g": "5 · INS alignment",
+     "t": "Wait for 10 RDY",
+     "note": "ALIGN flashes in the HUD at the same time.",
+     "check": "INS page on the DED reads 10 and RDY",
+     "page": 98
+    },
+    {
+     "g": "5 · INS alignment",
+     "t": "INS — <b>NAV</b>",
+     "want": {
+      "insKnob": "nav"
+     },
+     "page": 99
+    },
+    {
+     "g": "6 · Datalink",
+     "t": "MIDS LVT and DL — check <b>OFF</b>",
+     "note": "Start this only when the INS is aligned.",
+     "want": {
+      "midsLvt": "off",
+      "dlSw": "off"
+     },
+     "page": 100
+    },
+    {
+     "g": "6 · Datalink",
+     "t": "DCS switch — <b>RTN</b>",
+     "note": "Left. Back to the main DED page.",
+     "want": {
+      "icpDcs": "rtn"
+     },
+     "page": 100
+    },
+    {
+     "g": "6 · Datalink",
+     "t": "ICP 6 / TIME — <b>PRESS</b>",
+     "want": {
+      "icpTime": "in"
+     },
+     "page": 100
+    },
+    {
+     "g": "6 · Datalink",
+     "t": "DED reads GPS SYSTEM",
+     "note": "It appears about 60 seconds after GPS went on.",
+     "check": "GPS SYSTEM on the first line of the TIME page",
+     "page": 100
+    },
+    {
+     "g": "6 · Datalink",
+     "t": "MIDS LVT — <b>ON</b>",
+     "want": {
+      "midsLvt": "on"
+     },
+     "page": 100
+    },
+    {
+     "g": "6 · Datalink",
+     "t": "ICP LIST — <b>PRESS</b>",
+     "want": {
+      "icpList": "in"
+     },
+     "page": 100
+    },
+    {
+     "g": "6 · Datalink",
+     "t": "ICP ENTR — <b>PRESS</b>",
+     "note": "Opens the datalink page.",
+     "want": {
+      "icpEntr": "in"
+     },
+     "page": 100
+    },
+    {
+     "g": "6 · Datalink",
+     "t": "NET STATUS page shows GPS TIME OFF",
+     "check": "first datalink page on the DED",
+     "page": 100
+    },
+    {
+     "g": "6 · Datalink",
+     "t": "Any number key, for example 6 — <b>PRESS</b>",
+     "note": "Switches GPS TIME to ON.",
+     "want": {
+      "icpTime": "in"
+     },
+     "page": 100
+    },
+    {
+     "g": "6 · Datalink",
+     "t": "SYNC COARSE changes to SYNC FINE",
+     "check": "last line of the NET STATUS page",
+     "page": 100
+    },
+    {
+     "g": "6 · Datalink",
+     "t": "HSD page: button beside XMT — <b>TNDL</b>",
+     "note": "Older versions of DCS call it L16.",
+     "want": {
+      "osbXmt": "in"
+     },
+     "check": "XMT TNDL at the top right of the HSD page",
+     "page": 100
+    },
+    {
+     "g": "6 · Datalink",
+     "t": "Datalink pages 2 and 3 — look through",
+     "note": "Optional. DCS switch to SEQ for each page: radio channels, then the flight members. Usually fine as they are.",
+     "want": {
+      "icpDcs": "seq"
+     },
+     "page": 101,
+     "optional": true
+    },
+    {
+     "g": "7 · IFF",
+     "t": "IFF MASTER — <b>NORM</b>",
+     "want": {
+      "iffMaster": "norm"
+     },
+     "page": 102
+    },
+    {
+     "g": "7 · IFF",
+     "t": "ICP IFF — <b>PRESS</b>",
+     "want": {
+      "icpIff": "in"
+     },
+     "page": 102
+    },
+    {
+     "g": "7 · IFF",
+     "t": "IFF codes as briefed",
+     "note": "They are normally set already.",
+     "check": "IFF page on the DED",
+     "page": 102
+    },
+    {
+     "g": "8 · Finish the cockpit",
+     "t": "SAI caging knob — <b>UNCAGED</b>",
+     "note": "The red OFF flag goes away.",
+     "want": {
+      "saiCage": "uncaged"
+     },
+     "page": 103
+    },
+    {
+     "g": "8 · Finish the cockpit",
+     "t": "STORES CONFIG — <b>CAT I</b>",
+     "note": "For air-to-air without wing tanks. CAT III with bombs or wing tanks.",
+     "want": {
+      "storesConfig": "cat1"
+     },
+     "accept": {
+      "storesConfig": [
+       "cat1",
+       "cat3"
+      ]
+     },
+     "page": 103
+    },
+    {
+     "g": "8 · Finish the cockpit",
+     "t": "Oxygen SUPPLY — <b>ON</b>",
+     "want": {
+      "oxySupply": "on"
+     },
+     "page": 103
+    },
+    {
+     "g": "8 · Finish the cockpit",
+     "t": "Oxygen emergency lever — <b>NORMAL</b>",
+     "want": {
+      "oxyEmer": "normal"
+     },
+     "page": 103
+    },
+    {
+     "g": "8 · Finish the cockpit",
+     "t": "Oxygen diluter — <b>NORM</b>",
+     "want": {
+      "oxyDiluter": "norm"
+     },
+     "page": 103
+    },
+    {
+     "g": "8 · Finish the cockpit",
+     "t": "Oxygen pressure in the green, FLOW blinking",
+     "note": "A blinking FLOW window means the mask is being fed. The real jet has its EPU pin pulled now; DCS does not model that.",
+     "check": "pressure gauge and FLOW window on the OXYGEN panel",
+     "page": 103
+    },
+    {
+     "g": "8 · Finish the cockpit",
+     "t": "RWR POWER button — <b>PRESS</b>",
+     "note": "The warning receiver tests itself.",
+     "want": {
+      "rwrPower": "on"
+     },
+     "page": 104
+    },
+    {
+     "g": "8 · Finish the cockpit",
+     "t": "CMDS RWR and JMR — <b>ON</b>",
+     "note": "Both up.",
+     "want": {
+      "cmdsRwr": "on",
+      "cmdsJmr": "on"
+     },
+     "page": 104
+    },
+    {
+     "g": "8 · Finish the cockpit",
+     "t": "CMDS MWS — leave <b>OFF</b>",
+     "note": "Not fitted to this version of the jet.",
+     "want": {
+      "cmdsMws": "off"
+     },
+     "page": 104
+    },
+    {
+     "g": "8 · Finish the cockpit",
+     "t": "CMDS CH and FL — <b>ON</b>",
+     "note": "Chaff and flares. Their counts light up above.",
+     "want": {
+      "cmdsChaff": "on",
+      "cmdsFlare": "on"
+     },
+     "page": 104
+    },
+    {
+     "g": "8 · Finish the cockpit",
+     "t": "CMDS MODE — <b>SEMI</b>",
+     "note": "The jet picks the program and you agree to it. MAN and AUTO are the other choices.",
+     "want": {
+      "cmdsMode": "semi"
+     },
+     "accept": {
+      "cmdsMode": [
+       "man",
+       "semi",
+       "auto"
+      ]
+     },
+     "page": 104
+    },
+    {
+     "g": "8 · Finish the cockpit",
+     "t": "CMDS PRGM — <b>1</b>",
+     "note": "Or whichever program you want.",
+     "want": {
+      "cmdsPrgm": "1"
+     },
+     "accept": {
+      "cmdsPrgm": [
+       "1",
+       "2",
+       "3",
+       "4"
+      ]
+     },
+     "page": 104
+    },
+    {
+     "g": "9 · Helmet",
+     "t": "Ground crew — fit the <b>HMCS</b> helmet",
+     "note": "Radio menu, F8 ground crew, F5 helmet device, F1. F2 gives night vision goggles instead; you cannot wear both.",
+     "want": {
+      "helmet": "hmcs"
+     },
+     "key": "\\ F8 F5 F1",
+     "accept": {
+      "helmet": [
+       "hmcs",
+       "nvg"
+      ]
+     },
+     "page": 105
+    },
+    {
+     "g": "9 · Helmet",
+     "t": "HMCS SYMBOLOGY INT — <b>turn up</b>",
+     "note": "Only with the helmet sight.",
+     "want": {
+      "hmcsInt": "inc"
+     },
+     "page": 105
+    },
+    {
+     "g": "9 · Helmet",
+     "t": "ICP LIST — <b>PRESS</b>",
+     "note": "The next steps line the helmet up with the HUD.",
+     "want": {
+      "icpList": "in"
+     },
+     "page": 106
+    },
+    {
+     "g": "9 · Helmet",
+     "t": "ICP 0 / M-SEL — <b>PRESS</b>",
+     "note": "Opens MISC.",
+     "want": {
+      "icpMsel": "in"
+     },
+     "page": 106
+    },
+    {
+     "g": "9 · Helmet",
+     "t": "ICP RCL — <b>PRESS</b>",
+     "note": "Opens the helmet page.",
+     "want": {
+      "icpRcl": "in"
+     },
+     "page": 106
+    },
+    {
+     "g": "9 · Helmet",
+     "t": "DCS switch — <b>SEQ</b>",
+     "note": "Right. The page now reads HMCS ALIGN with COARSE marked.",
+     "want": {
+      "icpDcs": "seq"
+     },
+     "page": 106
+    },
+    {
+     "g": "9 · Helmet",
+     "t": "ICP 0 / M-SEL — <b>PRESS</b> to start COARSE",
+     "note": "READY appears in the helmet.",
+     "want": {
+      "icpMsel": "in"
+     },
+     "page": 107
+    },
+    {
+     "g": "9 · Helmet",
+     "t": "Helmet cross on the HUD cross, cursor / enable — <b>PRESS</b>",
+     "note": "Move your head, not the jet. Hold still while it says ALIGNING.",
+     "want": {
+      "cursorEnable": "in"
+     },
+     "check": "ALIGN OK in the helmet",
+     "key": "Enter",
+     "page": 107
+    },
+    {
+     "g": "9 · Helmet",
+     "t": "ICP 0 / M-SEL — <b>PRESS</b> to save",
+     "note": "The page moves on to AZ/EL by itself.",
+     "want": {
+      "icpMsel": "in"
+     },
+     "page": 107
+    },
+    {
+     "g": "9 · Helmet",
+     "t": "ICP 0 / M-SEL — <b>PRESS</b> to start the fine alignment",
+     "note": "FA DX/DY appears.",
+     "want": {
+      "icpMsel": "in"
+     },
+     "page": 108
+    },
+    {
+     "g": "9 · Helmet",
+     "t": "Cursor switch — <b>SLEW</b> the upper small cross onto the HUD cross",
+     "want": {
+      "cursorEnable": "slew"
+     },
+     "page": 108
+    },
+    {
+     "g": "9 · Helmet",
+     "t": "ICP 0 / M-SEL — <b>PRESS</b> to save",
+     "note": "The page moves on to ROLL.",
+     "want": {
+      "icpMsel": "in"
+     },
+     "page": 108
+    },
+    {
+     "g": "9 · Helmet",
+     "t": "ICP 0 / M-SEL — <b>PRESS</b> to start ROLL",
+     "note": "FA DROLL appears.",
+     "want": {
+      "icpMsel": "in"
+     },
+     "page": 108
+    },
+    {
+     "g": "9 · Helmet",
+     "t": "Cursor switch — <b>SLEW</b> the lower small cross onto the vertical line",
+     "want": {
+      "cursorEnable": "slew"
+     },
+     "page": 108
+    },
+    {
+     "g": "9 · Helmet",
+     "t": "ICP 0 / M-SEL — <b>PRESS</b> to save",
+     "note": "The helmet is aligned.",
+     "want": {
+      "icpMsel": "in"
+     },
+     "page": 108
+    },
+    {
+     "g": "10 · Data cartridge",
+     "t": "Left MFD, DTE button — <b>PRESS</b>",
+     "note": "The page names the cartridge that is plugged in.",
+     "want": {
+      "osbDte": "in"
+     },
+     "page": 109
+    },
+    {
+     "g": "10 · Data cartridge",
+     "t": "Left MFD, LOAD button — <b>PRESS</b>",
+     "note": "Loads everything on it: countermeasure programs, radio channels, waypoints. Each item turns white as it loads.",
+     "want": {
+      "osbLoad": "in"
+     },
+     "page": 109
+    },
+    {
+     "g": "10 · Data cartridge",
+     "t": "TEST page faults — nothing to do",
+     "note": "The guide lists clearing old faults with CLR here and marks it as not simulated.",
+     "check": "no action in DCS",
+     "page": 110
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "PROBE HEAT — <b>PROBE HEAT</b>, caution stays out",
+     "note": "All of these checks may be skipped.",
+     "want": {
+      "probeHeat": "on"
+     },
+     "look": [
+      "ltProbe"
+     ],
+     "page": 111,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "PROBE HEAT — <b>TEST</b>, caution flashes",
+     "note": "Three to five flashes a second.",
+     "want": {
+      "probeHeat": "test"
+     },
+     "look": [
+      "ltProbe"
+     ],
+     "page": 111,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "PROBE HEAT — <b>OFF</b>",
+     "note": "Left on, it overheats on the ground. It goes on again before takeoff.",
+     "want": {
+      "probeHeat": "off"
+     },
+     "page": 111,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "FIRE & OHEAT DETECT — <b>HOLD</b>",
+     "note": "ENG FIRE and OVERHEAT light up. Then let go.",
+     "want": {
+      "fireTest": "held"
+     },
+     "look": [
+      "ltEngFire",
+      "ltOverheat"
+     ],
+     "page": 111,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "MAL & IND LTS — <b>HOLD</b>",
+     "note": "Every light in the cockpit comes on and the voice runs through its messages. Then let go.",
+     "want": {
+      "malIndTest": "held"
+     },
+     "page": 112,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "ENG CONT guard — <b>UP</b>, switch — <b>SEC</b>",
+     "note": "Note RPM and nozzle first. This is the back-up engine control.",
+     "want": {
+      "engContGuard": "open",
+      "engCont": "sec"
+     },
+     "page": 113,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "SEC caution — <b>on</b>, RPM steady",
+     "note": "RPM may sag by as much as 10% and settle up to 5% lower than before.",
+     "check": "SEC on the caution panel, RPM gauge steady",
+     "look": [
+      "ltSec"
+     ],
+     "page": 113,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "Wheel brakes — <b>HOLD</b>, throttle slowly to 85%",
+     "note": "Above that the parking brake lets go by itself.",
+     "want": {
+      "wheelBrakes": "held",
+      "throttle": "mid"
+     },
+     "check": "RPM gauge at 85",
+     "page": 113,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "Throttle — <b>IDLE</b>, quickly",
+     "note": "The nozzle should be 5% open or less within 30 seconds of choosing SEC.",
+     "want": {
+      "throttle": "idle"
+     },
+     "page": 113,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "ENG CONT — <b>PRI</b>, guard — <b>DOWN</b>",
+     "note": "SEC goes out and the nozzle opens past 94% again.",
+     "want": {
+      "engCont": "pri",
+      "engContGuard": "closed"
+     },
+     "look": [
+      "ltSec"
+     ],
+     "page": 113,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "Stick and pedals — full circle",
+     "note": "Warms the hydraulic fluid, so the next test is less likely to fail.",
+     "check": "controls moved to every stop",
+     "page": 114,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "FLCS BIT — <b>BIT</b>",
+     "note": "RUN lights for about 45 seconds and the surfaces move by themselves. The switch springs back when it is done.",
+     "want": {
+      "flcsBit": "bit"
+     },
+     "look": [
+      "ltBitRun"
+     ],
+     "page": 114,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "RUN out, FAIL and FLCS warning — <b>stay out</b>",
+     "check": "no FAIL on the FLT CONTROL panel, FLCS dark on the right eyebrow",
+     "look": [
+      "ltBitRun",
+      "ltFlcs"
+     ],
+     "page": 114,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "FUEL QTY SEL — <b>TEST</b>",
+     "note": "Both needles go to 2000, the counter to 6000, give or take 100 lb. FWD and AFT FUEL LOW light up.",
+     "want": {
+      "fuelQtySel": "test"
+     },
+     "look": [
+      "ltFuelLow"
+     ],
+     "page": 115,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "FUEL QTY SEL — go round, then <b>NORM</b>",
+     "note": "Each position should agree with the fuel you loaded.",
+     "want": {
+      "fuelQtySel": "norm"
+     },
+     "page": 115,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "DIGITAL BACKUP — <b>BACKUP</b>",
+     "note": "DBU ON lights up. Move the controls: everything should follow as before.",
+     "want": {
+      "dbuSw": "backup"
+     },
+     "look": [
+      "ltDbu"
+     ],
+     "page": 115,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "DIGITAL BACKUP — <b>OFF</b>",
+     "note": "DBU ON goes out.",
+     "want": {
+      "dbuSw": "off"
+     },
+     "look": [
+      "ltDbu"
+     ],
+     "page": 115,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "TRIM / AP DISC — <b>DISC</b>, try the stick trim",
+     "note": "Nothing may move.",
+     "want": {
+      "trimApDisc": "disc"
+     },
+     "page": 116,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "TRIM / AP DISC — <b>NORM</b>, try it again",
+     "note": "Now the trim wheels and the tail move.",
+     "want": {
+      "trimApDisc": "norm"
+     },
+     "page": 116,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "Pitch, roll and yaw trim — <b>CENTRE</b>",
+     "note": "Yaw has its own knob on the same panel.",
+     "want": {
+      "yawTrim": "centre"
+     },
+     "check": "pitch and roll trim needles centred",
+     "page": 116,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "Stick full forward, MANUAL PITCH — <b>HOLD in OVRD</b>",
+     "note": "The tail deflects further than the stick alone can push it.",
+     "want": {
+      "mpoSw": "ovrd"
+     },
+     "page": 116,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "Stick and MANUAL PITCH — <b>RELEASE</b>",
+     "want": {
+      "mpoSw": "norm"
+     },
+     "page": 116,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "EPU fuel 95-102%",
+     "check": "EPU FUEL gauge on the right auxiliary console",
+     "page": 117,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "Oxygen diluter — <b>100%</b>",
+     "want": {
+      "oxyDiluter": "100"
+     },
+     "page": 117,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "Wheel brakes — <b>HOLD</b>, throttle 10% above idle",
+     "want": {
+      "wheelBrakes": "held",
+      "throttle": "mid"
+     },
+     "page": 117,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "EPU/GEN test — <b>HOLD</b>",
+     "note": "EPU AIR on, EPU RUN on for at least five seconds, all four FLCS PWR lights on.",
+     "want": {
+      "epuGenTest": "held"
+     },
+     "look": [
+      "ltEpuAir",
+      "ltEpuRun",
+      "ltFlcsPwr"
+     ],
+     "page": 117,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "EPU GEN and EPU PMG lights — <b>out</b>",
+     "note": "A short blink at the start is fine.",
+     "check": "both dark on the ELEC panel",
+     "look": [
+      "ltEpuGen"
+     ],
+     "page": 117,
+     "optional": true
+    },
+    {
+     "g": "11 · Optional checks",
+     "t": "EPU/GEN test — <b>OFF</b>, throttle — <b>IDLE</b>, diluter — <b>NORM</b>",
+     "want": {
+      "epuGenTest": "off",
+      "throttle": "idle",
+      "oxyDiluter": "norm"
+     },
+     "page": 117,
+     "optional": true
+    }
+   ]
+  },
+  {
+   "id": "takeoff",
+   "phase": "takeoff",
+   "crew": "pilot",
+   "name": "Taxi and takeoff",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Taxi",
+     "t": "PARKING BRAKE — <b>ANTI-SKID</b>",
+     "note": "Middle. It also drops there by itself above 85% RPM.",
+     "want": {
+      "parkBrake": "antiskid"
+     },
+     "page": 119
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "Taxi light — <b>ON</b>",
+     "note": "Down.",
+     "want": {
+      "ldgTaxiLt": "taxi"
+     },
+     "page": 119
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "NWS button on the stick — <b>PRESS</b>",
+     "note": "NWS lights up right of the HUD. Now the pedals steer.",
+     "want": {
+      "nwsBtn": "in"
+     },
+     "look": [
+      "ltNws"
+     ],
+     "page": 119
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "ANTI-COLL — <b>1</b>, POSITION — <b>FLASH</b>",
+     "note": "Flash is for parking and taxi.",
+     "want": {
+      "antiColl": "1",
+      "posLt": "flash"
+     },
+     "page": 120
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "WING/TAIL and FUSELAGE — <b>BRT</b>, FORM — <b>BRT</b>",
+     "want": {
+      "wingTailLt": "brt",
+      "fuseLt": "brt",
+      "formLt": "brt"
+     },
+     "page": 120
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "MASTER lights — <b>NORM</b>",
+     "note": "Nothing on this panel shines while MASTER is off.",
+     "want": {
+      "masterLt": "norm"
+     },
+     "page": 120
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "Taxi: below 25 kt, turns at 10 kt or less",
+     "note": "A touch above idle gets it rolling.",
+     "check": "ground speed",
+     "page": 120
+    },
+    {
+     "g": "2 · Line up",
+     "t": "Line up on the runway",
+     "check": "nose on the centre line",
+     "page": 121
+    },
+    {
+     "g": "2 · Line up",
+     "t": "Taxi light — <b>OFF</b>",
+     "note": "Middle.",
+     "want": {
+      "ldgTaxiLt": "off"
+     },
+     "page": 121
+    },
+    {
+     "g": "2 · Line up",
+     "t": "POSITION — <b>STEADY</b>",
+     "want": {
+      "posLt": "steady"
+     },
+     "page": 121
+    },
+    {
+     "g": "2 · Line up",
+     "t": "PROBE HEAT — <b>ON</b>",
+     "want": {
+      "probeHeat": "on"
+     },
+     "page": 121
+    },
+    {
+     "g": "2 · Line up",
+     "t": "NWS light — <b>on</b>",
+     "check": "NWS lit right of the HUD",
+     "look": [
+      "ltNws"
+     ],
+     "page": 121
+    },
+    {
+     "g": "2 · Line up",
+     "t": "Speed brakes — <b>CLOSED</b>",
+     "want": {
+      "speedBrake": "closed"
+     },
+     "look": [
+      "indSpdBrk"
+     ],
+     "page": 121
+    },
+    {
+     "g": "2 · Line up",
+     "t": "STORES CONFIG — matches your load",
+     "note": "CAT I for air-to-air, CAT III for bombs or a heavy load.",
+     "want": {
+      "storesConfig": "cat1"
+     },
+     "accept": {
+      "storesConfig": [
+       "cat1",
+       "cat3"
+      ]
+     },
+     "page": 121
+    },
+    {
+     "g": "2 · Line up",
+     "t": "RDR ALT — <b>ON</b>",
+     "note": "Forward.",
+     "want": {
+      "rdrAlt": "on"
+     },
+     "page": 121
+    },
+    {
+     "g": "3 · Run-up",
+     "t": "Wheel brakes — <b>HOLD</b>, throttle to 90%",
+     "want": {
+      "wheelBrakes": "held",
+      "throttle": "mid"
+     },
+     "check": "RPM gauge at 90",
+     "page": 122
+    },
+    {
+     "g": "3 · Run-up",
+     "t": "HYD/OIL PRESS out, oil 25-65 psi, FTIT 935 °C or less, hydraulics 2850-3250 psi",
+     "check": "engine gauges right of the right MFD, HYD PRESS A and B on the right auxiliary console",
+     "look": [
+      "ltHydOil"
+     ],
+     "page": 122
+    },
+    {
+     "g": "3 · Run-up",
+     "t": "Throttle — <b>MIL</b> when light, full <b>AFTERBURNER</b> when heavy",
+     "note": "Afterburner for a short runway too.",
+     "want": {
+      "throttle": "mil"
+     },
+     "accept": {
+      "throttle": [
+       "mil",
+       "ab"
+      ]
+     },
+     "page": 122
+    },
+    {
+     "g": "4 · Go",
+     "t": "Wheel brakes — <b>RELEASE</b>",
+     "want": {
+      "wheelBrakes": "released"
+     },
+     "page": 122
+    },
+    {
+     "g": "4 · Go",
+     "t": "70 kt — NWS button <b>PRESS</b>, light out",
+     "note": "Nosewheel steering is too sharp at speed. The rudder has enough air now.",
+     "want": {
+      "nwsBtn": "in"
+     },
+     "look": [
+      "ltNws"
+     ],
+     "fly": {
+      "ias": 70
+     },
+     "page": 123
+    },
+    {
+     "g": "4 · Go",
+     "t": "Ease back at 163 kt in MIL, 158 kt in afterburner",
+     "note": "For the example weight of 34,000 lb. Start 10 kt before your takeoff speed in MIL, 15 kt before in afterburner.",
+     "fly": {
+      "ias": 163
+     },
+     "page": 123
+    },
+    {
+     "g": "4 · Go",
+     "t": "Nose up 8-12°, airborne near 173 kt",
+     "fly": {
+      "ias": 173,
+      "pitch": 10
+     },
+     "page": 123
+    },
+    {
+     "g": "4 · Go",
+     "t": "Climbing: landing gear — <b>UP</b> before 300 kt",
+     "note": "The flaps come up with the gear and the jet sinks a little, so be sure you are climbing first.",
+     "want": {
+      "gearHandle": "up"
+     },
+     "check": "altitude rising; the three green lights go out and the red light in the handle goes out when the gear is stowed",
+     "look": [
+      "ltGear"
+     ],
+     "page": 124
+    }
+   ]
+  },
+  {
+   "id": "landing",
+   "phase": "landing",
+   "crew": "pilot",
+   "name": "Landing, overhead break",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Initial and break",
+     "t": "RDR ALT — <b>ON</b>",
+     "want": {
+      "rdrAlt": "on"
+     },
+     "page": 128
+    },
+    {
+     "g": "1 · Initial and break",
+     "t": "Along the runway at 1500 ft and 300 kt",
+     "note": "Height above the ground, not above the sea.",
+     "fly": {
+      "ias": 300,
+      "alt": 1500
+     },
+     "page": 128
+    },
+    {
+     "g": "1 · Initial and break",
+     "t": "Over the touchdown point: break, throttle back to 80%",
+     "want": {
+      "throttle": "mid"
+     },
+     "check": "RPM gauge at 80",
+     "page": 128
+    },
+    {
+     "g": "1 · Initial and break",
+     "t": "Speed brakes — <b>OPEN</b>",
+     "note": "Pull the switch on the throttle aft.",
+     "want": {
+      "speedBrake": "open"
+     },
+     "look": [
+      "indSpdBrk"
+     ],
+     "page": 128
+    },
+    {
+     "g": "1 · Initial and break",
+     "t": "Turn at about 70° of bank, 3 to 4 g",
+     "note": "Keep the flight path marker on the horizon line and the turn stays level.",
+     "fly": {
+      "bank": 70,
+      "g": 3.5
+     },
+     "page": 128
+    },
+    {
+     "g": "2 · Downwind",
+     "t": "Downwind at 200-220 kt, 1500 ft",
+     "fly": {
+      "ias": 210,
+      "alt": 1500
+     },
+     "page": 129
+    },
+    {
+     "g": "2 · Downwind",
+     "t": "Landing gear — <b>DOWN</b>, three green",
+     "want": {
+      "gearHandle": "down"
+     },
+     "look": [
+      "ltGear"
+     ],
+     "page": 129
+    },
+    {
+     "g": "2 · Downwind",
+     "t": "Landing light — <b>ON</b>",
+     "note": "Up.",
+     "want": {
+      "ldgTaxiLt": "landing"
+     },
+     "page": 129
+    },
+    {
+     "g": "2 · Downwind",
+     "t": "Slow with the throttle to 11° AOA",
+     "note": "Leave the pitch trim alone: the flight computer handles it.",
+     "fly": {
+      "aoa": 11
+     },
+     "page": 129
+    },
+    {
+     "g": "3 · Base and final",
+     "t": "Wingtip on the runway end: turn base, nose 8-10° down, 11° AOA",
+     "fly": {
+      "aoa": 11,
+      "pitch": -9
+     },
+     "page": 130
+    },
+    {
+     "g": "3 · Base and final",
+     "t": "Final turn: throttle holds the speed, stick holds the nose",
+     "note": "Same picture as base: 8-10° nose low.",
+     "fly": {
+      "aoa": 11,
+      "pitch": -9
+     },
+     "page": 130
+    },
+    {
+     "g": "3 · Base and final",
+     "t": "Roll out 1 nm from touchdown at 300 ft",
+     "fly": {
+      "alt": 300,
+      "aoa": 11
+     },
+     "page": 130
+    },
+    {
+     "g": "3 · Base and final",
+     "t": "Flight path marker and the 2.5° line on the threshold",
+     "note": "Hold 11° AOA all the way.",
+     "check": "marker and the dashed 2.5 degree line both sit on the runway threshold",
+     "page": 130
+    },
+    {
+     "g": "4 · Touchdown",
+     "t": "Over the overrun: marker 300-500 ft down the runway",
+     "check": "flight path marker moved forward of the threshold",
+     "page": 131
+    },
+    {
+     "g": "4 · Touchdown",
+     "t": "Ease back to flare, do not level off",
+     "note": "You only want to slow the descent.",
+     "check": "descent rate getting smaller",
+     "page": 131
+    },
+    {
+     "g": "4 · Touchdown",
+     "t": "Throttle — <b>IDLE</b>, touch down at 13° AOA at most",
+     "note": "Above 15° the nozzle or the speed brakes hit the runway.",
+     "want": {
+      "throttle": "idle"
+     },
+     "fly": {
+      "aoa": 13
+     },
+     "page": 131
+    },
+    {
+     "g": "5 · Rollout",
+     "t": "Hold the nose at 13° until about 100 kt",
+     "note": "The wing is the better brake: the wheel brakes are weak.",
+     "fly": {
+      "ias": 100,
+      "pitch": 13
+     },
+     "page": 132
+    },
+    {
+     "g": "5 · Rollout",
+     "t": "Lower the nosewheel, speed brakes fully <b>OPEN</b>, stick full aft",
+     "want": {
+      "speedBrake": "open"
+     },
+     "page": 132
+    },
+    {
+     "g": "5 · Rollout",
+     "t": "Wheel brakes — <b>HOLD</b>",
+     "note": "Medium to hard.",
+     "want": {
+      "wheelBrakes": "held"
+     },
+     "page": 132
+    },
+    {
+     "g": "5 · Rollout",
+     "t": "Below 30 kt: NWS button — <b>PRESS</b>, leave the runway",
+     "want": {
+      "nwsBtn": "in"
+     },
+     "look": [
+      "ltNws"
+     ],
+     "fly": {
+      "ias": 30
+     },
+     "page": 132
+    }
+   ]
+  },
+  {
+   "id": "aim120",
+   "phase": "combat",
+   "crew": "pilot",
+   "name": "AIM-120C, single target",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Set up the missile",
+     "t": "FCR — check <b>ON</b>",
+     "want": {
+      "fcrPwr": "on"
+     },
+     "page": 555
+    },
+    {
+     "g": "1 · Set up the missile",
+     "t": "ICP A-A — <b>PRESS</b>",
+     "note": "Air-to-air master mode. The displays change to their air-to-air pages.",
+     "want": {
+      "icpAa": "in"
+     },
+     "page": 555
+    },
+    {
+     "g": "1 · Set up the missile",
+     "t": "MASTER ARM — <b>ARM</b>",
+     "note": "Up. ARM shows in the HUD.",
+     "want": {
+      "masterArm": "arm"
+     },
+     "page": 555
+    },
+    {
+     "g": "1 · Set up the missile",
+     "t": "SMS page: missile type — <b>A120C</b>",
+     "note": "Press the button beside the type until it reads A120C, or hold the MSL STEP button on the stick for more than half a second.",
+     "want": {
+      "osbMslType": "in"
+     },
+     "check": "A120C on the SMS page",
+     "page": 555
+    },
+    {
+     "g": "1 · Set up the missile",
+     "t": "MSL STEP — <b>short press</b> for the station",
+     "note": "Less than half a second. The chosen station is boxed at the bottom of the page.",
+     "want": {
+      "nwsBtn": "in"
+     },
+     "page": 555
+    },
+    {
+     "g": "1 · Set up the missile",
+     "t": "SLAVE / BORE — <b>SLAVE</b>",
+     "note": "SLAVE sends the missile where the radar looks. BORE fires it straight ahead at the first thing it sees.",
+     "want": {
+      "osbSlave": "in"
+     },
+     "check": "SLAVE on the SMS page",
+     "page": 555
+    },
+    {
+     "g": "2 · Find the target",
+     "t": "FCR page up, DMS — <b>DOWN</b>",
+     "note": "A box round the page shows that the stick now controls the radar.",
+     "want": {
+      "osbFcr": "in",
+      "dmsSw": "down"
+     },
+     "page": 556
+    },
+    {
+     "g": "2 · Find the target",
+     "t": "TMS — <b>RIGHT, long</b>, until RWS",
+     "note": "It swaps between RWS and TWS. The two left buttons above the page do the same job.",
+     "want": {
+      "tmsSw": "right"
+     },
+     "check": "CRM RWS at the top of the FCR page",
+     "page": 556
+    },
+    {
+     "g": "2 · Find the target",
+     "t": "Range 40 nm, azimuth ±30°, 2 or 4 bars",
+     "note": "Example values. Buttons down the left side of the page.",
+     "check": "40 at the range arrows, A 3 and 4 B on the left side of the FCR page",
+     "page": 556
+    },
+    {
+     "g": "2 · Find the target",
+     "t": "Contacts appear as small squares",
+     "check": "white squares on the FCR page",
+     "page": 556
+    },
+    {
+     "g": "3 · Lock",
+     "t": "Cursor — <b>SLEW</b> onto the contact",
+     "want": {
+      "cursorEnable": "slew"
+     },
+     "page": 557
+    },
+    {
+     "g": "3 · Lock",
+     "t": "TMS — <b>UP</b>, once",
+     "note": "The target is bugged: a circle goes round it and its speed and closure appear along the top.",
+     "want": {
+      "tmsSw": "up"
+     },
+     "check": "circle round the target, HUD box or line towards it",
+     "page": 557
+    },
+    {
+     "g": "3 · Lock",
+     "t": "TMS — <b>UP</b> again",
+     "note": "Single target track: the radar now follows only him.",
+     "want": {
+      "tmsSw": "up"
+     },
+     "page": 558
+    },
+    {
+     "g": "3 · Lock",
+     "t": "Fly until the small circle is inside the big one",
+     "note": "The small one is the steering cue, the big one the allowed error. It grows as you get closer.",
+     "check": "steering cue inside the ASEC circle in the HUD",
+     "page": 559
+    },
+    {
+     "g": "4 · Shoot",
+     "t": "Range caret inside the launch zone",
+     "note": "Between minimum range and the range for a target that turns. Further out he can outrun it.",
+     "check": "caret between RMIN and RTR on the scale at the right of the HUD",
+     "page": 559
+    },
+    {
+     "g": "4 · Shoot",
+     "t": "Weapon release — <b>PRESS</b>",
+     "want": {
+      "weaponRelease": "in"
+     },
+     "key": "RALT + SPACE",
+     "page": 559
+    },
+    {
+     "g": "4 · Shoot",
+     "t": "Keep the lock until the missile goes active",
+     "note": "The A number counts down to it. After that the missile uses its own radar and a T number counts to impact.",
+     "check": "A countdown changes to T beside the launch zone scale",
+     "page": 560
+    }
+   ]
+  },
+  {
+   "id": "shutdown",
+   "phase": "shutdown",
+   "crew": "pilot",
+   "name": "Shutdown",
+   "source": "derived",
+   "steps": [
+    {
+     "g": "1 · Safe",
+     "t": "PARKING BRAKE — <b>ON</b>",
+     "note": "Up, with the throttle at idle.",
+     "want": {
+      "parkBrake": "park",
+      "throttle": "idle"
+     }
+    },
+    {
+     "g": "1 · Safe",
+     "t": "MASTER ARM — <b>OFF</b>",
+     "want": {
+      "masterArm": "off"
+     }
+    },
+    {
+     "g": "1 · Safe",
+     "t": "Ejection seat lever — <b>SAFE</b>",
+     "note": "Up.",
+     "want": {
+      "ejectLever": "safe"
+     }
+    },
+    {
+     "g": "1 · Safe",
+     "t": "Speed brakes — <b>CLOSED</b>",
+     "note": "While there is still hydraulic pressure.",
+     "want": {
+      "speedBrake": "closed"
+     },
+     "look": [
+      "indSpdBrk"
+     ]
+    },
+    {
+     "g": "1 · Safe",
+     "t": "PROBE HEAT — <b>OFF</b>",
+     "note": "It overheats on the ground.",
+     "want": {
+      "probeHeat": "off"
+     }
+    },
+    {
+     "g": "1 · Safe",
+     "t": "Landing light and MASTER lights — <b>OFF</b>",
+     "want": {
+      "ldgTaxiLt": "off",
+      "masterLt": "off"
+     }
+    },
+    {
+     "g": "2 · Sensors and defences",
+     "t": "CMDS MODE — <b>OFF</b>, CH, FL, JMR and RWR — <b>OFF</b>",
+     "want": {
+      "cmdsMode": "off",
+      "cmdsChaff": "off",
+      "cmdsFlare": "off",
+      "cmdsJmr": "off",
+      "cmdsRwr": "off"
+     }
+    },
+    {
+     "g": "2 · Sensors and defences",
+     "t": "RWR POWER — <b>OFF</b>, HMCS knob — <b>OFF</b>",
+     "want": {
+      "rwrPower": "off",
+      "hmcsInt": "off"
+     }
+    },
+    {
+     "g": "2 · Sensors and defences",
+     "t": "RDR ALT and FCR — <b>OFF</b>",
+     "want": {
+      "rdrAlt": "off",
+      "fcrPwr": "off"
+     }
+    },
+    {
+     "g": "2 · Sensors and defences",
+     "t": "RIGHT and LEFT HDPT — <b>OFF</b>",
+     "want": {
+      "rightHdpt": "off",
+      "leftHdpt": "off"
+     }
+    },
+    {
+     "g": "3 · Navigation and avionics",
+     "t": "IFF MASTER — <b>OFF</b>, C & I — <b>BACK UP</b>",
+     "want": {
+      "iffMaster": "off",
+      "cniKnob": "backup"
+     }
+    },
+    {
+     "g": "3 · Navigation and avionics",
+     "t": "MIDS LVT — <b>OFF</b>",
+     "note": "Not ZERO: that wipes it.",
+     "want": {
+      "midsLvt": "off"
+     }
+    },
+    {
+     "g": "3 · Navigation and avionics",
+     "t": "INS — <b>OFF</b>",
+     "note": "While the jet still has power. The next start needs a new alignment.",
+     "want": {
+      "insKnob": "off"
+     }
+    },
+    {
+     "g": "3 · Navigation and avionics",
+     "t": "SAI — <b>CAGED</b>",
+     "want": {
+      "saiCage": "caged"
+     }
+    },
+    {
+     "g": "3 · Navigation and avionics",
+     "t": "SYM wheel — <b>OFF</b>",
+     "want": {
+      "hudSym": "off"
+     }
+    },
+    {
+     "g": "3 · Navigation and avionics",
+     "t": "GPS, UFC, MFD, ST STA and MMC — <b>OFF</b>",
+     "note": "Before the engine: they need its cooling air.",
+     "want": {
+      "gpsSw": "off",
+      "ufcSw": "off",
+      "mfdSw": "off",
+      "stStaSw": "off",
+      "mmcSw": "off"
+     }
+    },
+    {
+     "g": "3 · Navigation and avionics",
+     "t": "COMM 1, COMM 2 and UHF — <b>OFF</b>",
+     "want": {
+      "comm1Vol": "off",
+      "comm2Vol": "off",
+      "uhfFunc": "off"
+     }
+    },
+    {
+     "g": "3 · Navigation and avionics",
+     "t": "Oxygen SUPPLY — <b>OFF</b>",
+     "want": {
+      "oxySupply": "off"
+     }
+    },
+    {
+     "g": "4 · Engine",
+     "t": "Throttle — <b>OFF</b>",
+     "note": "On the ground with the throttle off, the emergency power unit stays quiet when the generators drop out.",
+     "want": {
+      "throttle": "off"
+     },
+     "key": "RSHIFT + END"
+    },
+    {
+     "g": "4 · Engine",
+     "t": "Engine runs down, MAIN GEN and STBY GEN lights — <b>on</b>",
+     "check": "RPM and FTIT falling; both lights on the ELEC panel",
+     "look": [
+      "ltMainGen",
+      "ltStbyGen"
+     ]
+    },
+    {
+     "g": "5 · Power off",
+     "t": "Spider guard — <b>OPEN</b>, canopy switch — <b>UP</b>",
+     "note": "Before the battery goes.",
+     "want": {
+      "canopyGuard": "open",
+      "canopySw": "up"
+     }
+    },
+    {
+     "g": "5 · Power off",
+     "t": "JFS — check <b>OFF</b>",
+     "want": {
+      "jfsSw": "off"
+     }
+    },
+    {
+     "g": "5 · Power off",
+     "t": "MAIN PWR — <b>OFF</b>",
+     "note": "Last, when the RPM is down.",
+     "want": {
+      "mainPwr": "off"
+     }
+    }
+   ]
+  }
+ ],
+ "numbers": [
+  {
+   "what": "battery time limit",
+   "value": "5 minutes",
+   "page": 86
+  },
+  {
+   "what": "JFS RUN light after START",
+   "value": "within 30 seconds",
+   "page": 90
+  },
+  {
+   "what": "RPM on the JFS alone",
+   "value": "20-25 %",
+   "page": 91
+  },
+  {
+   "what": "throttle to IDLE at",
+   "value": "20-25 %",
+   "page": 91
+  },
+  {
+   "what": "light-off time",
+   "value": "within 10 seconds",
+   "page": 91
+  },
+  {
+   "what": "SEC caution out",
+   "value": "20 % RPM",
+   "page": 92
+  },
+  {
+   "what": "standby generator on line",
+   "value": "60 % RPM",
+   "page": 92
+  },
+  {
+   "what": "main generator after the standby generator",
+   "value": "5-10 seconds",
+   "page": 92
+  },
+  {
+   "what": "JFS drops out",
+   "value": "55 % RPM",
+   "page": 92
+  },
+  {
+   "what": "idle fuel flow",
+   "value": "700-1700 pph",
+   "page": 92
+  },
+  {
+   "what": "idle oil pressure",
+   "value": "15 psi minimum",
+   "page": 92
+  },
+  {
+   "what": "idle nozzle",
+   "value": "above 94 %",
+   "page": 92
+  },
+  {
+   "what": "idle RPM",
+   "value": "62-80 %",
+   "page": 92
+  },
+  {
+   "what": "idle FTIT",
+   "value": "650 °C or less",
+   "page": 92
+  },
+  {
+   "what": "hydraulic pressure",
+   "value": "2850-3250 psi",
+   "page": 92
+  },
+  {
+   "what": "FTIT limit during start",
+   "value": "935 °C",
+   "page": 138
+  },
+  {
+   "what": "FTIT limit, MIL and afterburner",
+   "value": "980 °C",
+   "page": 138
+  },
+  {
+   "what": "RPM limit, MIL and afterburner",
+   "value": "108 %",
+   "page": 138
+  },
+  {
+   "what": "oil pressure at MIL",
+   "value": "25-65 psi",
+   "page": 138
+  },
+  {
+   "what": "cold-start oil pressure",
+   "value": "up to 100 psi for 2 minutes",
+   "page": 138
+  },
+  {
+   "what": "normal INS alignment",
+   "value": "8 minutes",
+   "page": 96
+  },
+  {
+   "what": "stored heading alignment",
+   "value": "90 seconds",
+   "page": 96
+  },
+  {
+   "what": "time to confirm the position",
+   "value": "2 minutes",
+   "page": 97
+  },
+  {
+   "what": "INS status counts",
+   "value": "99, 90, 79, 70, 60 to 20, 10",
+   "page": 96
+  },
+  {
+   "what": "INS status with GPS",
+   "value": "6",
+   "page": 96
+  },
+  {
+   "what": "GPS time ready",
+   "value": "60 seconds after GPS on",
+   "page": 100
+  },
+  {
+   "what": "FLCS BIT",
+   "value": "45 seconds",
+   "page": 114
+  },
+  {
+   "what": "fuel gauge test",
+   "value": "2000 on both needles, 6000 total, +/- 100 lbs",
+   "page": 115
+  },
+  {
+   "what": "EPU fuel",
+   "value": "95-102 %",
+   "page": 117
+  },
+  {
+   "what": "parking brake lets go",
+   "value": "85 % RPM",
+   "page": 119
+  },
+  {
+   "what": "taxi speed",
+   "value": "25 kts, 10 kts in turns",
+   "page": 120
+  },
+  {
+   "what": "run-up",
+   "value": "90 % RPM",
+   "page": 122
+  },
+  {
+   "what": "nosewheel steering off",
+   "value": "70 kts",
+   "page": 123
+  },
+  {
+   "what": "takeoff speed table (lb: kt)",
+   "value": "20000: 128, 24000: 142, 28000: 156, 32000: 168, 36000: 178, 40000: 188, 44000: 198",
+   "page": 123
+  },
+  {
+   "what": "takeoff attitude",
+   "value": "8-12 degrees",
+   "page": 123
+  },
+  {
+   "what": "gear up before",
+   "value": "300 kts",
+   "page": 124
+  },
+  {
+   "what": "initial",
+   "value": "1500 ft, 300 kts",
+   "page": 128
+  },
+  {
+   "what": "break",
+   "value": "80 % RPM, 70 degrees of bank, 3-4 g",
+   "page": 128
+  },
+  {
+   "what": "downwind",
+   "value": "200-220 kts, 1500 ft",
+   "page": 129
+  },
+  {
+   "what": "approach AOA",
+   "value": "11 degrees",
+   "page": 129
+  },
+  {
+   "what": "on-speed AOA on the indexer",
+   "value": "13 degrees, green between 11 and 14",
+   "page": 35
+  },
+  {
+   "what": "final roll-out",
+   "value": "300 ft, 1 nm",
+   "page": 130
+  },
+  {
+   "what": "touchdown AOA",
+   "value": "13 degrees, never above 15",
+   "page": 131
+  },
+  {
+   "what": "nose down on the rollout",
+   "value": "100 kts",
+   "page": 132
+  },
+  {
+   "what": "nosewheel steering after landing",
+   "value": "below 30 kts",
+   "page": 132
+  },
+  {
+   "what": "AIM-120 station step / type step",
+   "value": "under 0.5 sec / over 0.5 sec",
+   "page": 555
+  }
+ ],
+ "systems": [
+  "Air bottles spin the jet fuel starter (JFS): START 1 spends one, START 2 both. The JFS reaches speed within 30 s, lights RUN, then turns the engine through the gearbox to 20-25 %.",
+  "Fuel is the throttle: OFF to IDLE at 20-25 %. Earlier gives a hot or hung start.",
+  "MAIN PWR: OFF, BATT, MAIN PWR. The battery alone lasts about 5 minutes. The generators only connect with MAIN PWR forward.",
+  "Order of lights as RPM rises: SEC out at 20 %, JFS switch drops to OFF at 55 %, ENGINE and STBY GEN out at 60 %, MAIN GEN out 5-10 s later.",
+  "On battery FLCS RLY is lit. Holding FLCS PWR TEST puts it out and lights TO FLCS, FLCS PMG and the four FLCS PWR lights. With the JFS running TO FLCS is lit, FLCS RLY and FLCS PMG are out.",
+  "Avionics need cooling air: engine running and AIR SOURCE at NORM first, otherwise the EQUIP HOT caution comes on.",
+  "INS status on the DED falls from 99 to 10; RDY steady at 70, flashing at 10. In a normal alignment the position must be confirmed with ENTR twice within 2 minutes or it stays degraded.",
+  "Datalink needs aligned INS, GPS on for 60 s, MIDS LVT on, then GPS TIME ON on the DED; COARSE becomes FINE.",
+  "The C & I knob at BACK UP leaves only the UHF backup panel for the radio; UFC gives control to the ICP.",
+  "The parking brake switch falls to ANTI-SKID above 85 % RPM.",
+  "Radar and radar altimeter do not transmit on the ground.",
+  "Nosewheel steering toggles with the same stick button that steps missiles in the air.",
+  "Trailing edge flaps follow the gear handle, there is no flap step.",
+  "EPU switch stays at NORM. With weight on wheels and the throttle OFF it does not start when the generators drop."
+ ],
+ "wrongStart": {
+  "masterArm": "arm",
+  "rdrAlt": "stby",
+  "probeHeat": "on",
+  "parkBrake": "off",
+  "cmdsMode": "auto",
+  "speedBrake": "open",
+  "ldgTaxiLt": "taxi"
+ },
+ "openQuestions": [
+  "Cold positions marked unknown: the guide only shows those switches after it has set them. That covers all avionics power switches except DL, MAP, INS and MIDS LVT, the CMDS and radio knobs, oxygen levers, ENG FEED, AIR SOURCE, STORES CONFIG, parking brake and the exterior lights.",
+  "MAIN PWR cold is taken as OFF from the dead cockpit on page 84. JFS, MASTER ARM, ENG CONT, IFF MASTER, C & I, MIDS, INS, HMCS, SAI, LEFT HDPT, DL, MAP, CMDS MWS, the landing and taxi light switch, the FLT CONTROL and TRIM switches and the open canopy with its open guard are read from pictures taken before the guide moves them.",
+  "C & I still points at BACK UP in the picture on page 102, after the step that sets it to UFC; the text on page 95 is followed.",
+  "MIDS LVT points at ON in the first picture on page 100 although the step says it should be OFF; pages 93 to 99 show it at OFF.",
+  "Parking brake release: 85 % RPM on pages 113 and 119, 80 % on page 33. 85 is used.",
+  "Approach AOA: the landing part flies 11 degrees, page 35 and the indexer drawing call 13 on speed.",
+  "The guide does not give idle numbers more exact than a range, or a time from JFS RUN to 20 %.",
+  "The guide opens the SMS page without saying which MFD; its picture matches the right MFD. The page does not say how to bring SMS up if it is not there.",
+  "The guide does not say which way the RWR POWER button or the radio knobs stand in a cold jet.",
+  "Shutdown is not in the guide. The order is the start-up reversed; ENG FEED and AIR SOURCE are left at NORM because their cold position is unknown. Whether the canopy motor needs the battery is not stated, so it is opened first.",
+  "Clearing faults on the TEST page (page 110) and the EPU safety pin (page 103) are marked as not simulated; they are kept as a check and a note."
+ ]
+}

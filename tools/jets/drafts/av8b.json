@@ -1,0 +1,3742 @@
+{
+ "id": "av8b",
+ "name": "AV-8B N/A Harrier II",
+ "guide": "AV-8B_Harrier",
+ "seats": 1,
+ "photos": [
+  {
+   "view": "front",
+   "label": "Front Panel",
+   "shows": "Option display unit, master mode buttons and MASTER ARM, both MPCDs with every button round them, up-front control, HUD panel, standby instruments, engine panel at the top right, RWR/EXP/ECM knobs, fuel panel",
+   "how": "Look straight ahead and a little down with the up-front control in the middle. The ODU at top left and the ECM knob at right must both be in frame. Stick out of the way, pilot body off with RSHIFT+P.",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "ped",
+   "label": "Centre Pedestal",
+   "shows": "FLIR, DMT, PRB HT and the INS mode knob with its printed ring",
+   "how": "Look down between the knees, straight on to the small panel under the standby instruments. The stick stands right in front of it: hide or move the stick, pilot body off with RSHIFT+P.",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "lfwd",
+   "label": "Flaps and Gear Panel",
+   "shows": "FLAPS power and mode switches with the angle window, ANTISKID, gear lever and gear lights, and the H2O switch on the small panel above",
+   "how": "Look forward and down to the left of the left knee, straight on to the panel (guide page 23 is the framing). Throttle fully aft, stick out of the way, pilot body off with RSHIFT+P.",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "lcon",
+   "label": "Left Console",
+   "shows": "FUEL panel, MAN FUEL, throttle slot with parking brake and cutoff levers, nozzle and STO STOP quadrant with the printed angles, JPTL, SAAHS panel, RPS/YAW",
+   "how": "Look down to the left, straight on to the console top. Throttle at OFF (guide page 73 and 71): moved forward it covers the YAW and Q FEEL switches. Pilot body off with RSHIFT+P.",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "lconAft",
+   "label": "Left Console, aft",
+   "shows": "ENG RPM SEL, EFC, LIDS, OXY, the striped fuel shutoff handle and the DECS switch on the wall",
+   "how": "Turn further left and back, past the elbow (guide page 16 is the framing). The oxygen hose on the console stays, so shift the head until ENG RPM and EFC are clear of it. Pilot body off with RSHIFT+P.",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "rcon",
+   "label": "Right Console",
+   "shows": "ELEC panel, caution light panel, hydraulic and accumulator gauges, canopy locking lever on the sill",
+   "how": "Look down to the right, far enough back that the canopy locking lever and the ELEC panel are both in frame. Canopy open, pilot body off with RSHIFT+P.",
+   "state": "cold and dark, daylight"
+  }
+ ],
+ "controls": [
+  {
+   "id": "canopyLock",
+   "name": "Canopy locking lever",
+   "kind": "lever",
+   "states": [
+    "aft",
+    "fwd"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "right canopy sill, ahead of the caution panel",
+   "page": 70
+  },
+  {
+   "id": "canopy",
+   "name": "Canopy handle",
+   "kind": "lever",
+   "states": [
+    "open",
+    "closed"
+   ],
+   "cold": "open",
+   "view": "none",
+   "panel": "handle on the right side of the canopy frame (LCTRL + C)",
+   "page": 70
+  },
+  {
+   "id": "lids",
+   "name": "LIDS switch",
+   "kind": "sw",
+   "states": [
+    "norm",
+    "ret"
+   ],
+   "cold": "norm",
+   "view": "lconAft",
+   "panel": "engine panel, aft left console",
+   "page": 71
+  },
+  {
+   "id": "oxySw",
+   "name": "OXY switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "lconAft",
+   "panel": "engine panel, aft left console",
+   "page": 71
+  },
+  {
+   "id": "sasPitch",
+   "name": "SAS PITCH switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "SAAHS panel, forward left console",
+   "page": 71
+  },
+  {
+   "id": "sasRoll",
+   "name": "SAS ROLL switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "SAAHS panel, forward left console",
+   "page": 71
+  },
+  {
+   "id": "sasYaw",
+   "name": "SAS YAW switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "SAAHS panel, forward left console",
+   "page": 71
+  },
+  {
+   "id": "qFeel",
+   "name": "Q FEEL switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "SAAHS panel, forward left console",
+   "page": 71
+  },
+  {
+   "id": "rpsYaw",
+   "name": "RPS/YAW switch (rudder pedal shaker)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on",
+    "test"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "forward left console, ahead of the SAAHS panel",
+   "page": 71
+  },
+  {
+   "id": "antiSkid",
+   "name": "ANTISKID switch",
+   "kind": "sw",
+   "states": [
+    "nws",
+    "on",
+    "test"
+   ],
+   "cold": "unknown",
+   "view": "lfwd",
+   "panel": "flaps and gear panel, left of the main panel",
+   "page": 71
+  },
+  {
+   "id": "parkBrake",
+   "name": "Parking brake lever",
+   "kind": "lever",
+   "states": [
+    "aft",
+    "fwd"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "slot outboard of the throttle; aft is engaged",
+   "page": 73
+  },
+  {
+   "id": "battSw",
+   "name": "BATT switch",
+   "kind": "sw",
+   "states": [
+    "alert",
+    "off",
+    "batt"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "ELEC panel, forward right console",
+   "page": 73
+  },
+  {
+   "id": "genSw",
+   "name": "GEN switch",
+   "kind": "sw",
+   "states": [
+    "test",
+    "off",
+    "gen"
+   ],
+   "cold": "unknown",
+   "view": "rcon",
+   "panel": "ELEC panel, forward right console",
+   "page": 73
+  },
+  {
+   "id": "engRpm",
+   "name": "ENG RPM SEL switch",
+   "kind": "sw",
+   "states": [
+    "low",
+    "hi"
+   ],
+   "cold": "low",
+   "view": "lconAft",
+   "panel": "engine panel, aft left console",
+   "page": 74
+  },
+  {
+   "id": "efc",
+   "name": "EFC switch",
+   "kind": "sw",
+   "states": [
+    "pos2",
+    "pos1"
+   ],
+   "cold": "pos2",
+   "view": "lconAft",
+   "panel": "engine panel, aft left console",
+   "page": 74
+  },
+  {
+   "id": "lPump",
+   "name": "Left fuel PUMP switch",
+   "kind": "sw",
+   "states": [
+    "dcopr",
+    "off",
+    "norm"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "FUEL panel, left console",
+   "page": 74
+  },
+  {
+   "id": "rPump",
+   "name": "Right fuel PUMP switch",
+   "kind": "sw",
+   "states": [
+    "dcopr",
+    "off",
+    "norm"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "FUEL panel, left console",
+   "page": 74
+  },
+  {
+   "id": "fuelProp",
+   "name": "FUEL PROP switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "lcon",
+   "panel": "FUEL panel, left console",
+   "page": 74
+  },
+  {
+   "id": "jptl",
+   "name": "JPTL switch",
+   "kind": "sw",
+   "states": [
+    "on",
+    "off"
+   ],
+   "cold": "on",
+   "view": "lcon",
+   "panel": "left console, inboard of the throttle slot (aft is ON)",
+   "page": 74
+  },
+  {
+   "id": "manFuel",
+   "name": "MAN FUEL switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "lcon",
+   "panel": "striped panel beside the throttle slot",
+   "page": 74
+  },
+  {
+   "id": "throttle",
+   "name": "Throttle",
+   "kind": "lever",
+   "states": [
+    "off",
+    "idle",
+    "full"
+   ],
+   "cold": "off",
+   "view": "none",
+   "panel": "left console",
+   "page": 74
+  },
+  {
+   "id": "cutoff",
+   "name": "Throttle cutoff lever",
+   "kind": "lever",
+   "states": [
+    "rest",
+    "lifted"
+   ],
+   "cold": "rest",
+   "view": "lcon",
+   "panel": "behind the throttle grip, next to the parking brake lever",
+   "page": 78
+  },
+  {
+   "id": "nozzle",
+   "name": "Nozzle lever",
+   "kind": "lever",
+   "states": [
+    "aft",
+    "10",
+    "25",
+    "45",
+    "60",
+    "82",
+    "braking"
+   ],
+   "cold": "aft",
+   "view": "lcon",
+   "panel": "nozzle quadrant, left console; angle on the NOZ dial and as N in the HUD",
+   "page": 74
+  },
+  {
+   "id": "stoStop",
+   "name": "STO STOP lever",
+   "kind": "lever",
+   "states": [
+    "clear",
+    "35",
+    "40",
+    "45",
+    "50",
+    "55",
+    "60",
+    "65",
+    "70",
+    "75"
+   ],
+   "cold": "clear",
+   "view": "lcon",
+   "panel": "nozzle quadrant, left console",
+   "page": 101
+  },
+  {
+   "id": "fuelShut",
+   "name": "Fuel shutoff handle (yellow and black)",
+   "kind": "lever",
+   "states": [
+    "up",
+    "down"
+   ],
+   "cold": "unknown",
+   "view": "lconAft",
+   "panel": "left wall above the engine panel; down is ON",
+   "page": 74
+  },
+  {
+   "id": "decs",
+   "name": "DECS switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "lconAft",
+   "panel": "left wall, aft of the fuel shutoff handle",
+   "page": 74
+  },
+  {
+   "id": "apuGen",
+   "name": "APU GEN switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on",
+    "reset"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "ELEC panel, forward right console",
+   "page": 75
+  },
+  {
+   "id": "engStart",
+   "name": "ENG ST switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "start"
+   ],
+   "cold": "off",
+   "view": "rcon",
+   "panel": "ELEC panel, forward right console",
+   "page": 76
+  },
+  {
+   "id": "masterWarn",
+   "name": "MASTER WARNING light, push to reset",
+   "kind": "lamp",
+   "states": [
+    "out",
+    "lit"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "top right of the up-front control",
+   "page": 75
+  },
+  {
+   "id": "mpcdLBrt",
+   "name": "Left MPCD brightness knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "brt"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "top of the left MPCD",
+   "page": 75
+  },
+  {
+   "id": "mpcdRBrt",
+   "name": "Right MPCD brightness knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "brt"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "top of the right MPCD",
+   "page": 75
+  },
+  {
+   "id": "rR1",
+   "name": "Right MPCD, right side, 1st button (ENG on the menu)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "right MPCD",
+   "page": 75
+  },
+  {
+   "id": "rB3",
+   "name": "Right MPCD, bottom row, 3rd button (MENU)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "right MPCD",
+   "page": 75
+  },
+  {
+   "id": "rB5",
+   "name": "Right MPCD, bottom row, 5th button (ABRT on the STO page)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "right MPCD",
+   "page": 106
+  },
+  {
+   "id": "rT1",
+   "name": "Right MPCD, top row, 1st button (VL on the VREST page)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "right MPCD",
+   "page": 138
+  },
+  {
+   "id": "rT2",
+   "name": "Right MPCD, top row, 2nd button (VTO on the VREST page)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "right MPCD",
+   "page": 111
+  },
+  {
+   "id": "rT3",
+   "name": "Right MPCD, top row, 3rd button (VREST on the menu, STO on the VREST page)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "right MPCD",
+   "page": 105
+  },
+  {
+   "id": "lL4",
+   "name": "Left MPCD, left side, 4th button (EHSD on the menu, DATA on the EHSD)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "left MPCD",
+   "page": 79
+  },
+  {
+   "id": "lB5",
+   "name": "Left MPCD, bottom row, 5th button (A/C on the DATA page)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "left MPCD",
+   "page": 82
+  },
+  {
+   "id": "seatSafe",
+   "name": "Seat ground safety lever",
+   "kind": "lever",
+   "states": [
+    "up",
+    "down"
+   ],
+   "cold": "up",
+   "view": "none",
+   "panel": "right side of the seat",
+   "page": 79
+  },
+  {
+   "id": "flapPwr",
+   "name": "FLAPS power switch",
+   "kind": "sw",
+   "states": [
+    "reset",
+    "on",
+    "off"
+   ],
+   "cold": "unknown",
+   "view": "lfwd",
+   "panel": "flaps and gear panel, left of the main panel",
+   "page": 79
+  },
+  {
+   "id": "flapMode",
+   "name": "FLAPS mode switch",
+   "kind": "sw",
+   "states": [
+    "stol",
+    "auto",
+    "cruise"
+   ],
+   "cold": "unknown",
+   "view": "lfwd",
+   "panel": "flaps and gear panel, left of the main panel",
+   "page": 79
+  },
+  {
+   "id": "rwrKnob",
+   "name": "RWR knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "on",
+    "vol"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "right edge of the main panel, beside the right MPCD",
+   "page": 79
+  },
+  {
+   "id": "expKnob",
+   "name": "EXP knob (chaff and flares)",
+   "kind": "knob",
+   "states": [
+    "off",
+    "aut",
+    "up",
+    "dwn",
+    "rwr"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "right edge of the main panel, beside the right MPCD",
+   "page": 79
+  },
+  {
+   "id": "ecmKnob",
+   "name": "ECM knob (jammer pod)",
+   "kind": "knob",
+   "states": [
+    "off",
+    "stby",
+    "bit",
+    "rcv",
+    "rpt"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "right edge of the main panel, beside the right MPCD",
+   "page": 79
+  },
+  {
+   "id": "ufcBrt",
+   "name": "UFC BRT knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "brt"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "top right of the up-front control",
+   "page": 82
+  },
+  {
+   "id": "odu1",
+   "name": "ODU option 1 button (right column, top)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "option display unit, above the left MPCD",
+   "page": 28
+  },
+  {
+   "id": "odu2",
+   "name": "ODU option 2 button (right column, middle)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "option display unit, above the left MPCD",
+   "page": 28
+  },
+  {
+   "id": "odu3",
+   "name": "ODU option 3 button (right column, bottom)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "option display unit, above the left MPCD",
+   "page": 28
+  },
+  {
+   "id": "odu4",
+   "name": "ODU option 4 button (left column, top)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "option display unit, above the left MPCD",
+   "page": 28
+  },
+  {
+   "id": "odu5",
+   "name": "ODU option 5 button (left column, bottom)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "option display unit, above the left MPCD",
+   "page": 28
+  },
+  {
+   "id": "ufcPad",
+   "name": "UFC number keys",
+   "kind": "push",
+   "states": [
+    "clear",
+    "typed"
+   ],
+   "cold": "clear",
+   "view": "front",
+   "panel": "up-front control",
+   "page": 38
+  },
+  {
+   "id": "ufcEnt",
+   "name": "UFC ENT key",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "up-front control",
+   "page": 38
+  },
+  {
+   "id": "ufcAlt",
+   "name": "UFC ALT key",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "up-front control, bottom row",
+   "page": 92
+  },
+  {
+   "id": "ufcOnOff",
+   "name": "UFC ON/OFF key",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "front",
+   "panel": "up-front control, right column",
+   "page": 92
+  },
+  {
+   "id": "insKnob",
+   "name": "INS mode knob",
+   "kind": "knob",
+   "states": [
+    "test",
+    "off",
+    "sea",
+    "gnd",
+    "nav",
+    "ifa",
+    "gyro",
+    "gb"
+   ],
+   "cold": "off",
+   "view": "ped",
+   "panel": "centre pedestal",
+   "page": 85
+  },
+  {
+   "id": "comm1Vol",
+   "name": "COMM 1 volume knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "set"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "up-front control, left side",
+   "page": 91
+  },
+  {
+   "id": "comm2Vol",
+   "name": "COMM 2 volume knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "set"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "up-front control, right side",
+   "page": 91
+  },
+  {
+   "id": "comm1Ch",
+   "name": "COMM 1 channel knob",
+   "kind": "knob",
+   "states": [
+    "asfound",
+    "set"
+   ],
+   "cold": "asfound",
+   "view": "front",
+   "panel": "up-front control, lower left",
+   "page": 91
+  },
+  {
+   "id": "comm2Ch",
+   "name": "COMM 2 channel knob",
+   "kind": "knob",
+   "states": [
+    "asfound",
+    "set"
+   ],
+   "cold": "asfound",
+   "view": "front",
+   "panel": "up-front control, lower right",
+   "page": 91
+  },
+  {
+   "id": "hudSym",
+   "name": "HUD SYM BRT knob",
+   "kind": "knob",
+   "states": [
+    "off",
+    "set"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "HUD panel, under the up-front control",
+   "page": 91
+  },
+  {
+   "id": "hudVidBrt",
+   "name": "VIDEO BRT knob",
+   "kind": "knob",
+   "states": [
+    "low",
+    "set"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "HUD panel, under the up-front control",
+   "page": 91
+  },
+  {
+   "id": "hudVidCont",
+   "name": "VIDEO CONT knob",
+   "kind": "knob",
+   "states": [
+    "low",
+    "set"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "HUD panel, under the up-front control",
+   "page": 91
+  },
+  {
+   "id": "altSel",
+   "name": "HUD ALT switch",
+   "kind": "sw",
+   "states": [
+    "rdr",
+    "baro"
+   ],
+   "cold": "baro",
+   "view": "front",
+   "panel": "HUD panel, under the up-front control",
+   "page": 92
+  },
+  {
+   "id": "flirSw",
+   "name": "FLIR switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "ped",
+   "panel": "centre pedestal",
+   "page": 91
+  },
+  {
+   "id": "dmtSw",
+   "name": "DMT switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "ped",
+   "panel": "centre pedestal",
+   "page": 91
+  },
+  {
+   "id": "prbHeat",
+   "name": "PRB HT switch",
+   "kind": "sw",
+   "states": [
+    "auto",
+    "ht"
+   ],
+   "cold": "auto",
+   "view": "ped",
+   "panel": "centre pedestal",
+   "page": 91
+  },
+  {
+   "id": "chocks",
+   "name": "Wheel chocks (radio menu, not a cockpit switch)",
+   "kind": "push",
+   "states": [
+    "removed",
+    "placed"
+   ],
+   "cold": "placed",
+   "view": "none",
+   "panel": "radio menu: \\ then F8 ground crew, F4 wheel chocks",
+   "page": 93
+  },
+  {
+   "id": "gndPwr",
+   "name": "Ground power and SINS cable (radio menu, not a cockpit switch)",
+   "kind": "push",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "none",
+   "panel": "radio menu: \\ then F8 ground crew, F2 ground electric power",
+   "page": 88
+  },
+  {
+   "id": "vstolBtn",
+   "name": "VSTOL master mode button",
+   "kind": "push",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "left edge of the main panel, above FLR SAL",
+   "page": 95
+  },
+  {
+   "id": "stabTrim",
+   "name": "Stabilator trim (stick hat, read on STAB)",
+   "kind": "knob",
+   "states": [
+    "0",
+    "2dn",
+    "4dn"
+   ],
+   "cold": "0",
+   "view": "none",
+   "panel": "trim hat on the stick; STAB window on the engine panel, upper right",
+   "page": 95
+  },
+  {
+   "id": "nws",
+   "name": "Nosewheel steering button (hold, LWIN + N)",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "none",
+   "panel": "stick",
+   "page": 96
+  },
+  {
+   "id": "baroKnob",
+   "name": "Standby altimeter pressure knob",
+   "kind": "knob",
+   "states": [
+    "asfound",
+    "set"
+   ],
+   "cold": "asfound",
+   "view": "front",
+   "panel": "standby altimeter, lower left corner",
+   "page": 105
+  },
+  {
+   "id": "h2oSw",
+   "name": "H2O switch",
+   "kind": "sw",
+   "states": [
+    "ldg",
+    "off",
+    "to"
+   ],
+   "cold": "unknown",
+   "view": "lfwd",
+   "panel": "small panel above the flaps panel, left of the armament panel",
+   "page": 101
+  },
+  {
+   "id": "gear",
+   "name": "Landing gear lever",
+   "kind": "lever",
+   "states": [
+    "down",
+    "up"
+   ],
+   "cold": "down",
+   "view": "lfwd",
+   "panel": "flaps and gear panel, left of the main panel",
+   "page": 102
+  },
+  {
+   "id": "speedBrake",
+   "name": "Speed brake switch",
+   "kind": "sw",
+   "states": [
+    "in",
+    "out"
+   ],
+   "cold": "unknown",
+   "view": "none",
+   "panel": "throttle grip",
+   "page": 21
+  },
+  {
+   "id": "masterArm",
+   "name": "MASTER ARM switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "left edge of the main panel, below FLR SAL",
+   "page": 389
+  },
+  {
+   "id": "aaSel",
+   "name": "Air-to-air weapon select switch",
+   "kind": "sw",
+   "states": [
+    "rest",
+    "seam",
+    "bore",
+    "gun"
+   ],
+   "cold": "rest",
+   "view": "none",
+   "panel": "stick, thumb switch",
+   "page": 389
+  },
+  {
+   "id": "trigger",
+   "name": "Trigger",
+   "kind": "push",
+   "states": [
+    "out",
+    "in"
+   ],
+   "cold": "out",
+   "view": "none",
+   "panel": "front of the stick",
+   "page": 390
+  }
+ ],
+ "procedures": [
+  {
+   "id": "cold-start",
+   "phase": "startup",
+   "crew": "pilot",
+   "name": "Cold start, ashore",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Before power",
+     "t": "Canopy locking lever — <b>AFT</b>, unlocked",
+     "note": "The canopy will not come down on a locked lever.",
+     "want": {
+      "canopyLock": "aft"
+     },
+     "page": 70
+    },
+    {
+     "g": "1 · Before power",
+     "t": "Canopy handle — <b>CLOSE</b> (LCTRL + C)",
+     "want": {
+      "canopy": "closed"
+     },
+     "page": 70
+    },
+    {
+     "g": "1 · Before power",
+     "t": "Canopy locking lever — <b>FORWARD</b>, locked",
+     "want": {
+      "canopyLock": "fwd"
+     },
+     "page": 70
+    },
+    {
+     "g": "1 · Before power",
+     "t": "LIDS — <b>NORM</b> (aft)",
+     "note": "The strakes and fence under the belly that catch the jet’s own exhaust in the hover.",
+     "want": {
+      "lids": "norm"
+     },
+     "page": 71
+    },
+    {
+     "g": "1 · Before power",
+     "t": "OXY — <b>ON</b> (forward)",
+     "want": {
+      "oxySw": "on"
+     },
+     "page": 71
+    },
+    {
+     "g": "1 · Before power",
+     "t": "SAS PITCH — <b>ON</b> (forward)",
+     "note": "Three switches, one for each axis. They steady the jet, most of all at low speed.",
+     "want": {
+      "sasPitch": "on"
+     },
+     "page": 71
+    },
+    {
+     "g": "1 · Before power",
+     "t": "SAS ROLL — <b>ON</b> (forward)",
+     "want": {
+      "sasRoll": "on"
+     },
+     "page": 71
+    },
+    {
+     "g": "1 · Before power",
+     "t": "SAS YAW — <b>ON</b> (forward)",
+     "want": {
+      "sasYaw": "on"
+     },
+     "page": 71
+    },
+    {
+     "g": "1 · Before power",
+     "t": "Q FEEL — <b>ON</b> (forward)",
+     "note": "Makes the stick heavier as you go faster.",
+     "want": {
+      "qFeel": "on"
+     },
+     "page": 71
+    },
+    {
+     "g": "1 · Before power",
+     "t": "RPS/YAW — <b>ON</b> (middle)",
+     "note": "Shakes a rudder pedal when the jet slips sideways at low speed.",
+     "want": {
+      "rpsYaw": "on"
+     },
+     "page": 71
+    },
+    {
+     "g": "1 · Before power",
+     "t": "ANTISKID — <b>ON</b> (middle)",
+     "note": "On the ship it is NWS, all the way down, instead.",
+     "want": {
+      "antiSkid": "on"
+     },
+     "page": 71
+    },
+    {
+     "g": "2 · Power",
+     "t": "Parking brake — <b>AFT</b>, on",
+     "note": "Click the slot ahead of it. It also stops the throttle at ground idle, and the INS needs a jet that does not move.",
+     "want": {
+      "parkBrake": "aft"
+     },
+     "page": 73
+    },
+    {
+     "g": "2 · Power",
+     "t": "BATT — <b>BATT</b> (forward)",
+     "want": {
+      "battSw": "batt"
+     },
+     "page": 73
+    },
+    {
+     "g": "2 · Power",
+     "t": "GEN — <b>GEN</b> (forward)",
+     "want": {
+      "genSw": "gen"
+     },
+     "page": 73
+    },
+    {
+     "g": "2 · Power",
+     "t": "Battery at least 24.5 volts",
+     "note": "Less than that, and it may not get through a start.",
+     "check": "BATT VOLTS dial, left end of the ELEC panel",
+     "page": 73
+    },
+    {
+     "g": "3 · Engine set-up",
+     "t": "ENG RPM SEL — <b>LOW</b> (aft)",
+     "note": "The RPM window then shows the fan. The idle figure further down is a fan figure.",
+     "want": {
+      "engRpm": "low"
+     },
+     "page": 74
+    },
+    {
+     "g": "3 · Engine set-up",
+     "t": "EFC — <b>POS 2</b> (aft)",
+     "note": "Chooses which of the two engine computers does the work.",
+     "want": {
+      "efc": "pos2"
+     },
+     "page": 74
+    },
+    {
+     "g": "3 · Engine set-up",
+     "t": "Left and right fuel PUMP — <b>NORM</b> (forward)",
+     "want": {
+      "lPump": "norm",
+      "rPump": "norm"
+     },
+     "page": 74
+    },
+    {
+     "g": "3 · Engine set-up",
+     "t": "FUEL PROP — <b>ON</b> (forward)",
+     "note": "Keeps the left and right tanks level.",
+     "want": {
+      "fuelProp": "on"
+     },
+     "page": 74
+    },
+    {
+     "g": "3 · Engine set-up",
+     "t": "JPTL — <b>ON</b> (aft)",
+     "note": "Backwards from the switches around it. It keeps the engine from getting too hot.",
+     "want": {
+      "jptl": "on"
+     },
+     "page": 74
+    },
+    {
+     "g": "3 · Engine set-up",
+     "t": "MAN FUEL — <b>OFF</b> (aft)",
+     "want": {
+      "manFuel": "off"
+     },
+     "page": 74
+    },
+    {
+     "g": "3 · Engine set-up",
+     "t": "Throttle — <b>OFF</b>, all the way back",
+     "note": "If it is anywhere else the engine computer refuses to start. To get it back from idle, lift the cutoff lever behind it first.",
+     "want": {
+      "throttle": "off"
+     },
+     "page": 74
+    },
+    {
+     "g": "3 · Engine set-up",
+     "t": "Nozzle lever — <b>AFT</b>",
+     "note": "Anywhere between fully aft and 10 degrees will do.",
+     "want": {
+      "nozzle": "aft"
+     },
+     "page": 74
+    },
+    {
+     "g": "3 · Engine set-up",
+     "t": "Fuel shutoff handle — <b>DOWN</b>, on",
+     "note": "It locks there. LWIN + F lets it go again.",
+     "want": {
+      "fuelShut": "down"
+     },
+     "page": 74
+    },
+    {
+     "g": "3 · Engine set-up",
+     "t": "DECS — <b>ON</b>",
+     "note": "Power for the engine computers.",
+     "want": {
+      "decs": "on"
+     },
+     "page": 74
+    },
+    {
+     "g": "4 · Displays",
+     "t": "If you have time, APU GEN — <b>ON</b>",
+     "note": "Spares the battery. Without it, go straight on: the engine starts either way.",
+     "want": {
+      "apuGen": "on"
+     },
+     "page": 75
+    },
+    {
+     "g": "4 · Displays",
+     "t": "APU light on",
+     "note": "Skip this one if you left APU GEN off.",
+     "check": "APU on the caution panel, lower right",
+     "page": 75
+    },
+    {
+     "g": "4 · Displays",
+     "t": "APU GEN light out",
+     "note": "It would mean that the APU runs and its generator does not.",
+     "check": "APU GEN on the caution panel, left column",
+     "page": 75
+    },
+    {
+     "g": "4 · Displays",
+     "t": "MASTER WARNING — <b>PUSH</b> to quiet the voice",
+     "want": {
+      "masterWarn": "out"
+     },
+     "page": 75
+    },
+    {
+     "g": "4 · Displays",
+     "t": "Both MPCD brightness knobs — <b>UP</b> from OFF",
+     "note": "The knob is the on switch too.",
+     "want": {
+      "mpcdLBrt": "brt",
+      "mpcdRBrt": "brt"
+     },
+     "page": 75
+    },
+    {
+     "g": "4 · Displays",
+     "t": "Right MPCD — push <b>ENG</b>",
+     "note": "Top button on the right side of the menu page. The page shows both spools and the jet pipe temperature.",
+     "want": {
+      "rR1": "in"
+     },
+     "page": 75
+    },
+    {
+     "g": "5 · Engine start",
+     "t": "ENG ST — <b>ENG ST</b> (forward)",
+     "note": "From nothing, the starter lights in about 5 seconds and then turns the engine. With the APU running it first slows down for some 10 seconds, and APU GEN goes OFF by itself.",
+     "want": {
+      "engStart": "start"
+     },
+     "page": 76
+    },
+    {
+     "g": "5 · Engine start",
+     "t": "RPM begins to rise — throttle to <b>IDLE</b>",
+     "note": "The parking brake stops the lever at ground idle.",
+     "want": {
+      "throttle": "idle"
+     },
+     "page": 76
+    },
+    {
+     "g": "5 · Engine start",
+     "t": "ENG ST back at OFF before 15% RPM",
+     "note": "It drops back on its own. If it stays forward, pull it back yourself: the starter is damaged by running on.",
+     "want": {
+      "engStart": "off"
+     },
+     "page": 76
+    },
+    {
+     "g": "5 · Engine start",
+     "t": "RPM settles between 28.4 and 29%",
+     "check": "RPM window at the top right of the panel, or FAN RPM on the ENG page",
+     "page": 76
+    },
+    {
+     "g": "5 · Engine start",
+     "t": "Jet pipe temperature stays below 545 °C",
+     "note": "About 400 °C is normal once it has settled.",
+     "check": "JPT window, below RPM",
+     "page": 76
+    },
+    {
+     "g": "6 · After start",
+     "t": "OIL light out",
+     "check": "OIL on the caution panel, right column",
+     "page": 77
+    },
+    {
+     "g": "6 · After start",
+     "t": "HYD 1 and HYD 2 at 3000 psi, 200 either way",
+     "note": "The window counts in tens, so it reads 300.",
+     "check": "Hydraulic gauge, left of the caution panel",
+     "page": 77
+    },
+    {
+     "g": "6 · After start",
+     "t": "Brake accumulator at 3000 psi, 200 either way",
+     "check": "ACCUMULATOR dial, below the hydraulic gauge",
+     "page": 77
+    },
+    {
+     "g": "6 · After start",
+     "t": "Nozzle lever — <b>10°</b>",
+     "note": "Points the hot exhaust away from the flaps and the tail.",
+     "want": {
+      "nozzle": "10"
+     },
+     "page": 77
+    },
+    {
+     "g": "6 · After start",
+     "t": "Seat safety lever — <b>DOWN</b>",
+     "note": "The yellow bar on the right of the seat. Down, the seat is live.",
+     "want": {
+      "seatSafe": "down"
+     },
+     "page": 79
+    },
+    {
+     "g": "6 · After start",
+     "t": "FLAPS power — <b>ON</b> (middle)",
+     "want": {
+      "flapPwr": "on"
+     },
+     "page": 79
+    },
+    {
+     "g": "6 · After start",
+     "t": "FLAPS mode — <b>CRUISE</b> (up)",
+     "note": "The window beside it goes to 05.",
+     "want": {
+      "flapMode": "cruise"
+     },
+     "page": 79
+    },
+    {
+     "g": "6 · After start",
+     "t": "RWR — <b>ON</b>",
+     "note": "Turn further for more volume.",
+     "want": {
+      "rwrKnob": "on"
+     },
+     "page": 79
+    },
+    {
+     "g": "6 · After start",
+     "t": "EXP — <b>AUT</b>",
+     "want": {
+      "expKnob": "aut"
+     },
+     "page": 79
+    },
+    {
+     "g": "6 · After start",
+     "t": "ECM — <b>STBY</b>",
+     "note": "Warms up the jammer pod without transmitting.",
+     "want": {
+      "ecmKnob": "stby"
+     },
+     "page": 79
+    },
+    {
+     "g": "6 · After start",
+     "t": "Left MPCD — push <b>EHSD</b>",
+     "note": "Fourth button down on the left side. The map page comes up, dark until the INS knows where it is.",
+     "want": {
+      "lL4": "in"
+     },
+     "page": 79
+    },
+    {
+     "g": "7 · INS alignment",
+     "t": "Parking brake still <b>AFT</b>, INS knob still at <b>OFF</b>",
+     "note": "Move during the alignment and you begin again.",
+     "want": {
+      "parkBrake": "aft",
+      "insKnob": "off"
+     },
+     "page": 82
+    },
+    {
+     "g": "7 · INS alignment",
+     "t": "UFC BRT knob — <b>BRT</b>",
+     "note": "Without it you cannot see what you type.",
+     "want": {
+      "ufcBrt": "brt"
+     },
+     "page": 82
+    },
+    {
+     "g": "7 · INS alignment",
+     "t": "Left MPCD — push <b>DATA</b>",
+     "note": "Same button as before, fourth on the left. With PRE-ALIGNED ticked in the special options, go straight on to the INS knob.",
+     "want": {
+      "lL4": "in"
+     },
+     "page": 82
+    },
+    {
+     "g": "7 · INS alignment",
+     "t": "Left MPCD — push <b>A/C</b>",
+     "note": "Last button of the bottom row. The position reads all noughts.",
+     "want": {
+      "lB5": "in"
+     },
+     "page": 82
+    },
+    {
+     "g": "7 · INS alignment",
+     "t": "Kneeboard — read your position and variation (RSHIFT + K)",
+     "note": "Bottom of the worksheet page: latitude, longitude, magnetic variation.",
+     "check": "Kneeboard, Initial Position",
+     "page": 83
+    },
+    {
+     "g": "7 · INS alignment",
+     "t": "ODU <b>POS</b> — push",
+     "note": "A colon in front of the word means it is selected.",
+     "want": {
+      "odu1": "in"
+     },
+     "page": 84
+    },
+    {
+     "g": "7 · INS alignment",
+     "t": "Type the latitude: 2 for north, then 421058, then <b>ENT</b>",
+     "note": "Degrees, minutes, seconds. The number is the guide’s example; use your own.",
+     "want": {
+      "ufcPad": "typed",
+      "ufcEnt": "in"
+     },
+     "page": 84
+    },
+    {
+     "g": "7 · INS alignment",
+     "t": "ODU <b>POS</b> — push again",
+     "note": "It moves on to the longitude.",
+     "want": {
+      "odu1": "in"
+     },
+     "page": 84
+    },
+    {
+     "g": "7 · INS alignment",
+     "t": "Type the longitude: 6 for east, then 0422841, then <b>ENT</b>",
+     "note": "Three figures for the degrees, so do not leave out the nought in front.",
+     "want": {
+      "ufcPad": "typed",
+      "ufcEnt": "in"
+     },
+     "page": 84
+    },
+    {
+     "g": "7 · INS alignment",
+     "t": "ODU <b>MVAR</b> — push, type 6 for east, 6.2, then <b>ENT</b>",
+     "want": {
+      "odu2": "in",
+      "ufcPad": "typed",
+      "ufcEnt": "in"
+     },
+     "page": 84
+    },
+    {
+     "g": "7 · INS alignment",
+     "t": "INS knob — <b>GND</b>",
+     "note": "Alignment starts. The middle of the page says ATT NOT OK for a minute or two.",
+     "want": {
+      "insKnob": "gnd"
+     },
+     "page": 85
+    },
+    {
+     "g": "7 · INS alignment",
+     "t": "Wait for QUAL 0.7 OK",
+     "note": "The figure falls from about 90 while the time counts up. The guide’s own took a little under three minutes.",
+     "check": "Middle of the left MPCD",
+     "page": 85
+    },
+    {
+     "g": "7 · INS alignment",
+     "t": "INS knob — <b>IFA</b>",
+     "note": "From now on GPS corrects it.",
+     "want": {
+      "insKnob": "ifa"
+     },
+     "page": 86
+    },
+    {
+     "g": "7 · INS alignment",
+     "t": "Left MPCD — push <b>DATA</b> to leave the page",
+     "note": "The box round DATA goes and the map is clear.",
+     "want": {
+      "lL4": "in"
+     },
+     "page": 86
+    },
+    {
+     "g": "7 · INS alignment",
+     "t": "Map brightness — as you like it",
+     "note": "Four rockers at the corners: DAY/NGT, SYM, GAIN and CONT.",
+     "check": "Left MPCD, map easy to read",
+     "page": 86
+    },
+    {
+     "g": "8 · Radios and HUD",
+     "t": "COMM 1 and COMM 2 volume — <b>UP</b>",
+     "note": "The knob switches the radio on too.",
+     "want": {
+      "comm1Vol": "set",
+      "comm2Vol": "set"
+     },
+     "page": 91
+    },
+    {
+     "g": "8 · Radios and HUD",
+     "t": "COMM 1 and COMM 2 channels — <b>SET</b>",
+     "note": "The big round knobs at the bottom corners.",
+     "want": {
+      "comm1Ch": "set",
+      "comm2Ch": "set"
+     },
+     "page": 91
+    },
+    {
+     "g": "8 · Radios and HUD",
+     "t": "HUD SYM BRT — <b>UP</b> from OFF",
+     "want": {
+      "hudSym": "set"
+     },
+     "page": 91
+    },
+    {
+     "g": "8 · Radios and HUD",
+     "t": "VIDEO BRT — <b>SET</b>",
+     "want": {
+      "hudVidBrt": "set"
+     },
+     "page": 91
+    },
+    {
+     "g": "8 · Radios and HUD",
+     "t": "VIDEO CONT — <b>SET</b>",
+     "want": {
+      "hudVidCont": "set"
+     },
+     "page": 91
+    },
+    {
+     "g": "8 · Radios and HUD",
+     "t": "FLIR — <b>ON</b> (up)",
+     "want": {
+      "flirSw": "on"
+     },
+     "page": 91
+    },
+    {
+     "g": "8 · Radios and HUD",
+     "t": "DMT — <b>ON</b> (up)",
+     "note": "The camera and laser spot tracker in the nose.",
+     "want": {
+      "dmtSw": "on"
+     },
+     "page": 91
+    },
+    {
+     "g": "8 · Radios and HUD",
+     "t": "PRB HT — <b>AUTO</b> (down)",
+     "want": {
+      "prbHeat": "auto"
+     },
+     "page": 91
+    },
+    {
+     "g": "9 · Radar altimeter",
+     "t": "UFC <b>ALT</b> — push",
+     "want": {
+      "ufcAlt": "in"
+     },
+     "page": 92
+    },
+    {
+     "g": "9 · Radar altimeter",
+     "t": "UFC <b>ON/OFF</b> — push, radar altimeter on",
+     "note": "ON shows on the left of the window, with the warning height, 500, on the right.",
+     "want": {
+      "ufcOnOff": "in"
+     },
+     "page": 92
+    },
+    {
+     "g": "9 · Radar altimeter",
+     "t": "HUD ALT switch — <b>RDR</b> (down)",
+     "note": "An R appears beside the height in the HUD.",
+     "want": {
+      "altSel": "rdr"
+     },
+     "page": 92
+    },
+    {
+     "g": "9 · Radar altimeter",
+     "t": "GPWS — a colon in front of it means on",
+     "note": "Your choice. Switched off, it comes back by itself after 20 minutes.",
+     "check": "ODU, left column, top window",
+     "page": 92
+    },
+    {
+     "g": "9 · Radar altimeter",
+     "t": "Type 4900, then <b>ENT</b>: low altitude warning",
+     "note": "Below that height the LAW light and the voice come on. Choose your own figure in the jet.",
+     "want": {
+      "ufcPad": "typed",
+      "ufcEnt": "in"
+     },
+     "page": 92
+    },
+    {
+     "g": "9 · Radar altimeter",
+     "t": "GPS — a colon in front of it",
+     "note": "Bombs are then aimed with GPS height.",
+     "check": "ODU, right column, bottom window",
+     "page": 92
+    },
+    {
+     "g": "9 · Radar altimeter",
+     "t": "Ground crew — <b>REMOVE</b> the wheel chocks (\\, F8, F4, F2)",
+     "want": {
+      "chocks": "removed"
+     },
+     "page": 93
+    }
+   ]
+  },
+  {
+   "id": "ins-ship",
+   "phase": "startup",
+   "crew": "pilot",
+   "name": "INS alignment on the ship",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Get ready",
+     "t": "Parking brake — <b>AFT</b>, on",
+     "note": "This takes the place of the INS part of the cold start when you are on the Tarawa. Everything before and after it is the same, except ANTISKID at NWS.",
+     "want": {
+      "parkBrake": "aft"
+     },
+     "page": 87
+    },
+    {
+     "g": "1 · Get ready",
+     "t": "UFC BRT knob — <b>BRT</b>",
+     "want": {
+      "ufcBrt": "brt"
+     },
+     "page": 87
+    },
+    {
+     "g": "1 · Get ready",
+     "t": "Left MPCD — push <b>DATA</b>",
+     "note": "From the EHSD page. Fourth button on the left.",
+     "want": {
+      "lL4": "in"
+     },
+     "page": 87
+    },
+    {
+     "g": "1 · Get ready",
+     "t": "Left MPCD — push <b>A/C</b>",
+     "want": {
+      "lB5": "in"
+     },
+     "page": 87
+    },
+    {
+     "g": "2 · Align",
+     "t": "Ground crew — <b>GROUND POWER ON</b> (\\, F8, F2, F1)",
+     "note": "They plug in the ship’s navigation cable with it. Wait for the message that SINS is connected. No position to type: the ship sends it.",
+     "want": {
+      "gndPwr": "on"
+     },
+     "page": 88
+    },
+    {
+     "g": "2 · Align",
+     "t": "INS knob — <b>SEA</b>",
+     "want": {
+      "insKnob": "sea"
+     },
+     "page": 89
+    },
+    {
+     "g": "2 · Align",
+     "t": "Wait for QUAL 0.7 OK",
+     "note": "ATT NOT OK for a minute or two first. The guide’s own took about three minutes.",
+     "check": "Middle of the left MPCD",
+     "page": 89
+    },
+    {
+     "g": "3 · Finish",
+     "t": "INS knob — <b>IFA</b>",
+     "want": {
+      "insKnob": "ifa"
+     },
+     "page": 90
+    },
+    {
+     "g": "3 · Finish",
+     "t": "Left MPCD — push <b>DATA</b> to leave the page",
+     "want": {
+      "lL4": "in"
+     },
+     "page": 90
+    },
+    {
+     "g": "3 · Finish",
+     "t": "Map brightness — as you like it",
+     "check": "Left MPCD",
+     "page": 90
+    },
+    {
+     "g": "3 · Finish",
+     "t": "Ground crew — <b>GROUND POWER OFF</b> (\\, F8, F2, F2)",
+     "note": "Only after IFA. It pulls the cable out.",
+     "want": {
+      "gndPwr": "off"
+     },
+     "page": 90
+    }
+   ]
+  },
+  {
+   "id": "takeoff-short",
+   "phase": "takeoff",
+   "crew": "pilot",
+   "name": "Taxi and short take-off",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Taxi",
+     "t": "ANTISKID — <b>ON</b> (middle)",
+     "want": {
+      "antiSkid": "on"
+     },
+     "page": 95
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "FLAPS power <b>ON</b>, mode <b>CRUISE</b>, nozzles <b>10°</b>",
+     "want": {
+      "flapPwr": "on",
+      "flapMode": "cruise",
+      "nozzle": "10"
+     },
+     "page": 95
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "VSTOL master mode — <b>PUSH</b>",
+     "note": "The HUD now shows RPM, jet pipe temperature, nozzle and flap angle.",
+     "want": {
+      "vstolBtn": "on"
+     },
+     "page": 95
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "Stabilator trim — 4° nose down for the taxi",
+     "note": "Rudder and aileron trim at zero.",
+     "want": {
+      "stabTrim": "4dn"
+     },
+     "page": 95
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "Parking brake — <b>FORWARD</b>, off",
+     "want": {
+      "parkBrake": "fwd"
+     },
+     "page": 95
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "A little throttle to roll",
+     "note": "Too fast? Nozzles to between 45 and 60 degrees slow you better than the brakes.",
+     "check": "The jet moves",
+     "page": 95
+    },
+    {
+     "g": "1 · Taxi",
+     "t": "Nosewheel steering — <b>HOLD</b> and use the pedals (LWIN + N)",
+     "note": "With ANTISKID ON, holding it gives 14 degrees each way. Let go and the wheel just follows.",
+     "want": {
+      "nws": "in"
+     },
+     "page": 96
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "Know your runway: 7870 ft, heading 244, elevation 59 ft",
+     "note": "Kobuleti 25 in the guide, wind 160 at 9 kt, 29.67 in Hg. Kneeboard for the runway, tower for the pressure, briefing for the wind.",
+     "check": "Kneeboard (RSHIFT + K)",
+     "page": 104
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "Right MPCD — push <b>MENU</b>",
+     "want": {
+      "rB3": "in"
+     },
+     "page": 105
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "Right MPCD — push <b>VREST</b>",
+     "note": "Third button of the top row.",
+     "want": {
+      "rT3": "in"
+     },
+     "page": 105
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "Right MPCD — push <b>STO</b>",
+     "note": "Same button, now on the VREST page.",
+     "want": {
+      "rT3": "in"
+     },
+     "page": 105
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "ODU <b>FELV</b>, type 59, <b>ENT</b>",
+     "note": "Field elevation in feet.",
+     "want": {
+      "odu3": "in",
+      "ufcPad": "typed",
+      "ufcEnt": "in"
+     },
+     "page": 105
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "ODU <b>FDAT</b> — push",
+     "note": "The other four windows change to the runway questions.",
+     "want": {
+      "odu4": "in"
+     },
+     "page": 105
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "ODU <b>RDIS</b>, type 7870, <b>ENT</b>",
+     "note": "Runway length.",
+     "want": {
+      "odu1": "in",
+      "ufcPad": "typed",
+      "ufcEnt": "in"
+     },
+     "page": 105
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "ODU <b>RHDG</b>, type 244, <b>ENT</b>",
+     "note": "Runway heading.",
+     "want": {
+      "odu2": "in",
+      "ufcPad": "typed",
+      "ufcEnt": "in"
+     },
+     "page": 105
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "ODU <b>GWND</b>, type 160 and 009, <b>ENT</b>",
+     "note": "Wind direction, then speed.",
+     "want": {
+      "odu3": "in",
+      "ufcPad": "typed",
+      "ufcEnt": "in"
+     },
+     "page": 105
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "ODU <b>RDRY</b> — a colon for a dry runway",
+     "want": {
+      "odu5": "in"
+     },
+     "page": 105
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "Altimeter pressure — 29.67",
+     "want": {
+      "baroKnob": "set"
+     },
+     "page": 105
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "Right MPCD — push <b>ABRT</b>",
+     "note": "Works out the speed after which you can no longer stop.",
+     "want": {
+      "rB5": "in"
+     },
+     "page": 106
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "Read NRAS and NOZ: 106 kt and 60 degrees",
+     "note": "The speed to swing the nozzles down, and how far. The WET column if you will use water, DRY if not.",
+     "check": "VREST page, right MPCD",
+     "page": 106
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "VSTOL master mode — <b>PUSH</b> again",
+     "note": "Puts NRAS and PC back on the ODU.",
+     "want": {
+      "vstolBtn": "on"
+     },
+     "page": 107
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "ODU <b>NRAS</b>, type 106, <b>ENT</b>",
+     "note": "At that speed a box appears round the airspeed in the HUD.",
+     "want": {
+      "odu1": "in",
+      "ufcPad": "typed",
+      "ufcEnt": "in"
+     },
+     "page": 107
+    },
+    {
+     "g": "2 · Work out the numbers",
+     "t": "ODU <b>PC</b>, check 14, <b>ENT</b>",
+     "note": "Pitch carets: two arrowheads in the HUD, 6 degrees above the horizon.",
+     "want": {
+      "odu2": "in",
+      "ufcEnt": "in"
+     },
+     "page": 107
+    },
+    {
+     "g": "3 · Set the jet",
+     "t": "STO STOP — <b>60°</b>",
+     "note": "A peg on the quadrant, so the nozzle lever cannot go too far.",
+     "want": {
+      "stoStop": "60"
+     },
+     "page": 108
+    },
+    {
+     "g": "3 · Set the jet",
+     "t": "Nozzle lever — <b>10°</b>",
+     "want": {
+      "nozzle": "10"
+     },
+     "page": 108
+    },
+    {
+     "g": "3 · Set the jet",
+     "t": "FLAPS mode — <b>AUTO</b>",
+     "note": "STOL if you want more lift. The window reads 25.",
+     "want": {
+      "flapMode": "auto"
+     },
+     "page": 108
+    },
+    {
+     "g": "3 · Set the jet",
+     "t": "H2O — <b>TO</b> (up) when heavy",
+     "note": "Water cools the turbine so the engine may turn faster. Leave it OFF in a light jet.",
+     "want": {
+      "h2oSw": "to"
+     },
+     "page": 108
+    },
+    {
+     "g": "3 · Set the jet",
+     "t": "Stabilator trim — 2° nose down",
+     "want": {
+      "stabTrim": "2dn"
+     },
+     "page": 108
+    },
+    {
+     "g": "3 · Set the jet",
+     "t": "ANTISKID — <b>ON</b>",
+     "want": {
+      "antiSkid": "on"
+     },
+     "page": 108
+    },
+    {
+     "g": "4 · Go",
+     "t": "Hold the brakes, then throttle up",
+     "note": "Keep the six-sided figure in the HUD from closing: closed means the engine is at its limit.",
+     "check": "R or J figure at the left of the HUD",
+     "page": 108
+    },
+    {
+     "g": "4 · Go",
+     "t": "The rudder starts to work at 50-60 kt",
+     "note": "Use the steering button until then.",
+     "check": "Airspeed in the HUD",
+     "fly": {
+      "ias": 55
+     },
+     "page": 108
+    },
+    {
+     "g": "4 · Go",
+     "t": "At 106 kt — nozzle lever back to the stop, <b>60°</b>",
+     "note": "The box round the airspeed is your cue. The jet goes up more than it rotates.",
+     "want": {
+      "nozzle": "60"
+     },
+     "fly": {
+      "ias": 106
+     },
+     "page": 109
+    },
+    {
+     "g": "4 · Go",
+     "t": "Wings level, wind vane straight",
+     "note": "The little vane on the nose shows the wind. Bring it back to straight with the pedals.",
+     "check": "Vane ahead of the windscreen",
+     "page": 109
+    },
+    {
+     "g": "4 · Go",
+     "t": "Put the witch’s hat between the pitch carets",
+     "note": "14 on the ladder of the depressed symbol, 6 degrees above the horizon.",
+     "check": "HUD",
+     "fly": {
+      "ias": 128,
+      "alt": 50,
+      "vs": 800
+     },
+     "page": 109
+    },
+    {
+     "g": "5 · Clean up",
+     "t": "Gear lever — <b>UP</b>",
+     "want": {
+      "gear": "up"
+     },
+     "page": 109
+    },
+    {
+     "g": "5 · Clean up",
+     "t": "Nozzles slowly <b>AFT</b>",
+     "note": "Bit by bit, as the wing takes over. With STOL flaps, stop at 25 degrees until the flaps are out of STOL.",
+     "want": {
+      "nozzle": "aft"
+     },
+     "fly": {
+      "ias": 200,
+      "alt": 400,
+      "vs": 1000
+     },
+     "page": 109
+    },
+    {
+     "g": "5 · Clean up",
+     "t": "H2O — <b>OFF</b> (middle)",
+     "note": "What is left in the tank is all you have for the landing.",
+     "want": {
+      "h2oSw": "off"
+     },
+     "page": 109
+    }
+   ]
+  },
+  {
+   "id": "takeoff-ship",
+   "phase": "takeoff",
+   "crew": "pilot",
+   "name": "Ship take-off",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · On the spot",
+     "t": "Park behind a distance mark with room: 460 ft at the least",
+     "note": "The numbers painted on the deck are the feet left to the bow.",
+     "check": "Deck marking beside the nosewheel",
+     "page": 120
+    },
+    {
+     "g": "1 · On the spot",
+     "t": "VSTOL master mode — <b>PUSH</b>",
+     "want": {
+      "vstolBtn": "on"
+     },
+     "page": 120
+    },
+    {
+     "g": "1 · On the spot",
+     "t": "Right MPCD — push <b>MENU</b>",
+     "want": {
+      "rB3": "in"
+     },
+     "page": 120
+    },
+    {
+     "g": "1 · On the spot",
+     "t": "Right MPCD — push <b>VREST</b>",
+     "want": {
+      "rT3": "in"
+     },
+     "page": 120
+    },
+    {
+     "g": "1 · On the spot",
+     "t": "Right MPCD — push <b>STO</b>",
+     "want": {
+      "rT3": "in"
+     },
+     "page": 120
+    },
+    {
+     "g": "1 · On the spot",
+     "t": "GWT below 25250 lb",
+     "note": "Heavier than that, and the deck is too short.",
+     "check": "GWT on the VREST page",
+     "page": 120
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "STO STOP — <b>60°</b>",
+     "note": "No NRAS here: a line on the deck tells you when.",
+     "want": {
+      "stoStop": "60"
+     },
+     "page": 121
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "Nozzle lever — <b>10°</b>",
+     "want": {
+      "nozzle": "10"
+     },
+     "page": 121
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "FLAPS mode — <b>STOL</b> (down)",
+     "want": {
+      "flapMode": "stol"
+     },
+     "page": 121
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "H2O — <b>OFF</b>, or TO when heavy",
+     "want": {
+      "h2oSw": "off"
+     },
+     "page": 121
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "Stabilator trim — zero",
+     "want": {
+      "stabTrim": "0"
+     },
+     "page": 121
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "ANTISKID — <b>NWS</b> (down)",
+     "note": "On a moving deck you want brakes that lock and steering that is always there.",
+     "want": {
+      "antiSkid": "nws"
+     },
+     "page": 121
+    },
+    {
+     "g": "3 · Go",
+     "t": "Hold the brakes, throttle up",
+     "note": "Let the six-sided figure fill, never close.",
+     "check": "R or J figure at the left of the HUD",
+     "page": 122
+    },
+    {
+     "g": "3 · Go",
+     "t": "The rudder starts to work at 50-60 kt",
+     "check": "Airspeed in the HUD",
+     "fly": {
+      "ias": 55
+     },
+     "page": 122
+    },
+    {
+     "g": "3 · Go",
+     "t": "Crossing the nozzle rotation line — nozzle lever to the stop, <b>60°</b>",
+     "want": {
+      "nozzle": "60"
+     },
+     "page": 122
+    },
+    {
+     "g": "3 · Go",
+     "t": "Wings level, wind vane straight",
+     "check": "Vane ahead of the windscreen",
+     "page": 122
+    },
+    {
+     "g": "3 · Go",
+     "t": "Witch’s hat between the pitch carets",
+     "note": "6 degrees above the horizon.",
+     "check": "HUD",
+     "fly": {
+      "ias": 90,
+      "alt": 130
+     },
+     "page": 122
+    },
+    {
+     "g": "4 · Clean up",
+     "t": "Gear lever — <b>UP</b>",
+     "want": {
+      "gear": "up"
+     },
+     "page": 122
+    },
+    {
+     "g": "4 · Clean up",
+     "t": "Nozzles slowly to <b>25°</b>",
+     "want": {
+      "nozzle": "25"
+     },
+     "page": 122
+    },
+    {
+     "g": "4 · Clean up",
+     "t": "Above 120 kt — FLAPS mode <b>AUTO</b>, nozzles <b>AFT</b>",
+     "want": {
+      "flapMode": "auto",
+      "nozzle": "aft"
+     },
+     "fly": {
+      "ias": 125
+     },
+     "page": 122
+    },
+    {
+     "g": "4 · Clean up",
+     "t": "H2O — <b>OFF</b>",
+     "want": {
+      "h2oSw": "off"
+     },
+     "page": 122
+    }
+   ]
+  },
+  {
+   "id": "takeoff-vertical",
+   "phase": "takeoff",
+   "crew": "pilot",
+   "name": "Vertical take-off",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Can it hover?",
+     "t": "VSTOL master mode — <b>PUSH</b>",
+     "want": {
+      "vstolBtn": "on"
+     },
+     "page": 111
+    },
+    {
+     "g": "1 · Can it hover?",
+     "t": "Right MPCD — push <b>MENU</b>",
+     "want": {
+      "rB3": "in"
+     },
+     "page": 111
+    },
+    {
+     "g": "1 · Can it hover?",
+     "t": "Right MPCD — push <b>VREST</b>",
+     "want": {
+      "rT3": "in"
+     },
+     "page": 111
+    },
+    {
+     "g": "1 · Can it hover?",
+     "t": "Right MPCD — push <b>VTO</b>",
+     "note": "Second button of the top row.",
+     "want": {
+      "rT2": "in"
+     },
+     "page": 111
+    },
+    {
+     "g": "1 · Can it hover?",
+     "t": "GWT below 20500 lb",
+     "note": "Above that the engine cannot lift you. Fewer bombs or less fuel.",
+     "check": "GWT on the VREST page",
+     "page": 111
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "STO STOP — <b>CLEAR</b>, fully aft",
+     "want": {
+      "stoStop": "clear"
+     },
+     "page": 112
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "Nozzle lever — <b>82°</b>, the hover stop",
+     "want": {
+      "nozzle": "82"
+     },
+     "page": 112
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "FLAPS mode — <b>STOL</b> (down)",
+     "note": "With the nozzles down they go to 61.",
+     "want": {
+      "flapMode": "stol"
+     },
+     "page": 112
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "H2O — <b>TO</b> (up) when heavy",
+     "want": {
+      "h2oSw": "to"
+     },
+     "page": 112
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "Stabilator trim — 2° nose down",
+     "want": {
+      "stabTrim": "2dn"
+     },
+     "page": 112
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "ANTISKID — <b>ON</b>",
+     "want": {
+      "antiSkid": "on"
+     },
+     "page": 112
+    },
+    {
+     "g": "3 · Up",
+     "t": "Hold the brakes, throttle up in one smooth push until you leave the ground",
+     "note": "Do not dawdle on the ground: the engine breathes its own exhaust there.",
+     "check": "HUD: height starts to count, the six-sided figure not closed",
+     "fly": {
+      "ias": 0,
+      "alt": 10,
+      "vs": 200
+     },
+     "page": 113
+    },
+    {
+     "g": "3 · Up",
+     "t": "Wings level, wind vane straight, no drift",
+     "check": "Vane and the ground beside you",
+     "page": 113
+    },
+    {
+     "g": "3 · Up",
+     "t": "Out of ground effect at 20-25 ft — ease the power back to a hover",
+     "check": "Radar height in the HUD",
+     "fly": {
+      "ias": 0,
+      "alt": 25,
+      "vs": 0
+     },
+     "page": 113
+    },
+    {
+     "g": "4 · Away",
+     "t": "Past 50 ft and clear — witch’s hat to the 14° carets, and begin to move the nozzles aft",
+     "note": "Nose and nozzles together, a little at a time. Hurry the nozzles and you sink.",
+     "check": "N in the HUD counts down from 82",
+     "fly": {
+      "ias": 30,
+      "alt": 60,
+      "vs": 200
+     },
+     "page": 113
+    },
+    {
+     "g": "4 · Away",
+     "t": "Flying on the wing — nozzles <b>AFT</b>, ease the power",
+     "note": "Keep the velocity vector above the horizon.",
+     "want": {
+      "nozzle": "aft"
+     },
+     "fly": {
+      "ias": 130,
+      "alt": 200,
+      "vs": 1000
+     },
+     "page": 114
+    },
+    {
+     "g": "4 · Away",
+     "t": "Above 120 kt — gear lever <b>UP</b>",
+     "want": {
+      "gear": "up"
+     },
+     "page": 114
+    },
+    {
+     "g": "4 · Away",
+     "t": "FLAPS mode — <b>AUTO</b>",
+     "want": {
+      "flapMode": "auto"
+     },
+     "page": 114
+    },
+    {
+     "g": "4 · Away",
+     "t": "H2O — <b>OFF</b>",
+     "want": {
+      "h2oSw": "off"
+     },
+     "page": 114
+    }
+   ]
+  },
+  {
+   "id": "landing-conventional",
+   "phase": "landing",
+   "crew": "pilot",
+   "name": "Conventional landing",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Approach checks",
+     "t": "ANTISKID — <b>ON</b> (middle)",
+     "want": {
+      "antiSkid": "on"
+     },
+     "page": 130
+    },
+    {
+     "g": "1 · Approach checks",
+     "t": "VSTOL master mode — <b>PUSH</b>",
+     "want": {
+      "vstolBtn": "on"
+     },
+     "page": 130
+    },
+    {
+     "g": "1 · Approach checks",
+     "t": "STO STOP — <b>CLEAR</b>",
+     "note": "You will need the nozzles all the way for braking.",
+     "want": {
+      "stoStop": "clear"
+     },
+     "page": 130
+    },
+    {
+     "g": "1 · Approach checks",
+     "t": "Nozzle lever — <b>AFT</b>, 0 degrees",
+     "want": {
+      "nozzle": "aft"
+     },
+     "page": 130
+    },
+    {
+     "g": "1 · Approach checks",
+     "t": "FLAPS mode — <b>AUTO</b>",
+     "want": {
+      "flapMode": "auto"
+     },
+     "page": 130
+    },
+    {
+     "g": "1 · Approach checks",
+     "t": "H2O — <b>OFF</b> (middle)",
+     "want": {
+      "h2oSw": "off"
+     },
+     "page": 130
+    },
+    {
+     "g": "2 · The break",
+     "t": "Over the runway at 800 ft, 350 kt",
+     "check": "HUD",
+     "fly": {
+      "ias": 350,
+      "alt": 800
+     },
+     "page": 131
+    },
+    {
+     "g": "2 · The break",
+     "t": "Break: level turn, 4 g, 10 units of angle of attack, out at 250 kt",
+     "note": "Throttle to idle and speed brake out as you roll.",
+     "want": {
+      "speedBrake": "out"
+     },
+     "fly": {
+      "ias": 250,
+      "alt": 800,
+      "aoa": 10
+     },
+     "page": 131
+    },
+    {
+     "g": "2 · The break",
+     "t": "Down to 600 ft — gear lever <b>DOWN</b>",
+     "note": "250 kt is the most the gear will take.",
+     "want": {
+      "gear": "down"
+     },
+     "fly": {
+      "ias": 240,
+      "alt": 600
+     },
+     "page": 131
+    },
+    {
+     "g": "2 · The break",
+     "t": "Flaps still at AUTO",
+     "want": {
+      "flapMode": "auto"
+     },
+     "page": 131
+    },
+    {
+     "g": "3 · Final",
+     "t": "10-12 units of angle of attack, down to 200 ft on final",
+     "note": "The throttle holds the angle of attack here.",
+     "check": "Alpha figure and scale at the left of the HUD",
+     "fly": {
+      "alt": 200,
+      "aoa": 11
+     },
+     "page": 131
+    },
+    {
+     "g": "3 · Final",
+     "t": "Flight path vector on the near end of the runway",
+     "check": "HUD",
+     "page": 131
+    },
+    {
+     "g": "3 · Final",
+     "t": "At 30 to 50 ft — witch’s hat 2 degrees above the horizon",
+     "note": "From here the throttle sets how fast you come down.",
+     "check": "HUD",
+     "fly": {
+      "alt": 40,
+      "aoa": 12
+     },
+     "page": 131
+    },
+    {
+     "g": "4 · On the runway",
+     "t": "Touch down — throttle <b>IDLE</b>",
+     "want": {
+      "throttle": "idle"
+     },
+     "fly": {
+      "alt": 0
+     },
+     "page": 131
+    },
+    {
+     "g": "4 · On the runway",
+     "t": "Nozzles — <b>BRAKING STOP</b>, then about 60% RPM",
+     "note": "The exhaust blows forward and does what the brakes cannot: they are too small for this kind of landing.",
+     "want": {
+      "nozzle": "braking"
+     },
+     "page": 133
+    },
+    {
+     "g": "4 · On the runway",
+     "t": "Nosewheel steering — <b>PUSH</b> with the pedals centred",
+     "want": {
+      "nws": "in"
+     },
+     "page": 133
+    },
+    {
+     "g": "4 · On the runway",
+     "t": "At 60 kt — throttle idle, nozzles to the hover stop, brakes",
+     "note": "Hover stop is 82 degrees.",
+     "want": {
+      "throttle": "idle",
+      "nozzle": "82"
+     },
+     "fly": {
+      "ias": 60,
+      "alt": 0
+     },
+     "page": 133
+    }
+   ]
+  },
+  {
+   "id": "landing-vertical",
+   "phase": "landing",
+   "crew": "pilot",
+   "name": "Vertical landing",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Weight",
+     "t": "VSTOL master mode — <b>PUSH</b>",
+     "want": {
+      "vstolBtn": "on"
+     },
+     "page": 138
+    },
+    {
+     "g": "1 · Weight",
+     "t": "Right MPCD — push <b>MENU</b>",
+     "want": {
+      "rB3": "in"
+     },
+     "page": 138
+    },
+    {
+     "g": "1 · Weight",
+     "t": "Right MPCD — push <b>VREST</b>",
+     "want": {
+      "rT3": "in"
+     },
+     "page": 138
+    },
+    {
+     "g": "1 · Weight",
+     "t": "Right MPCD — push <b>VL</b>",
+     "note": "First button of the top row.",
+     "want": {
+      "rT1": "in"
+     },
+     "page": 138
+    },
+    {
+     "g": "1 · Weight",
+     "t": "GWT below 20,500 lb",
+     "note": "Too heavy? Dump fuel, or fly until it is burnt.",
+     "check": "GWT on the VREST page",
+     "page": 138
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "HUD ALT switch — <b>RDR</b>",
+     "want": {
+      "altSel": "rdr"
+     },
+     "page": 138
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "ANTISKID — <b>ON</b> (middle)",
+     "want": {
+      "antiSkid": "on"
+     },
+     "page": 138
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "Gear lever — <b>DOWN</b>",
+     "want": {
+      "gear": "down"
+     },
+     "page": 138
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "STO STOP — <b>CLEAR</b>",
+     "note": "A peg left at 60 from take-off would keep you out of the hover stop.",
+     "want": {
+      "stoStop": "clear"
+     },
+     "page": 138
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "Nozzle lever — <b>60°</b>",
+     "want": {
+      "nozzle": "60"
+     },
+     "page": 138
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "FLAPS mode — <b>STOL</b> (down)",
+     "want": {
+      "flapMode": "stol"
+     },
+     "page": 138
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "H2O — <b>LDG</b> (down)",
+     "note": "The water flows only when the engine goes past its dry limits.",
+     "want": {
+      "h2oSw": "ldg"
+     },
+     "page": 138
+    },
+    {
+     "g": "2 · Set the jet",
+     "t": "Second look: STO STOP <b>CLEAR</b>, nozzles <b>60°</b>",
+     "want": {
+      "stoStop": "clear",
+      "nozzle": "60"
+     },
+     "page": 138
+    },
+    {
+     "g": "3 · The key",
+     "t": "At the key, half a mile out: 325 ft, straight in, into the wind",
+     "note": "Keep the wind vane straight with the pedals all the way.",
+     "check": "HUD height, vane on the nose",
+     "fly": {
+      "alt": 325,
+      "aoa": 10
+     },
+     "page": 139
+    },
+    {
+     "g": "3 · The key",
+     "t": "Nozzle lever — <b>82°</b>, the hover stop",
+     "want": {
+      "nozzle": "82"
+     },
+     "page": 139
+    },
+    {
+     "g": "3 · The key",
+     "t": "Small flare to 50 kt, witch’s hat on the horizon, then slow to a hover",
+     "note": "Not below 150 ft until you are over the pad.",
+     "check": "HUD",
+     "fly": {
+      "ias": 50,
+      "alt": 150
+     },
+     "page": 139
+    },
+    {
+     "g": "4 · Down",
+     "t": "Ease the power: 300-400 ft a minute at the most",
+     "note": "Work the throttle in small moves and watch RPM and jet pipe temperature.",
+     "check": "Rate at the right of the HUD",
+     "fly": {
+      "ias": 0,
+      "alt": 50,
+      "vs": -300
+     },
+     "page": 139
+    },
+    {
+     "g": "4 · Down",
+     "t": "Ground effect at 20 ft",
+     "note": "The jet shakes and the nose wants to move. Keep going down; do not stop to hover here.",
+     "check": "Radar height",
+     "fly": {
+      "ias": 0,
+      "alt": 20,
+      "vs": -300
+     },
+     "page": 139
+    },
+    {
+     "g": "4 · Down",
+     "t": "Wheels on — throttle <b>IDLE</b> and brakes",
+     "want": {
+      "throttle": "idle"
+     },
+     "fly": {
+      "ias": 0,
+      "alt": 0,
+      "vs": 0
+     },
+     "page": 139
+    },
+    {
+     "g": "4 · Down",
+     "t": "Nozzle lever — <b>AFT</b>",
+     "note": "At once. Hot gas under a standing jet comes straight back up.",
+     "want": {
+      "nozzle": "aft"
+     },
+     "page": 139
+    }
+   ]
+  },
+  {
+   "id": "landing-case1",
+   "phase": "landing",
+   "crew": "pilot",
+   "name": "Case I landing on the ship",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · The pattern",
+     "t": "Come up the ship’s right side, then break left ahead of the bow",
+     "note": "Card in the guide: 800 ft at three miles, 350 kt, break ten seconds past the bow.",
+     "check": "Ship on your left",
+     "fly": {
+      "ias": 350,
+      "alt": 800
+     },
+     "page": 141
+    },
+    {
+     "g": "1 · The pattern",
+     "t": "Downwind — do the checks below",
+     "note": "600 ft, 10 to 12 units of angle of attack, about a mile from the ship.",
+     "check": "HUD",
+     "fly": {
+      "alt": 600,
+      "aoa": 11
+     },
+     "page": 141
+    },
+    {
+     "g": "2 · Weight",
+     "t": "VSTOL master mode — <b>PUSH</b>",
+     "want": {
+      "vstolBtn": "on"
+     },
+     "page": 142
+    },
+    {
+     "g": "2 · Weight",
+     "t": "Right MPCD — push <b>MENU</b>",
+     "want": {
+      "rB3": "in"
+     },
+     "page": 142
+    },
+    {
+     "g": "2 · Weight",
+     "t": "Right MPCD — push <b>VREST</b>",
+     "want": {
+      "rT3": "in"
+     },
+     "page": 142
+    },
+    {
+     "g": "2 · Weight",
+     "t": "Right MPCD — push <b>VL</b>",
+     "note": "First button of the top row.",
+     "want": {
+      "rT1": "in"
+     },
+     "page": 142
+    },
+    {
+     "g": "2 · Weight",
+     "t": "GWT below 20,500 lb",
+     "note": "Too heavy? Dump fuel, or fly until it is burnt.",
+     "check": "GWT on the VREST page",
+     "page": 142
+    },
+    {
+     "g": "3 · Set the jet",
+     "t": "HUD ALT switch — <b>RDR</b>",
+     "want": {
+      "altSel": "rdr"
+     },
+     "page": 142
+    },
+    {
+     "g": "3 · Set the jet",
+     "t": "ANTISKID — <b>NWS</b> (down)",
+     "note": "The one change from a landing ashore. The deck moves, so you want hard brakes.",
+     "want": {
+      "antiSkid": "nws"
+     },
+     "page": 142
+    },
+    {
+     "g": "3 · Set the jet",
+     "t": "Gear lever — <b>DOWN</b>",
+     "want": {
+      "gear": "down"
+     },
+     "page": 142
+    },
+    {
+     "g": "3 · Set the jet",
+     "t": "STO STOP — <b>CLEAR</b>",
+     "note": "A peg left at 60 from take-off would keep you out of the hover stop.",
+     "want": {
+      "stoStop": "clear"
+     },
+     "page": 142
+    },
+    {
+     "g": "3 · Set the jet",
+     "t": "Nozzle lever — <b>60°</b>",
+     "want": {
+      "nozzle": "60"
+     },
+     "page": 142
+    },
+    {
+     "g": "3 · Set the jet",
+     "t": "FLAPS mode — <b>STOL</b> (down)",
+     "want": {
+      "flapMode": "stol"
+     },
+     "page": 142
+    },
+    {
+     "g": "3 · Set the jet",
+     "t": "H2O — <b>LDG</b> (down)",
+     "note": "The water flows only when the engine goes past its dry limits.",
+     "want": {
+      "h2oSw": "ldg"
+     },
+     "page": 142
+    },
+    {
+     "g": "3 · Set the jet",
+     "t": "Second look: STO STOP <b>CLEAR</b>, nozzles <b>60°</b>",
+     "want": {
+      "stoStop": "clear",
+      "nozzle": "60"
+     },
+     "page": 142
+    },
+    {
+     "g": "4 · The groove",
+     "t": "Into the groove at 300-325 ft",
+     "note": "Half to three quarters of a mile behind the ship.",
+     "check": "HUD height",
+     "fly": {
+      "alt": 310
+     },
+     "page": 143
+    },
+    {
+     "g": "4 · The groove",
+     "t": "Slowing through 130-140 kt — level off at 150 ft, nozzles <b>82°</b>",
+     "note": "Level off first, or you sink.",
+     "want": {
+      "nozzle": "82"
+     },
+     "fly": {
+      "ias": 135,
+      "alt": 150
+     },
+     "page": 143
+    },
+    {
+     "g": "4 · The groove",
+     "t": "Stay beside the ship at her speed",
+     "note": "You are flying in formation with her now.",
+     "check": "Ship stands still beside you",
+     "page": 143
+    },
+    {
+     "g": "4 · The groove",
+     "t": "Abeam your spot at 100-120 ft — slide across, level",
+     "note": "Rudder and a touch of bank. The guide calls it the level cross.",
+     "check": "Spot under you",
+     "fly": {
+      "alt": 110
+     },
+     "page": 143
+    },
+    {
+     "g": "4 · The groove",
+     "t": "Watch sink rate, jet pipe temperature and RPM",
+     "note": "R and J at the left of the HUD.",
+     "check": "HUD",
+     "page": 143
+    },
+    {
+     "g": "5 · On deck",
+     "t": "Ease the power: 300-400 ft a minute at the most",
+     "note": "The deck moves under you. Keep up with it.",
+     "check": "Rate at the right of the HUD",
+     "fly": {
+      "vs": -300
+     },
+     "page": 143
+    },
+    {
+     "g": "5 · On deck",
+     "t": "Ground effect at 20 ft above the deck",
+     "check": "Radar height",
+     "page": 143
+    },
+    {
+     "g": "5 · On deck",
+     "t": "Wheels on — throttle <b>IDLE</b> and brakes",
+     "want": {
+      "throttle": "idle"
+     },
+     "page": 143
+    },
+    {
+     "g": "5 · On deck",
+     "t": "Nozzle lever — <b>AFT</b>",
+     "note": "And H2O to OFF if you had it on.",
+     "want": {
+      "nozzle": "aft"
+     },
+     "page": 143
+    }
+   ]
+  },
+  {
+   "id": "aim9",
+   "phase": "combat",
+   "crew": "pilot",
+   "name": "AIM-9M Sidewinder",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Switches",
+     "t": "MASTER ARM — <b>ON</b> (up)",
+     "want": {
+      "masterArm": "on"
+     },
+     "page": 389
+    },
+    {
+     "g": "1 · Switches",
+     "t": "Air-to-air weapon select — <b>AFT</b> for SEAM",
+     "note": "The seeker swings round a wide circle in the HUD, looking for heat. Forward is boresight: a small circle, straight ahead. Either way it cools itself; leave IR COOL alone.",
+     "want": {
+      "aaSel": "seam"
+     },
+     "page": 389
+    },
+    {
+     "g": "1 · Switches",
+     "t": "A/G, NAV and VSTOL lights all out",
+     "note": "That is how you know you are in air-to-air. There is no button for it.",
+     "check": "The three buttons left of the left MPCD",
+     "page": 389
+    },
+    {
+     "g": "2 · Shoot",
+     "t": "Fly him into the circle: low growl",
+     "check": "Broken circle in the HUD, low tone",
+     "page": 389
+    },
+    {
+     "g": "2 · Shoot",
+     "t": "Growl goes high and the circle turns solid: the missile sees him",
+     "check": "Solid circle on the target, high tone",
+     "page": 390
+    },
+    {
+     "g": "2 · Shoot",
+     "t": "Trigger — <b>PULL</b> (SPACE)",
+     "want": {
+      "trigger": "in"
+     },
+     "page": 390
+    }
+   ]
+  },
+  {
+   "id": "shutdown",
+   "phase": "shutdown",
+   "crew": "pilot",
+   "name": "Shutdown",
+   "source": "derived",
+   "steps": [
+    {
+     "g": "1 · Parked",
+     "t": "Parking brake — <b>AFT</b>, on",
+     "note": "First, while there is hydraulic pressure.",
+     "want": {
+      "parkBrake": "aft"
+     }
+    },
+    {
+     "g": "1 · Parked",
+     "t": "Ground crew — <b>PLACE</b> the wheel chocks (\\, F8, F4, F1)",
+     "want": {
+      "chocks": "placed"
+     }
+    },
+    {
+     "g": "1 · Parked",
+     "t": "Seat safety lever — <b>UP</b>",
+     "note": "The seat is safe again. Do this before you move about.",
+     "want": {
+      "seatSafe": "up"
+     }
+    },
+    {
+     "g": "1 · Parked",
+     "t": "MASTER ARM — <b>OFF</b>",
+     "want": {
+      "masterArm": "off"
+     }
+    },
+    {
+     "g": "1 · Parked",
+     "t": "H2O — <b>OFF</b>",
+     "want": {
+      "h2oSw": "off"
+     }
+    },
+    {
+     "g": "1 · Parked",
+     "t": "STO STOP — <b>CLEAR</b>, nozzle lever — <b>AFT</b>",
+     "note": "The nozzles need air from the engine to move, so do this before you stop it.",
+     "want": {
+      "stoStop": "clear",
+      "nozzle": "aft"
+     }
+    },
+    {
+     "g": "1 · Parked",
+     "t": "FLAPS mode — <b>CRUISE</b>",
+     "want": {
+      "flapMode": "cruise"
+     }
+    },
+    {
+     "g": "2 · Systems off",
+     "t": "ECM, EXP and RWR knobs — <b>OFF</b>",
+     "want": {
+      "ecmKnob": "off",
+      "expKnob": "off",
+      "rwrKnob": "off"
+     }
+    },
+    {
+     "g": "2 · Systems off",
+     "t": "FLIR and DMT — <b>OFF</b>",
+     "want": {
+      "flirSw": "off",
+      "dmtSw": "off"
+     }
+    },
+    {
+     "g": "2 · Systems off",
+     "t": "INS knob — <b>OFF</b>",
+     "note": "Before the power goes.",
+     "want": {
+      "insKnob": "off"
+     }
+    },
+    {
+     "g": "2 · Systems off",
+     "t": "HUD SYM BRT — <b>OFF</b>",
+     "want": {
+      "hudSym": "off"
+     }
+    },
+    {
+     "g": "2 · Systems off",
+     "t": "COMM 1 and COMM 2 volume — <b>OFF</b>",
+     "want": {
+      "comm1Vol": "off",
+      "comm2Vol": "off"
+     }
+    },
+    {
+     "g": "2 · Systems off",
+     "t": "Both MPCD brightness knobs — <b>OFF</b>",
+     "want": {
+      "mpcdLBrt": "off",
+      "mpcdRBrt": "off"
+     }
+    },
+    {
+     "g": "2 · Systems off",
+     "t": "FLAPS power — <b>OFF</b>",
+     "want": {
+      "flapPwr": "off"
+     }
+    },
+    {
+     "g": "3 · Engine",
+     "t": "Throttle — <b>IDLE</b>",
+     "note": "The cutoff lever moves only with the throttle here.",
+     "want": {
+      "throttle": "idle"
+     }
+    },
+    {
+     "g": "3 · Engine",
+     "t": "Throttle cutoff lever — <b>LIFT</b>",
+     "note": "A stop keeps you from pulling the throttle to OFF by mistake. This clears it.",
+     "want": {
+      "cutoff": "lifted"
+     }
+    },
+    {
+     "g": "3 · Engine",
+     "t": "Throttle — <b>OFF</b>",
+     "want": {
+      "throttle": "off"
+     }
+    },
+    {
+     "g": "3 · Engine",
+     "t": "RPM and temperature run down",
+     "check": "RPM and JPT windows; HYD 1, HYD 2 and OIL come on"
+    },
+    {
+     "g": "3 · Engine",
+     "t": "Fuel shutoff handle — <b>UP</b>, off (LWIN + F to unlock)",
+     "note": "Only once the engine has stopped.",
+     "want": {
+      "fuelShut": "up"
+     }
+    },
+    {
+     "g": "3 · Engine",
+     "t": "DECS — <b>OFF</b>",
+     "want": {
+      "decs": "off"
+     }
+    },
+    {
+     "g": "3 · Engine",
+     "t": "Left and right fuel PUMP — <b>OFF</b> (middle)",
+     "want": {
+      "lPump": "off",
+      "rPump": "off"
+     }
+    },
+    {
+     "g": "3 · Engine",
+     "t": "FUEL PROP — <b>OFF</b>",
+     "want": {
+      "fuelProp": "off"
+     }
+    },
+    {
+     "g": "4 · Power off",
+     "t": "SAS PITCH, ROLL, YAW and Q FEEL — <b>OFF</b>",
+     "want": {
+      "sasPitch": "off",
+      "sasRoll": "off",
+      "sasYaw": "off",
+      "qFeel": "off"
+     }
+    },
+    {
+     "g": "4 · Power off",
+     "t": "RPS/YAW — <b>OFF</b>",
+     "want": {
+      "rpsYaw": "off"
+     }
+    },
+    {
+     "g": "4 · Power off",
+     "t": "OXY — <b>OFF</b>",
+     "want": {
+      "oxySw": "off"
+     }
+    },
+    {
+     "g": "4 · Power off",
+     "t": "GEN — <b>OFF</b> (middle)",
+     "want": {
+      "genSw": "off"
+     }
+    },
+    {
+     "g": "4 · Power off",
+     "t": "BATT — <b>OFF</b> (middle)",
+     "note": "Last of all. Aft is ALERT, which is not off.",
+     "want": {
+      "battSw": "off"
+     }
+    },
+    {
+     "g": "5 · Out",
+     "t": "Canopy locking lever — <b>AFT</b>",
+     "want": {
+      "canopyLock": "aft"
+     }
+    },
+    {
+     "g": "5 · Out",
+     "t": "Canopy handle — <b>OPEN</b>",
+     "want": {
+      "canopy": "open"
+     }
+    }
+   ]
+  }
+ ],
+ "numbers": [
+  {
+   "what": "battery before the start, at least",
+   "value": "24.5 V",
+   "page": 73
+  },
+  {
+   "what": "starter lights after ENG ST, engine and APU cold",
+   "value": "5 s",
+   "page": 76
+  },
+  {
+   "what": "APU running: slows down before the starter engages",
+   "value": "10 s",
+   "page": 76
+  },
+  {
+   "what": "starter up to speed within",
+   "value": "25 s",
+   "page": 72
+  },
+  {
+   "what": "engine self-sustaining within, or the starter quits",
+   "value": "40 s",
+   "page": 72
+  },
+  {
+   "what": "ENG ST switch back to OFF before",
+   "value": "15 % RPM",
+   "page": 76
+  },
+  {
+   "what": "idle RPM (fan)",
+   "value": "28.4-29 %",
+   "page": 76
+  },
+  {
+   "what": "JPT at idle, at most",
+   "value": "545 °C",
+   "page": 76
+  },
+  {
+   "what": "HYD 1, HYD 2 and brake accumulator",
+   "value": "3000 psi, 200 either way",
+   "page": 77
+  },
+  {
+   "what": "HYD caution lights change at",
+   "value": "1400 psi",
+   "page": 47
+  },
+  {
+   "what": "nozzle angle after the start",
+   "value": "10°",
+   "page": 77
+  },
+  {
+   "what": "INS: ATT NOT OK shown for",
+   "value": "1-2 min",
+   "page": 85
+  },
+  {
+   "what": "INS: aligned at QUAL",
+   "value": "0.7 OK",
+   "page": 85
+  },
+  {
+   "what": "low altitude warning, as the jet comes",
+   "value": "500 ft",
+   "page": 158
+  },
+  {
+   "what": "low altitude warning in the guide",
+   "value": "4900 ft",
+   "page": 92
+  },
+  {
+   "what": "GPWS switched off comes back after",
+   "value": "20 min",
+   "page": 158
+  },
+  {
+   "what": "APU shuts itself off at",
+   "value": "325 kt",
+   "page": 72
+  },
+  {
+   "what": "nosewheel steering, ANTISKID ON and button held",
+   "value": "14° each way",
+   "page": 96
+  },
+  {
+   "what": "nosewheel steering, ANTISKID NWS and button held",
+   "value": "45° each way, below 20 kt",
+   "page": 96
+  },
+  {
+   "what": "stabilator trim for taxi",
+   "value": "4° nose down",
+   "page": 95
+  },
+  {
+   "what": "stabilator trim for take-off ashore",
+   "value": "2° nose down",
+   "page": 108
+  },
+  {
+   "what": "short take-off example: NRAS and nozzle",
+   "value": "106 kt, 60°",
+   "page": 107
+  },
+  {
+   "what": "conventional take-off: rotate",
+   "value": "135 kt",
+   "page": 100
+  },
+  {
+   "what": "rudder starts to work",
+   "value": "50-60 kt",
+   "page": 108
+  },
+  {
+   "what": "vertical take-off: gear up above",
+   "value": "120 kt",
+   "page": 114
+  },
+  {
+   "what": "ship take-off: flaps to AUTO and nozzles aft above",
+   "value": "120 kt",
+   "page": 122
+  },
+  {
+   "what": "vertical take-off or landing weight, at most",
+   "value": "20500 lb",
+   "page": 111
+  },
+  {
+   "what": "ship take-off weight, at most",
+   "value": "25250 lb",
+   "page": 120
+  },
+  {
+   "what": "ship take-off distance, at least",
+   "value": "460 ft",
+   "page": 120
+  },
+  {
+   "what": "hover stop",
+   "value": "82°",
+   "page": 112
+  },
+  {
+   "what": "STOL flaps with nozzles down",
+   "value": "61°",
+   "page": 112
+  },
+  {
+   "what": "ground effect on take-off up to",
+   "value": "20-25 ft",
+   "page": 113
+  },
+  {
+   "what": "overhead break",
+   "value": "800 ft, 350 kt",
+   "page": 131
+  },
+  {
+   "what": "gear and flap speed limits",
+   "value": "gear 250 kt, STOL flaps 300 kt",
+   "page": 155
+  },
+  {
+   "what": "open canopy, at most",
+   "value": "40 kt",
+   "page": 155
+  },
+  {
+   "what": "wheels on the ground, at most",
+   "value": "180 kt ground speed",
+   "page": 155
+  },
+  {
+   "what": "downwind height, conventional landing",
+   "value": "600 ft",
+   "page": 131
+  },
+  {
+   "what": "final",
+   "value": "200 ft, 10-12 units AoA",
+   "page": 131
+  },
+  {
+   "what": "hover stop on the landing roll below",
+   "value": "60 kt",
+   "page": 133
+  },
+  {
+   "what": "vertical landing key",
+   "value": "325 ft, half a mile",
+   "page": 139
+  },
+  {
+   "what": "sink rate in the hover, at most",
+   "value": "300-400 ft/min",
+   "page": 139
+  },
+  {
+   "what": "Case I groove",
+   "value": "300-325 ft",
+   "page": 143
+  },
+  {
+   "what": "Case I hover stop at",
+   "value": "130-140 kt, 150 ft",
+   "page": 143
+  },
+  {
+   "what": "Case I level cross",
+   "value": "100-120 ft",
+   "page": 143
+  },
+  {
+   "what": "water lowers JPT by, and adds RPM",
+   "value": "20 °C, 6 to 7 %",
+   "page": 151
+  },
+  {
+   "what": "water stops below",
+   "value": "103-105 % RPM",
+   "page": 151
+  },
+  {
+   "what": "water tank",
+   "value": "500 lb",
+   "page": 125
+  },
+  {
+   "what": "fuel dump stops at BINGO or",
+   "value": "2800 lb",
+   "page": 128
+  },
+  {
+   "what": "combat thrust, at most",
+   "value": "10 min",
+   "page": 148
+  }
+ ],
+ "systems": [
+  "One small turbine, the GTS, does two jobs and never both at once: it drives the APU generator (APU GEN ON) or it turns the engine (ENG ST).",
+  "Start with the APU off: ENG ST lights the GTS, about 5 s later the engine begins to turn. Start with the APU on: APU GEN drops to OFF, about 10 s of slowing down, then the engine turns.",
+  "ENG ST stays forward by itself and drops to OFF when the engine runs on its own, below 15 % RPM. If the GTS is not up to speed in 25 s, or the engine does not run on its own in 40 s, it all shuts down.",
+  "The start is refused if the throttle is not at OFF when ENG ST is pushed. Fuel comes when the throttle goes to idle after RPM has begun to rise.",
+  "The parking brake lever is a stop for the throttle: with it aft the throttle goes no further than ground idle. A second stop keeps the throttle from returning to OFF; the cutoff lever, usable only at IDLE, clears it.",
+  "The APU is optional. The steps after it are the same either way, so the displays must then run from the battery until the main generator takes over.",
+  "Lit before the start: HYD 1, HYD 2, PROP, OIL and the red GEN and FLAPS lights (page 75). All go out with the engine running, flaps power on.",
+  "ENG RPM SEL only changes what the RPM window shows: LOW is the fan, HI the compressor. At idle the fan reads about 29 and the compressor about 50.",
+  "INS times given in a picture on page 80: cage 3 s, spin 13 s, level 9 s, coarse alignment 66 s for GND or 80 s for SEA with the cable, fine alignment 20 s, plus a warm-up that depends on the weather. The guide’s own GND alignment finished at 2 min 52 s, SEA at 3 min 5 s.",
+  "INS starts aligning when the knob goes to GND or SEA and the position is in. SEA takes position from the ship through the cable that comes with ground power.",
+  "Special options change it: UNALIGNED needs position and variation typed in, SAVED HEADING has them already and is quicker, PRE-ALIGNED needs none of it.",
+  "Nozzles turn 0 to 82 degrees for flying and further, to the braking stop, on the ground. STO STOP is a peg that stops the lever at a chosen angle.",
+  "AUTO and STOL flaps follow the nozzles: STOL shows 25 with the nozzles aft and 61 or 62 with them down.",
+  "Water switch only arms the water. It flows when the engine is pushed past its dry limits, and stops when the throttle comes back below about 103 to 105 %.",
+  "Engine limits, from a picture on page 148 (RPM %, JPT °C): short lift wet 120 and 800 for 15 s, short lift dry 113.5 and 780, normal lift wet 116 and 780, normal lift dry 111 and 765, combat 111 and 750, maximum 109 and 710, continuous 102 and 645, starting 475.",
+  "Air-to-air mode has no button. The weapon select switch on the stick turns it on, and the A/G, NAV and VSTOL lights go out."
+ ],
+ "wrongStart": {
+  "antiSkid": "nws",
+  "stoStop": "60",
+  "h2oSw": "to",
+  "masterArm": "on",
+  "altSel": "baro",
+  "flapMode": "cruise"
+ },
+ "openQuestions": [
+  "The guide has no picture of the whole cockpit before power, so many cold positions are unknown: BATT, GEN, OXY, SAS, Q FEEL, RPS, fuel pumps, FUEL PROP, fuel shutoff handle, DECS, flaps switches, ANTISKID, parking brake, H2O, the brightness and volume knobs and RWR. Read them off the cold photos.",
+  "Cold positions that are filled in come from pictures taken before their step: EXP and ECM OFF (page 70), LIDS, ENG RPM and EFC (page 71), JPTL, MAN FUEL, throttle, nozzle, STO STOP, APU GEN and ENG ST (page 73), INS, FLIR, DMT and PRB HT (page 80), HUD ALT (page 91), seat lever (page 79), gear lever (page 71), MASTER ARM (page 91). LIDS was photographed at its own step, so it is the weakest.",
+  "Fuel shutoff handle: the arrow on page 74 goes from up to down, so it is probably up in a cold jet.",
+  "APU GEN: the caution list calls the light APU GEN when the APU is selected and its generator has failed. The guide lets you skip the APU, but not what else changes if you do.",
+  "The angle of the braking stop is never given. The NOZ dial goes to 120. The hover stop is 82 in the text and 80 in the drawing on page 140.",
+  "STOL flap angle on the STO: the guide says to hold 25 degrees of nozzle while flaps are still in STOL. Not clear whether AUTO flaps have the same limit.",
+  "The guide does not say on which MPCD to open VREST. The right one is used here, because the left one has the map and the picture on page 144 shows it that way.",
+  "Vertical landing: page 138 calls the VL button Vertical Takeoff, which must be a slip. It also lists STO STOP and the 60 degree nozzle twice; both are kept.",
+  "Water limits: page 151 says not below 5 °C, the table on page 148 says not below minus 5 °C.",
+  "JPT at start: 545 °C in the text of page 76, 475 °C for starting in the table on page 148.",
+  "How long the 500 lb of water lasts is not in the guide.",
+  "The Case I pattern figures (800 ft, 350 kt, 600 ft, ten seconds past the bow) stand only in a picture on page 141, so they are in the notes and the fly values and not in the step text.",
+  "The guide also has a conventional take-off (pages 100 to 103) and a rolling vertical one (115 to 117). They are left out: the short take-off covers every switch they use.",
+  "The guide has no shutdown. The order here is derived, and whether DCS wants the fuel shutoff handle and DECS off at all is not settled."
+ ]
+}

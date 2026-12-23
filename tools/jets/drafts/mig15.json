@@ -1,0 +1,1900 @@
+{
+ "id": "mig15",
+ "name": "MiG-15bis Fagot",
+ "guide": "MiG-15bis",
+ "seats": 1,
+ "units": {
+  "ias": "km/h",
+  "vs": "m/s",
+  "alt": "m",
+  "rpm": "RPM",
+  "note": "a fly value is the middle of the range in the step text"
+ },
+ "photos": [
+  {
+   "view": "front",
+   "label": "Main Panel",
+   "shows": "all gauges, landing gear lever, its lock and lights, GENERATOR OFF and FLAPS lights, pitot heater switch at far right",
+   "how": "look straight ahead and a little down, pilot body off with RSHIFT+P; the stick top may only cover the lower middle",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "pedestal",
+   "label": "Weapons Panel",
+   "altOf": "front",
+   "shows": "three gun loaded lights, bomb arming switch, drop tank switch",
+   "how": "same direction, head moved right and down so the stick is not in front of the panel (as on guide page 62)",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "left",
+   "label": "Left Console",
+   "shows": "starting panel (booster pump, ignition, engine instruments, No. 2 tank), elevator trim box, AIR BRAKES switch and light, hydro-booster lever, starter cover on the throttle arm",
+   "how": "look left and down; throttle fully back at IDLE so it clears the starting panel, pilot body off",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "leftLow",
+   "label": "Left Side, Low",
+   "shows": "flaps lever with its four marks, fuel shut-off lever below it, oxygen supply valve on the wall",
+   "how": "look steeply down between the seat and the left wall, head moved right; pilot body off or it covers the shut-off lever",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "right",
+   "label": "Right Console",
+   "shows": "all fourteen breaker switches with readable plates, hydraulic and air pressure gauges",
+   "how": "look right and down, head moved forward and left so the canopy bracket does not cover RV-2 and the gun camera switch",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "rightLow",
+   "label": "Right Side, Aft",
+   "shows": "cockpit pressurization valve with its coloured scale",
+   "how": "look right and well aft, below the ARK-5 panel; pilot body off",
+   "state": "cold and dark, daylight"
+  },
+  {
+   "view": "sight",
+   "label": "Gunsight",
+   "shows": "ASP-3N with wingspan ring, caging lever on its left, brightness knob on its right, range window; RELOADING box; canopy handles left and right",
+   "how": "look straight ahead at sight height, wide enough to keep both canopy handles in the picture",
+   "state": "cold and dark, daylight, canopy open"
+  }
+ ],
+ "controls": [
+  {
+   "id": "battSw",
+   "name": "BATT (battery / accumulator) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "right",
+   "panel": "circuit breaker panel, right console",
+   "page": 25
+  },
+  {
+   "id": "genSw",
+   "name": "GEN (DC generator) switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "right",
+   "panel": "circuit breaker panel, right console",
+   "page": 25
+  },
+  {
+   "id": "ldgLtCb",
+   "name": "LDG LIGHT circuit breaker",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "right",
+   "panel": "circuit breaker panel, right console",
+   "page": 25
+  },
+  {
+   "id": "radioSw",
+   "name": "RADIO (RSI-6K) power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "right",
+   "panel": "circuit breaker panel, right console",
+   "page": 25
+  },
+  {
+   "id": "radAltCb",
+   "name": "RV-2 (radar altimeter) power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "right",
+   "panel": "circuit breaker panel, right console",
+   "page": 25
+  },
+  {
+   "id": "gunCamSw",
+   "name": "Gun camera power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "right",
+   "panel": "circuit breaker panel, right console",
+   "page": 25
+  },
+  {
+   "id": "gyroSw",
+   "name": "AGK-47B / DGMK (attitude indicator and compass) power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "right",
+   "panel": "circuit breaker panel, right console",
+   "page": 25
+  },
+  {
+   "id": "adfSw",
+   "name": "ADF MARKER (ARK-5) power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "right",
+   "panel": "circuit breaker panel, right console",
+   "page": 25
+  },
+  {
+   "id": "sightSw",
+   "name": "SIGHT (ASP-3N gunsight) power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "right",
+   "panel": "circuit breaker panel, right console",
+   "page": 25
+  },
+  {
+   "id": "trimSw",
+   "name": "TRIMM. (electric trim) power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "right",
+   "panel": "circuit breaker panel, right console",
+   "page": 25
+  },
+  {
+   "id": "jettSw",
+   "name": "EMERG TANKS JETT. power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "right",
+   "panel": "circuit breaker panel, right console",
+   "page": 25
+  },
+  {
+   "id": "bombsSw",
+   "name": "BOMBS power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "right",
+   "panel": "circuit breaker panel, right console",
+   "page": 25
+  },
+  {
+   "id": "n37Sw",
+   "name": "N-37 cannon power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "right",
+   "panel": "circuit breaker panel, right console",
+   "page": 25
+  },
+  {
+   "id": "nr23Sw",
+   "name": "NR-23 cannons power switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "right",
+   "panel": "circuit breaker panel, right console",
+   "page": 25
+  },
+  {
+   "id": "boostPump",
+   "name": "Fuel booster pump switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "left",
+   "panel": "starting panel, left console, ahead of the throttle",
+   "page": 39
+  },
+  {
+   "id": "ignSw",
+   "name": "Ignition switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "left",
+   "panel": "starting panel, left console, ahead of the throttle",
+   "page": 39
+  },
+  {
+   "id": "tank2Sw",
+   "name": "No. 2 fuel tank pump signal switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "left",
+   "panel": "starting panel, left console, ahead of the throttle",
+   "page": 39
+  },
+  {
+   "id": "engInstSw",
+   "name": "Engine instruments and lights switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "left",
+   "panel": "starting panel, left console, ahead of the throttle",
+   "page": 39
+  },
+  {
+   "id": "starterCover",
+   "name": "Starter button cover",
+   "kind": "sw",
+   "states": [
+    "closed",
+    "open"
+   ],
+   "cold": "unknown",
+   "view": "left",
+   "panel": "on the throttle arm, inboard of the grip",
+   "page": 40
+  },
+  {
+   "id": "starterBtn",
+   "name": "Engine starter button",
+   "kind": "push",
+   "states": [
+    "out",
+    "held"
+   ],
+   "cold": "out",
+   "view": "left",
+   "panel": "under the cover on the throttle arm",
+   "page": 40
+  },
+  {
+   "id": "throttle",
+   "name": "Throttle",
+   "kind": "lever",
+   "states": [
+    "idle",
+    "mid",
+    "max"
+   ],
+   "cold": "unknown",
+   "view": "none",
+   "panel": "left console quadrant",
+   "page": 40
+  },
+  {
+   "id": "fuelShutoff",
+   "name": "Fuel shut-off valve lever",
+   "kind": "lever",
+   "states": [
+    "closed",
+    "half",
+    "open"
+   ],
+   "cold": "closed",
+   "view": "leftLow",
+   "panel": "low left, below the flaps lever; up is closed, down is open",
+   "page": 57
+  },
+  {
+   "id": "hydroBoost",
+   "name": "Hydro-booster lever",
+   "kind": "lever",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "left",
+   "panel": "left console, inboard of the throttle; forward is on",
+   "page": 40
+  },
+  {
+   "id": "airbrakeSw",
+   "name": "AIR BRAKES switch",
+   "kind": "sw",
+   "states": [
+    "in",
+    "out"
+   ],
+   "cold": "in",
+   "view": "left",
+   "panel": "left console, outboard and behind the throttle; forward is out",
+   "page": 40
+  },
+  {
+   "id": "flapLever",
+   "name": "Flaps lever",
+   "kind": "lever",
+   "states": [
+    "up",
+    "neutral",
+    "20",
+    "55"
+   ],
+   "cold": "neutral",
+   "view": "leftLow",
+   "panel": "aft face of the throttle quadrant",
+   "page": 42
+  },
+  {
+   "id": "elevTrim",
+   "name": "Elevator trimmer switch",
+   "kind": "sw",
+   "states": [
+    "noseUp",
+    "neutral",
+    "noseDown"
+   ],
+   "cold": "neutral",
+   "view": "left",
+   "panel": "elevator trim box, left wall ahead of the throttle (the state is where the trim is, the switch springs back)",
+   "page": 38
+  },
+  {
+   "id": "gearLever",
+   "name": "Landing gear lever",
+   "kind": "lever",
+   "states": [
+    "up",
+    "neutral",
+    "down"
+   ],
+   "cold": "neutral",
+   "view": "front",
+   "panel": "left side of the main panel",
+   "page": 31
+  },
+  {
+   "id": "gearLock",
+   "name": "Landing gear lever mechanical lock",
+   "kind": "lever",
+   "states": [
+    "locked",
+    "unlocked"
+   ],
+   "cold": "locked",
+   "view": "front",
+   "panel": "beside the landing gear lever",
+   "page": 62
+  },
+  {
+   "id": "pitotHeat",
+   "name": "Pitot and clock heater switch",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "front",
+   "panel": "far right of the main panel; up is on",
+   "page": 28
+  },
+  {
+   "id": "cabinPress",
+   "name": "Cockpit pressurization valve",
+   "kind": "knob",
+   "states": [
+    "closed",
+    "cold",
+    "warm",
+    "hot"
+   ],
+   "cold": "unknown",
+   "view": "rightLow",
+   "panel": "aft right side wall; the pointer shows blue, yellow or red",
+   "page": 22
+  },
+  {
+   "id": "oxySupply",
+   "name": "Oxygen supply valve",
+   "kind": "knob",
+   "states": [
+    "closed",
+    "open"
+   ],
+   "cold": "unknown",
+   "view": "leftLow",
+   "panel": "left wall beside the seat; anti-clockwise opens",
+   "page": 42
+  },
+  {
+   "id": "canopy",
+   "name": "Canopy",
+   "kind": "lever",
+   "states": [
+    "open",
+    "closed"
+   ],
+   "cold": "open",
+   "view": "none",
+   "panel": "grip on the canopy frame",
+   "page": 60
+  },
+  {
+   "id": "canopyLock",
+   "name": "Canopy lock handles (left and right)",
+   "kind": "lever",
+   "states": [
+    "unlocked",
+    "locked"
+   ],
+   "cold": "unknown",
+   "view": "sight",
+   "panel": "left and right of the windscreen frame; forward is locked",
+   "page": 34
+  },
+  {
+   "id": "reload1",
+   "name": "FWD NR-23 reload button",
+   "kind": "push",
+   "states": [
+    "out",
+    "held"
+   ],
+   "cold": "out",
+   "view": "sight",
+   "panel": "RELOADING box, left of the gunsight",
+   "page": 38
+  },
+  {
+   "id": "reload2",
+   "name": "AFT NR-23 reload button",
+   "kind": "push",
+   "states": [
+    "out",
+    "held"
+   ],
+   "cold": "out",
+   "view": "sight",
+   "panel": "RELOADING box, left of the gunsight",
+   "page": 38
+  },
+  {
+   "id": "reload37",
+   "name": "N-37 reload button",
+   "kind": "push",
+   "states": [
+    "out",
+    "held"
+   ],
+   "cold": "out",
+   "view": "sight",
+   "panel": "RELOADING box, left of the gunsight",
+   "page": 38
+  },
+  {
+   "id": "sightSpan",
+   "name": "Gunsight wingspan ring",
+   "kind": "knob",
+   "states": [
+    "other",
+    "11"
+   ],
+   "cold": "unknown",
+   "view": "sight",
+   "panel": "bronze dome on the back of the ASP-3N",
+   "page": 33
+  },
+  {
+   "id": "sightCage",
+   "name": "Gunsight caging lever",
+   "kind": "lever",
+   "states": [
+    "fixed",
+    "gyro"
+   ],
+   "cold": "unknown",
+   "view": "sight",
+   "panel": "left side of the ASP-3N; up is gyro",
+   "page": 33
+  },
+  {
+   "id": "sightBright",
+   "name": "Gunsight brightness knob",
+   "kind": "knob",
+   "states": [
+    "dim",
+    "set"
+   ],
+   "cold": "unknown",
+   "view": "sight",
+   "panel": "right side of the ASP-3N",
+   "page": 33
+  },
+  {
+   "id": "sightRange",
+   "name": "Gunsight range (throttle twist grip)",
+   "kind": "knob",
+   "states": [
+    "other",
+    "400"
+   ],
+   "cold": "unknown",
+   "view": "none",
+   "panel": "throttle grip; the value shows in the window at the foot of the gunsight",
+   "page": 40
+  },
+  {
+   "id": "gunSafety",
+   "name": "Gun safety cover",
+   "kind": "sw",
+   "states": [
+    "safe",
+    "armed"
+   ],
+   "cold": "safe",
+   "view": "none",
+   "panel": "top of the stick; covers the 37 mm button",
+   "page": 36
+  },
+  {
+   "id": "trig23",
+   "name": "23 mm trigger",
+   "kind": "push",
+   "states": [
+    "out",
+    "held"
+   ],
+   "cold": "out",
+   "view": "none",
+   "panel": "front of the stick",
+   "page": 36
+  },
+  {
+   "id": "btn37",
+   "name": "37 mm fire button",
+   "kind": "push",
+   "states": [
+    "out",
+    "held"
+   ],
+   "cold": "out",
+   "view": "none",
+   "panel": "top of the stick, under the safety cover",
+   "page": 36
+  },
+  {
+   "id": "wheelBrake",
+   "name": "Wheel brake lever",
+   "kind": "lever",
+   "states": [
+    "released",
+    "held"
+   ],
+   "cold": "released",
+   "view": "none",
+   "panel": "on the stick",
+   "page": 36
+  },
+  {
+   "id": "groundPower",
+   "name": "Ground electric power (radio menu, ground crew)",
+   "kind": "sw",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "off",
+   "view": "none",
+   "panel": "not in the cockpit: ground crew menu",
+   "page": 55
+  },
+  {
+   "id": "chocks",
+   "name": "Wheel chocks (radio menu, ground crew)",
+   "kind": "sw",
+   "states": [
+    "placed",
+    "removed"
+   ],
+   "cold": "placed",
+   "view": "none",
+   "panel": "not in the cockpit: ground crew menu",
+   "page": 59
+  },
+  {
+   "id": "ltGen",
+   "name": "GENERATOR OFF light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "centre of the main panel",
+   "page": 30
+  },
+  {
+   "id": "ltGear",
+   "name": "Landing gear lights (red up, green down)",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "below the landing gear lever",
+   "page": 31
+  },
+  {
+   "id": "ltFlaps",
+   "name": "FLAPS light (55 degrees reached)",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "front",
+   "panel": "top left of the main panel",
+   "page": 30
+  },
+  {
+   "id": "ltTrim",
+   "name": "Elevator trim neutral light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "left",
+   "panel": "elevator trim box",
+   "page": 38
+  },
+  {
+   "id": "ltAirbrake",
+   "name": "Airbrake light",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "left",
+   "panel": "beside the AIR BRAKES switch",
+   "page": 40
+  },
+  {
+   "id": "ltGuns",
+   "name": "Three gun loaded lights",
+   "kind": "lamp",
+   "states": [
+    "off",
+    "on"
+   ],
+   "cold": "unknown",
+   "view": "pedestal",
+   "panel": "weapons panel below the main panel",
+   "page": 32
+  }
+ ],
+ "procedures": [
+  {
+   "id": "cold-start",
+   "phase": "startup",
+   "crew": "pilot",
+   "name": "Cold start",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Ground power",
+     "t": "BATT switch — <b>OFF</b>",
+     "note": "Aft. The ground cart is about to carry the whole electrical load, so the battery stays out of it.",
+     "want": {
+      "battSw": "off"
+     },
+     "page": 55
+    },
+    {
+     "g": "1 · Ground power",
+     "t": "GEN switch — <b>ON</b>",
+     "note": "Forward. The generator cannot give anything until the engine turns fast enough, but it will then come in by itself.",
+     "want": {
+      "genSw": "on"
+     },
+     "page": 55
+    },
+    {
+     "g": "1 · Ground power",
+     "t": "Ground crew — connect <b>ground electric power</b>",
+     "note": "Radio menu, F8 ground crew, F2 electric power, F1 on.",
+     "want": {
+      "groundPower": "on"
+     },
+     "key": "\\ F8 F2 F1",
+     "page": 55
+    },
+    {
+     "g": "2 · Switches on",
+     "t": "LDG LIGHT, RADIO, RV-2, attitude and compass, ADF MARKER — <b>ON</b>",
+     "note": "The attitude and compass switch has the AGK / DGMK plate. Lights, radio and navigation. Every switch on this panel goes forward except the battery.",
+     "want": {
+      "ldgLtCb": "on",
+      "radioSw": "on",
+      "radAltCb": "on",
+      "gyroSw": "on",
+      "adfSw": "on"
+     },
+     "page": 56
+    },
+    {
+     "g": "2 · Switches on",
+     "t": "TRIMM. and EMERG TANKS JETT. — <b>ON</b>",
+     "note": "Without the first one the elevator trim does nothing.",
+     "want": {
+      "trimSw": "on",
+      "jettSw": "on"
+     },
+     "page": 56
+    },
+    {
+     "g": "2 · Switches on",
+     "t": "Gun camera, SIGHT, BOMBS and both cannon switches — <b>ON</b>",
+     "note": "The weapon circuits. BATT is now the only switch on the panel still pointing aft.",
+     "want": {
+      "gunCamSw": "on",
+      "sightSw": "on",
+      "bombsSw": "on",
+      "n37Sw": "on",
+      "nr23Sw": "on",
+      "battSw": "off"
+     },
+     "page": 56
+    },
+    {
+     "g": "2 · Switches on",
+     "t": "Fuel booster pump — <b>ON</b>",
+     "note": "Left side, on the small panel ahead of the throttle.",
+     "want": {
+      "boostPump": "on"
+     },
+     "page": 56
+    },
+    {
+     "g": "2 · Switches on",
+     "t": "Ignition — <b>ON</b>",
+     "note": "Feeds the igniters, the starting pump and the starter.",
+     "want": {
+      "ignSw": "on"
+     },
+     "page": 56
+    },
+    {
+     "g": "2 · Switches on",
+     "t": "No. 2 tank pump signal — <b>ON</b>",
+     "note": "Lowest of the three switches in the left column.",
+     "want": {
+      "tank2Sw": "on"
+     },
+     "page": 56
+    },
+    {
+     "g": "2 · Switches on",
+     "t": "Engine instruments and lights — <b>ON</b>",
+     "note": "You need a live RPM needle before you press the starter.",
+     "want": {
+      "engInstSw": "on"
+     },
+     "page": 56
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Throttle — <b>IDLE</b>",
+     "note": "All the way back. There is no cut-off on this throttle: a separate lever shuts the fuel.",
+     "want": {
+      "throttle": "idle"
+     },
+     "page": 57
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Fuel shut-off lever — check <b>CLOSED</b>",
+     "note": "Up is closed. It has to stay there until the engine is turning.",
+     "want": {
+      "fuelShutoff": "closed"
+     },
+     "page": 57
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Starter cover — <b>LIFT</b>",
+     "note": "On the throttle arm, beside the grip.",
+     "want": {
+      "starterCover": "open"
+     },
+     "page": 57
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Starter button — <b>HOLD</b> for 1-2 seconds",
+     "note": "The RPM needle starts to climb on the inner scale.",
+     "want": {
+      "starterBtn": "held"
+     },
+     "hold": 2,
+     "page": 57
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "At 600 RPM — fuel shut-off lever <b>HALF OPEN</b>",
+     "note": "Halfway down gives the engine a little fuel to light on.",
+     "want": {
+      "fuelShutoff": "half"
+     },
+     "check": "RPM gauge at 600 or more",
+     "key": "HOME",
+     "page": 57
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "At 900-1200 RPM — fuel shut-off lever <b>FULLY OPEN</b>",
+     "note": "All the way down. Turn the mouse wheel over it or hold the key.",
+     "want": {
+      "fuelShutoff": "open"
+     },
+     "check": "RPM gauge between 900 and 1200",
+     "key": "RSHIFT + HOME",
+     "page": 57
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Idle settles at 2400-2600 RPM, EGT not above 650 °C",
+     "note": "RPM is read on the inner ring at this end of the gauge.",
+     "check": "RPM gauge steady at 2400-2600, EGT gauge at 650 or less",
+     "page": 58
+    },
+    {
+     "g": "3 · Engine start",
+     "t": "Hydro-booster lever — check <b>ON</b>",
+     "note": "Forward. It gives you hydraulic help on the controls.",
+     "want": {
+      "hydroBoost": "on"
+     },
+     "page": 58
+    },
+    {
+     "g": "4 · Hand over to the generator",
+     "t": "Throttle — up to <b>5000 RPM</b>",
+     "note": "Slowly: this engine answers late and stalls its compressor if you rush it.",
+     "want": {
+      "throttle": "mid"
+     },
+     "check": "RPM gauge at 5000",
+     "page": 58
+    },
+    {
+     "g": "4 · Hand over to the generator",
+     "t": "GENERATOR OFF light — <b>out</b>",
+     "note": "It goes out from about 4500 RPM, when the generator starts to carry the load.",
+     "check": "GENERATOR OFF light on the main panel is dark",
+     "look": [
+      "ltGen"
+     ],
+     "page": 58
+    },
+    {
+     "g": "4 · Hand over to the generator",
+     "t": "Ground crew — disconnect <b>ground electric power</b>",
+     "note": "Radio menu, F8 ground crew, F2 electric power, F2 off.",
+     "want": {
+      "groundPower": "off"
+     },
+     "key": "\\ F8 F2 F2",
+     "page": 59
+    },
+    {
+     "g": "4 · Hand over to the generator",
+     "t": "BATT switch — <b>ON</b>",
+     "note": "Forward, now that the cart is gone.",
+     "want": {
+      "battSw": "on"
+     },
+     "page": 59
+    },
+    {
+     "g": "4 · Hand over to the generator",
+     "t": "Ground crew — <b>remove the wheel chocks</b>",
+     "note": "Only if they are in place. Radio menu, F8 ground crew, F4 chocks, F2 remove.",
+     "want": {
+      "chocks": "removed"
+     },
+     "key": "\\ F8 F4 F2",
+     "page": 59
+    },
+    {
+     "g": "5 · Cockpit",
+     "t": "Canopy — <b>CLOSED</b>",
+     "note": "Pull it shut before you pressurize: with pressure on, a lock keeps it from closing.",
+     "want": {
+      "canopy": "closed"
+     },
+     "key": "LCTRL + C",
+     "page": 60
+    },
+    {
+     "g": "5 · Cockpit",
+     "t": "Both canopy handles — <b>FORWARD</b>",
+     "note": "Forward is locked.",
+     "want": {
+      "canopyLock": "locked"
+     },
+     "page": 60
+    },
+    {
+     "g": "5 · Cockpit",
+     "t": "Cockpit pressurization — open to <b>blue, yellow or red</b>",
+     "note": "Turn the star-shaped valve until the pointer reaches a colour: cold, warm or hot air. Any of the three pressurizes.",
+     "want": {
+      "cabinPress": "warm"
+     },
+     "accept": {
+      "cabinPress": [
+       "cold",
+       "warm",
+       "hot"
+      ]
+     },
+     "page": 61
+    },
+    {
+     "g": "5 · Cockpit",
+     "t": "Oxygen supply valve — <b>OPEN</b>",
+     "note": "Anti-clockwise. It is on the left wall, beside the seat.",
+     "want": {
+      "oxySupply": "open"
+     },
+     "page": 61
+    },
+    {
+     "g": "6 · Ready to taxi",
+     "t": "Landing gear lever lock — <b>OFF</b>",
+     "note": "Forget it and the lever will not move after takeoff.",
+     "want": {
+      "gearLock": "unlocked"
+     },
+     "page": 62
+    },
+    {
+     "g": "6 · Ready to taxi",
+     "t": "FWD NR-23 reload — <b>HOLD</b> 3-4 seconds",
+     "note": "A small charge cocks the gun.",
+     "want": {
+      "reload1": "held"
+     },
+     "hold": 4,
+     "page": 62
+    },
+    {
+     "g": "6 · Ready to taxi",
+     "t": "AFT NR-23 reload — <b>HOLD</b> 3-4 seconds",
+     "want": {
+      "reload2": "held"
+     },
+     "hold": 4,
+     "page": 62
+    },
+    {
+     "g": "6 · Ready to taxi",
+     "t": "N-37 reload — <b>HOLD</b> 3-4 seconds",
+     "want": {
+      "reload37": "held"
+     },
+     "hold": 4,
+     "page": 62
+    },
+    {
+     "g": "6 · Ready to taxi",
+     "t": "Three red gun lights — <b>on</b>",
+     "note": "One for each cannon, on the panel between your knees.",
+     "check": "the three gun lights below the main panel are lit red",
+     "look": [
+      "ltGuns"
+     ],
+     "page": 62
+    },
+    {
+     "g": "6 · Ready to taxi",
+     "t": "Pitot and clock heater — <b>ON</b>",
+     "note": "Up. Far right of the main panel, above the breakers.",
+     "want": {
+      "pitotHeat": "on"
+     },
+     "page": 62
+    },
+    {
+     "g": "6 · Ready to taxi",
+     "t": "Ready to taxi",
+     "note": "Steer with the wheel brake lever on the stick and the rudder pedals: brake pressure goes to the side you push.",
+     "check": "all steps above are done and the area ahead is clear",
+     "page": 62
+    }
+   ]
+  },
+  {
+   "id": "takeoff",
+   "phase": "takeoff",
+   "crew": "pilot",
+   "name": "Takeoff",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Line up",
+     "t": "Line up on the runway",
+     "note": "Brake lever plus rudder pedals. The nosewheel only follows.",
+     "check": "nose on the centre line",
+     "page": 65
+    },
+    {
+     "g": "1 · Line up",
+     "t": "Elevator trim — <b>NEUTRAL</b>",
+     "note": "Tap the switch until the white light beside it comes on.",
+     "want": {
+      "elevTrim": "neutral"
+     },
+     "look": [
+      "ltTrim"
+     ],
+     "page": 65
+    },
+    {
+     "g": "1 · Line up",
+     "t": "Flaps up and airbrakes <b>IN</b>",
+     "note": "On a short runway 20 degrees of flap is allowed.",
+     "want": {
+      "airbrakeSw": "in"
+     },
+     "check": "flaps up, airbrake light dark",
+     "look": [
+      "ltAirbrake"
+     ],
+     "page": 65
+    },
+    {
+     "g": "2 · Takeoff run",
+     "t": "Wheel brake lever — <b>HOLD</b>, throttle up to 8000-9000 RPM",
+     "want": {
+      "wheelBrake": "held",
+      "throttle": "mid"
+     },
+     "check": "RPM gauge at 8000-9000",
+     "page": 66
+    },
+    {
+     "g": "2 · Takeoff run",
+     "t": "Brake — <b>RELEASE</b>, throttle — <b>MAXIMUM</b>",
+     "want": {
+      "wheelBrake": "released",
+      "throttle": "max"
+     },
+     "page": 66
+    },
+    {
+     "g": "2 · Takeoff run",
+     "t": "Steer with the brake up to 80 km/h, then with the rudder",
+     "note": "Below that speed the rudder has too little air to work with.",
+     "fly": {
+      "ias": 80
+     },
+     "page": 66
+    },
+    {
+     "g": "2 · Takeoff run",
+     "t": "180-190 km/h — ease the stick back, nosewheel off",
+     "note": "Only a little.",
+     "fly": {
+      "ias": 185
+     },
+     "page": 66
+    },
+    {
+     "g": "2 · Takeoff run",
+     "t": "220-230 km/h — lift off",
+     "note": "Do not haul on the stick: at this speed it stalls easily.",
+     "fly": {
+      "ias": 225
+     },
+     "page": 66
+    },
+    {
+     "g": "3 · Clean up",
+     "t": "350-400 km/h — landing gear lever <b>UP</b>",
+     "want": {
+      "gearLever": "up"
+     },
+     "fly": {
+      "ias": 375
+     },
+     "page": 67
+    },
+    {
+     "g": "3 · Clean up",
+     "t": "Three red gear lights — <b>on</b>",
+     "note": "Green goes out, red comes on when the wheels are stowed.",
+     "check": "gear lights changed from green to red",
+     "look": [
+      "ltGear"
+     ],
+     "page": 67
+    },
+    {
+     "g": "3 · Clean up",
+     "t": "Landing gear lever — <b>NEUTRAL</b>",
+     "note": "The middle position, once the lights are red.",
+     "want": {
+      "gearLever": "neutral"
+     },
+     "page": 67
+    },
+    {
+     "g": "3 · Clean up",
+     "t": "Flaps up, flaps lever — <b>NEUTRAL</b>",
+     "note": "If you used flap, retract it first and then centre the lever.",
+     "want": {
+      "flapLever": "neutral"
+     },
+     "page": 68
+    },
+    {
+     "g": "3 · Clean up",
+     "t": "Climb at 7 to 8 m/s, then hold 500 km/h",
+     "note": "500 is the recommended climb speed.",
+     "fly": {
+      "ias": 500,
+      "vs": 8
+     },
+     "page": 68
+    }
+   ]
+  },
+  {
+   "id": "landing",
+   "phase": "landing",
+   "crew": "pilot",
+   "name": "Landing",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Slow down",
+     "t": "Airbrakes — <b>OUT</b>, line up with the runway",
+     "note": "Switch forward. The green light beside it confirms.",
+     "want": {
+      "airbrakeSw": "out"
+     },
+     "look": [
+      "ltAirbrake"
+     ],
+     "page": 71
+    },
+    {
+     "g": "1 · Slow down",
+     "t": "Slow to 400-450 km/h",
+     "fly": {
+      "ias": 425
+     },
+     "page": 71
+    },
+    {
+     "g": "1 · Slow down",
+     "t": "Throttle — about 9000 RPM",
+     "want": {
+      "throttle": "mid"
+     },
+     "check": "RPM gauge near 9000",
+     "page": 71
+    },
+    {
+     "g": "2 · Gear and flaps",
+     "t": "Below 450 km/h — landing gear lever <b>DOWN</b>",
+     "note": "It takes about ten seconds to come down.",
+     "want": {
+      "gearLever": "down"
+     },
+     "fly": {
+      "ias": 425
+     },
+     "page": 71
+    },
+    {
+     "g": "2 · Gear and flaps",
+     "t": "Slow to 320-350 km/h",
+     "fly": {
+      "ias": 335
+     },
+     "page": 71
+    },
+    {
+     "g": "2 · Gear and flaps",
+     "t": "Flaps lever — <b>20°</b>",
+     "note": "Give them two or three seconds to run.",
+     "want": {
+      "flapLever": "20"
+     },
+     "page": 71
+    },
+    {
+     "g": "2 · Gear and flaps",
+     "t": "Flaps lever — <b>55°</b>",
+     "note": "Never above 400 km/h with full flap.",
+     "want": {
+      "flapLever": "55"
+     },
+     "page": 71
+    },
+    {
+     "g": "2 · Gear and flaps",
+     "t": "FLAPS light and three green gear lights — <b>on</b>",
+     "note": "Look outside too: small pins stand up on the wings and the nose when the gear and flaps are down.",
+     "check": "FLAPS light green, three gear lights green",
+     "look": [
+      "ltFlaps",
+      "ltGear"
+     ],
+     "page": 72
+    },
+    {
+     "g": "3 · Final",
+     "t": "Final at 250-270 km/h",
+     "fly": {
+      "ias": 260
+     },
+     "page": 73
+    },
+    {
+     "g": "3 · Final",
+     "t": "Power 7000-9000 RPM, never below 6000 RPM or 200 km/h",
+     "note": "The engine needs a long time to come back from low power.",
+     "check": "RPM gauge 7000-9000, speed above 200 km/h",
+     "page": 73
+    },
+    {
+     "g": "3 · Final",
+     "t": "Glide to the start of the flare: 260-270 km/h, sinking at 7-8 m/s",
+     "fly": {
+      "ias": 265,
+      "vs": -8
+     },
+     "page": 73
+    },
+    {
+     "g": "3 · Final",
+     "t": "At 6-7 m — start the flare, throttle — <b>IDLE</b>",
+     "note": "Level off no higher than one metre and keep the wings still.",
+     "want": {
+      "throttle": "idle"
+     },
+     "page": 73
+    },
+    {
+     "g": "3 · Final",
+     "t": "Hold it off, touch down at 200-220 km/h",
+     "note": "Keep easing the stick back while the speed bleeds away.",
+     "fly": {
+      "ias": 210
+     },
+     "page": 73
+    },
+    {
+     "g": "4 · Rollout",
+     "t": "Throttle — check <b>IDLE</b>",
+     "want": {
+      "throttle": "idle"
+     },
+     "page": 73
+    },
+    {
+     "g": "4 · Rollout",
+     "t": "Wheel brake lever — <b>gently</b>",
+     "want": {
+      "wheelBrake": "held"
+     },
+     "page": 73
+    },
+    {
+     "g": "4 · Rollout",
+     "t": "Clear of the runway: flaps lever — <b>UP</b>, airbrakes — <b>IN</b>",
+     "note": "Then taxi to parking and shut down.",
+     "want": {
+      "flapLever": "up",
+      "airbrakeSw": "in"
+     },
+     "page": 73
+    }
+   ]
+  },
+  {
+   "id": "guns",
+   "phase": "combat",
+   "crew": "pilot",
+   "name": "Guns: N-37 and NR-23",
+   "source": "guide",
+   "steps": [
+    {
+     "g": "1 · Guns ready",
+     "t": "Air pressure above 35 kg/cm²",
+     "note": "Air drives the reloading. The N-37 may want as much as 70.",
+     "check": "pneumatic pressure gauge, aft end of the right console, above 35",
+     "page": 108
+    },
+    {
+     "g": "1 · Guns ready",
+     "t": "SIGHT, N-37 and NR-23 — <b>ON</b>",
+     "note": "The gun camera beside them is up to you.",
+     "want": {
+      "sightSw": "on",
+      "n37Sw": "on",
+      "nr23Sw": "on"
+     },
+     "page": 108
+    },
+    {
+     "g": "1 · Guns ready",
+     "t": "Three reload buttons — <b>HOLD</b> each 3-4 seconds",
+     "note": "Skip it if the red lights are already on from the start-up.",
+     "want": {
+      "reload1": "held",
+      "reload2": "held",
+      "reload37": "held"
+     },
+     "hold": 4,
+     "page": 108
+    },
+    {
+     "g": "1 · Guns ready",
+     "t": "Three red gun lights — <b>on</b>",
+     "note": "A dark light is a gun that will not fire.",
+     "check": "three gun lights lit red",
+     "look": [
+      "ltGuns"
+     ],
+     "page": 108
+    },
+    {
+     "g": "2 · Gunsight",
+     "t": "Target wingspan — <b>11 m</b>",
+     "note": "The size of an F-86. Turn the bronze dome until 11 is under the mark.",
+     "want": {
+      "sightSpan": "11"
+     },
+     "page": 109
+    },
+    {
+     "g": "2 · Gunsight",
+     "t": "Range — <b>400 m</b> with the throttle twist grip",
+     "note": "An example to start from. The window at the foot of the sight shows 4.",
+     "want": {
+      "sightRange": "400"
+     },
+     "page": 109
+    },
+    {
+     "g": "2 · Gunsight",
+     "t": "Gunsight brightness — <b>AS NEEDED</b>",
+     "want": {
+      "sightBright": "set"
+     },
+     "page": 109
+    },
+    {
+     "g": "2 · Gunsight",
+     "t": "Target in sight: caging lever — <b>GYRO</b>",
+     "note": "Up. Down is the fixed sight, which gives no lead.",
+     "want": {
+      "sightCage": "gyro"
+     },
+     "page": 109
+    },
+    {
+     "g": "3 · Attack",
+     "t": "Dot on the target, ring of diamonds around its wings",
+     "note": "Turn the twist grip all the time so the ring fits: that is how the sight learns the range.",
+     "check": "centre dot on the target and its wingspan filling the ring",
+     "page": 110
+    },
+    {
+     "g": "3 · Attack",
+     "t": "Hold the track while the sight works out the lead",
+     "note": "It measures how fast you turn to follow him.",
+     "check": "dot steady on the target",
+     "page": 110
+    },
+    {
+     "g": "3 · Attack",
+     "t": "Gun safety cover — <b>OFF</b>",
+     "note": "It flips forward off the 37 mm button.",
+     "want": {
+      "gunSafety": "armed"
+     },
+     "key": "LCTRL + SPACE",
+     "page": 111
+    },
+    {
+     "g": "3 · Attack",
+     "t": "23 mm trigger — <b>FIRE</b>",
+     "note": "Two guns, 80 rounds each.",
+     "want": {
+      "trig23": "held"
+     },
+     "key": "SPACE",
+     "page": 111
+    },
+    {
+     "g": "3 · Attack",
+     "t": "37 mm button — <b>FIRE</b>",
+     "note": "One gun, 40 rounds, and it fires slowly.",
+     "want": {
+      "btn37": "held"
+     },
+     "key": "RCTRL + SPACE",
+     "page": 111
+    }
+   ]
+  },
+  {
+   "id": "shutdown",
+   "phase": "shutdown",
+   "crew": "pilot",
+   "name": "Shutdown",
+   "source": "derived",
+   "steps": [
+    {
+     "g": "1 · Make it safe",
+     "t": "Parked: wheel brake lever — <b>HOLD</b>, throttle — <b>IDLE</b>",
+     "note": "There is no parking brake in the start-up steps, so hold it until the chocks are in.",
+     "want": {
+      "wheelBrake": "held",
+      "throttle": "idle"
+     }
+    },
+    {
+     "g": "1 · Make it safe",
+     "t": "Ground crew — <b>place the wheel chocks</b>",
+     "note": "Radio menu, F8 ground crew, F4 chocks, F1 place.",
+     "want": {
+      "chocks": "placed"
+     },
+     "key": "\\ F8 F4 F1"
+    },
+    {
+     "g": "1 · Make it safe",
+     "t": "Gun safety cover — <b>SAFE</b>",
+     "note": "Down over the 37 mm button.",
+     "want": {
+      "gunSafety": "safe"
+     }
+    },
+    {
+     "g": "1 · Make it safe",
+     "t": "Landing gear lever — <b>NEUTRAL</b>, lock — <b>ON</b>",
+     "want": {
+      "gearLever": "neutral",
+      "gearLock": "locked"
+     }
+    },
+    {
+     "g": "1 · Make it safe",
+     "t": "Flaps lever — <b>UP</b>, airbrakes — <b>IN</b>",
+     "note": "While the engine still makes hydraulic pressure.",
+     "want": {
+      "flapLever": "up",
+      "airbrakeSw": "in"
+     }
+    },
+    {
+     "g": "1 · Make it safe",
+     "t": "Pitot and clock heater — <b>OFF</b>",
+     "want": {
+      "pitotHeat": "off"
+     }
+    },
+    {
+     "g": "2 · Open up",
+     "t": "Oxygen supply valve — <b>CLOSED</b>",
+     "want": {
+      "oxySupply": "closed"
+     }
+    },
+    {
+     "g": "2 · Open up",
+     "t": "Cockpit pressurization — <b>CLOSED</b>",
+     "note": "Before the canopy: pressure and the canopy lock work against each other.",
+     "want": {
+      "cabinPress": "closed"
+     }
+    },
+    {
+     "g": "2 · Open up",
+     "t": "Canopy handles — <b>AFT</b>, canopy — <b>OPEN</b>",
+     "want": {
+      "canopyLock": "unlocked",
+      "canopy": "open"
+     }
+    },
+    {
+     "g": "3 · Engine off",
+     "t": "Fuel shut-off lever — <b>CLOSED</b>",
+     "note": "Fully up. This is what stops the engine; the throttle only goes to idle.",
+     "want": {
+      "fuelShutoff": "closed"
+     }
+    },
+    {
+     "g": "3 · Engine off",
+     "t": "Engine runs down",
+     "note": "The GENERATOR OFF light is on by now: idle is below the speed the generator needs.",
+     "check": "RPM gauge falls to zero",
+     "look": [
+      "ltGen"
+     ]
+    },
+    {
+     "g": "3 · Engine off",
+     "t": "Fuel booster pump, No. 2 tank signal and ignition — <b>OFF</b>",
+     "want": {
+      "boostPump": "off",
+      "tank2Sw": "off",
+      "ignSw": "off"
+     }
+    },
+    {
+     "g": "3 · Engine off",
+     "t": "Engine instruments and lights — <b>OFF</b>",
+     "note": "After you have seen the RPM reach zero.",
+     "want": {
+      "engInstSw": "off"
+     }
+    },
+    {
+     "g": "4 · Power off",
+     "t": "Gun camera, SIGHT, BOMBS, N-37 and NR-23 — <b>OFF</b>",
+     "want": {
+      "gunCamSw": "off",
+      "sightSw": "off",
+      "bombsSw": "off",
+      "n37Sw": "off",
+      "nr23Sw": "off"
+     }
+    },
+    {
+     "g": "4 · Power off",
+     "t": "EMERG TANKS JETT. and TRIMM. — <b>OFF</b>",
+     "want": {
+      "jettSw": "off",
+      "trimSw": "off"
+     }
+    },
+    {
+     "g": "4 · Power off",
+     "t": "ADF MARKER, AGK-47B / DGMK, RV-2, RADIO and LDG LIGHT — <b>OFF</b>",
+     "want": {
+      "adfSw": "off",
+      "gyroSw": "off",
+      "radAltCb": "off",
+      "radioSw": "off",
+      "ldgLtCb": "off"
+     }
+    },
+    {
+     "g": "4 · Power off",
+     "t": "GEN switch — <b>OFF</b>",
+     "want": {
+      "genSw": "off"
+     }
+    },
+    {
+     "g": "4 · Power off",
+     "t": "BATT switch — <b>OFF</b>",
+     "note": "Last, since it fed everything else.",
+     "want": {
+      "battSw": "off"
+     }
+    }
+   ]
+  }
+ ],
+ "numbers": [
+  {
+   "what": "starter button hold",
+   "value": "1-2 s",
+   "page": 57
+  },
+  {
+   "what": "RPM for half fuel",
+   "value": "600 RPM",
+   "page": 57
+  },
+  {
+   "what": "RPM for full fuel",
+   "value": "900-1200 RPM",
+   "page": 57
+  },
+  {
+   "what": "idle RPM",
+   "value": "2400-2600 RPM",
+   "page": 58
+  },
+  {
+   "what": "EGT limit at idle",
+   "value": "650 °C",
+   "page": 58
+  },
+  {
+   "what": "power for the generator check",
+   "value": "5000 RPM",
+   "page": 58
+  },
+  {
+   "what": "generator comes in from",
+   "value": "4500 RPM",
+   "page": 58
+  },
+  {
+   "what": "gun reload hold",
+   "value": "3-4 s",
+   "page": 62
+  },
+  {
+   "what": "run-up RPM on the brakes",
+   "value": "8000-9000 RPM",
+   "page": 66
+  },
+  {
+   "what": "maximum RPM (used in the climb figures)",
+   "value": "11560 RPM",
+   "page": 93
+  },
+  {
+   "what": "rudder works from",
+   "value": "80 km/h",
+   "page": 66
+  },
+  {
+   "what": "nosewheel off",
+   "value": "180-190 km/h",
+   "page": 66
+  },
+  {
+   "what": "lift-off speed",
+   "value": "220-230 km/h",
+   "page": 66
+  },
+  {
+   "what": "gear up speed",
+   "value": "350-400 km/h",
+   "page": 67
+  },
+  {
+   "what": "first climb rate",
+   "value": "7-8 m/s",
+   "page": 68
+  },
+  {
+   "what": "climb speed",
+   "value": "500 km/h",
+   "page": 68
+  },
+  {
+   "what": "gear down speed",
+   "value": "below 400-450 km/h",
+   "page": 71
+  },
+  {
+   "what": "gear extension time",
+   "value": "10 s",
+   "page": 71
+  },
+  {
+   "what": "gear extension limit",
+   "value": "500 km/h",
+   "page": 94
+  },
+  {
+   "what": "flap speed",
+   "value": "320-350 km/h",
+   "page": 71
+  },
+  {
+   "what": "flap limit, fully down",
+   "value": "400 km/h",
+   "page": 94
+  },
+  {
+   "what": "approach RPM",
+   "value": "7000-9000 RPM, never below 6000",
+   "page": 73
+  },
+  {
+   "what": "final speed",
+   "value": "250-270 km/h",
+   "page": 73
+  },
+  {
+   "what": "minimum approach speed",
+   "value": "200 km/h",
+   "page": 73
+  },
+  {
+   "what": "touchdown speed",
+   "value": "200-220 km/h",
+   "page": 73
+  },
+  {
+   "what": "stall, idle, gear and flaps down",
+   "value": "190 km/h",
+   "page": 94
+  },
+  {
+   "what": "airbrake limit near the ground",
+   "value": "750 km/h",
+   "page": 94
+  },
+  {
+   "what": "internal fuel",
+   "value": "1410 l",
+   "page": 85
+  },
+  {
+   "what": "front tank gauge range",
+   "value": "0-1050 l",
+   "page": 86
+  },
+  {
+   "what": "300 litre warning light",
+   "value": "300 l",
+   "page": 86
+  },
+  {
+   "what": "NR-23 air pressure",
+   "value": "above 35 kg/cm2",
+   "page": 108
+  },
+  {
+   "what": "N-37 air pressure",
+   "value": "above 35-70 kg/cm2",
+   "page": 108
+  },
+  {
+   "what": "gunsight range",
+   "value": "180-800 m",
+   "page": 103
+  },
+  {
+   "what": "gunsight wingspan",
+   "value": "7-45 m",
+   "page": 103
+  },
+  {
+   "what": "F-86 wingspan",
+   "value": "11 m",
+   "page": 104
+  },
+  {
+   "what": "ammunition",
+   "value": "40 rounds of 37 mm, 80 rounds per 23 mm gun",
+   "page": 101
+  },
+  {
+   "what": "air-start height limit",
+   "value": "6000 m",
+   "page": 84
+  },
+  {
+   "what": "air-start speed",
+   "value": "300-320 km/h",
+   "page": 84
+  }
+ ],
+ "systems": [
+  "The guide starts on ground electric power with the battery off; the battery goes on only after the cart is disconnected.",
+  "The start needs ground power, booster pump, ignition and engine instruments on, then the starter button under the cover on the throttle arm held 1-2 s. The sequence then runs by itself.",
+  "Fuel is a separate hand lever, not the throttle: half open at 600 RPM, fully open at 900-1200 RPM. The throttle stays at idle.",
+  "The engine settles at 2400-2600 RPM. The generator only comes in from about 4500 RPM, so the GENERATOR OFF light is on again at idle (page 60 shows it lit after the check).",
+  "The throttle must be moved slowly: a fast push stalls the compressor (bang, RPM drops) and can put the engine out. Cure: back to idle, then slowly up.",
+  "The canopy will not close while the cockpit is pressurized, so canopy first, pressure second.",
+  "The gear lever has a mechanical lock and three positions: up or down moves the gear, neutral holds. The flaps lever works the same way with 20 and 55 degrees below neutral.",
+  "Holding a reload button 3-4 s cocks that gun and lights its red light. Air pressure is needed.",
+  "Brakes are a lever on the stick; rudder decides which wheel brakes. No nosewheel steering.",
+  "Fuel order without drop tanks: 345 l from the front tank, then all of the rear tank, then the rest of the front tank.",
+  "Closing the fuel shut-off lever (fully up) stops the engine, as in the guide's fire procedure."
+ ],
+ "wrongStart": {
+  "gunSafety": "armed",
+  "pitotHeat": "on",
+  "airbrakeSw": "out",
+  "flapLever": "55",
+  "gearLock": "unlocked"
+ },
+ "openQuestions": [
+  "BATT and GEN: the only pictures (page 55) were taken after the guide had set them, so their cold position is unknown.",
+  "RV-2 and gun camera switches are hidden behind the canopy bracket on page 55; the ten other breaker switches are seen aft (off) there.",
+  "Starting panel switches, hydro-booster lever, oxygen valve, pressurization valve, starter cover, throttle and gunsight settings are never shown before they are set: cold position unknown.",
+  "Cold positions of the airbrake switch, flaps lever, gear lever and its lock, pitot heater, elevator trim and gun safety cover are read from start-up pictures taken before any step touches them (pages 55, 57, 60, 62). The airbrake switch is the least clear: its light is dark, the lever itself is hard to read.",
+  "Page 56 calls one switch the fuel transfer pump in the text and the No. 2 tank pump indication signal switch in the picture. The plate reads 2nd tank pumps signal; taken as the same switch.",
+  "The guide does not say to bring the throttle back to idle after the 5000 RPM generator check, but the page 60 picture has the GENERATOR OFF light lit, so it was brought back.",
+  "The guide does not say what the ignition switch should be after the start. Page 29 says ignition off after takeoff beside a light whose cockpit plate is about the air start.",
+  "The guide does not say whether the gear lever goes back to neutral after the gear is down.",
+  "The guide does not give the time from starter button to idle, nor the EGT peak during the start.",
+  "The starter needs ground power in the guide; a start on the battery alone is not described.",
+  "The order of the shutdown is worked out from the start-up; page 73 only says to do one. How far the wheel brake holds with the engine off is not stated.",
+  "No parking brake is described."
+ ]
+}

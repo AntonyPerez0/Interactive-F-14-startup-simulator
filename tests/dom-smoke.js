@@ -374,7 +374,7 @@ if (!failed) {
 
   /* Start again puts a landing back in the air where it began. */
   if (PROC) {
-    const alt = AC === 'f14b' ? 'inAlt' : 'dgStbyAlt';
+    const alt = AC === 'f14b' ? 'inAlt' : ac.drawn ? 'alt' : 'dgStbyAlt';
     const home = ac.views.find(v => v.id === ac.gauges.find(g => g.id === alt).view).id;
     const show = () => { const tab = doc.querySelectorAll('.tab').find(t => t.dataset.view === home); tab.click(); frames(90);
       return insts().filter(n => n.dataset.id === alt).at(-1)._val.textContent; };
