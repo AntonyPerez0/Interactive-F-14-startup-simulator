@@ -178,7 +178,7 @@ def scene_of(J, v, samples, size=1.0):
         for y in (0, H): obj('rail', outline(rrect(W + 80, 30, 8), -34, -20, 5, 3), WALL, P(W / 2, y), False)
     for g in dials:
         if 'r' in g and 'w' not in g:
-            r = g['r']; o = obj('bezel', lathe([(r + .5, -4), (r + .5, 3), (r + 3, 7), (r + 6.5, 7), (r + 8.5, 5), (r + 9, 0)], 64, 'bezel'), DARK, P(g['x'], g['y'])); obj('face', outline(ring(r + 1), -5, -4), BLACK, P(g['x'], g['y']), False)
+            r = g['r']; o = obj('bezel', lathe([(r + .5, -4), (r + .5, 3), (r + 3, 7), (r + 6.5, 7), (r + 8.5, 5), (r + 9, 0)], 64, 'bezel'), DARK, P(g['x'], g['y'])); obj('face', outline(ring(r + 1), .2, .9), BLACK, P(g['x'], g['y']), False)
             for a in (45, 135, 225, 315) if r > 40 else (): screw(g['x'] + (r + 14) * math.cos(math.radians(a)), g['y'] + (r + 14) * math.sin(math.radians(a)), 0)
         elif g['type'] == 'hud':
             x, y, w, h = g['x'] + g['w'] / 2, g['y'] + g['h'] / 2, g['w'], g['h']
@@ -187,7 +187,7 @@ def scene_of(J, v, samples, size=1.0):
         else:
             x, y, w, h = g['x'] + g['w'] / 2, g['y'] + g['h'] / 2, g['w'], g['h']; e = 7 if g['type'] in ('digits', 'captions') else 13; tall = 4 if e == 7 else 9
             for dx, dy, a, b in ((0, -h / 2 - e / 2, w + 2 * e, e), (0, h / 2 + e / 2, w + 2 * e, e), (-w / 2 - e / 2, 0, e, h), (w / 2 + e / 2, 0, e, h)): obj('frame', outline(rrect(a, b, 2), -8, tall, 1.6, 2), DARK, P(x + dx, y + dy), False)
-            obj('glass', outline(rrect(w, h, 1), -9, -6), BLACK, P(x, y), False)
+            obj('glass', outline(rrect(w, h, 1), .2, .9), BLACK, P(x, y), False)
 
     # ------------------------------------------------ things that are only there to be seen
     for d in v.get('deco', []):
