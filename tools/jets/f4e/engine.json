@@ -1,0 +1,4 @@
+{
+ "controls": {},
+ "gauges": ["ffL", "rpmL", "egtL", "nozL", "ffR", "rpmR", "egtR", "nozR", "fuel", "fireLts", "masterCau"]
+}

@@ -1,0 +1,8 @@
+{
+  "controls": {
+    "insPwr": { "box": [990, 548, 88, 92], "angles": [-95, -72, -45, -8] },
+    "insGuard": { "box": [864, 610, 128, 66] },
+    "insMode": { "box": [906, 676, 56, 50] }
+  },
+  "gauges": ["insLts"]
+}

@@ -11,8 +11,9 @@
 import f14b from './f14b/index.js';
 import fa18c from './fa18c/index.js';
 import f16c from './f16c/index.js';
+import f4e from './f4e/index.js';
 
-export const aircraft = [f14b, fa18c, f16c];
+export const aircraft = [f14b, fa18c, f16c, f4e];
 
 export const catalogue = [
   /* ---------------- modern jets ---------------- */
@@ -25,7 +26,7 @@ export const catalogue = [
   { id:'m2000', cat:'Modern jets', name:'Mirage 2000C',         maker:'RAZBAM' },
   { id:'jf17',  cat:'Modern jets', name:'JF-17 Thunder',        maker:'Deka Ironwork' },
   { id:'mirf1', cat:'Cold War jets', name:'Mirage F1',          maker:'Aerges' },
-  { id:'f4e',   cat:'Cold War jets', name:'F-4E Phantom II',      maker:'Heatblur' },
+  { id:'f4e',   cat:'Cold War jets', name:'F-4E Phantom II',      maker:'Heatblur', module:f4e },
   { id:'aj37',  cat:'Modern jets', name:'AJS-37 Viggen',        maker:'Heatblur' },
 
   /* ---------------- cold war jets ---------------- */

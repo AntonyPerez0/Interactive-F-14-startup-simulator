@@ -43,6 +43,7 @@ or any of them would rather they were not here, contact the site owner and they 
 
 <!-- jets:start  written by tools/build-pages.mjs -->
 - **F-16C Viper** (Eagle Dynamics module), from Chuck's DCS F-16C guide, Parts 4-6 and 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
+- **F-4E Phantom II** (Heatblur module), from Chuck's DCS F-4E guide, Parts 4-6 and 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 <!-- jets:end -->
 
 ### The moving switches and instruments

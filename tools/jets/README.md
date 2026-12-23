@@ -41,10 +41,12 @@ or clockwise, so that a left click always goes up or right. Ids and states match
 **where things are** — `{ "controls":{ "mainPwr":{ "box":[x,y,w,h] }, "engFeed":{ "box":[…], "angles":[…] } }, "gauges":["rpm"] }`: what is clicked, the angle of each detent
 of a knob, and the instruments in this picture that a checklist may point at. Those that are only there to look right have `deco:true` and are not listed.
 
+Things learned: the ids of `deco` instruments end in the view's name, or two pictures clash; what a step looks at has to be in one picture; the first checklist opens on the first view.
+
 **instruments** — records for `src/core/instruments.js`. `needle()` in `src/aircraft/kit/needles.js` makes a dial of a face and a cut-out needle. Every one that is
 listed has to move or change its words at some point in the jet's checklists. Nothing in a picture may contradict a cold jet: burned-in displays are dark without power, needles rest, lamps are out.
 
-**procedures** — `{ "id", "phase", "crew", "name", "view", "setup", "scramble", "ending":{ "title","sub" }, "steps":[…] }`. Phases: `startup`, `takeoff`,
+**procedures** — `{ "id", "phase", "crew", "name", "brief" (what you practise, in a line under its name), "view", "setup", "scramble", "ending":{ "title","sub" }, "steps":[…] }`. Phases: `startup`, `takeoff`,
 `combat`, `landing`, `shutdown`. `crew` is `pilot`, or `wso` for a back seat, whose views have the same `crew`. `setup` is
 `{ "kind":"cold" | "running" | "flight", "sw":{…}, "air":{ "ias":300, "alt":1500, "hdg":90 } }`; `sw` puts switches elsewhere than the systems file does.
 

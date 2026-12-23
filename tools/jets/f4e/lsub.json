@@ -1,0 +1,10 @@
+{
+ "controls": {
+  "taxiLt": { "box": [1036, 288, 46, 60] },
+  "emerBrake": { "box": [1244, 254, 108, 190] },
+  "ariCb": { "box": [1172, 334, 48, 46] },
+  "antiIce": { "box": [570, 396, 48, 52] },
+  "antSel": { "box": [612, 448, 46, 54] }
+ },
+ "gauges": ["gearInd", "slatFlap", "boostGL", "boostGR", "stabTrim"]
+}

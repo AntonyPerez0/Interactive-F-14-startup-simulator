@@ -50,6 +50,9 @@ export const BRIEFS = {
   'shutdown':            'Secure the jet and turn the systems off in order, battery last.',
 };
 
+/* A jet built from a sheet brings its own line, `brief`: BRIEFS is about the first two. */
+export const briefOf = (ac, p) => p.meta.brief || (ac.kit ? '' : BRIEFS[p.meta.id]) || '';
+
 /* A phase nobody has listed above still gets a heading of its own, under its
    own name, so a procedure can never be built and then not be reachable. */
 const phasesOf = procedures => {
@@ -358,7 +361,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
       b.innerHTML = photo(ac) +
         `<span class="plate"><b>${ac.name}</b><span class="maker">${c.maker}</span>` +
         `<span class="tag">${count(all.length, 'procedure')}, ` +
-          `${seats.length > 1 ? 'pilot and RIO seats' : 'single seat'}</span>` +
+          `${seats.length > 1 ? `pilot and ${SEATS[seats.find(s => s !== 'pilot')]} seats` : 'single seat'}</span>` +
         (all.some(rec)       // one segment to a procedure, lit when it has been finished
           ? `<span class="tally"><span class="segs" aria-hidden="true">` +
             inOrder(all).map(p => `<i class="${finished(p) ? 'lit' : ''}"></i>`).join('') +
@@ -581,7 +584,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
       row.innerHTML =
         `<span class="box ${clean ? 'clean' : finished(p) ? 'done' : r && r.completed ? 'part' : ''}"></span>` +
         `<span class="what"><b>${p.meta.name}</b>` +
-          (BRIEFS[p.meta.id] ? `<span class="teach">${BRIEFS[p.meta.id]}</span>` : '') + '</span>' +
+          (briefOf(entry.module, p) ? `<span class="teach">${briefOf(entry.module, p)}</span>` : '') + '</span>' +
         (twoSeats ? `<span class="crew ${p.meta.crew}">${seatIcon(p.meta.crew)}${SEATS[p.meta.crew]}</span>` : '') +
         `<span class="n">${count(p.steps.length, 'step')}</span>` +
         `<span class="stat${top ? '' : ' none'}">${top ? `<em>${top}</em>` : '<span class="sr">Not started</span>'}` +

@@ -12,7 +12,7 @@
 */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { catalogue } from '../src/aircraft/registry.js';
-import { PHASES, BRIEFS } from '../src/core/menu.js';        // the same order and lines as the app
+import { PHASES, briefOf } from '../src/core/menu.js';        // the same order and lines as the app
 
 const ROOT = new URL('../', import.meta.url);
 const SITE = 'https://sortieprep.com';
@@ -86,7 +86,7 @@ function landing({ module: ac, maker }) {
     <h2>${label}</h2>
     <ul class="procs">
 ${list.map(p => `      <li><a href="${esc(trainerUrl(ac, p))}">${esc(p.meta.name)}</a>` +
-  (BRIEFS[p.meta.id] ? `<p>${esc(BRIEFS[p.meta.id])}</p>` : '') +
+  (briefOf(ac, p) ? `<p>${esc(briefOf(ac, p))}</p>` : '') +
   `<span>${oneSeat ? '' : CREW[p.meta.crew] + ' · '}${p.steps.length} steps</span></li>`).join('\n')}
     </ul>`;
   }).join('');
