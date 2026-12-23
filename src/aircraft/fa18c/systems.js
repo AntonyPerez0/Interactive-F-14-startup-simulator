@@ -61,7 +61,9 @@ const MASTER_KEYS = ['lGen', 'rGen', 'fces', 'ckSeat', 'fuelLo', 'battSw'];
 const GEAR_TIME = 4, HOOK_TIME = 2;
 
 export function initState(S, sw) {
-  /* As parked: brake out, everything dark, canopy open, seat safe. Anything a
+  /* As DCS leaves a cold jet on the boat, from pictures of untouched cockpits in ED's
+     guide and Chuck's: brake out, everything dark, canopy open, seat safe, and also flaps
+     FULL, hook bypass at CARRIER, ATT at AUTO, strobes BRT and both MIDS volumes up. What a
      control declares an `init` for is already set by the core — this is only
      for the handful the checklist expects to find somewhere specific. */
   Object.assign(sw, {
@@ -136,6 +138,7 @@ export function setRunning(sim, sw = {}, air = {}, more = {}) {
     obogs: 'on', insKnob: 'ifa', ddiLBright: 'day', ddiRBright: 'day',
     ampcdBright: 'brt', hudBright: 'on', gearHandle: 'down', attSw: 'auto',
     stbyAdiCage: 'uncaged', radAltKnob: '200', stabTrim: '12',
+    flapSw: 'auto', hookBypass: 'field', strobeLt: 'off',
   }, sw);
   S.power = true;
   for (const k of ['L', 'R']) {

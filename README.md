@@ -12,10 +12,10 @@ Ships two aircraft: the **F-14B Tomcat** and the **F/A-18C Hornet**.
 
 | phase | crew | procedure | steps |
 |---|---|---|---|
-| start-up | pilot | Cold start · shore | 52 |
-| start-up | pilot | Cold start · carrier | 53 |
-| start-up | RIO | INS alignment · shore | 36 |
-| start-up | RIO | INS alignment · carrier | 34 |
+| start-up | pilot | Cold start · shore | 48 |
+| start-up | pilot | Cold start · carrier | 48 |
+| start-up | RIO | INS alignment · shore | 35 |
+| start-up | RIO | INS alignment · carrier | 33 |
 | air to air | pilot | Guns · M61 | 8 |
 | air to air | pilot | AIM-9M Sidewinder | 9 |
 | air to air | pilot | AIM-7M Sparrow | 13 |

@@ -358,6 +358,7 @@ if (!failed) {
         byId[way].click(); fire(win, 'pointerdown', at); fire(win, 'pointerup', at); fire(world, 'click', at); frames(1);
         if (doc.body._classes.has('did')) break;
       }
+      for (let k = 0; k < 9; k++) byId.zin.click();                    // close in, so what comes next is out of the picture
       const put = world.style.cssText;
       fire(win, 'pointerdown'); frames(100);
       if (world.style.cssText !== put) under++;
@@ -366,7 +367,8 @@ if (!failed) {
       byId.btnSkip.click(); frames(40);
     }
     byId.tapup.click();
-    say(!under && after > 0, 'the page moves the photo only once the finger is off it', after + ' times after, ' + under + ' under');
+    // in the air most steps are read and not pressed, so there it only has to stay put
+    say(!under && (PROC || after > 0), 'the page moves the photo only once the finger is off it', after + ' times after, ' + under + ' under');
     byId.btnReset.click(); frames(60);
   }
 

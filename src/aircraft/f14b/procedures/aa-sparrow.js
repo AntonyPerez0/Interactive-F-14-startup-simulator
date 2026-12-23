@@ -3,9 +3,9 @@
 import { bvrSetup, wrongOne, warming, warmText } from '../systems.js';
 import { KEEP, LOCKED, locked, shot, trigger } from './aa-common.js';
 
-export const setup = sim => bvrSetup(sim, 'sparrow', 'sp');
+export const setup = sim => Object.assign(bvrSetup(sim, 'sparrow', 'sp').sw, { modeStp:'brsit' });
 export const meta = { id:'aa-sparrow', crew:'pilot', phase:'combat',
-                      name:'AIM-7M Sparrow', view:'front' , scramble:['modeStp'], keep:KEEP,
+                      name:'AIM-7M Sparrow', view:'front' , scramble:[], keep:KEEP,
                       ending:{ title:'Fox One Away', sub:'Hold the lock all the way in.' } };
 
 export const steps = [

@@ -151,6 +151,7 @@ for (const proc of AC.procedures.filter(p => p.meta.crew === 'rio' && p.meta.pha
     to('navMode','gnd');
     ok('alignment waits for GND ALIGN', S.ins.mode === 'fine');
     kb(true, 0);
+    to('capCategory','nav');
     click('capClear'); click('cap1'); click('capNE'); type('25014'); click('capEnter');
     click('capClear'); click('cap6'); click('capNE'); type('55226'); click('capEnter');
     click('capClear'); click('cap4'); click('capNE'); type('197');   click('capEnter');
@@ -703,7 +704,7 @@ for (const proc of AC.procedures.filter(p => p.meta.phase === 'combat')) {
     AC.radio(h.sim, 'pPhoenix');        // the RIO asks the front seat
     run(130);
     to('weaponSel','ph'); to('modeStp','norm'); to('mslGate','noseqtr');
-    to('mslOptions','norm'); to('tgtSize','large');
+    to('mslOptions','norm'); to('tgtSize','norm');
     h.sim.click('rm_twsman',1); to('elBars','4'); to('azScan','20');
     run(3); h.sim.click('rm_twsauto',1); to('capCategory','tgtdata'); run(3);
     const tracked = S.bvr.contacts.filter(c => c.tracked);
@@ -797,7 +798,7 @@ for (const proc of AC.procedures.filter(p => p.meta.phase === 'shutdown')) {
   const settle = () => run(30);
 
   ok('starts taxied in with both engines running',
-     S.eng.L.n2 > 60 && S.eng.R.n2 > 60 && S.sw.parkBrake === 'set',
+     S.eng.L.n2 > 60 && S.eng.R.n2 > 60 && S.air.ias === 0,
      S.eng.L.n2.toFixed(0) + '% N2');
 
   if (proc.meta.crew === 'pilot') {
@@ -2033,6 +2034,25 @@ head('Switches knocked out');
     ok('and is there again once it is', K.flown());
     K.confirm(); frame();
     ok('and then it counts', K.curStep === 1 && S.sw.batt === 'on');
+  }
+  {
+    /* Where DCS leaves a switch is where it starts here. These are from pictures of cockpits
+       nobody had touched, so a checklist asks for the moves it asks for in the game. */
+    const cold = id => createSim(aircraft.find(a => a.id === id)).S.sw;
+    const f14 = cold('f14b'), f18 = cold('fa18c');
+    const off = (sw, want) => Object.entries(want).filter(([k, v]) => sw[k] !== v).map(([k]) => k).join();
+    const no14 = off(f14, { parkBrake:'set', wingSweep:'oversweep', antiSkid:'off', masterGenL:'norm', masterGenR:'norm', swCool:'off', mslPrep:'off', modeStp:'norm', masterMode:'to', hsdMode:'nav', capCategory:'bit', ics:'cold', noseStrut:'off' });
+    const no18 = off(f18, { parkBrake:'engaged', masterArm:'safe', flapSw:'full', attSw:'auto', hookBypass:'carrier', strobeLt:'brt', volMidsA:'up', pitotHeat:'auto', altSw:'baro', dispenser:'off' });
+    ok('a cold F-14B starts as DCS leaves it', !no14, no14);
+    ok('and a cold F/A-18C', !no18, no18);
+    /* The rest begin on the way in, with every switch they ask about still to be moved. */
+    const ready = [];
+    for (const A of aircraft) for (const p of A.procedures.filter(q => q.meta.phase !== 'startup')) {
+      const me = student(A, p); let shown = -1;
+      me.run({ watch: () => { const K = me.K, c = A.controls.find(x => x.id === K.target() && x.states); if (K.already && c && shown !== K.curStep) { shown = K.curStep; ready.push(p.meta.id + ' ' + (K.curStep + 1) + ' ' + c.id); } } });
+    }
+    // set early in the shutdown and to be left so, which the aircrew who checked it asked for
+    ok('no switch outside a cold start is right before you touch it', ready.filter(r => r !== 'shutdown-pilot 21 parkBrake').length === 0, ready.join(' · '));
   }
   {
     /* right before you got to it: it counts down, and not while you are looking at something else */

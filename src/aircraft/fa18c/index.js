@@ -131,6 +131,7 @@ export default {
     parkBrake:'released', masterArm:'arm', antiSkid:'on',
     flapSw:'full', dispenser:'bypass', pitotHeat:'on',
     wingFold:'spread', selectJett:'stores',
+    attSw:'stby', hookBypass:'field', strobeLt:'off',
   },
 
   strip: [

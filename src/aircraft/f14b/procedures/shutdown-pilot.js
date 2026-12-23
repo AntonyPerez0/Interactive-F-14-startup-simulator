@@ -9,10 +9,11 @@
    the engines are still turning, because that takes hydraulic pressure. */
 import { shutdownSetup, nextOf, wingsText, SWEEP } from '../systems.js';
 
-export const setup = sim => shutdownSetup(sim);
+/* As you might taxi in: something to put right at every step. */
+export const setup = sim => Object.assign(shutdownSetup(sim).sw, { speedBrake:'out', masterArm:'on', parkBrake:'off' });
 export const meta = { id:'shutdown-pilot', crew:'pilot', phase:'shutdown',
                       name:'Shutdown · pilot', view:'front' ,
-                      scramble:['masterArm','speedBrake','hookHandle','parkBrake'],
+                      scramble:['hookHandle'],
                       ending:{ title:'Cold and Dark', sub:'Brake set, chocks in, seat safe.' } };
 
 export const steps = [

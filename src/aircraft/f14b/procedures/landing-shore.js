@@ -9,7 +9,7 @@ import { setAirborne, nextOf, FIELD } from '../systems.js';
 import { slowing, STOWED, AFT, DLC, FIT, NO_CAUTIONS } from './landing-common.js';
 
 /* This one starts in the air, not cold and dark: five miles out, lined up. */
-export const setup = sim => setAirborne(sim, { landing:'shore', air:{ alt:FIELD + 800, ground:FIELD, rng:5, brg:70, final:70 } });
+export const setup = sim => setAirborne(sim, { landing:'shore', sw:{ antiSkid:'off', hookBypass:'carrier' }, air:{ alt:FIELD + 800, ground:FIELD, rng:5, brg:70, final:70 } });
 
 export const meta = { id:'landing-shore', crew:'pilot', phase:'landing',
                       name:'Landing · shore VFR', view:'front' ,

@@ -170,7 +170,7 @@ export const controls = [
     lab:{baro:'BARO', rdr:'RDR'}, init:'baro' },
   { id:'attSw', view:'front', kind:'sw', x:969, y:470, w:24, h:29,
     name:'ATT switch (INS / AUTO / STBY)', states:['stby','auto','ins'],
-    lab:{stby:'STBY', auto:'AUTO', ins:'INS'}, init:'stby' },
+    lab:{stby:'STBY', auto:'AUTO', ins:'INS'}, init:'auto' },
 
   /* ===== FRONT · Right Main Instrument Panel =========================== */
   { id:'ddiRBright', view:'front', kind:'knob', x:1235, y:167, w:50, h:49,
@@ -309,7 +309,7 @@ export const controls = [
     lab:{retract:'RETRACT', extend:'EXTEND'}, init:'retract' },
   { id:'flapSw', view:'front', kind:'sw', x:344, y:842, w:34, h:31,
     name:'FLAP switch (AUTO / HALF / FULL)', states:['full','half','auto'],
-    lab:{auto:'AUTO', half:'HALF', full:'FULL'}, init:'auto' },
+    lab:{auto:'AUTO', half:'HALF', full:'FULL'}, init:'full' },
   { id:'selectJett', view:'front', kind:'knob', x:411, y:847, w:75, h:72,
     name:'SELECT JETT knob and JETT button', states:['safe','racklchr','stores','lfusmsl','rfusmsl'],
     lab:{safe:'SAFE', racklchr:'RACK/LCHR', stores:'STORES', lfusmsl:'L FUS MSL', rfusmsl:'R FUS MSL'}, init:'safe', angles:[0,93,144,-51,61] },
@@ -327,7 +327,7 @@ export const controls = [
     lab:{engaged:'ENGAGED', released:'RELEASED'}, init:'engaged' },
   { id:'hookBypass', view:'front', kind:'sw', x:201, y:1016, w:38, h:41,
     name:'HOOK BYPASS switch (FIELD / CARRIER)', states:['carrier','field'],
-    lab:{field:'FIELD', carrier:'CARRIER'}, init:'field' },
+    lab:{field:'FIELD', carrier:'CARRIER'}, init:'carrier' },
 
   /* ===== PANELS · Hook & Wing Fold ===================================== */
   { id:'hookLever', view:'front', kind:'lever', x:1478, y:650, w:70, h:108,
@@ -405,7 +405,7 @@ export const controls = [
      left console view. */
   { id:'strobeLt', view:'lcon', kind:'sw', axis:'x', x:1244, y:589, w:65, h:51,
     name:'STROBE lights switch (BRT / OFF / DIM)', states:['dim','off','brt'],
-    lab:{dim:'DIM', off:'OFF', brt:'BRT'}, init:'off' },
+    lab:{dim:'DIM', off:'OFF', brt:'BRT'}, init:'brt' },
 
   /* ===== PANELS · Left Console — Engine, Fuel & FCS ==================== */
   { id:'apuSw', view:'lcon', kind:'sw', axis:'x', x:914, y:406, w:49, h:54,
@@ -450,7 +450,7 @@ export const controls = [
   { id:'volMidsA', view:'lcon', kind:'knob', x:678, y:700, w:45, h:44,
     name:'MIDS A volume knob',
     states:['down','up'],
-    lab:{down:'DOWN', up:'UP'}, init:'down', angles:[-145,145] },
+    lab:{down:'DOWN', up:'UP'}, init:'up', angles:[-145,145] },
   { id:'volAux', view:'lcon', kind:'knob', x:674, y:774, w:44, h:44,
     name:'AUX volume knob',
     states:['down','up'],
@@ -473,7 +473,7 @@ export const controls = [
   { id:'volMidsB', view:'lcon', kind:'knob', x:579, y:700, w:46, h:44,
     name:'MIDS B volume knob',
     states:['down','up'],
-    lab:{down:'DOWN', up:'UP'}, init:'down', angles:[-145,145] },
+    lab:{down:'DOWN', up:'UP'}, init:'up', angles:[-145,145] },
   { id:'volTcn', view:'lcon', kind:'knob', x:570, y:778, w:46, h:40,
     name:'TCN volume knob',
     states:['down','up'],

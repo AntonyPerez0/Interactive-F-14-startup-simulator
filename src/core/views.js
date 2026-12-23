@@ -99,7 +99,8 @@ export function createViews(sim, ac) {
     zoom: 1, panX: 0, panY: 0,
     movedAt: -1e9,                  // when the page last moved the photo
     shutAt: -1e9,                   // and when the levers last came over it or went
-    did: null,                      // the switch that has just done the step
+    did: null,                      // the switch that has just gone where it is wanted
+    fine: false,                    // the one the step is about was right all along
     nodes: {}, gnodes: {}, cue: null,
     labels: false, labelled: false, edit: false, guided: true, lastCue: null,
     imgs: {}, altImgs: {}, altOn: false,
@@ -550,7 +551,7 @@ export function createViews(sim, ac) {
     /* All the names at once, as many as there is room for at this zoom. The next
        switch comes first, then the bigger ones, and the display buttons last. */
     nameAll() {
-      const z = this.zoom, rank = h => (h.n === this.cue ? 4 : h.c.pb ? 0 : h.c.states ? 2 : 1);
+      const z = this.zoom, rank = h => (h.n === this.cue || h.n === this.good ? 4 : h.c.pb ? 0 : h.c.states ? 2 : 1);
       const live = this.hot.filter(h => h.n.style.display !== 'none' && !h.n.classList.contains('idle'));
       const text = h => h.c.pb ? h.c.says(sim.S) : h.short;
       const key = [z, this.cue && this.cue.dataset.id, ...live.map(text)].join();
@@ -724,7 +725,7 @@ export function createViews(sim, ac) {
 
       (this.levers || []).forEach(({ c, handle }) => put(handle._value, legend(c, S.sw[c.id])));
       /* Sixty times a second, so nothing here writes to the page unless it has changed. */
-      const brief = n => this.labels && n !== this.over && n !== this.cue && n !== this.focused;
+      const brief = n => this.labels && n !== this.over && n !== this.cue && n !== this.good && n !== this.focused;
       this.hot.forEach(({ c, n, v: tag, name, short, lamp }) => {
         if (this.art) {
           const v = c.reads ? c.reads(S) : S.sw[c.id], i = c.states ? c.states.indexOf(v) : 0;
@@ -814,6 +815,16 @@ export function createViews(sim, ac) {
         if (cue && cue._works && !(this.stop && this.stop === document.activeElement)) this.stopAt(cue);
       }
 
+      /* in green: the one just put right, or the one that needs nothing */
+      const lever = this.did && !this.nodes[this.did] && (this.levers || []).find(l => l.c.id === this.did);
+      const good = !this.guided ? null : !this.did ? (this.fine ? cue : null) : this.nodes[this.did]
+        || (lever && lever.kind === 'modes' ? lever.spots[lever.c.states.indexOf(S.sw[this.did])] : lever && lever.handle) || null;
+      if (good !== this.good) {
+        if (this.good) { this.good.classList.remove('did'); if (this.good !== cue) this.good.classList.remove('cue'); }
+        this.good = good;
+      }
+      if (good) { good.classList.add('cue'); good.classList.add('did'); }
+
       if (this.labels !== this.labelled) {
         this.labelled = this.labels;
         this._named = null;
@@ -833,7 +844,7 @@ export function createViews(sim, ac) {
         const did = it.render(S, this.zoom, this.seen, slow && big && spent > 0);
         if (big && did) { spent += did; this.turn = i + 1; }
       }
-      new Set([this.cue, this.over, this.told, this.focused]).forEach(n => this.tag(n));
+      new Set([this.cue, this.good, this.over, this.told, this.focused]).forEach(n => this.tag(n));
       if (this.fresh && !--this.fresh) (this.sets || []).forEach(a => a.still(false));
     },
   };

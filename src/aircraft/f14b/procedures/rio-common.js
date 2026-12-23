@@ -62,10 +62,7 @@ export const RIO_POST = [
 {g:'4 · RIO Post-Align', t:'Flare mode — <b>PILOT</b>',
  note:'Lets the front-seater punch flares with the DLC button.',
  tgt:'flareMode', view:'rioR', done:s=>s.sw.flareMode==='pilot'},
-{g:'4 · RIO Post-Align', t:'WCS — leave at <b>STANDBY</b>. <b>Ready to taxi.</b>',
- note:'Weight on Wheels inhibits transmission anyway, and leaving it in STANDBY is the safe call in case that switch fails. Go to XMT once airborne.',
- tgt:'wcsMode', view:'rioR', done:s=>s.sw.wcsMode==='stby'||s.sw.wcsMode==='xmt'},
 {g:'5 · Taxi and After', t:'IR / TV (TCS) — <b>ON</b> as required',
- note:'Fine to do on the ground once you are rolling.',
+ note:'Fine to do on the ground once you are rolling. The WCS stays at STANDBY for the taxi: weight on wheels stops it transmitting anyway, and this is the safe call in case that switch fails. Go to XMT once airborne.',
  tgt:'irtvPower', view:'rioR', done:s=>s.sw.irtvPower==='on'},
 ]

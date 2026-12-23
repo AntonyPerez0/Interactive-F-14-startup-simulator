@@ -48,7 +48,10 @@ export const AUTOPILOT = [
 
 /* ---------------- initial state ---------------- */
 export function initState(S, sw) {
-  // as parked: brake on, wings in oversweep, bleed air off, transfer AUTO/LOW
+  /* As DCS leaves a cold jet: brake on, wings in oversweep, bleed air off, the transfer
+     pump running, both generator switches up, anti-skid off, the CAP drum at BIT. From
+     pictures of untouched cockpits in Chuck's guide and others, and Heatblur's changelog.
+     The flare mode is the one nobody shows; it starts where there is something to do. */
   Object.assign(sw, {
     parkBrake:'set', ejectSeat:'safe', canopy:'open',
     oxygen:'off', ics:'cold', wingSweep:'oversweep',
@@ -57,7 +60,7 @@ export function initState(S, sw) {
     vdiPower:'off', hudPower:'off', hsdPower:'off', hsdMode:'nav', masterReset:'out',
     uhfFunc:'off', tacanFunc:'off', ara63:'off',
     afcsPitch:'off', afcsRoll:'off', afcsYaw:'off',
-    antiSkid:'both', wingExtTrans:'auto', radAltKnob:'off', stbyAdi:'caged',
+    antiSkid:'off', wingExtTrans:'auto', radAltKnob:'off', stbyAdi:'caged',
     swCool:'off', mslPrep:'off', gunRate:'low', masterArm:'off', modeStp:'norm',
     qtySel:'feed', tidRange:'100',
   });
@@ -121,7 +124,7 @@ export function setAirborne(sim, opts = {}) {
     vuhfFunc:'trg', rioTacanFunc:'tr', alr67Power:'on',
     afcsPitch:'on', afcsRoll:'on', afcsYaw:'on',
     masterMode:'cruise', liquidCool:'awg9', wcsMode:'stby', navMode:'ins',
-    antiSkid:'both', masterArm:'off',
+    antiSkid:'both', masterArm:'off', capCategory:'nav', flareMode:'pilot',
   }, opts.sw || {});
   ['L','R'].forEach(k => Object.assign(S.eng[k], {
     n2:CRUISE_N2, egt:640, ff:4200, oil:32, noz:45, lit:true, gen:true, hung:false,

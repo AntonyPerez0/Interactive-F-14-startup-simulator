@@ -12,12 +12,12 @@ import { stamp, LIT } from './_common.js';
 import { setRunning } from '../systems.js';
 
 export const meta = { id:'combat', crew:'pilot', phase:'combat', variant:'shore',
-                      name:'Combat systems', view:'front', scramble:['dispenser', 'selectJett'], keep:LIT,
+                      name:'Combat systems', view:'front', scramble:['dispenser'], keep:LIT,
                       ending:{ title:'Armed and Safed', sub:'Master arm back to SAFE before the break.' } };
 
 /* Airborne and clean. */
 export const setup = sim => setRunning(sim, {
-  gearHandle:'up', wingFold:'spreadlocked', parkBrake:'released', throttleL:'mil', throttleR:'mil',
+  gearHandle:'up', wingFold:'spreadlocked', parkBrake:'released', throttleL:'mil', throttleR:'mil', selectJett:'stores',
 }, { ias:380, alt:22000, hdg:90, aoa:2.5 });
 
 export const steps = stamp([
@@ -54,7 +54,7 @@ export const steps = stamp([
   {g:'4 · Safing', t:'Coming off target — MASTER ARM SAFE',
    note:'Before you rejoin, before you go home, and always before the deck.',
    tgt:'masterArm', done:s=>s.sw.masterArm==='safe'},
-  {g:'4 · Safing', t:'SELECT JETT — verify SAFE',
+  {g:'4 · Safing', t:'SELECT JETT — SAFE',
    note:'Worth a glance on the way home. The knob has no guard and it is right beside the flap switch.',
    tgt:'selectJett', done:s=>s.sw.selectJett==='safe'},
 ]);

@@ -2,12 +2,12 @@
 import { bvrSetup, wrongOne, cooling, coolText, seamLock } from '../systems.js';
 import { KEEP, shot } from './aa-common.js';
 
-export const setup = sim => bvrSetup(sim, 'sidewinder', 'sw');
+export const setup = sim => Object.assign(bvrSetup(sim, 'sidewinder', 'sw').sw, { modeStp:'brsit' });
 
 /* The seeker sees nothing until all of these are right. */
 const seeker = s => wrongOne(s,[['weaponSel','sw'],['swCool','on'],['cageSeam','seam']]);
 export const meta = { id:'aa-sidewinder', crew:'pilot', phase:'combat',
-                      name:'AIM-9M Sidewinder', view:'front' , scramble:['modeStp'], keep:KEEP,
+                      name:'AIM-9M Sidewinder', view:'front' , scramble:[], keep:KEEP,
                       ending:{ title:'Fox Two Away', sub:'Sidewinder off the rail.' } };
 
 export const steps = [

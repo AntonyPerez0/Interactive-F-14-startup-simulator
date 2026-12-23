@@ -51,7 +51,7 @@ export function build(boat) {
 {g:'1 · Pilot Pre-Start', t:'Oxygen switch — <b>ON</b> (forward)',
  tgt:'oxygen', done:s=>s.sw.oxygen==='on'},
 {g:'1 · Pilot Pre-Start', t:'Verify Emergency Wing Sweep handle — <b>OVERSWEEP</b> (aft)',
- note:'The jet is parked in oversweep, 75°, to take up less room. In the air 68° is as far back as they go.',
+ note:'The jet is parked in oversweep, 75°, to take up less room, and the wing sweep indicator shows its OVER flag. In the air 68° is as far back as they go.',
  tgt:'wingSweep', done:s=>s.sw.wingSweep==='oversweep'},
 
 /* ---------------- 2. ENGINE START ---------------- */
@@ -118,21 +118,13 @@ export function build(boat) {
  tgt:'scHsd', done:s=>s.ins.mode!==null},
 {g:'3 · Pilot Post-Start', t:'Wait for alignment — Jester calls <b>“Ready to taxi”</b>',
  tgt:'scHsd', done:s=>s.ins.complete},
-{g:'3 · Pilot Post-Start', t:'GUN RATE — as required',
- tgt:'gunRate', done:s=>s.touched.gunRate},
-{g:'3 · Pilot Post-Start', t:'SW COOL — <b>OFF</b>',
- tgt:'swCool', done:s=>s.sw.swCool==='off'},
-{g:'3 · Pilot Post-Start', t:'MSL PREP — <b>OFF</b>',
- tgt:'mslPrep', done:s=>s.sw.mslPrep==='off'},
-{g:'3 · Pilot Post-Start', t:'Missile MODE/STP — <b>NORM</b>',
- tgt:'modeStp', done:s=>s.sw.modeStp==='norm'},
-{g:'3 · Pilot Post-Start', t:'ANTI-SKID / SPOILER BK — <b>' + (boat ? 'OFF' : 'SPOILER BK') + '</b> for the taxi',
- note:'BOTH is for takeoff and landing only. Left in BOTH during a slow taxi the brakes can drop out for 2–10 seconds as you accelerate through ~15 kt.'   + (boat ? ' Off the boat neither system is used at all.' : ''),
- tgt:'antiSkid', view:'front', done:s=>boat ? s.sw.antiSkid==='off' : s.sw.antiSkid==='spoiler'},
-{g:'3 · Pilot Post-Start', t:'Verify wing sweep <b>75°</b>, handle full aft',
- look:['inSweep'],
- note:'The OVER flag in the wing sweep indicator is oversweep.',
- tgt:'wingSweep', done:s=>s.sweep>=67.5&&s.sw.wingSweep==='oversweep'},
+{g:'3 · Pilot Post-Start', t:'Weapons panel — SW COOL and MSL PREP <b>OFF</b>, MODE/STP <b>NORM</b>',
+ note:'DCS leaves all three this way, so it is a look along the row and not a switch to move. GUN RATE beside them is as you like it.',
+ tgt:s=>nextOf(s,[['swCool','off'],['mslPrep','off'],['modeStp','norm']]), ctx:['mslPrep','modeStp','gunRate'],
+ done:s=>s.sw.swCool==='off'&&s.sw.mslPrep==='off'&&s.sw.modeStp==='norm'},
+{g:'3 · Pilot Post-Start', ashore:true, t:'ANTI-SKID / SPOILER BK — <b>SPOILER BK</b> for the taxi',
+ note:'BOTH is for takeoff and landing only. Left in BOTH during a slow taxi the brakes can drop out for 2–10 seconds as you accelerate through ~15 kt.',
+ tgt:'antiSkid', view:'front', done:s=>s.sw.antiSkid==='spoiler'},
 {g:'3 · Pilot Post-Start', t:'AFCS SAS — <b>PITCH, ROLL, YAW ON</b>',
  tgt:s=>nextOf(s,[['afcsPitch','on'],['afcsRoll','on'],['afcsYaw','on']]),
  ctx:['afcsRoll','afcsYaw'], view:'consoles',
@@ -162,7 +154,7 @@ export function build(boat) {
    : 'Position and anti-collision on before you move, so anyone near the jet knows it is live.',
  tgt:'extLights', view:'consoles',
  done:s=>boat ? s.sw.extLights==='off'&&s.ins.complete
-              : s.touched.extLights&&s.ins.complete},
+              : s.sw.extLights!=='off'&&s.ins.complete},
 
 /* ---------------- 4. BEFORE TAKEOFF (guide Part 5, steps 8-9) ---------------- */
 {g:'4 · Out of Oversweep', t:'Emergency Wing Sweep handle — <b>full forward to 20°</b>',
@@ -203,6 +195,6 @@ export function build(boat) {
   /* The deck is cramped, so a boat start taxis in oversweep and does the whole
      sweep sequence at the catapult instead — emergency handle forward, into the
      detent, MASTER RESET, then AUTO. That belongs to the launch, not here. */
-  const out = boat ? steps.filter(s => !/Out of Oversweep/.test(s.g)) : steps;
+  const out = boat ? steps.filter(s => !/Out of Oversweep/.test(s.g) && !s.ashore) : steps;
   return out.map((s, i) => ({ n: i + 1, ...s }));
 }
