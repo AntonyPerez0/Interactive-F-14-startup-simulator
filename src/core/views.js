@@ -97,6 +97,9 @@ export function createViews(sim, ac) {
     sim, ac,
     view: ac.views[0].id,
     zoom: 1, panX: 0, panY: 0,
+    movedAt: -1e9,                  // when the page last moved the photo
+    shutAt: -1e9,                   // and when the levers last came over it or went
+    did: null,                      // the switch that has just done the step
     nodes: {}, gnodes: {}, cue: null,
     labels: false, labelled: false, edit: false, guided: true, lastCue: null,
     imgs: {}, altImgs: {}, altOn: false,
@@ -314,6 +317,7 @@ export function createViews(sim, ac) {
     },
     shutTray(shut) {
       if (!this.tray) return;
+      if (this.tray.classList.contains('shut') !== !!shut) this.shutAt = performance.now();
       this.tray.classList.toggle('shut', !!shut);
       const h = this.tray.querySelector('.trayhead');
       h.setAttribute('aria-expanded', String(!shut));
@@ -569,32 +573,32 @@ export function createViews(sim, ac) {
     /* ---------------- transform ---------------- */
     /* Show the whole frame. Letterboxes on a narrow screen, which is what the
        FIT button is for. */
-    fit() {
+    fit(glide = false) {
       const st = $('#stage');
       const z = Math.min(st.clientWidth / 1920, st.clientHeight / 1080);
       this.zoom = z;
       this.panX = (st.clientWidth - 1920 * z) / 2;
       this.panY = (st.clientHeight - 1080 * z) / 2;
-      this.apply();
+      this.apply(glide);
     },
 
     /* Fill the stage, cropping the sides. A 16:9 cockpit in a portrait phone
        letterboxes to about 40% of the height and nothing is legible, so this is
        the sensible default there — pan and pinch still work. */
-    fill() {
+    fill(glide = false) {
       const st = $('#stage');
       const z = Math.max(st.clientWidth / 1920, st.clientHeight / 1080);
       this.zoom = z;
       this.panX = (st.clientWidth - 1920 * z) / 2;
       this.panY = (st.clientHeight - 1080 * z) / 2;
-      this.apply();
+      this.apply(glide);
     },
 
     /* Whichever suits the shape of the screen. */
-    reset() {
+    reset(glide = false) {
       const st = $('#stage');
       const portrait = st.clientHeight / Math.max(1, st.clientWidth) > 1.15;
-      portrait ? this.fill() : this.fit();
+      portrait ? this.fill(glide) : this.fit(glide);
     },
     setZoom(z, cx, cy) {
       // never tighter than FIT, or on a phone the minus button would zoom in
@@ -619,6 +623,11 @@ export function createViews(sim, ac) {
     screen(b) {
       const z = this.zoom;
       return { x: b.x * z + this.panX, y: b.y * z + this.panY, w: (b.w || 40) * z, h: (b.h || 40) * z };
+    },
+    /* where something on the photo is on the page once the photo has stopped sliding */
+    landed(n) {
+      const st = $('#stage').getBoundingClientRect(), z = this.zoom, left = st.left + this.panX + n.offsetLeft * z, top = st.top + this.panY + n.offsetTop * z;
+      return { left, top, right: left + n.offsetWidth * z, bottom: top + n.offsetHeight * z };
     },
     inFrame(b) {
       const st = $('#stage'), s = this.screen(b);
@@ -649,12 +658,18 @@ export function createViews(sim, ac) {
       this.panY += slip(s.y, s.h, st.clientHeight);
       this.clamp();
       this.dodge(b);
-      this.apply();
+      this.apply(true);
     },
 
     zoomAt(cx, cy, f) { this.setZoom(this.zoom * f, cx, cy); },
-    apply() {
-      const st = $('#stage'), z = this.zoom;
+    /* `glide`: the page is taking you there, so the photo slides over and you can see
+       which way it went. Under your own hand it just follows, and another photo is a cut. */
+    apply(glide = false) {
+      const st = $('#stage'), z = this.zoom, now = [this.panX, this.panY, z, this.view].join();
+      if (glide && now !== this._at) this.movedAt = performance.now();
+      this._at = now;
+      $('#world').classList.toggle('glide', glide && this._on === this.view);
+      this._on = this.view;
       this.seen = { x: -this.panX / z, y: -this.panY / z, w: st.clientWidth / z, h: st.clientHeight / z };
       // --z lets the cue ring keep its thickness on the screen at any zoom
       $('#world').style.cssText =
@@ -677,7 +692,7 @@ export function createViews(sim, ac) {
       this.panY = st.clientHeight / 2 - ((y0 + y1) / 2) * this.zoom;
       this.clamp();
       this.dodge({ x: x0 + pad, y: y0 + pad, w: x1 - x0 - 2 * pad, h: y1 - y0 - 2 * pad });
-      this.apply();
+      this.apply(true);
     },
     /* how far in that would be, clear of the buttons along the foot of an upright phone */
     zoomFor(rects, maxZoom, edge) {
@@ -738,6 +753,7 @@ export function createViews(sim, ac) {
           put(tag, brief(n) ? short : says);
           return;
         }
+        if (this.did === c.id && c.pb) return;     // what it was pressed for, though the page it was on has gone
         const idx = c.states.indexOf(S.sw[c.id]);
         const idle = !!c.live && !c.live(S);
         n.classList.toggle('ro', idle);                            // nothing to press it for just now

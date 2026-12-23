@@ -2035,6 +2035,19 @@ head('Switches knocked out');
     ok('and then it counts', K.curStep === 1 && S.sw.batt === 'on');
   }
   {
+    /* right before you got to it: it counts down, and not while you are looking at something else */
+    const { K, S, frame } = go([batt, knob, last]);
+    S.sw.batt = 'on'; K.seen = -1;
+    K.paused = true; frame(100);
+    ok('a step that is already right waits while the last switch is looked at', K.curStep === 0 && K.already);
+    K.paused = false; frame(30);
+    ok('is there long enough to be read', K.curStep === 0 && K.already);
+    frame(15);
+    ok('and then goes on by itself', K.curStep === 1);
+    S.sw.knob = 'mid'; K.seen = -1; frame(1);
+    ok('or at once if you say so', K.already && (K.confirm(), frame(1), K.curStep === 2), K.curStep);
+  }
+  {
     let asked = 0;
     const { K, click, frame } = go([batt, knob, { t:'Batt OFF', tgt:'batt', done: s => { asked++; return s.sw.batt === 'off'; } }, last]);
     click('batt'); frame(20); asked = 0; frame(100);
