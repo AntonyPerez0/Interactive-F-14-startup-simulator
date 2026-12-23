@@ -16,11 +16,12 @@ import { slowing, STOWED, AFT, DLC, FIT, NO_CAUTIONS } from './landing-common.js
 
 /* This one starts in the air, not cold and dark: five miles behind the ship, over the
    sea. The angled deck points 8 degrees left of the ship's heading. */
-export const setup = sim => setAirborne(sim, { landing:'carrier', air:{ rng:5, brg:70, final:62 } });
+export const setup = sim => setAirborne(sim, { landing:'carrier',
+  sw:{ tacanFunc:'rec', hudAwl:'acl', vdiAwl:'acl', swCool:'on', mslPrep:'on', landingLights:'on' }, air:{ rng:5, brg:70, final:62 } });
 
 export const meta = { id:'landing-carrier', crew:'pilot', phase:'landing',
                       name:'Landing · carrier Case I', view:'front' ,
-                      scramble:['masterGenL','masterArm','swCool','mslPrep','antiSkid','wingSweep'],
+                      scramble:['masterGenL','masterArm','antiSkid','wingSweep'],
                       ending:{ title:'Trapped', sub:'Wire caught, hook up, folded and clear.' } };
 
 /* What the groove is flown by, the ones that matter most first: a small screen may not

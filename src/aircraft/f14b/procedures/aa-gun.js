@@ -3,9 +3,9 @@ import { bvrSetup, wrongOne } from '../systems.js';
 import { KEEP } from './aa-common.js';
 
 // starts on Sparrow, so cycling the selector to GUN is something you have to do
-export const setup = sim => { bvrSetup(sim, 'gun', 'gun'); sim.S.sw.weaponSel = 'sp'; };
+export const setup = sim => { bvrSetup(sim, 'gun', 'gun'); Object.assign(sim.S.sw, { weaponSel:'sp', airSource:'off' }); };
 export const meta = { id:'aa-gun', crew:'pilot', phase:'combat',
-                      name:'Guns · M61 air to air', view:'front' , scramble:[], keep:KEEP,
+                      name:'Guns · M61 air to air', view:'front' , scramble:[], keep:KEEP.filter(id => id !== 'airSource'),
                       ending:{ title:'Rounds Away', sub:'Guns employed.' } };
 
 export const steps = [
@@ -16,7 +16,7 @@ export const steps = [
 { g:'1 · Set Up', t:'Gun rate — <b>HIGH</b> for air to air',
   note:'LOW is for strafing. HIGH gives you the rounds in the air when the pipper is on.',
   tgt:'gunRate', view:'consoles', done:s=>s.sw.gunRate==='high' },
-{ g:'1 · Set Up', t:'Confirm AIR SOURCE — <b>BOTH ENG</b>',
+{ g:'1 · Set Up', t:'AIR SOURCE — <b>BOTH ENG</b>',
   note:'The gun needs bleed air to purge the gun gas. Without it you can flame out an engine on a long burst.',
   tgt:'airSource', view:'consoles', done:s=>s.sw.airSource==='both' },
 { g:'1 · Set Up', t:'Gunsight elevation lead — <b>find it, then leave it</b>',

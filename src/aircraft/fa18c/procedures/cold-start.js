@@ -15,7 +15,7 @@ import { toPage, toFcsBit, toAlign, pageUp } from '../pushbuttons.js';
 
 export const meta = { id:'cold-start', crew:'pilot', phase:'startup', variant:'shore',
                       name:'Cold start', view:'front', keep:['lGen','rGen'],
-                      scramble:['parkBrake', 'masterArm', 'antiSkid', 'flapSw', 'dispenser', 'pitotHeat'],
+                      scramble:['parkBrake', 'masterArm', 'antiSkid', 'dispenser', 'pitotHeat', 'attSw', 'hookBypass', 'strobeLt'],
                       ending:{ title:'Ready to Taxi', sub:'Brake off, lights on, cleared to move.' } };
 
 /* what the fire test lights, from one end of the front panel to the other */

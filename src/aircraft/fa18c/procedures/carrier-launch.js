@@ -19,7 +19,7 @@ export const meta = { id:'carrier-launch', crew:'pilot', phase:'takeoff', varian
 /* Aligned and running, still chocked and in the cold-start configuration, with
    the canopy open so the ground crew can hear you. */
 export const setup = sim => setRunning(sim, {
-  flapSw:'half', altSw:'rdr', antiSkid:'on', launchBar:'extend', canopy:'open', radAltKnob:'80',
+  flapSw:'auto', wingFold:'spreadlocked', altSw:'rdr', antiSkid:'on', launchBar:'extend', canopy:'open', radAltKnob:'80',
 }, { alt:62, ground:62, rng:0, brg:250 });
 
 /* what the catapult wants, and what holds her up off the end of it */

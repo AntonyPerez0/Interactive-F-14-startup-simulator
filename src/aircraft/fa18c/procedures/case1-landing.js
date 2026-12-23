@@ -14,14 +14,14 @@ import { toPage, pageUp } from '../pushbuttons.js';
 import { ufcNow } from '../ufc.js';
 
 export const meta = { id:'case1-landing', crew:'pilot', phase:'landing', variant:'carrier',
-                      name:'CASE I recovery', view:'front', scramble:['masterArm', 'dispenser'], keep:LIT,
+                      name:'CASE I recovery', view:'front', scramble:['dispenser'], keep:LIT,
                       ending:{ title:'In the Wires', sub:'Hook up, wings folded, clear of the landing area.' } };
 
 /* Three miles astern of the ship on her heading: clean, wings locked, and light enough
    to trap. The stores are gone and so is most of the fuel. */
 export const setup = sim => setRunning(sim, {
   gearHandle:'up', wingFold:'spreadlocked', antiSkid:'on', parkBrake:'released',
-  throttleL:'half', throttleR:'half', harness:'unlocked', masterArm:'safe',
+  throttleL:'half', throttleR:'half', harness:'unlocked', masterArm:'arm',
 }, { ias:350, alt:800, aoa:3, rng:3, brg:70 }, { zfw:28200, fuel:4500, bingo:4000 });
 
 /* The ship steams 070 and her angled deck points 061. You go round to the left, so the

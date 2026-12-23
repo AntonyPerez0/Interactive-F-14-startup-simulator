@@ -243,7 +243,7 @@ export const controls = [
   { id:'capCategory', view:'rioL', kind:'knob', x:467, y:472, w:56, h:56, reverse:true,
     name:'CAP CATEGORY', states:['bit','spl','nav','tacdata','dl','tgtdata'],
     lab:{bit:'BIT',spl:'SPL',nav:'NAV',tacdata:'TAC DATA',dl:'D/L',tgtdata:'TGT DATA'},
-    angles:[-128, -90, -33, 30, 90, 128], init:'nav' },
+    angles:[-128, -90, -33, 30, 90, 128], init:'bit' },
   // sits hard against the left edge of the photo; the -1 is deliberate
   { id:'liquidCool', view:'rioL', kind:'sw', x:-1, y:270, w:34, h:52,
     // forward is AWG-9/AIM-54, aft is AWG-9 alone. Last in the list is forward.
@@ -356,7 +356,7 @@ export const controls = [
     lab:{off:'OFF',man:'MAN',auto:'AUTO (CHAFF)'}, init:'off' },
   { id:'flareMode', view:'rioR', kind:'sw', x:1336, y:607, w:36, h:60,
     name:'FLARE MODE', states:['pilot','norm','mult'],
-    lab:{pilot:'PILOT',norm:'NORM',mult:'MULT'}, init:'pilot' },
+    lab:{pilot:'PILOT',norm:'NORM',mult:'MULT'}, init:'norm' },
   // forward of the datalink mode switch
   { id:'dlPower', view:'rioR', kind:'sw', x:1851, y:213, w:36, h:54,
     name:'DATALINK POWER', states:['aux','off','on'],

@@ -418,18 +418,32 @@ const gaugeOf = id => ac.gauges.find(x => x.id === id);
 
 /* ---------------- seeing it move ----------------
    After you have worked a switch the photo stays where it is long enough to see it go
-   over. If that finished the step the ring round it is green and the step says Done.
-   Only then does the page go on to what comes next. Show me does not wait. */
+   over. The ring round it goes green if that is where it is wanted, also when the step has
+   more switches to it, or time to run: the next one gets its own ring at once. If it
+   finished the step, that says Done, and only then does the page go on to what comes next.
+   Show me does not wait. */
 const SEE = 1300;                     // ms
-/* `asked`: it was what the page pointed at, `back` as one to be put back; `got`: and that did it. */
+/* `asked`: it was what the page pointed at, `back` as one to be put back; `was`: where it
+   was; `right`: it is where it is wanted now; `got`: and that finished the step. */
 let seeTill = 0, seeing = null;
+const posOf = id => { const c = controlOf(id); return c && sim.S.sw[c.sets ? c.sets.id : id]; };
 const looking = () => !!seeing && !K.completed && performance.now() < seeTill;
 const see = id => {
   const c = controlOf(K.target()), out = K.astray();
-  seeing = { id, step: K.curStep, list: K.procedure, back: !!out, got: false,
+  seeing = { id, step: K.curStep, list: K.procedure, back: !!out, right: false, got: false, was: posOf(id),
              asked: !K.already && !!c && (c.id === id || !!c.sets && c.sets.id === id) };
   seeTill = performance.now() + SEE;
 };
+/* Is the switch just worked where it is wanted? */
+function wentRight() {
+  const { id, step, asked, back, was } = seeing, c = controlOf(id), st = K.current();
+  if (K.astray()) return false;
+  if (asked && (back || K.sync()[step] && !K.skipped()[step])) return seeing.got = true;
+  if (posOf(id) === was && c.kind !== 'push') return false;               // it did not go anywhere
+  if (!asked) return c.kind !== 'push' && K.ahead(id);                    // a step still to come wants it there
+  if (K.curStep !== step || st.first && st.first(sim.S)) return false;
+  return K.target() !== id || !K.wants() && !K.tooSoon();                 // on to the next one, or only time to run
+}
 const seenIt = () => { seeTill = 0; seeing = null; K.paused = false; };
 /* Something else is wanted before the time is up: on to where the list has got. */
 const settle = () => { if (seeing) { seenIt(); moveOn(K.completed ? null : K.target()); stepMoved(); } };
@@ -461,10 +475,20 @@ window.addEventListener('click', e => {
   if (e.detail && e.target.closest && !e.target.closest('#world, #dock, #tapdir, #zoompad')) shutAt = performance.now();
 });
 
+/* The one that is ringed is right as it is: to press it is to have checked it, and it
+   stays where it is. Knocking it out only to put it back would teach nothing. */
+const checked = id => {
+  if (!K.already || !V.guided || K.target() !== id) return false;
+  A.play(soundFor(id));
+  K.confirm();
+  return true;
+};
+
 /* Every press of a switch, however it came. */
 const work = (id, dir, frac = null) => {
   const c = controlOf(id);
   if (!c || !c.states || V.edit || c.live && !c.live(sim.S)) return;
+  if (checked(id)) return;
   K.hurry();
   A.play(soundFor(id));
   see(id);
@@ -525,7 +549,7 @@ KB.mount();
 /* The levers under the photo. They are rebuilt per procedure, so listen on the
    dock instead of on them. A press goes to the position under it, also through the
    handle: where the lever already is, that is nowhere. */
-const leverTo = (id, to) => { K.hurry(); if (sim.S.sw[id] !== to) { A.play(soundFor(id)); see(id); } V.moveLever(id, to); };
+const leverTo = (id, to) => { if (checked(id)) return; K.hurry(); if (sim.S.sw[id] !== to) { A.play(soundFor(id)); see(id); } V.moveLever(id, to); };
 const spotAt = (l, x) => {
   const r = l.handle.parentNode.getBoundingClientRect(), n = l.spots.length;
   return l.c.states[Math.max(0, Math.min(n - 1, Math.floor((x - r.left) / r.width * n)))];
@@ -1276,7 +1300,7 @@ function barSays(st) {
   if (!smallScreen() || K.completed || !st) return '';
   const wait = K.waiting(st);
   if (wait) return wait;
-  if (K.already) return st.look && !(controlOf(K.target()) || {}).states ? 'Nothing to press: read it.' : 'Already set. Nothing to press.';
+  if (K.already) return st.look && !(controlOf(K.target()) || {}).states ? 'Nothing to press: read it.' : 'Already right. Tap it to say so.';
   const c = controlOf(K.target()), id = c && [].concat(st.ctx || [], c.ctx || []).find(i => (gaugeOf(i) || {}).read);
   const g = id && gaugeOf(id), typed = g && c.kind === 'push' && !(viewsOf(g).includes(V.view) && V.onScreen(g)) && /\bentering (.+)/.exec(g.read(sim.S));
   const how = K.howTo().replace(/^You moved this\. (?=.)/, '');      // the line above it says to put it back
@@ -1331,15 +1355,14 @@ function frame(now) {
     if (!K.completed && !still) stepMoved();
     const w = V.want = V.guided && !K.completed && !K.waiting(K.current()) ? K.wants() : null;
     const c = w && w.dir && controlOf(tgt);
-    /* it has done the step, or put back what was out */
-    if (seeing && !seeing.got && seeing.asked && seeing.list === K.procedure)
-      seeing.got = !K.astray() && (seeing.back || K.sync()[seeing.step] && !K.skipped()[seeing.step]);
+    if (seeing && !seeing.got && seeing.list === K.procedure) seeing.right = wentRight();
     did = !!seeing && seeing.got;
     tapWant(!did && c && !c.tray && !c.stack ? w.dir : 0);
     document.body.classList.toggle('did', did);
-    V.did = did ? seeing.id : null;
+    V.did = seeing && seeing.right ? seeing.id : null;
+    V.fine = K.already;                                    // right before you came: green from the start
     if (did) V.want = null;
-    V.render(did ? seeing.id : isMenuTarget(tgt) || K.idle() ? null : tgt);
+    V.render(did || isMenuTarget(tgt) || K.idle() ? null : tgt);
     V.paintTray();
     paintTabs(tgt);
   }

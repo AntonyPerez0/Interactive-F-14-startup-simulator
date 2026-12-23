@@ -589,7 +589,7 @@ export function createChecklist(sim, ac) {
         put(row.querySelector('[data-where]'), !all && this.whereIs ? this.whereIs() : '');
         put(row.querySelector('[data-wait]'), wait);
         put(row.querySelector('[data-how]'), all || wait || !this.howTo ? '' : this.howTo());
-        put(row.querySelector('.do'), out ? 'Put this back' : this.already ? 'Already set' : wait ? (this.idle() ? 'Wait' : 'Do this now') : this.ask(cs));
+        put(row.querySelector('.do'), out ? 'Put this back' : this.already ? 'Already right' : wait ? (this.idle() ? 'Wait' : 'Do this now') : this.ask(cs));
         put(row.querySelector('[data-back]'), out ? this.lost() : '');
         row.classList.toggle('already', this.already && !all);
         row.classList.toggle('astray', !!out);

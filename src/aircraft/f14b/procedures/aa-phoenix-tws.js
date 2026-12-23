@@ -4,9 +4,9 @@
 import { bvrSetup, nextOf, wrongOne, shotRange, warming, warmText } from '../systems.js';
 import { shot } from './aa-common.js';
 
-export const setup = sim => bvrSetup(sim, 'far', 'ph');
+export const setup = sim => Object.assign(bvrSetup(sim, 'far', 'ph').sw, { mslOptions:'phact', tgtSize:'large' });
 export const meta = { id:'aa-phoenix-tws', crew:'rio', phase:'combat',
-                      name:'AIM-54 Phoenix · six shooter', view:'rioL' , scramble:['mslOptions','capCategory'], keep:['wcsMode'],
+                      name:'AIM-54 Phoenix · six shooter', view:'rioL' , scramble:['capCategory'], keep:['wcsMode'],
                       ending:{ title:'Fox Three', sub:'Multiple engaged from one picture.' } };
 
 /* DO NOT ATTACK goes on the track that is hooked, so somebody other than the hostile
