@@ -254,13 +254,15 @@ export function screen(g) {
         c.strokeStyle = ink; c.fillStyle = ink; c.lineWidth = 1.4;
         if (p.picture) PICTURES[p.picture](c, { cx, cy, m, w: g.w, h: g.h, ink, d });
         const rows = d.rows ? d.rows.split('\u0002').map(r => r.split('\u0001')) : [];
-        const px = Math.min(g.size || 17, m * .075), top = p.picture ? g.y + g.h - m * .07 - rows.length * px * 1.15 : g.y + m * .2;
+        const wide = Math.max(8, ...rows.map(r => r.join('  ').length));
+        const px = p.picture ? Math.min(g.size || 17, m * .075) : Math.min(g.size || 19, g.h / (rows.length + 1.9) * .78, g.w * .84 / wide * 2.1);
+        const top = p.picture ? g.y + g.h - m * .07 - rows.length * px * 1.15 : g.y + px * 2.5;
         rows.forEach((r, i) => {
           const y = top + i * px * (p.picture ? 1.15 : 1.35);
           text(c, r[0], g.x + g.w * .1, y, px, ink, 'left');
           if (r[1] !== undefined) text(c, r[1], g.x + g.w * .9, y, px, ink, 'right');
         });
-        if (p.title) text(c, p.title, cx, g.y + m * .075, px * 1.05, ink);
+        if (p.title) text(c, p.title, cx, g.y + px * .95, px * 1.05, ink);
         for (const [k, side, word] of p.keys || []) text(c, word, g.x + g.w * k, side === 't' ? g.y + px * .7 : g.y + g.h - px * .6, px * .85, ink);
       }
       c.restore();

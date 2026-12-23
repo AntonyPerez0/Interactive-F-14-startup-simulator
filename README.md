@@ -1,12 +1,14 @@
 # DCS Cockpit Trainer
 
-A browser trainer for DCS cockpit procedures. Click the real switches on real
-cockpit screenshots; the aircraft is simulated underneath, so each checklist step
+A browser trainer for DCS cockpit procedures. Click the switches in the cockpit;
+the aircraft is simulated underneath, so each checklist step
 ticks itself off when the jet actually reaches that state rather than when you
-say it has. The dials, counters and displays in the photos are live too, and read
+say it has. The dials, counters and displays are live too, and read
 what the simulated jet is doing.
 
-Ships two aircraft: the **F-14B Tomcat** and the **F/A-18C Hornet**.
+The **F-14B Tomcat** and the **F/A-18C Hornet** are shown on DCS cockpit screenshots, with
+the switches cut out of them. The other jets have no screenshots of ours, so their cockpits are
+3D models made for this trainer: see [The drawn jets](#the-drawn-jets).
 
 ## F-14B Tomcat — thirteen procedures across four phases
 
@@ -42,6 +44,27 @@ so most steps confirm themselves off aircraft state rather than off a tap.
 `node tests/play.mjs fa18c` plays every checklist through that model and fails if
 any step cannot be reached.
 
+## The drawn jets
+
+Each is a sheet, `tools/jets/<id>.json`, and a systems file. Everything else is made from them.
+[tools/jets/README.md](tools/jets/README.md) says how, and how to add another. What is on
+each panel and what it does follow the source named; the exact spacing in the cockpit does not.
+Switch positions in a cold jet that the source does not show are a sensible guess.
+
+<!-- jets:start  written by tools/build-pages.mjs -->
+### F-16C Viper
+
+| phase | crew | procedure | steps |
+|---|---|---|---|
+| startup | Pilot | Cold start | 59 |
+| takeoff | Pilot | Taxi and takeoff | 22 |
+| landing | Pilot | Landing · overhead break | 16 |
+| combat | Pilot | AIM-120C · single target | 16 |
+| shutdown | Pilot | Shutdown | 22 |
+
+From Chuck's DCS F-16C guide, Parts 4-6 and 11.
+<!-- jets:end -->
+
 ## Sources
 
 Procedures follow Chuck's DCS F-14B guide, corrected throughout by aircrew who
@@ -70,7 +93,7 @@ npm run bundle       # -> dist/trainer.html, one portable file
 npm test             # headless checks, no browser needed
 ```
 
-`npm test` runs these, among others:
+`npm test` runs these, among others, several at a time. `node tests/all.js f16c` runs what concerns one jet.
 
 - **`tests/run.js`** — drives every procedure to completion through the real sim,
   checks idle engine parameters against the guide's numbers, exercises the failure
@@ -89,6 +112,8 @@ npm test             # headless checks, no browser needed
 - **`tests/hints.mjs`** — reaches every step, puts its switches in each wrong position
   with real clicks, and then does what the page says, word for word. The step has to get
   done that way, and everything it points at has to be there to be pressed.
+- **`tests/drawn.mjs`** — asks the jets without photos what `readings.mjs` asks of the other two:
+  which way the needles go, whether the engines start, whether the fuel goes where the gauges say.
 - **`tests/worker.mjs`** — runs `sw.js` against a server that can be made to fail.
 - **`tests/dom-smoke.js`** — boots the actual app against a minimal fake DOM, for
   each jet, and renders every view. It cannot tell you whether anything *looks* right, but it
@@ -119,6 +144,8 @@ src/core/                      everything aircraft-agnostic
   dom.js  style.css            style.css also holds the colours everything uses
 src/aircraft/
   registry.js                  built modules, plus the hangar catalogue
+  kit/                         what the drawn jets share: systems.js (engines, electrics, timers), dials.js
+  f16c/ …                      a drawn jet: systems.js by hand; index.js and parts.js are written by the tools
   f14b/
     index.js                   manifest: views, procedures, menus, status strip
     controls.js                every switch, with its photo coordinates
@@ -133,6 +160,10 @@ assets/f14b/*.jpg              cockpit photos
 tools/bundle.py                single-file build
 tools/photos/                  photos as they came, where the one shown is not that
 tools/f14b-seat.py             the seat in the F-14B's Consoles photo: a model, and the join
+tools/jets/                    one sheet for each drawn jet, and how to write one
+tools/build-jet.mjs            the sheet into src/aircraft/<id>/index.js
+tools/draw-jet.py              a flat sketch of a sheet, in seconds, and what is in the way of what
+tools/render-jet.py            the cockpit pictures of a drawn jet, in 3D, and its moving switches
 tools/build-parts.py           cuts the switches out of the photos, per tools/parts/
 tools/build-instruments.py     cuts the needles and counters out, per tools/instruments/
 tests/                         the checks npm test runs; tests/all.js lists most of them
@@ -365,7 +396,7 @@ passed on and asked for again next time.
 The photos are left out of the worker's install step, so the first visit does not
 download all of them at once. The page fetches only the view on screen; others
 load when their tab is first opened. About 15 seconds after the page has loaded,
-it asks the worker to cache the remaining photos and the switches and needles cut
+it asks the worker to cache the remaining photos of that jet and the switches and needles cut
 from them (skipped under Save-Data), so every view still works offline.
 
 Every cockpit JPEG has a WebP twin beside it, offered first through `<picture>`

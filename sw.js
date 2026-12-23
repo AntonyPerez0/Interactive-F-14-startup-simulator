@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-84d07a05';
+const CACHE = 'dcs-trainer-234a1e2e';
 const SHELL = [
   "./assets/brand/og-card.png",
   "./assets/brand/vwa-144.png",
@@ -31,6 +31,18 @@ const SHELL = [
   "./assets/f14b/rio-left.webp",
   "./assets/f14b/rio-right.jpg",
   "./assets/f14b/rio-right.webp",
+  "./assets/f16c/front-1.jpg",
+  "./assets/f16c/front-1.webp",
+  "./assets/f16c/left-1.jpg",
+  "./assets/f16c/left-1.webp",
+  "./assets/f16c/leftAux-1.jpg",
+  "./assets/f16c/leftAux-1.webp",
+  "./assets/f16c/parts-front-6271db93.webp",
+  "./assets/f16c/parts-left-1a06704e.webp",
+  "./assets/f16c/parts-leftAux-0a57e81d.webp",
+  "./assets/f16c/parts-right-907b14cf.webp",
+  "./assets/f16c/right-1.jpg",
+  "./assets/f16c/right-1.webp",
   "./assets/fa18c/front.jpg",
   "./assets/fa18c/front.webp",
   "./assets/fa18c/inst-ddi-48d187ab.webp",
@@ -106,6 +118,9 @@ const SHELL = [
   "./src/aircraft/f14b/procedures/shutdown-pilot.js",
   "./src/aircraft/f14b/procedures/shutdown-rio.js",
   "./src/aircraft/f14b/systems.js",
+  "./src/aircraft/f16c/index.js",
+  "./src/aircraft/f16c/parts.js",
+  "./src/aircraft/f16c/systems.js",
   "./src/aircraft/fa18c/controls.js",
   "./src/aircraft/fa18c/gauges.js",
   "./src/aircraft/fa18c/index.js",
@@ -130,6 +145,8 @@ const SHELL = [
   "./src/aircraft/fa18c/pushbuttons.js",
   "./src/aircraft/fa18c/systems.js",
   "./src/aircraft/fa18c/ufc.js",
+  "./src/aircraft/kit/dials.js",
+  "./src/aircraft/kit/systems.js",
   "./src/aircraft/registry.js",
   "./src/core/app.js",
   "./src/core/audio.js",

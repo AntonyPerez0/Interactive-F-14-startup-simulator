@@ -39,8 +39,9 @@ These are not DCS pictures. Each is a 3D model built and rendered for this train
 (`tools/render-jet.py`) from a list of what is on every panel (`tools/jets/`), and its dials are
 drawn by the page. Nothing in them is copied from the game or from anybody's screenshot:
 
-<!-- drawn jets -->
-- F-16C Viper
+<!-- jets:start  written by tools/build-pages.mjs -->
+- **F-16C Viper** (Eagle Dynamics module), from Chuck's DCS F-16C guide, Parts 4-6 and 11
+<!-- jets:end -->
 
 The lettering is **Barlow Condensed**, copyright The Barlow Project Authors, under the SIL Open
 Font License 1.1 (`tools/jets/fonts/OFL.txt`).

@@ -176,6 +176,16 @@ if (!block.test(index)) {
 outputs['index.html'] = index.replace(block, aboutBlock());
 for (const c of built) outputs[`${c.module.id}/index.html`] = landing(c);
 outputs['sitemap.xml'] = sitemap;
+/* the drawn jets in the README and the credits, between their markers */
+const drawn = built.filter(c => c.module.drawn);
+const between = (rel, name, text) => {
+  const now = readFileSync(new URL(rel, ROOT), 'utf8'), re = new RegExp(`<!-- ${name}:start[\\s\\S]*?<!-- ${name}:end -->`);
+  if (!re.test(now)) { console.error(`${rel} has no ${name} block`); process.exit(1); }
+  outputs[rel] = now.replace(re, () => `<!-- ${name}:start  written by tools/build-pages.mjs -->\n${text}\n<!-- ${name}:end -->`);
+};
+between('README.md', 'jets', drawn.map(({ module: ac }) => `### ${ac.name}\n\n| phase | crew | procedure | steps |\n|---|---|---|---|\n` +
+  ac.procedures.map(p => `| ${p.meta.phase} | ${CREW[p.meta.crew]} | ${p.meta.name} | ${p.steps.length} |`).join('\n') + `\n\nFrom ${ac.source}.`).join('\n\n'));
+between('CREDITS.md', 'jets', drawn.map(({ module: ac, maker }) => `- **${ac.name}** (${maker} module), from ${ac.source}`).join('\n'));
 
 let stale = 0;
 for (const [rel, text] of Object.entries(outputs)) {
