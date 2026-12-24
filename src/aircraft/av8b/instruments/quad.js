@@ -1,11 +1,11 @@
 /* ============================================================
    AV-8B N/A HARRIER II · INSTRUMENTS · NOZZLES
-   Nothing to read here: the four levers of this picture are switches. What is drawn is what is
-   worked elsewhere and seen here as well: the throttle grip, the parking brake lever, the fuel
-   switches behind the quadrant, the SAAHS switches and the two of the gear panel before it.
+   Nothing to read here: the five levers of this picture are switches. What is drawn is what is
+   worked elsewhere and seen here as well: the throttle grip, the fuel switches behind the
+   quadrant, the SAAHS switches and the two of the gear panel before it.
 
    The photo has the grip forward. At OFF and IDLE it is taken away, with the corner behind it
-   laid down in its place, and put back aft; the brake lever and two switches stand in that corner.
+   laid down in its place, and put back aft; two switches of SAAHS stand in that corner.
    Each cut-out is a piece of the picture with that switch in another position, and in the position
    of the photo nothing is laid over it. The black ball of the nozzle lever stands before ROLL.
    ============================================================ */
@@ -29,22 +29,34 @@ const deco = o => ({ view, kind: 'inst', deco: true, art, ...o });
 const elsewhere = (key, name, [x, y, w, h], pieces) => deco({ id: key + '_quad', name, x, y, w, h,
   data: S => ({ p: pieces[S.sw[key]] || '' }), draw(c, d, A) { if (d.p) A.put(d.p); }, read: S => S.sw[key] });
 
+/* From here the grip, once it is aft, hides the parking brake lever, and that has to be seen when
+   it is worked. So the grip goes to glass while the checklist asks for the lever, while you point
+   at it, and a moment longer. The lever itself is a switch: it lies under this canvas, and the
+   corner is laid round it. */
+const LEVERS = [[916, 363], [956, 347], [997, 349], [1019, 440], [1009, 458], [975, 468], [950, 455], [921, 461]];
+let glassTill = 0, stood = null;
+const glass = S => {
+  const now = performance.now(), at = S.sw.parkBrake;
+  if (stood !== null && stood !== at || globalThis.document?.querySelector?.('.hs[data-id="parkBrake"]:is(.cue,:hover)')) glassTill = now + 1200;
+  stood = at;
+  return now < glassTill ? 1 : 0;
+};
+
 const CORNER = [540, 170, 830, 500];
-const grip = deco({ id: 'throttle_quad', name: 'THROTTLE', x: 540, y: 170, w: 830, h: 500,
-  data: S => ({ at: { off: 'Off', idle: 'Idle' }[S.sw.throttle] || '', brake: S.sw.parkBrake, yaw: S.sw.sasYaw, feel: S.sw.qFeel }),
+const grip = deco({ id: 'throttle_quad', name: 'THROTTLE', x: 540, y: 170, w: 830, h: 500, smooth: { glass: 9 },
+  data: S => ({ at: { off: 'Off', idle: 'Idle' }[S.sw.throttle] || '', yaw: S.sw.sasYaw, feel: S.sw.qFeel, glass: glass(S) }),
   draw(c, d, A) {
-    if (!d.at) {                       // forward, as in the photo
-      if (d.brake === 'aft') A.put('brakeAft');
+    if (!d.at) {                       // forward, as in the photo, and in front of the brake lever
+      A.put('gripFwd');
       if (d.yaw === 'off') { A.put('gripLow'); behind(c, CORNER, GRIP, () => A.put('yawOff')); }
       if (d.feel === 'off') behind(c, CORNER, GRIP, () => A.put('feelOff'));
       return;
     }
-    A.put('bare');
-    A.put(d.brake === 'aft' ? 'brakeAft' : 'brakeFwd');
+    behind(c, CORNER, LEVERS, () => A.put('bare'));
     A.put(d.yaw === 'off' ? 'yawOff' : 'yawOn');
     A.put(d.feel === 'off' ? 'feelOff' : 'feelOn');
-    A.put('gripShade' + d.at);
-    A.put('grip' + d.at);
+    A.put('gripShade' + d.at, { alpha: 1 - .85 * d.glass });
+    A.put('grip' + d.at, { alpha: 1 - .78 * d.glass });
   },
   read: S => S.sw.throttle });
 

@@ -105,24 +105,17 @@ const alt = inst({ id: 'alt_front', name: 'STANDBY ALTIMETER', x: 1386, y: 1030,
   },
   read: S => Math.round(S.air.alt).toLocaleString('en-US') + ' ft' });
 
-/* ---------------- glass with something of its own ----------------
-   glass.js paints a flat dark into a window before the letters. Here the real dark window is laid down, and that paint left out:
-   it is all these three fill as a rectangle */
-const onGlass = (g, face) => ({ ...g, draw(c, d, A) { A.face(face); const had = Object.getOwnPropertyDescriptor(c, 'fillRect'); c.fillRect = () => {}; try { g.draw(c, d, A); } finally { if (had) Object.defineProperty(c, 'fillRect', had); else delete c.fillRect; } } });
-/* a line of the burned-in page shows round the edge of the big displays: a dark one over it */
-const edged = (g, P) => ({ ...g, x: g.x - 4, y: g.y - 4, w: g.w + 8, h: g.h + 8, draw(c, d, A) { path(c, P); c.strokeStyle = 'rgb(9,9,11)'; c.lineWidth = 4.4; c.stroke(); g.draw(c, d, A); } });
-const base = modeLts({ id: 'modeLts', view, name: 'MASTER MODE LIGHTS', art });
-const modes = { ...base, draw(c, d, A) { if (d.m !== 1) A.face('navOff'); if (d.m === 2) A.face('vstolOn'); } };                // NAV is lit in the photo, the other two are dark
-const eng0 = engPanel({ id: 'engP_front', view, name: 'ENGINE PANEL', deco: true, art });
-const eng = { ...eng0, x: 1600, y: 240, w: 270, h: 184, draw(c, d, A) { c.save(); path(c, [[1613.4, 240], [1870, 240], [1870, 424], [1608.6, 424], [1609.6, 380], [1611.4, 340]]); c.clip(); eng0.draw(c, d, A); if (!d.on) A.put('engDark'); c.restore(); } };      // its blue goes with the power
+/* ---------------- the armament panel ---------------- its windows are the photo's own with the figures taken out, and SEL is the lit one of station 2 in the photo, laid over the others */
+const SEL = [, [624, -1], [668, 0], [709, 0], [749.5, 1], [791, 1], [833.4, .5], [875.6, 2.5]];
+const arm0 = armPanel({ id: 'arm', view, name: 'ARMAMENT PANEL', face: 'arm', art }), arm = { ...arm0, draw(c, d, A) { arm0.draw(c, { ...d, sel: '' }, A); for (const n of d.sel) A.put('sel', { dx: SEL[n][0] - 668, dy: SEL[n][1] }); } };
 
 /* ---------------- switches of other pictures ---------------- the water switch stands at OFF in the photo, the knob near BRT */
 const h2o = inst({ id: 'h2oSw_front', name: 'H2O SWITCH', x: 326, y: 984, w: 98, h: 96, data: S => ({ p: S.sw.h2oSw }), draw(c, d, A) { if (d.p === 'to') A.face('h2oTo'); if (d.p === 'ldg') A.face('h2oLdg'); }, read: S => S.sw.h2oSw });
 const brtR = inst({ id: 'brtR_front', name: 'RIGHT MPCD BRIGHTNESS', x: 1676, y: 470, w: 42, h: 46, data: S => ({ a: S.sw.mpcdRBrt === 'off' ? -267 : 0 }), smooth: { a: 9 }, draw(c, d, A) { if (d.a > -.5) return; A.face('brtR'); A.put('knobR', { rot: d.a }); }, read: S => S.sw.mpcdRBrt });
 
 export const gauges = [
-  onGlass(ufc({ id: 'ufc', view, name: 'UP-FRONT CONTROL', art }), 'ufc'), onGlass(odu({ id: 'odu', view, name: 'OPTION DISPLAY', art }), 'odu'), onGlass(channels({ id: 'chans', view, name: 'COMM CHANNELS', art }), 'chans'),
-  edged(mpcd({ id: 'mpcdL', view, side: 'l', name: 'LEFT MPCD' }), [[540.6, 525.2], [883.6, 527.2], [887.6, 848], [551, 843]]), modes, warnLts({ id: 'warnR', view, name: 'WARNING LIGHTS' }), cautLts({ id: 'cautL', view, name: 'CAUTION LIGHTS' }),
-  mpcd({ id: 'mpcdR_front', view, side: 'r', name: 'RIGHT MPCD', deco: true }), eng, fuelPanel({ id: 'fuelQ_front', view, deco: true }), armPanel({ id: 'arm_front', view, deco: true }), hudStrip({ id: 'hud_front', view, deco: true, face: 'hud', art }),
+  ufc({ id: 'ufc', view, name: 'UP-FRONT CONTROL', face: 'ufc', art }), odu({ id: 'odu', view, name: 'OPTION DISPLAY', face: 'odu', art }), channels({ id: 'chans', view, name: 'COMM CHANNELS', face: 'chans', art }),
+  mpcd({ id: 'mpcdL', view, side: 'l', name: 'LEFT MPCD' }), modeLts({ id: 'modeLts', view, name: 'MASTER MODE LIGHTS', art }), warnLts({ id: 'warnR', view, name: 'WARNING LIGHTS' }), cautLts({ id: 'cautL', view, name: 'CAUTION LIGHTS' }),
+  mpcd({ id: 'mpcdR_front', view, side: 'r', name: 'RIGHT MPCD', deco: true }), engPanel({ id: 'engP_front', view, name: 'ENGINE PANEL', deco: true, face: 'eng', art }), fuelPanel({ id: 'fuelQ_front', view, deco: true }), arm, hudStrip({ id: 'hud_front', view, deco: true, face: 'hud', art }),
   asi, adi, alt, h2o, brtR,
 ];

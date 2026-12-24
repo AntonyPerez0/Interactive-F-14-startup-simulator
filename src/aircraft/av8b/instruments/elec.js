@@ -64,6 +64,6 @@ export const gauges = [
   inst({ id: 'volt', x: 600, y: 516, w: 118, h: 98, ...volt }),
   deco({ id: 'accu_elec', x: 172, y: 0, w: 146, h: 132, ...accu }),
   deco({ id: 'cabin_elec', x: 840, y: 118, w: 256, h: 240, ...cabin }),
-  { ...panel, draw(c, d, A) { for (const i of lit) if (d.on[i] === '1') A.put('l' + i); } },
-  { ...radio, draw(c, d, A) { if (!d.f) A.face('radio'); } },                 // on, it says what it says in the photo: 04 256.000
+  cautPanel({ id: 'cautP_elec', view, deco: true, art }),
+  radioWin({ id: 'radio_elec', view, deco: true, face: 'radio', art }),                 // on, it says what it says in the photo: 04 256.000
 ];

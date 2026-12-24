@@ -1,6 +1,6 @@
 /* Written by tools/build-instruments.py. Do not edit. */
 export const art = {
-  src:'assets/av8b/inst-caut-fc6b11b5.webp',
+  src:'assets/av8b/inst-caut-89572c79.webp',
   faces:{
     panel: [0, 0, 505, 692, 272, 196],
     accu: [384, 1081, 49, 58, 208, 517],

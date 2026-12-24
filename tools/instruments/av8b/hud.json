@@ -1,6 +1,8 @@
 {
  "photo": "hud-1",
  "faces": {
+  "chans": {"clean": [{"op": "clone", "mask": [{"rect": [670, 1016, 81, 41]}, {"rect": [1030, 1012, 79, 40]}], "from": [0, 0], "photo": "hud-dark", "feather": 0.6}]},
+  "engW": {"clean": [{"op": "clone", "mask": [{"rect": [1246, 767, 35, 23]}, {"rect": [1320, 767, 47, 23]}, {"rect": [1246, 815, 34, 22]}, {"rect": [1318, 815, 32, 22]}], "from": [0, 0], "photo": "hud-dark", "feather": 0.6}]},
   "eng": {
    "photo": "hud-eng",
    "whole": [
@@ -1735,5 +1737,8 @@
    "feather": 0.8
   }
  },
- "sprites": {}
+ "sprites": {
+  "land": {"photo": "hud-out", "mask": {"rect": [3, 3, 1394, 514]}, "feather": 0, "pivot": [700, 200]},
+  "sea": {"photo": "hud-out", "mask": {"rect": [3, 523, 1394, 514]}, "feather": 0, "pivot": [700, 720]}
+ }
 }

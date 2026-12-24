@@ -68,8 +68,8 @@ const WHEELS = { brake: [[148, 182], [181, 177], [214.5, 172]], a: [[61, 315], [
 const lever = (sw, name, box, faces) => deco({ id: sw + '_caut', name, ...box, data: S => ({ at: S.sw[sw] }), draw(c, d, A) { if (faces[d.at]) A.face(faces[d.at]); }, read: S => S.sw[sw].toUpperCase() });
 
 export const gauges = [
-  { ...panel, draw(c, d, A) { A.face('panel'); for (const i of lit) if (d.on[i] === '1') A.put('l' + i); } },
-  { ...hyd, draw(c, d, A) { A.face('hyd'); for (const k in WHEELS) [...d[k]].forEach((n, i) => { const [x, y] = WHEELS[k][i], [, , , , , , px, py] = art.sprites['n' + n]; A.put('n' + n, { dx: x - px, dy: y - py }); }); } },
+  cautPanel({ id: 'cautP', view, name: 'CAUTION PANEL', face: 'panel', art }),
+  hydPanel({ id: 'hyd', view, name: 'HYDRAULIC PRESSURE', face: 'hyd', art }),
   inst({ id: 'accu', x: 112, y: 432, w: 188, h: 186, ...accu }),
   deco({ id: 'cabin_caut', x: 824, y: 604, w: 284, h: 256, ...cabin }),
   deco({ id: 'volt_caut', x: 566, y: 1022, w: 140, h: 58, ...volt }),

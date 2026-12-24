@@ -1,6 +1,9 @@
 {
  "photo": "frontR-1",
  "faces": {
+  "ufc": {"clean": [{"op": "clone", "mask": [{"rect": [198, 142, 337, 56]}], "from": [0, 0], "photo": "frontR-dark", "feather": 0.6}]},
+  "chans": {"clean": [{"op": "clone", "mask": [{"rect": [92, 475, 102, 54]}, {"rect": [582, 464, 100, 52]}], "from": [0, 0], "photo": "frontR-dark", "feather": 0.6}]},
+  "eng": {"clean": [{"op": "clone", "mask": [{"rect": [958, 211, 59, 25]}, {"rect": [1052, 210, 75, 25]}, {"rect": [958, 273, 59, 25]}, {"rect": [1072, 271, 57, 25]}, {"rect": [958, 336, 60, 25]}, {"rect": [1072, 334, 41, 26]}, {"rect": [1202, 264, 35, 13]}], "from": [0, 0], "photo": "frontR-dark", "feather": 0.6}]},
   "ufcBrt": {
    "clean": [
     {

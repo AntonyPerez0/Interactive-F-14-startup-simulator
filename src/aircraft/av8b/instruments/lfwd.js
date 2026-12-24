@@ -30,14 +30,6 @@ function amber(c) {
 }
 const lamps = { ...gearLts({ id: 'gearLts', view, name: 'LANDING GEAR LIGHTS' }), art, draw(c, d, A) { if (!d.g) A.face('lamps'); if (d.a) amber(c); } };
 
-/* the window as photographed says 25: blank first, then the figures, as big as they are there */
-const base = flapWin({ id: 'flapW', view, name: 'FLAPS WINDOW' }), HOLE = [[1001.8, 475], [1039.5, 491.4], [1029, 512.7], [993, 496.5]];
-const flaps = { ...base, x: 988, y: 470, w: 56, h: 48, art, draw(c, d, A) {
-  A.face('flapDark'); if (!d.t) return;
-  c.save(); c.beginPath(); HOLE.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip();
-  c.translate(1015.7, 493); c.scale(1.1, 1.1); c.translate(-1015.5, -492); base.draw(c, d, A); c.restore();
-} };
-
 /* The armament windows show what the photo does, but for three things: nothing without power, no SEL over 2 and 6
    unless it is chosen, and in air-to-air two bars for the fuze and SEL where a Sidewinder hangs */
 const armBase = armPanel({ id: 'arm_lfwd', view, deco: true });
@@ -57,10 +49,14 @@ const stands = (sw, [x, y, w, h], ...states) => ({
   draw(c, d, A) { if (d.at) A.face(sw + d.at[0].toUpperCase() + d.at.slice(1)); },
 });
 
+/* the pixel or two round the big display where the map of the photo looks out from behind what is drawn over it */
+const rim = { id: 'rimL_lfwd', view, kind: 'inst', name: 'edge', deco: true, x: 1636, y: 0, w: 284, h: 292, art, data: () => ({}), draw(c, d, A) { A.face('rim'); } };
+
 export const gauges = [
-  flaps,
+  flapWin({ id: 'flapW', view, name: 'FLAPS WINDOW', face: 'flapDark', art }),
   lamps,
   arm,
+  rim,
   mpcd({ id: 'mpcdL_lfwd', view, side: 'l', deco: true }),
   smallLt({ id: 'stoLt_lfwd', view, deco: true }),
   stands('qFeel', [296, 858, 86, 90], 'off'),

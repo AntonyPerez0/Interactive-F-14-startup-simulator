@@ -6,10 +6,14 @@
 
    The two READY lamps on the bow of the windshield are lit in the photo, for refueling in the air. Nobody does that
    here, so they are always the dark ones of page 70.
+
+   The photo was taken in the air, over mountains. On its wheels the jet stands on the ramp of page 70, the same corner of
+   the cockpit photographed from the same seat: `ramp` is what that picture has outside the glass. Behind the head of the
+   canopy lock there is ground too, and it shows when the lever goes aft: `behindG`, and `behindF` in the air.
    ============================================================ */
 import { art } from './sill.art.js';
 import { angleOf } from '../../kit/dials.js';
-import { cautPanel, channels, fuelPanel, hydPanel, mpcd, warnLts } from './glass.js';
+import { cautPanel, channels, fuelPanel, FUEL, HYD, hydPanel, mpcd, warnLts } from './glass.js';
 import * as own from '../systems.js';
 
 const view = 'sill', deco = true, RAD = Math.PI / 180;
@@ -53,9 +57,9 @@ const alt = inst({ id: 'alt_sill', name: 'ALTIMETER', x: 226, y: 894, w: 190, h:
   },
   read: S => Math.round(S.air.alt).toLocaleString('en-US') + ' ft' });
 
-/* ---------------- the accumulator ---------------- it stood at 3000 psi; from 2 to 3 its needle turns 28 degrees */
+/* ---------------- the accumulator ---------------- it stood at 3000 psi; from the 2 of the dial to there the needle turns 34 degrees */
 const accu = inst({ id: 'accu_sill', name: 'ACCUMULATOR', x: 862, y: 994, w: 92, h: 56, data: S => ({ p: r2(S.acc / 1000) }), smooth: { p: 4 },
-  draw(c, d, A) { A.face('accu'); c.save(); c.beginPath(); c.rect(862, 994, 92, 42.6); c.clip(); A.put('accuN', { rot: (d.p - 3) * 28 }); c.restore(); }, read: S => S.acc.toFixed(0) + ' psi' });
+  draw(c, d, A) { A.face('accu'); c.save(); c.beginPath(); c.rect(862, 994, 92, 42.6); c.clip(); A.put('accuN', { rot: (d.p - 3) * 34 }); c.restore(); }, read: S => S.acc.toFixed(0) + ' psi' });
 
 /* ---------------- the clock ---------------- Zulu. The edge of the panel stands in front of its left half; fitted to the marks from 1 to 5 */
 const onClock = (u, v) => [953.8 + 41.55 * u + 9.86 * v, 295.1 - 17.31 * u + 47.94 * v];
@@ -94,16 +98,40 @@ const ball = inst({ id: 'adi_sill', name: 'STANDBY ATTITUDE', x: 0, y: 896, w: 4
 const stab = inst({ id: 'stab_sill', name: 'STAB', x: 178, y: 0, w: 54, h: 36, data: S => ({ t: own.engPicture(S).stab || '' }),
   draw(c, d, A) { A.face('stab'); if (!d.t) return; c.save(); c.transform(.962, -.272, .24, .97, 196.4, 14.4); soft(c, .5); c.lineWidth = 1.9; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = 'rgb(112,111,108)'; [...d.t].forEach((n, i) => figure(c, +n, i * 23, 0, 11, 21)); c.restore(); }, read: S => own.engPicture(S).stab || 'dark' });
 
-/* the rings of the page that was on the display shine a pixel or two past the edge of the column of lights in front of it */
-const edge = inst({ id: 'edge_sill', name: 'MPCD EDGE', x: 240, y: 216, w: 124, h: 392, data: () => ({ on: 1 }),
-  draw(c) { soft(c, .8); line(c, [[251, 226], [262.5, 264], [299, 396], [347.5, 562], [349, 569]], 4.5, 'rgba(9,9,10,.85)'); line(c, [[351, 565.5], [316, 581.5], [270, 598]], 6.5, 'rgba(9,9,10,.8)'); }, read: () => 'dark' });
+/* ---------------- what is outside ---------------- */
+const outside = inst({ id: 'out_sill', name: 'OUTSIDE', x: 820, y: 0, w: 1100, h: 740, data: S => ({ g: own.height(S) < 1 && S.air.scene !== 'ship' ? 1 : 0, aft: S.sw.canopyLock === 'aft' ? 1 : 0 }),
+  draw(c, d, A) { if (d.g) A.face('ramp'); if (d.aft) A.face(d.g ? 'behindG' : 'behindF'); }, read: S => own.height(S) < 1 ? 'the ground' : 'in the air' });
+
+/* ---------------- things of glass.js, in the light of this photo ----------------
+   It is a dark one and a little soft, so what is drawn over it has to be as well. */
+const softly = (g, px) => ({ ...g, draw(c, d, A) { c.save(); soft(c, px); g.draw(c, d, A); c.restore(); } });
+/* the second radio's window. It said M: the whole of it is wiped, and a figure stands where the M stood */
+const chans = channels({ id: 'chans_sill', view, deco }), DARK = [[47, 327], [120.5, 306], [136, 361], [62, 383]];
+const radio2 = { ...chans, draw(c, d, A) {
+  c.save(); path(c, DARK); c.closePath(); c.clip(); c.save(); soft(c, .8); area(c, DARK, 'rgb(5,5,5)'); c.restore(); area(c, [[53, 331], [118, 311], [131, 356], [66, 377]], 'rgb(5,5,5)');
+  if (d.b) { const m = c.getTransform(); c.translate(-13, 3.5); c.filter = `blur(${.6 * Math.hypot(m.a, m.b)}px) brightness(.85)`; chans.draw(c, d, A); } c.restore(); } };
+/* the wheels of FUEL and of the hydraulics: only their own window is wiped, and they stand as they did, `lean` the way of the lines between them */
+const wheels = (g, table, ink, glass, [lx, ly]) => ({ ...g, draw(c, d) {
+  for (const k of Object.keys(table).filter(k => Array.isArray(table[k]))) {
+    const [a, b, n, h] = table[k], p = Math.hypot(b[0] - a[0], b[1] - a[1]) / (n - 1), x = (b[0] - a[0]) / (n - 1) / p, y = (b[1] - a[1]) / (n - 1) / p;
+    c.save(); c.transform(x, y, lx, ly, ...a); c.save(); soft(c, 1); c.fillStyle = glass; c.fillRect(-p * .5, -h * .62, p * n, h * 1.24); c.restore();
+    soft(c, .5); c.lineCap = c.lineJoin = 'round'; c.lineWidth = 1; c.strokeStyle = ink; c.globalAlpha = .3; for (let i = 1; i <= n; i++) line(c, [[(i - .5) * p, -h * .5], [(i - .5) * p, h * .55]], 1, ink);
+    c.globalAlpha = 1; c.lineWidth = h * .1; [...d[k]].forEach((t, i) => figure(c, +t, i * p, 0, h * .5, h * .94)); c.restore();
+  } } });
+/* the right display. With the RWR page and the jammer on it is the very page of the photo, and the photo shows it */
+const screen = mpcd({ id: 'mpcdR_sill', view, side: 'r', deco });
+const display = { ...screen, draw(c, d, A) {
+  if (d.p !== 'ew' || !d.rwr || !d.ecm) return screen.draw(c, d, A);
+  c.save(); soft(c, .6); line(c, [[251, 226.8], [270, 222.4]], 3.5, 'rgb(9,9,10)'); c.restore();                                  // a row of white dots on the edge, a slip of the game's
+} };
 const lamps = inst({ id: 'ready_sill', name: 'REFUELING LIGHTS', x: 1322, y: 76, w: 84, h: 264, data: () => ({ on: 0 }), draw(c, d, A) { A.face('lamps'); }, read: () => 'dark' });
 /* a switch as it is in the photo, or a cut-out of it in the position it has */
 const other = (id, x, y, w, h) => inst({ id: id + '_sill', name: id, x, y, w, h, data: S => ({ at: S.sw[id] }), draw(c, d, A) { if (art.faces[id + '_' + d.at]) A.face(id + '_' + d.at); }, read: S => S.sw[id] });
 
 export const gauges = [
-  edge, mpcd({ id: 'mpcdR_sill', view, side: 'r', deco }), fuelPanel({ id: 'fuelQ_sill', view, deco }), hydPanel({ id: 'hyd_sill', view, deco }),
-  cautPanel({ id: 'cautP_sill', view, deco }), warnLts({ id: 'warnR_sill', view, deco }), channels({ id: 'chans_sill', view, deco }),
+  outside, display, wheels(fuelPanel({ id: 'fuelQ_sill', view, deco }), FUEL.sill, 'rgb(138,137,131)', 'rgb(9,9,10)', [.274, .962]), wheels(hydPanel({ id: 'hyd_sill', view, deco }), HYD.sill, 'rgb(98,97,95)', 'rgb(5,5,6)', [.17, .985]),
+  softly(cautPanel({ id: 'cautP_sill', view, deco }), .45), softly(warnLts({ id: 'warnR_sill', view, deco }), .45),
+  radio2,
   alt, accu, clock, ball, stab, lamps,
   other('mpcdRBrt', 336, 88, 64, 62), other('rwrKnob', 716, 98, 76, 56), other('expKnob', 744, 208, 98, 80), other('ecmKnob', 776, 314, 94, 82), other('comm2Vol', 0, 204, 66, 88),
 ];

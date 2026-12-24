@@ -78,12 +78,16 @@ const adi = { id: 'adi_frontR', view, kind: 'inst', name: 'STANDBY ATTITUDE', de
   },
   read: own.adiSays };
 
+/* ---------------- windows of the photo itself ----------------
+   The figures, the dots and the needle are taken out of them, so glass.js need not paint a flat dark first. Its white is a little lighter than the figures on this panel in the shade */
 const deco = true;
+const shaded = (g, by, ...faces) => ({ ...g, draw(c, d, A) { g.draw(c, d, { ...A, face() {} }); c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(0,0,0,${by})`; c.fillRect(g.x, g.y, g.w, g.h); c.globalCompositeOperation = 'destination-over'; faces.forEach(f => A.face(f)); c.restore(); } });
+const engP = shaded(engPanel({ id: 'engP', view, name: 'ENGINE PANEL', face: 'eng', art }), .14, 'eng');
 export const gauges = [
-  engPanel({ id: 'engP', view, name: 'ENGINE PANEL' }),
+  engP,
   mpcd({ id: 'mpcdR', view, side: 'r', name: 'RIGHT MPCD' }),
   mpcd({ id: 'mpcdL_frontR', view, side: 'l', name: 'LEFT MPCD', deco }),
-  ufc({ id: 'ufc_frontR', view, deco }), channels({ id: 'chans_frontR', view, deco }), warnLts({ id: 'warnR_frontR', view, deco }),
+  ufc({ id: 'ufc_frontR', view, deco, face: 'ufc', art }), channels({ id: 'chans_frontR', view, deco, face: 'chans', art }), warnLts({ id: 'warnR_frontR', view, deco }),
   hudStrip({ id: 'hud_frontR', view, deco, face: 'hud', art }), fuelPanel({ id: 'fuelQ_frontR', view, name: 'FUEL QUANTITY', deco }),
   needle({ id: 'asi_frontR', view, name: 'AIRSPEED', deco, art, x: 316, y: 1024, w: 124, h: 56, hands: [{ put: 'asi', home: -1, scale: [[0, -1], [100, 32.5], [200, 68], [800, 288.5], [900, 324.5]], value: S => S.air.ias }], unit: 'kt' }),
   adi, clock,

@@ -29,10 +29,10 @@ export const QNH = '29.67', HOVER = 82, BRAKING = 98;                        // 
 export const LIMIT = 20500;                                                  // lb: the most for going straight up or down
 const FULL = 7760, TANK = 500, LAST = 90;                                    // lb of fuel, lb of water, and the seconds the water lasts: usual for this engine, not in the guide
 
-/* what hangs under it, and what it weighs without fuel and water: the guide's own examples, pages 106 and 111, and lighter ones to land */
+/* what hangs under it, and what it weighs without fuel and water: the guide's own examples, pages 106 and 111, and lighter ones to land. `kb` is the page of the kneeboard that belongs to it */
 const SCENE = {
-  sto: { zfw: 20543, fuel: 7700, rpg: 'eng' }, vto: { zfw: 14503, fuel: 4100, rpg: 'eng' }, vl: { zfw: 15300, fuel: 2700, rpg: 'ew' },
-  ship: { zfw: 15300, fuel: 2900, rpg: 'ew' }, aim9: { zfw: 15100, fuel: 5200, rpg: 'ew' }, shut: { zfw: 15300, fuel: 2100, water: 260, rpg: 'eng' },
+  sto: { kb: 1, zfw: 20543, fuel: 7700, rpg: 'eng' }, vto: { kb: 3, zfw: 14503, fuel: 4100, rpg: 'eng' }, vl: { kb: 4, zfw: 15300, fuel: 2700, rpg: 'ew' },
+  ship: { kb: 5, zfw: 15300, fuel: 2900, rpg: 'ew' }, aim9: { kb: 6, zfw: 15100, fuel: 5200, rpg: 'ew' }, shut: { zfw: 15300, fuel: 2100, water: 260, rpg: 'eng' },
 };
 
 /* ---------------- height, speed, attitude ---------------- */
@@ -230,7 +230,7 @@ export const HAT = 8, CARETS = 14;
 export function hudPicture(S) {
   if (!hudOn(S)) return { on: 0 };
   const a = S.air, m = margin(S), ra = S.ra && S.sw.altSel === 'rdr' && height(S) < 5000, p = r1(pitch(S)), path = a.ias < 30 ? 0 : Math.atan2(a.vs, a.ias * 101) * 180 / Math.PI;
-  const d = { on: 1, mode: S.mode, ias: Math.round(a.ias), hdg: r1(on360(a.hdg)), alt: Math.round((ra ? height(S) : Math.max(0, a.alt)) / 10) * 10, ra: ra ? 1 : 0, fpm: Math.round(a.vs / 50) * 50 || 0, aoa: r1(airborne(S) || a.ias > 60 ? a.aoa : 0).toFixed(1), gs: Math.round(groundSpeed(S)),
+  const d = { on: 1, up: airborne(S) ? 1 : 0, mode: S.mode, ias: Math.round(a.ias), hdg: r1(on360(a.hdg)), alt: Math.round((ra ? height(S) : Math.max(0, a.alt)) / 10) * 10, ra: ra ? 1 : 0, fpm: Math.round(a.vs / 50) * 50 || 0, aoa: r1(airborne(S) || a.ias > 60 ? a.aoa : 0).toFixed(1), gs: Math.round(groundSpeed(S)),
     pitch: p, bank: r1(a.bank), vv: r1(airborne(S) ? a.ias < 30 ? clamp(a.vs / 60, -8, 6) : path : 0), clock: zulu(S).join('.'), ins: S.tm.align.ok ? 1 : 0, wp: S.tm.align.ok ? 1 : 0, dim: 0 };
   if (ra && height(S) < 100) d.alt = Math.round(height(S));
   if (S.mode === 'vstol') Object.assign(d, { box: S.entry.nras && a.ias >= 106 ? 1 : 0, r: Math.round(fan(S)), j: Math.round(jpt(S) / 10) * 10, n: Math.round(S.noz), f: flapDeg(S), lim: m.n ? m.k : '', legs: m.n, w: m.w, nws: onWheels(S) && steer(S) ? steer(S) > 14 ? 'NWS HI' : 'NWS' : 'CAST', th: Math.round(on360(a.hdg + 6)) });
@@ -270,9 +270,9 @@ export const panelSays = S => says(S, PANEL.flat());
 export const modeSays = S => !S.power ? 'dark' : { nav: 'NAV', vstol: 'VSTOL' }[S.mode] || 'all three out';
 export const gearSays = S => !S.power ? 'dark' : S.gear === 1 ? 'four green' : S.gear === 0 ? 'all out, wheels up' : 'four amber, moving';
 
-/* ---------------- the little windows ---------------- strings, '' in the dark */
-export const engPicture = S => !S.power ? { on: 0, noz: Math.round(S.noz) } : { on: 1, duct: three(duct(S)), rpm: String(Math.round(rpmShown(S) * 10)).padStart(4, '0'), ff: three(flow(S)), jpt: three(Math.max(18, jpt(S))), stab: two(Math.abs(Math.round(S.stab))), dn: S.stab < 0 ? 1 : 0, h2o: three(Math.floor(S.water / 10) * 10), flow: wet(S) ? 1 : 0, noz: Math.round(S.noz) };
-export const engSays = S => { const d = engPicture(S); return !d.on ? 'no power' : `RPM ${rpmShown(S).toFixed(1)} %, JPT ${+d.jpt} \u00b0C, FF ${+d.ff}, DUCT ${+d.duct}, STAB ${+d.stab}\u00b0${+d.stab ? d.dn ? ' down' : ' up' : ''}, H2O ${+d.h2o} lb${d.flow ? ', flowing' : ''}, NOZ ${d.noz}\u00b0`; };
+/* ---------------- the little windows ---------------- strings, '' in the dark. At FLOW there is a white W on a disc with the water switched on (pages 101 and 112), and a green one while it flows (149) */
+export const engPicture = S => !S.power ? { on: 0, noz: Math.round(S.noz) } : { on: 1, duct: three(duct(S)), rpm: String(Math.round(rpmShown(S) * 10)).padStart(4, '0'), ff: three(flow(S)), jpt: three(Math.max(18, jpt(S))), stab: two(Math.abs(Math.round(S.stab))), dn: S.stab < 0 ? 1 : 0, h2o: three(Math.floor(S.water / 10) * 10), flow: wet(S) ? 2 : S.sw.h2oSw !== 'off' ? 1 : 0, noz: Math.round(S.noz) };
+export const engSays = S => { const d = engPicture(S); return !d.on ? 'no power' : `RPM ${rpmShown(S).toFixed(1)} %, JPT ${+d.jpt} \u00b0C, FF ${+d.ff}, DUCT ${+d.duct}, STAB ${+d.stab}\u00b0${+d.stab ? d.dn ? ' down' : ' up' : ''}, H2O ${+d.h2o} lb${d.flow === 2 ? ', flowing' : d.flow ? ', ready' : ''}, NOZ ${d.noz}\u00b0`; };
 export const flapPicture = S => S.power && on(S, 'flapPwr') ? two(flapDeg(S)) : '';
 export const flapSays = S => flapPicture(S) ? flapPicture(S) + '\u00b0' : 'dark';
 export const fuelShown = S => Math.floor(S.fuel / 100) * 100;                // 7759 lb are 07700, and 3850 each side (pages 70 and 75)
@@ -355,7 +355,7 @@ export const sys = makeSystems({
       }
       if (['taxi', 'cruise', 'hover', 'full'].includes(to)) {
         if (S.sw.parkBrake === 'aft') { S.thr = 'idle'; return back('idle', 'The parking brake lever stops the throttle at idle. Move that forward first.'); }
-        if (S.chocks) sim.emit('The chocks hold the wheels. Have them taken away first.', 'warn');
+        if (S.chocks) { S.thr = 'idle'; return back('idle', 'The chocks hold the wheels. Have them taken away first.'); }
         S.cut = false;
       }
       if (to === 'idle' && was === 'off' && !S.hot && fan(S) < 3) sim.emit('Too early: the engine does not turn yet, and it will not start with the throttle here.', 'warn');
@@ -390,7 +390,11 @@ export const sys = makeSystems({
     /* ---------- starting ---------- */
     engStart(sim, to) {
       const S = sim.S;
-      if (to === 'off') { S.slow = false; return; }
+      if (to === 'off') {
+        /* once the engine is lit it goes back by itself, and a hand that hurries it would leave the engine without its starter */
+        if (E(S).lit && S.on.gts && fan(S) < 13.4 && !S.tm.crank.ok) { S.sw.engStart = 'start'; return sim.emit('Leave it for now: it goes back by itself before 15\u00a0% RPM.', 'warn'); }
+        S.slow = false; return;
+      }
       const no = E(S).lit ? 'The engine is running already.' : S.sw.battSw !== 'batt' ? 'Nothing happens: BATT is not on.' : S.sw.throttle !== 'off' ? 'The engine computer refuses: the throttle is not at OFF.' : !on(S, 'decs') ? 'Nothing happens: DECS is off, so the engine computer is asleep.' : '';
       if (no) { S.sw.engStart = 'off'; return sim.emit(no, 'warn'); }
       S.slow = S.gts > .5;                                                    // it drops the generator and slows down before it takes the engine
@@ -472,7 +476,7 @@ export const sys = makeSystems({
     S.spray = toward(S.spray, wet(S) ? 1 : 0, dt / 1.5);
     if (wet(S)) S.water = Math.max(0, S.water - TANK / LAST * used);
     S.acc = S.hyd.a > S.acc ? toward(S.acc, Math.min(3000, S.hyd.a), 500 * dt) : S.acc;                       // it keeps its pressure when the engine stops
-    if (S.power) S.stab = toward(S.stab, -{ 0: 0, 2: 2, 4: 4 }[L.stabTrim], 1.6 * dt);
+    if (S.power) S.stab = toward(S.stab, -{ 0: 0, 2: 2, 4: 4 }[L.stabTrim], .8 * dt);
     if (L.canopyLock === 'aft') S.canopy = toward(S.canopy, L.canopy === 'closed' ? 0 : 1, dt / 4);
 
     if (S.knob > 0 && (S.knob -= real) <= 0 && S.power && !S.tm.align.ok) {
@@ -507,7 +511,7 @@ export const sys = makeSystems({
     else S.nose = a.pitch;
 
     /* ---------- somebody to shoot at ---------- ahead and to the right, a little higher, going the same way and slower */
-    if (a.scene === 'aim9' && !S.bogey && up) S.bogey = { rng: 3.4, brg: a.hdg + 14, alt: a.alt + 320 };
+    if (a.scene === 'aim9' && !S.bogey && up) S.bogey = { rng: 3.4, brg: a.hdg + 14, alt: a.alt + 420 };
     if (S.bogey && !S.shots) S.bogey.rng = toward(S.bogey.rng, sees(S) ? 1.6 : 2.3, .02 * dt);
     if (S.tm.hit.ok && !S.gone) { S.gone = true; sim.emit('Hit. He goes down burning.', 'good'); }
 
@@ -526,7 +530,7 @@ export const sys = makeSystems({
   ready(sim, kind) {
     const S = sim.S, L = S.sw, up = kind === 'flight', w = SCENE[S.air.scene] || SCENE.sto, none = { t: 0, ok: false };
     Object.assign(S, { zfw: w.zfw, fuel: w.fuel, water: w.water ?? TANK, rpg: w.rpg, lpg: 'ehsd', noz: NOZ[L.nozzle], thr: L.throttle, hot: true, acc: 3000, volts: 28, gts: 0, canopy: 0, stab: -{ 0: 0, 2: 2, 4: 4 }[L.stabTrim], sit: up ? 0 : 1, nose: S.air.pitch,
-      ra: true, chocks: false, entry: { lat: true, lon: true, mvar: true }, flaps: flapWant(S) / 62, gear: up && L.gear === 'up' ? 0 : 1, sortie: 610 });
+      ra: true, chocks: false, kb: { open: false, page: w.kb || 0 }, entry: { lat: true, lon: true, mvar: true }, flaps: flapWant(S) / 62, gear: up && L.gear === 'up' ? 0 : 1, sortie: 610 });
     E(S).n2 = compFor(Math.max(28.5, fanWant(S)));
     for (const k of ['apu', 'gts', 'crank', 'cool', 'hit']) Object.assign(S.tm[k], none);
     S.on.gts = false;

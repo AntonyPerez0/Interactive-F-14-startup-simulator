@@ -1,6 +1,6 @@
 /* Written by tools/build-instruments.py. Do not edit. */
 export const art = {
-  src:'assets/av8b/inst-elec-6fa90afa.webp',
+  src:'assets/av8b/inst-elec-05f775bb.webp',
   faces:{
     volt: [857, 590, 33, 36, 657, 534],
     accu: [619, 590, 42, 55, 255, 41],

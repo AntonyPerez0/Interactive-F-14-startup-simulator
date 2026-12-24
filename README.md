@@ -90,12 +90,12 @@ From Chuck's DCS A-10C guide, Parts 4-6 and 10.
 
 From Chuck's DCS F-15E guide, Parts 4-6, 10 and 11.
 
-### AV-8B N/A Harrier II
+### AV-8B Harrier II
 
 | phase | crew | procedure | steps |
 |---|---|---|---|
 | startup | Pilot | Cold start | 57 |
-| takeoff | Pilot | Taxi and short takeoff | 44 |
+| takeoff | Pilot | Taxi and short takeoff | 45 |
 | takeoff | Pilot | Vertical takeoff | 26 |
 | landing | Pilot | Vertical landing | 20 |
 | landing | Pilot | Landing on the ship · Case I | 27 |

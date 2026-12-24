@@ -1,6 +1,6 @@
 /* Written by tools/build-instruments.py. Do not edit. */
 export const art = {
-  src:'assets/av8b/inst-instr-cab6caa3.webp',
+  src:'assets/av8b/inst-instr-9d88259d.webp',
   faces:{
     asi: [466, 0, 130, 118, 712, 462],
     aoa: [323, 0, 142, 120, 717, 658],
