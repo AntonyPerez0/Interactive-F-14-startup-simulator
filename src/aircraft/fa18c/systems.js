@@ -11,7 +11,7 @@
    online near 55%. Where the guide gives a figure it wins.
    ============================================================ */
 
-import { clamp, approach } from '../../core/sim.js';
+import { clamp, approach, runDown } from '../../core/sim.js';
 import { parked } from '../../core/flight.js';
 import { scale } from '../../core/glyphs.js';
 import { pressButton, KNOB, POWER_UP, onLine, toAlign } from './pushbuttons.js';
@@ -439,7 +439,7 @@ export function tick(sim, dt, real) {
     else if (crankingThis) target = MOTOR_N2;
     else target = 0;
 
-    e.n2 = approach(e.n2, target, !e.lit ? 0.42 : e.n2 < IDLE_N2 - 1 ? 0.28 : 0.6, dt);   // quicker once it is running
+    e.n2 = !target ? runDown(e.n2, dt) : approach(e.n2, target, !e.lit ? 0.42 : e.n2 < IDLE_N2 - 1 ? 0.28 : 0.6, dt);   // quicker once it is running
     if (!e.lit && !crankingThis && e.n2 < 0.4) e.n2 = 0;     // it stops; it must not be stopped from starting
 
     /* EGT overshoots on light-off and settles back — that hump is the thing a
@@ -540,6 +540,20 @@ export function tick(sim, dt, real) {
   C.ecmXmit = test || (P && sw.ecmKnob === 'xmit');
 }
 const ease = (v, to, by) => v + clamp(to - v, -by, by);
+
+/* ---------------- what there is to hear ---------------- see core/sound-state.js */
+export function hear(S) {
+  const on = ['ddiLBright', 'ddiRBright', 'ampcdBright', 'hudBright'].filter(k => S.sw[k] !== 'off').length / 4;
+  const jack = v => S.hyd.a > 500 || S.hyd.b > 500 ? v : null;                             // a lever moves nothing without pressure
+  return {
+    avionics: !S.power ? 0 : onLine(S) ? .4 + .6 * on : .15,                               // on the battery next to nothing runs
+    air: !S.ecs || !S.power ? 0 : S.eng.L.n2 > 50 || S.eng.R.n2 > 50 ? 1 : .5,             // the APU's air is less
+    apu: S.apu.on ? Math.min(1, S.apu.t / APU_SPOOL) : 0,
+    cranking: { L: S.eng.L.cranking && S.eng.L.n2 < 55, R: S.eng.R.cranking && S.eng.R.n2 < 55 },
+    burning: { L: S.eng.L.lit && S.sw.throttleL === 'max', R: S.eng.R.lit && S.sw.throttleR === 'max' },
+    canopy: S.sw.canopy === 'open', gear: jack(S.gear), flaps: jack({ half: .6, full: 1 }[S.sw.flapSw] || 0),
+  };
+}
 
 /* ---------------- the comms menus ---------------- */
 

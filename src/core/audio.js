@@ -3,7 +3,8 @@
 
    Everything here is synthesised in the browser. Nothing is sampled from the
    game, so there is nothing to redistribute and nothing to download — the whole
-   soundscape costs zero bytes.
+   soundscape costs zero bytes. This is the way out, the switches, the warnings
+   and the crew's voices. The jet itself is in engine-sound.js.
 
    SAFETY, which shaped most of the decisions below:
 
@@ -13,32 +14,43 @@
       it, so there is no setting that is too loud.
    3. Every start and stop is ramped. An abrupt gain change is a click, and a
       click through headphones is the one thing here that could genuinely hurt.
-   4. The ambient bed is low-passed hard. Sustained energy in the 2-5 kHz range
-      is where ears fatigue fastest, so there is none of it.
+   4. Sustained energy in the 2-5 kHz range is where ears fatigue fastest. The jet
+      used to have none above 320 Hz. An engine without its whine is no engine, so
+      now there is some, and this is how much: everything goes through a helmet that
+      closes from 520 Hz up, and with an engine at idle and the canopy open, the worst
+      there is, 2 to 5 kHz holds less than a tenth of the sound's power, 10 dB under
+      the rest, and less than a hundredth above 5 kHz. The whine itself is at least
+      8 dB under everything else, and no other thin line from 2 to 8 kHz stands clear of
+      the noise round it. tests/sound.mjs measures that for every jet.
    5. It starts muted until asked for, and remembers the answer.
 
    Browsers will not let audio start before the user interacts with the page,
    which suits a trainer where everything is click-driven.
    ============================================================ */
+import { createEngineSound } from './engine-sound.js';
 
 const KEY_ON  = 'dcs-trainer-sound';
 const KEY_VOICE = 'dcs-trainer-voice';
 const KEY_VOL = 'dcs-trainer-volume';
 
 const MAX_GAIN = 1.0;     // the slider spans the useful range; the limiter guards the top
-const AMBIENT  = 0.14;    // the bed, about -20 dB at default volume
+/* The whole jet up or down, over the levels in its own profile. At 1 and the volume the page starts at, an idle is
+   -28 to -34 dB RMS and full power in flight -24 to -28. The two sines and the noise that did this job before made
+   -34 and -32, all of it under 320 Hz: weighted as an ear does, the engines are 6 to 14 dB louder than that at idle
+   and 11 to 16 at full power. If that is too much for everybody, this is the one figure to turn. */
+const AMBIENT  = 1;
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) { /* private mode */ } },
 };
 
-export function createAudio() {
-  let ctx = null, master = null, limiter = null, bed = null, bedGain = null;
+/* `profile` is what this jet sounds like: see engine-profile.js. */
+export function createAudio(profile) {
+  let ctx = null, master = null, limiter = null, bedGain = null, jet = null;
   let on = store.get(KEY_ON, '0') === '1';
   const savedVol = parseFloat(store.get(KEY_VOL, '0.7'));       // 0 is a real setting
   let vol = Number.isFinite(savedVol) ? Math.min(1, Math.max(0, savedVol)) : 0.7;
-  let ambientWanted = 0;
 
   /* ---------- one-time graph ---------- */
   function boot() {
@@ -58,12 +70,19 @@ export function createAudio() {
     limiter.attack.value = 0.003;
     limiter.release.value = 0.25;
 
+    /* stopped from outside, by a call or by the browser: the next touch starts it again */
+    ctx.onstatechange = () => { if (on && ctx.state !== 'running') armFirstGesture(); };
+
     master = ctx.createGain();
     master.gain.value = 0;
     master.connect(limiter).connect(ctx.destination);
 
     buildNoise();
-    buildBed();
+
+    bedGain = ctx.createGain();
+    bedGain.gain.value = AMBIENT;
+    bedGain.connect(master);
+    jet = createEngineSound(ctx, bedGain, profile);
     return true;
   }
 
@@ -102,6 +121,18 @@ export function createAudio() {
     src.stop(t0 + dur + 0.05);
   }
 
+  /* On and off, `chop` times a second, between 0 and 1. A stage of its own: added to the
+     gain that swells, it would open that one half way in no time. */
+  function chopper(chop) {
+    const lfo = ctx.createOscillator(), half = ctx.createGain(), gate = ctx.createGain();
+    lfo.type = 'square';
+    lfo.frequency.value = chop;
+    half.gain.value = 0.5;
+    gate.gain.value = 0.5;
+    lfo.connect(half).connect(gate.gain);
+    return { lfo, gate };
+  }
+
   /* An annunciator buzzer: a sawtooth chopped by a square LFO and filtered, which
      is far closer to electromechanical than a clean sine beep. */
   function buzz({ freq = 400, chop = 42, dur = 0.3, peak = 0.26, delay = 0,
@@ -109,16 +140,12 @@ export function createAudio() {
     if (!on || !ctx) return;
     const t0 = now() + delay;
     const o = ctx.createOscillator();
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
+    const { lfo, gate } = chopper(chop);
     const bp = ctx.createBiquadFilter();
     const g = ctx.createGain();
 
     o.type = 'sawtooth';
     o.frequency.value = freq;
-    lfo.type = 'square';
-    lfo.frequency.value = chop;
-    lfoGain.gain.value = 0.5;
     bp.type = 'bandpass';
     bp.frequency.value = freq * bright;
     bp.Q.value = 2.4;
@@ -128,69 +155,24 @@ export function createAudio() {
     g.gain.setValueAtTime(peak, t0 + Math.max(attack + 0.02, dur - 0.06));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
 
-    lfo.connect(lfoGain).connect(g.gain);
-    o.connect(bp).connect(g).connect(master);
+    o.connect(bp).connect(gate).connect(g).connect(master);
     o.start(t0); lfo.start(t0);
     o.stop(t0 + dur + 0.05); lfo.stop(t0 + dur + 0.05);
-  }
-
-  /* ---------- the cockpit bed ----------
-     Brown noise through a steep low-pass, plus two quiet low partials. The
-     result is the feeling of sitting inside a running machine rather than any
-     particular engine note. Nothing above about 320 Hz survives. */
-  function buildBed() {
-    const secs = 3;
-    const buf = ctx.createBuffer(1, ctx.sampleRate * secs, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < d.length; i++) {
-      const white = Math.random() * 2 - 1;
-      last = (last + 0.02 * white) / 1.02;    // integrate towards brown
-      d[i] = last * 3.2;
-    }
-
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 320;
-    lp.Q.value = 0.6;
-
-    const hp = ctx.createBiquadFilter();   // keep the very bottom out, it only rattles
-    hp.type = 'highpass';
-    hp.frequency.value = 38;
-
-    bedGain = ctx.createGain();
-    bedGain.gain.value = 0;
-
-    src.connect(lp).connect(hp).connect(bedGain).connect(master);
-    src.start();
-
-    // two soft partials for a sense of machinery, well below the noise
-    [88, 132].forEach((f, i) => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.value = f;
-      g.gain.value = 0.5 * (i ? 0.06 : 0.09);
-      o.connect(g).connect(bedGain);
-      o.start();
-    });
-
-    bed = src;
   }
 
   const now = () => ctx.currentTime;
 
   /* Ramp rather than jump: every gain change here is a ramp, which is what
-     keeps clicks out of the output. */
+     keeps clicks out of the output. Where the last one had got to is worked out
+     here, because not every browser says so when it is asked in the middle. */
+  const ramps = new WeakMap();
   function ramp(param, to, secs = 0.25) {
-    const t = now();
+    const t = now(), r = ramps.get(param);
+    const from = r ? r.from + (r.to - r.from) * Math.min(1, (t - r.t) / r.secs) : param.value;
     param.cancelScheduledValues(t);
-    param.setValueAtTime(param.value, t);
+    param.setValueAtTime(from, t);
     param.linearRampToValueAtTime(to, t + secs);
+    ramps.set(param, { from, to, t, secs });
   }
 
   function applyMaster() {
@@ -223,24 +205,19 @@ export function createAudio() {
     if (!on || !ctx) return;
     stopGrowl();
     const o = ctx.createOscillator();
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
+    const { lfo, gate } = chopper(locked ? 92 : 34);   // tightens on lock
     const g = ctx.createGain();
     const lp = ctx.createBiquadFilter();
 
     o.type = 'sawtooth';
     o.frequency.value = locked ? 420 : 210;
-    lfo.type = 'square';
-    lfo.frequency.value = locked ? 92 : 34;   // tightens on lock
-    lfoGain.gain.value = 0.5;
     lp.type = 'lowpass';
     lp.frequency.value = 1400;                // keep it out of the harsh band
 
     g.gain.value = 0;
-    lfo.connect(lfoGain).connect(g.gain);
-    o.connect(lp).connect(g).connect(master);
+    o.connect(lp).connect(gate).connect(g).connect(master);
     o.start(); lfo.start();
-    ramp(g.gain, locked ? 0.30 : 0.19, 0.08);
+    ramp(g.gain, locked ? 0.45 : 0.34, 0.08);
     growl = { o, lfo, g };
   }
   function stopGrowl() {
@@ -255,24 +232,24 @@ export function createAudio() {
 
   const voices = {
     /* A toggle is two events: the lever breaking over, then seating. */
-    click:   () => { hit({ freq: 2400, q: 7, dur: 0.020, peak: 0.58 });
-                     hit({ freq: 780,  q: 3, dur: 0.045, peak: 0.31, delay: 0.018 }); },
+    click:   () => { hit({ freq: 2400, q: 7, dur: 0.020, peak: 0.80 });
+                     hit({ freq: 780,  q: 3, dur: 0.045, peak: 0.43, delay: 0.018 }); },
     /* A detent is one sharp, bright tick. */
-    detent:  () => hit({ freq: 3200, q: 9, dur: 0.014, peak: 0.51 }),
+    detent:  () => hit({ freq: 3200, q: 9, dur: 0.014, peak: 0.70 }),
     /* A button is a duller press with a bit of body. */
-    push:    () => { hit({ freq: 1300, q: 4, dur: 0.028, peak: 0.51 });
-                     hit({ freq: 420,  q: 2, dur: 0.060, peak: 0.25, delay: 0.014 }); },
+    push:    () => { hit({ freq: 1300, q: 4, dur: 0.028, peak: 0.80 });
+                     hit({ freq: 420,  q: 2, dur: 0.060, peak: 0.40, delay: 0.014 }); },
     /* A guard has to be lifted before it can be thrown. */
-    guard:   () => { hit({ freq: 1700, q: 3, dur: 0.070, peak: 0.31, sweep: 900 });
-                     hit({ freq: 2400, q: 7, dur: 0.020, peak: 0.55, delay: 0.085 }); },
+    guard:   () => { hit({ freq: 1700, q: 3, dur: 0.070, peak: 0.43, sweep: 900 });
+                     hit({ freq: 2400, q: 7, dur: 0.020, peak: 0.77, delay: 0.085 }); },
     /* A lever is heavier and slower than a switch. */
-    lever:   () => { hit({ freq: 900, q: 2, dur: 0.090, peak: 0.39, sweep: 480 });
-                     hit({ freq: 600, q: 3, dur: 0.050, peak: 0.31, delay: 0.075 }); },
+    lever:   () => { hit({ freq: 900, q: 2, dur: 0.090, peak: 0.54, sweep: 480 });
+                     hit({ freq: 600, q: 3, dur: 0.050, peak: 0.43, delay: 0.075 }); },
 
     /* An advisory, not an alarm. */
-    caution: () => { buzz({ freq: 300, chop: 26, dur: 0.30, peak: 0.26,
+    caution: () => { buzz({ freq: 300, chop: 26, dur: 0.30, peak: 0.50,
                             attack: 0.05, bright: 1.7 });
-                     buzz({ freq: 300, chop: 26, dur: 0.30, peak: 0.26,
+                     buzz({ freq: 300, chop: 26, dur: 0.30, peak: 0.50,
                             attack: 0.05, bright: 1.7, delay: 0.42 }); },
 
     /* This one is for "that was wrong", which is not an emergency and happens
@@ -280,13 +257,13 @@ export function createAudio() {
        energy in the 2-4 kHz band where hearing is most sensitive, and
        insistent repetition. This has none of them — a slow swell, kept low and
        dull, said twice and then finished with. */
-    warning: () => { buzz({ freq: 230, chop: 19, dur: 0.34, peak: 0.21,
+    warning: () => { buzz({ freq: 230, chop: 19, dur: 0.34, peak: 0.39,
                             attack: 0.075, bright: 1.5 });
-                     buzz({ freq: 195, chop: 17, dur: 0.42, peak: 0.19,
+                     buzz({ freq: 195, chop: 17, dur: 0.42, peak: 0.36,
                             attack: 0.085, bright: 1.5, delay: 0.30 }); },
     /* Relays closing: the sound of something coming alive. */
-    good:    () => { hit({ freq: 1100, q: 4, dur: 0.035, peak: 0.43 });
-                     hit({ freq: 1600, q: 5, dur: 0.030, peak: 0.39, delay: 0.070 }); },
+    good:    () => { hit({ freq: 1100, q: 4, dur: 0.035, peak: 0.78 });
+                     hit({ freq: 1600, q: 5, dur: 0.030, peak: 0.70, delay: 0.070 }); },
     /* A rail launch is a whoosh, not a beep. */
     launch:  () => hit({ freq: 2600, q: 1.2, dur: 0.60, peak: 0.58, sweep: 180 }),
     lock:    () => hit({ freq: 2800, q: 8, dur: 0.030, peak: 0.43 }),
@@ -432,7 +409,7 @@ export function createAudio() {
     hit({ freq: 1800, q: 5, dur: 0.035, peak: 0.35 });
     openCarrier();
     // pull the cockpit down while someone is talking, as a headset would
-    if (bedGain) ramp(bedGain.gain, ambientWanted * AMBIENT * 0.45, 0.12);
+    if (bedGain) ramp(bedGain.gain, AMBIENT * 0.45, 0.12);
 
     const u = new SpeechSynthesisUtterance(clean);
     const v = pickVoice();
@@ -445,7 +422,7 @@ export function createAudio() {
     const finish = () => {
       closeCarrier();
       hit({ freq: 1200, q: 3, dur: 0.055, peak: 0.20, sweep: 600 });   // squelch out
-      if (bedGain) ramp(bedGain.gain, ambientWanted * AMBIENT, 0.5);
+      if (bedGain) ramp(bedGain.gain, AMBIENT, 0.5);
     };
     u.onend = finish;
     u.onerror = finish;
@@ -462,31 +439,31 @@ export function createAudio() {
     } catch (e) { finish(); }
   }
 
+  /* An iPhone calls it 'interrupted' after a call or Siri, not 'suspended'. Anything but running is woken. */
+  const wake = () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); };
+
   /* A remembered "on" cannot start anything by itself: browsers refuse audio
      until the user interacts with the page. So if sound was left on, wait for
      the first gesture and start it there. Without this the chip reads SOUND
      while nothing plays, and only toggling it off and on again wakes it up. */
   const WAKE = ['pointerdown', 'keydown', 'touchstart'];
-  function armFirstGesture() {
-    const go = () => {
-      WAKE.forEach(e => document.removeEventListener(e, go, true));
-      if (!on) return;
-      if (!boot()) { on = false; return; }
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      applyMaster();
-      ramp(bedGain.gain, ambientWanted * AMBIENT, 0.6);
-    };
-    WAKE.forEach(e => document.addEventListener(e, go, true));
+  function go() {
+    WAKE.forEach(e => document.removeEventListener(e, go, true));
+    if (!on) return;
+    if (!boot()) { on = false; return; }
+    wake();
+    applyMaster();
   }
+  function armFirstGesture() { WAKE.forEach(e => document.addEventListener(e, go, true)); }
   if (on) armFirstGesture();
 
   /* Mobile suspends the context when the tab goes away and does not always
-     bring it back, which sounds exactly like the bug above. */
+     bring it back, which sounds exactly like the bug above. And a page nobody
+     looks at stands still, so its engines sink away until you are back. */
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && on && ctx && ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
+      if (document.visibilityState === 'visible' && on) wake();
+      if (document.visibilityState === 'hidden' && jet) jet.set(null);
     });
   }
 
@@ -513,10 +490,9 @@ export function createAudio() {
       on = want;
       store.set(KEY_ON, want ? '1' : '0');
       if (want && !boot()) { on = false; return false; }
-      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      if (want) wake();
       applyMaster();
-      if (ctx) ramp(bedGain.gain, on ? ambientWanted * AMBIENT : 0, 0.6);
-      if (!want) stopGrowl();
+      if (!want) { stopGrowl(); if (jet) jet.set(null); }
       return on;
     },
 
@@ -526,11 +502,9 @@ export function createAudio() {
       applyMaster();
     },
 
-    /* 0 for a dead cockpit, up to 1 with both engines running. */
-    ambient(level) {
-      ambientWanted = Math.min(1, Math.max(0, level));
-      if (on && ctx) ramp(bedGain.gain, ambientWanted * AMBIENT, 0.8);
-    },
+    /* What there is to hear in the jet, every frame: see sound-state.js. Nothing at all
+       while it does not run, as behind the menu, and it sinks away. */
+    engines(state) { if (on && ctx) jet.set(state); },
 
     play(name) { if (on && ctx && voices[name]) voices[name](); },
     growl(state) { if (!on || !ctx) return; state ? startGrowl(state === 'lock') : stopGrowl(); },

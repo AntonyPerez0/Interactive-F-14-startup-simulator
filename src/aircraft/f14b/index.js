@@ -9,6 +9,7 @@ import { controls } from './controls.js';
 import { gauges } from './gauges.js';
 import * as systems from './systems.js';
 import { parts } from './parts.js';
+import { sound } from './sound.js';
 
 import * as pilotStart  from './procedures/pilot-start.js';
 import * as pilotStartCv from './procedures/pilot-start-carrier.js';
@@ -44,12 +45,14 @@ export default {
   controls,
   parts,
   gauges,
+  sound,
 
   /* systems hooks used by core/sim.js */
   initState:    systems.initState,
   beforeChange: systems.beforeChange,
   onChange:  systems.onChange,
   tick:      systems.tick,
+  hear:      systems.hear,
 
   /* aircraft-specific extras the UI can call */
   radio:     systems.radio,

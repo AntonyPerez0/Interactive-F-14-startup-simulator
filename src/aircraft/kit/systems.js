@@ -31,12 +31,13 @@
      tick:    (sim, dt, dtReal) => …             and anything else that goes on
      radio:   { act(sim) { … } }                 the menus
      flight:  { switch: position }  running: { … }     how it is found in the air, or with engines running
+     hear:    S => ({ … })          what the page cannot see for itself of what there is to hear: core/sound-state.js
    })
 
    A push button that is not a `latch` lets itself out again after a second.
    When it was last pressed is in S.did[id].
    ============================================================ */
-import { clamp } from '../../core/sim.js';
+import { clamp, runDown } from '../../core/sim.js';
 import { parked } from '../../core/flight.js';
 
 const toward = (v, to, by) => v + clamp(to - v, -by, by);
@@ -89,8 +90,8 @@ export function makeSystems(cfg) {
     x.ab = x.lit && !!(e.burner && e.burner(S));
     const want = x.lit ? idle + (mil - idle) * lever : turning ? motor : 0;
     /* up at a steady pace and easing in at the end, down slowly by itself */
-    const pace = x.lit ? (x.n2 < idle - .5 ? (idle - lightMin) / toIdle : 14) : turning ? motor / spool : x.n2 > 20 ? 6 : 2;
-    x.n2 = toward(x.n2, want, Math.min(pace, Math.max(.6, Math.abs(want - x.n2) * 1.2)) * dt);
+    const pace = x.lit ? (x.n2 < idle - .5 ? (idle - lightMin) / toIdle : 14) : turning ? motor / spool : 0;
+    x.n2 = pace ? toward(x.n2, want, Math.min(pace, Math.max(.6, Math.abs(want - x.n2) * 1.2)) * dt) : runDown(x.n2, dt);
     x.rpm = x.n2 / 100 * (e.full || 100);
     const [peak, at, top, burn] = e.egt || [600, 400, 700, 750], [fi, fm, fb] = e.ff || [900, 7000, 24000];
     const up = clamp((x.n2 - idle) / Math.max(1, mil - idle), 0, 1);
@@ -168,6 +169,7 @@ export function makeSystems(cfg) {
   return {
     initState, onChange, tick: step, ready,
     know(controls) { buttons = controls.filter(c => c.kind === 'push' && c.states && c.states[1] === 'in' && !c.latch).map(c => c.id); },
+    hear: S => ({ cranking: Object.fromEntries(cfg.engines.map(e => [e.key, S.eng[e.key].n2 < 55 && !!e.crank(S)])), ...(cfg.hear ? cfg.hear(S) : {}) }),
     insPct: S => cfg.align && !S.tm[cfg.align].ok ? clamp(S.tm[cfg.align].t / S.tm[cfg.align].need, 0, 1) : cfg.align ? 1 : 0,
     radio(sim, act) {
       const f = cfg.radio && cfg.radio[act];

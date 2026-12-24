@@ -75,7 +75,7 @@ export const steps = [
   tgt:s=>nextOf(s,[['throttleL','off'],['throttleR','off']]), ctx:['throttleR'],
   view:'consoles', done:s=>s.sw.throttleL==='off'&&s.sw.throttleR==='off' },
 { g:'4 · Shut Down', t:'Wait for both engines to <b>run down</b>',
-  note:'The generators drop off line first, and the TIT and fuel flow tapes show their OFF flags. The RPM tapes make their own current, so you can watch them all the way to zero. It takes about a quarter of a minute.',
+  note:'The generators drop off line first, and the TIT and fuel flow tapes show their OFF flags. The RPM tapes make their own current, so you can watch them all the way to zero. It takes about half a minute.',
   tgt:'tapeRpm', view:'front', done:s=>s.eng.L.n2<1&&s.eng.R.n2<1 },
 { g:'4 · Shut Down', t:'Master generators — <b>OFF</b>',
   tgt:s=>nextOf(s,[['masterGenL','off'],['masterGenR','off']]), ctx:['masterGenR'],

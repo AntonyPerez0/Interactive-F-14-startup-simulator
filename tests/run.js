@@ -1295,8 +1295,10 @@ head('Knob detents');
     const { readFileSync: rf } = await import('node:fs');
     const au  = rf(new URL('../src/core/audio.js', import.meta.url), 'utf8');
     const app = rf(new URL('../src/core/app.js', import.meta.url), 'utf8');
+    /* the jet itself has files of its own; what each jet sounds like is measured in sound.mjs */
+    const [jet, loops, prof, state] = ['engine-sound', 'engine-loops', 'engine-profile', 'sound-state'].map(f => rf(new URL('../src/core/' + f + '.js', import.meta.url), 'utf8'));
 
-    ok('nothing is sampled from the game', !/\.(mp3|ogg|wav|m4a)/i.test(au));
+    ok('nothing is sampled from the game', ![au, jet, loops, prof].some(t => /\.(mp3|ogg|wav|m4a)/i.test(t)));
     ok('there is a limiter before the output',
        /createDynamicsCompressor/.test(au) && /limiter\)\.connect\(ctx\.destination\)/.test(au));
     const cap = parseFloat(/MAX_GAIN\s*=\s*([\d.]+)/.exec(au)[1]);
@@ -1341,10 +1343,20 @@ head('Knob detents');
     ok('every gain change is ramped, so nothing clicks',
        /linearRampToValueAtTime/.test(au) && /exponentialRampToValueAtTime/.test(au));
     ok('no envelope starts at zero on an exponential ramp',
-       !/exponentialRampToValueAtTime\(0,/.test(au));
+       !/exponentialRampToValueAtTime\(0,/.test(au + jet));
+    ok('the engines are only ever told to go somewhere, not to be there',
+       /g\.gain\.setTargetAtTime\(to, t, tau\)/.test(jet) && !/gain\.value = (?!v;|g;)/.test(jet));
+    ok('and they come through the limiter and the volume like the rest',
+       /bedGain\.connect\(master\)/.test(au) && /createEngineSound\(ctx, bedGain, profile\)/.test(au));
 
+    /* It used to stop at 320 Hz. An engine has a whine, so now it is a helmet that closes, the same
+       one for every jet, and what is left of the harsh band behind it is measured. */
+    const { BASE, profileOf } = await import('../src/core/engine-profile.js');
+    const { aircraft: jets } = await import('../src/aircraft/registry.js');
+    const { soundState } = await import('../src/core/sound-state.js');
     ok('the bed is low passed away from the harsh band',
-       /lowpass/.test(au) && /frequency\.value = 3[0-9]{2}/.test(au));
+       BASE.helmet.shelf[0] <= 600 && BASE.helmet.shelf[1] <= -6 && BASE.helmet.low[0] <= 2500 && BASE.helmet.low2[0] <= 4500 && /filter\('lowpass', H\.low\[0\]/.test(jet));
+    ok('and no jet takes the helmet off', jets.every(a => a.sound && !a.sound.helmet), jets.length + ' jets');
     ok('the growl is kept out of the harsh band too',
        /lp\.frequency\.value = 1[0-9]{3}/.test(au));
 
@@ -1355,12 +1367,16 @@ head('Knob detents');
     ok('a missing AudioContext is survivable', /if \(!AC\) return false/.test(au));
     ok('private mode cannot break it', /catch \(e\) \{ \/\* private mode \*\/ \}/.test(au));
 
-    /* The bed was inaudible: 0.055 through a 0.34 master is about -38 dB. */
-    const amb = parseFloat(/AMBIENT\s*=\s*([\d.]+)/.exec(au)[1]);
-    const db = dbOf(amb);
-    ok('the bed is actually audible', db > -26, db.toFixed(0) + ' dB at default volume');
-    ok('but sits under the effects', db < -14 && db < dbOf(click) - 6,
-       db.toFixed(0) + ' dB against ' + dbOf(click).toFixed(0) + ' dB');
+    /* The bed was once inaudible, at about -38 dB. What it is now is measured, with the
+       engines at idle, on the loops as they are drawn and at the volume the page starts at. */
+    const { createEngineSound } = await import('../src/core/engine-sound.js');
+    const { dB, fakeAudio, listen, loopsOf } = await import('./hear.mjs');
+    const P = profileOf(jets[0].sound), ctx = fakeAudio(), it = createEngineSound(ctx, ctx.destination, P, (p, take) => loopsOf('run', p).forEach(take));
+    const at = n2 => ({ run: 1, power: true, avionics: 1, air: 1, canopy: 0, gear: 1, ias: 0, onGround: true, eng: { L: { n2, lit: true }, R: { n2, lit: true } } });
+    const bed = [69, 98].map(n2 => { for (let i = 0; i < 100; i++) { ctx.pass(ctx.currentTime + .04); it.set(at(n2)); } return dB(listen(ctx).total * (cap * .7) ** 2 * parseFloat(/AMBIENT\s*=\s*([\d.]+)/.exec(au)[1]) ** 2); });
+    ok('the bed is actually audible', bed[0] > -36, bed[0].toFixed(0) + ' dB at idle and default volume');
+    ok('but sits under the effects', bed[1] < -26 && bed[1] < dbOf(click) - 12,
+       bed[1].toFixed(0) + ' dB at full power against ' + dbOf(click).toFixed(0) + ' dB');
 
     /* Mechanical, not digital: switchgear is filtered noise, not an oscillator. */
     ok('switch sounds are noise transients, not tones',
@@ -1450,13 +1466,17 @@ head('Knob detents');
        /pointerdown', 'keydown', 'touchstart'/.test(au));
     ok('and stops listening once it has woken',
        /removeEventListener\(e, go, true\)/.test(au));
-    ok('a suspended context is resumed', /ctx\.state === 'suspended'/.test(au));
+    /* An iPhone says 'interrupted' after a call. sound.mjs tries it out. */
+    ok('a context that is not running is resumed, whatever it calls that',
+       /ctx\.state !== 'running'\) ctx\.resume\(\)/.test(au) && !/ctx\.state === 'suspended'/.test(au));
     ok('coming back to the tab resumes it too',
-       /visibilitychange[\s\S]{0,160}ctx\.resume/.test(au));
+       /visibilitychange[\s\S]{0,100}'visible' && on\) wake\(\)/.test(au));
     ok('the panel can tell running from merely enabled', /get live\(\)/.test(au));
 
-    ok('the bed follows the engines', /A\.ambient\(S\.power/.test(app));
-    ok('and is silent in a cold jet', /S\.power \? 0\.25/.test(app));
+    ok('the bed follows the engines', /if \(A\.on\) A\.engines\(menu\.isOpen \? null : soundState\(ac, S\)\)/.test(app));
+    ok('and is silent in a cold jet', soundState(jets[0], createSim(jets[0]).S).power === false && /power: !!S\.power/.test(state));
+    ok('muted, or on a page nobody looks at, the jet stands still too',
+       /if \(!want\) \{ stopGrowl\(\); if \(jet\) jet\.set\(null\); \}/.test(au) && /visibilityState === 'hidden' && jet\) jet\.set\(null\)/.test(au));
   }
 
   // the things that make it a project rather than a file

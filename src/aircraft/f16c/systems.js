@@ -113,6 +113,12 @@ export const sys = makeSystems({
     chocksOut(sim) { sim.S.chocks = false; sim.emit('Chocks are clear.', 'good'); },
     helmet(sim) { sim.S.hmcs = true; sim.emit('Helmet sight fitted.', 'good'); },
   },
+  hear: S => ({
+    avionics: S.power ? .1 + ['mmcSw', 'mfdSw', 'ufcSw', 'gpsSw', 'fcrPwr', 'stStaSw'].filter(k => S.sw[k] === 'on').length * .15 : 0,
+    air: S.power && E(S).n2 > 50 && ['norm', 'ram'].includes(S.sw.airSource) ? 1 : 0,
+    starter: S.on.jfs ? 1 : S.sw.jfsSw !== 'off' ? S.tm.jfs.t / S.tm.jfs.need : 0,
+    canopy: { down: 0, up: 1 }[S.sw.canopySw], brake: S.hyd.a > 500 ? S.sw.speedBrake === 'open' : null, gear: S.hyd.b > 500 ? S.gear : null,        // without pressure they stay put
+  }),
   running: {
     ejectLever: 'armed', mainPwr: 'main', jfsSw: 'off', throttle: 'idle', engFeed: 'norm', airSource: 'norm', canopySw: 'down', parkBrake: 'park',
     mmcSw: 'on', stStaSw: 'on', mfdSw: 'on', ufcSw: 'on', gpsSw: 'on', rightHdpt: 'on', fcrPwr: 'on', rdrAlt: 'stby', comm1Vol: 'on', comm2Vol: 'on', uhfFunc: 'both', hudSym: 'on', cni: 'ufc',

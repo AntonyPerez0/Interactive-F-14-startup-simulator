@@ -60,6 +60,23 @@ copyright The Inter Project Authors, under the SIL Open Font License 1.1. The
 subset used is `tools/parts/legend.otf`, with its licence beside it in `OFL.txt`.
 It is needed only to rebuild the cut-outs; the site does not serve it as a font.
 
+## Sound
+
+Every sound is made in the browser by this trainer's own code. No recording ships with it: none from
+DCS World or any other game, and none from anywhere else.
+
+The figures it works from were read in published reports and measured on public recordings. Shaft
+speeds of the F110, blade counts of the TF34 and J79 are from **NASA** reports
+([TM-104326](https://ntrs.nasa.gov/citations/19970003552),
+[TF34](https://ntrs.nasa.gov/citations/19960022775), [J79](https://ntrs.nasa.gov/citations/19790015799)),
+the F/A-18's, and how long an engine takes to run down, from the lines in the sound of three of NASA's own videos of its F/A-18s
+([AFRC-2026-14593](https://images.nasa.gov/details/AFRC_2026_14593_LaurieGrindle_Incentiveflights_Broll_Final),
+[14614-02](https://images.nasa.gov/details/AFRC-2026-14614-02_Kelly%20Jellison_Incentive%20Flight),
+[14669-01](https://images.nasa.gov/details/AFRC-2026-14669-01_RussFranz_IncentiveFlight_Broll)), and the spectra of
+conditioned air and of wind over a canopy from [NATO's](https://publications.sto.nato.int/publications/STO%20Educational%20Notes/RTO-EN-HFM-111/EN-HFM-111-05.pdf) published cockpit measurements. None of them
+endorses this site. Where no figure was found it is a judgement, and `src/core/engine-profile.js`
+and each jet's `sound` say so.
+
 ## Procedures
 
 Procedures follow **Chuck's DCS F-14B Guide**, with corrections from serving and
