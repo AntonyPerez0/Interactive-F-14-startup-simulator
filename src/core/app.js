@@ -836,12 +836,14 @@ const viewsOf = r => !r || r.tray ? [] : V.viewsOf(r).length ? V.viewsOf(r) : [r
    lettering on it, and a dial only a needle. */
 const readable = (r, z) => z >= .36 && (r.w * r.h > 40000 ? Math.min(r.w, r.h) * z >= 118 : Math.max(r.w, r.h) * z >= 38);
 const EDGE = 8;
+/* and how far in to go for it, at most: enough to read the smallest of them with ease */
+const closeTo = rects => Math.max(...rects.map(r => V.reach(r, r.states ? 34 : Math.min(r.w, r.h) / Math.max(r.w, r.h) * (r.w * r.h > 40000 ? 230 : 80))));
 /* The biggest lot of them that can still be read when they are all in the picture.
    Of two the same size, the one with the earlier dials in it. */
 function together(rects) {
   let best = [rects[0]];
   for (let m = 1; m < 1 << rects.length; m++) {
-    const some = rects.filter((r, i) => m >> i & 1), z = V.zoomFor(some, 1.35, EDGE);
+    const some = rects.filter((r, i) => m >> i & 1), z = V.zoomFor(some, closeTo(some), EDGE);
     if (some.length > best.length && some.every(r => readable(r, z))) best = some;
   }
   return best;
@@ -854,8 +856,8 @@ function lookAt(st, more) {
   if (best !== V.view) V.setView(best);
   let rects = all.concat(more && !all.includes(more) ? more : []).filter(r => viewsOf(r).includes(V.view)).map(r => r.states ? V.at(r) : r);
   if (!docked) V.shutTray(true);
-  if (smallScreen()) V.frameOn(rects = together(rects), 1.35, EDGE);
-  else V.frameOn(rects);
+  if (smallScreen()) { rects = together(rects); V.frameOn(rects, closeTo(rects), EDGE); }
+  else V.frameOn(rects, closeTo(rects));
   KB.clear(rects.map(r => V.gnodes[r.id] || V.nodes[r.id]));
   return true;
 }
