@@ -15,7 +15,7 @@
    ============================================================ */
 import { art } from './front.art.js';
 import { angleOf } from '../../kit/dials.js';
-import { LENS, fuelLts, leftLts, lens, radar, sight, sightWindows, warnLts } from './glass.js';
+import { LENS, fuelLts, gearLts, leftLts, lens, radar, sight, sightWindows, warnLts } from './glass.js';
 import * as own from '../systems.js';
 
 const view = 'front', RAD = Math.PI / 180;
@@ -48,15 +48,15 @@ function hand(c, A, name, d, home, deg) {
 }
 const path = (c, P) => { c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); };
 /* drawn everywhere but where something stands in front */
-const but = (c, box, P, fn) => { c.save(); c.beginPath(); c.rect(...box); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip('evenodd'); fn(); c.restore(); };
+const but = (c, box, P, fn) => { c.save(); c.beginPath(); c.rect(...box); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); if (P.length) c.closePath(); c.clip('evenodd'); fn(); c.restore(); };
 const deco = (id, name, [x, y, w, h], more) => ({ id: id + '_front', view, kind: 'inst', deco: true, name, x, y, w, h, art, read: () => '', ...more });
 const at = (d, v) => r1(angleOf(DIAL[d].m, v));
 
 /* ---------------- needles ---------------- */
-const RED_KNOB = [[519, 986], [531, 983], [543, 989], [551, 1000], [553.5, 1014], [549, 1026], [541, 1032], [519, 1032]];         // the gear lever's wheel hangs over the altimeter
-const asi = deco('asi', 'AIRSPEED', [512, 785, 130, 118], { data: S => ({ a: at('asi', own.kmh(S) % 1000) + (own.kmh(S) >= 1000 ? 360 : 0) }), smooth: { a: 5 }, draw(c, d, A) { A.face('asi'); hand(c, A, 'asi', DIAL.asi, 196.6, d.a); } });
-const alt = deco('alt', 'ALTIMETER', [525, 908, 130, 112], { data: S => ({ a: r1(own.metres(S) * .36), b: at('altS', own.metres(S) / 1000) }), smooth: { a: 5, b: 5 },
-  draw(c, d, A) { A.face('alt'); but(c, [525, 908, 130, 112], RED_KNOB, () => { hand(c, A, 'altS', DIAL.altS, 68.9, d.b); const m = ((d.a / .36) % 1000 + 1000) % 1000; hand(c, A, 'altL', DIAL.altL, 265.5, angleOf(DIAL.altL.m, m)); }); } });
+const RED_KNOB = [[519, 986], [531, 983], [543, 989], [551, 1000], [553.5, 1014], [549, 1026], [541, 1032], [519, 1032]];         // the gear lever's wheel hangs over the altimeter while it stands in the middle
+const asi = deco('asi', 'AIRSPEED', [512, 785, 130, 118], { data: S => ({ a: at('asi', own.kmhShown(S) % 1000) + (own.kmh(S) >= 1000 ? 360 : 0) }), smooth: { a: 5 }, draw(c, d, A) { A.face('asi'); hand(c, A, 'asi', DIAL.asi, 196.6, d.a); } });
+const alt = deco('alt', 'ALTIMETER', [525, 908, 130, 112], { data: S => ({ a: r1(own.metres(S) * .36), b: at('altS', own.metres(S) / 1000), k: S.sw.gearLever === 'neutral' ? 1 : 0 }), smooth: { a: 5, b: 5 },
+  draw(c, d, A) { A.face('alt'); but(c, [525, 908, 130, 112], d.k ? RED_KNOB : [], () => { hand(c, A, 'altS', DIAL.altS, 68.9, d.b); const m = ((d.a / .36) % 1000 + 1000) % 1000; hand(c, A, 'altL', DIAL.altL, 265.5, angleOf(DIAL.altL.m, m)); }); } });
 const tasM = deco('tasM', 'MACH AND TRUE AIRSPEED', [836, 940, 110, 104], { data: S => ({ m: at('mach', S.air.mach || 0), t: at('mach', S.air.tas * 1.852 / 1000 || 0) }), smooth: { m: 5, t: 5 }, draw(c, d, A) { A.face('tasM'); hand(c, A, 'tas', DIAL.mach, 65.1, d.t); hand(c, A, 'mach', DIAL.mach, 43.1, d.m); } });
 const rpm = deco('rpm', 'R.P.M.', [1230, 785, 122, 116], { data: S => ({ a: at('rpm', own.n1(S)), b: at('rpm', own.n2(S)) }), smooth: { a: 5, b: 5 }, draw(c, d, A) { A.face('rpm'); hand(c, A, 'n1', DIAL.rpm, 153, d.a); hand(c, A, 'n2', DIAL.rpm, 207.7, d.b); } });
 const egt = deco('egt', 'EGT', [1234, 914, 112, 100], { data: S => ({ a: at('egt', own.egt(S)) }), smooth: { a: 5 }, draw(c, d, A) { A.face('egt'); hand(c, A, 'egt', DIAL.egt, 61.3, d.a); } });
@@ -65,7 +65,7 @@ const fuelG = deco('fuelG', 'FUEL QUANTITY', [1226, 1022, 112, 58], { data: S =>
 const aoa = deco('aoa', 'ANGLE OF ATTACK', [1244, 590, 94, 92], { data: S => ({ a: at('aoa', S.air.aoa || 0) }), smooth: { a: 5 }, draw(c, d, A) { A.face('aoa'); hand(c, A, 'aoa', DIAL.aoa, 1.7, d.a); } });
 const gG = deco('g', 'ACCELERATION', [1138, 590, 102, 94], { data: S => ({ a: at('gG', S.air.g) }), smooth: { a: 5 }, draw(c, d, A) { A.face('gG'); hand(c, A, 'gG', DIAL.gG, 77, d.a); } });
 const aru = deco('aru', 'STABILIZER ARM', [652, 612, 84, 76], { data: S => ({ a: at('aru', S.aru) }), smooth: { a: 5 }, draw(c, d, A) { A.face('aru'); hand(c, A, 'aru', DIAL.aru, 267.9, d.a); } });
-const cone = deco('cone', 'INLET CONE', [642, 510, 86, 82], { data: S => ({ a: at('cone', S.cone) }), smooth: { a: 5 }, draw(c, d, A) { A.face('cone'); hand(c, A, 'cone', DIAL.cone, 238.3, d.a); } });
+const cone = deco('cone', 'INLET CONE', [642, 510, 86, 82], { data: S => ({ a: at('cone', S.cone / 10) }), smooth: { a: 5 }, draw(c, d, A) { A.face('cone'); hand(c, A, 'cone', DIAL.cone, 238.3, d.a); } });
 const da200 = deco('da200', 'CLIMB AND TURN', [834, 812, 118, 104], { data: S => ({ a: at('vs', own.sink(S)), t: r1(clamp(own.turnNeedle(S), -33, 33) * .9) }), smooth: { a: 5, t: 5 },
   draw(c, d, A) { A.face('da200'); A.put('blade', { rot: d.t }); hand(c, A, 'vs', DIAL.vs, 272.7, d.a); } });
 /* two that the lower edge cuts off: painted, for the photo hides their needles */
@@ -113,7 +113,7 @@ const kpp = deco('kpp', 'ATTITUDE', [662, 780, 156, 152], { data: S => { const k
 
 /* ---------------- the course dial ----------------
    Its card and its needles are drawn flat, on a circle with radius 1, and laid into the ellipse the photo shows. The glass is dark towards the upper right */
-const NPP = [745.58, 1011.63, 53.87, 47.61], TOP = -2, COURSE = 55;
+const NPP = [745.58, 1011.63, 53.87, 47.61], TOP = -2, COURSE = 95;                      // where the course needle was set, as on the dial in `main`
 const lit = deg => .28 + .6 * Math.max(0, Math.min(1, .5 - .62 * Math.cos((deg - 28) * RAD)));
 const npp = deco('npp', 'COURSE', [682, 955, 128, 114], { data: S => { const h = own.nppHdg(S), t = own.arcBrg(S); return { x: r1(Math.sin(h * RAD) * 100), y: r1(Math.cos(h * RAD) * 100), t: t === null ? 44 : r1((((t - h + TOP) % 360) + 360) % 360) }; }, smooth: { x: 6, y: 6, t: 4 },
   draw(c, d, A) {
@@ -142,6 +142,12 @@ const only = (id, name, box, face, on) => deco(id, name, box, { data: S => ({ on
 /* the photo has both lit, and their red on the edge of the canopy above */
 const sua = [['sua', [734, 270, 66, 56], 'suaL'], ['sua2', [1070, 270, 66, 56], 'suaR'], ['suaGlow', [645, 130, 37, 32], 'glowL'], ['suaGlow2', [1177, 129, 37, 32], 'glowR']].map(([id, box, face]) => only(id, 'ANGLE OF ATTACK LAMP', box, face, S => S.caution.sua));
 const gl = (id, name, more) => ({ id: id + '_front', view, name, deco: true, ...more });
+/* lamps that are dark in the photo: lit, they are those of other pictures of the guide, the light in the openings of the shade */
+const bulb = (id, name, k, [x, y, r], face) => only(id, name, [x - r, y - r, 2 * r, 2 * r], face, S => !S.caution[k]);
+/* the frames of the warning lights without the green of the words that burn in the photo */
+const clean = g => ({ ...g, art, x: g.x - 4, y: g.y - 4, w: g.w + 8, h: Math.min(1080 - g.y + 4, g.h + 8), draw(c, d, A) { A.face('wins'); g.draw(c, d, A); } });
+/* dark, the photo has the radar's screen as it is; the scale and the picture come with the current */
+const scope = g => ({ ...g, draw(c, d, A) { if (d.st !== 'off' && d.st !== 'stby' || d.swoff) g.draw(c, d, A); } });
 
 /* ---------------- levers worked in other pictures ----------------
    They stand here as they stand there. The photo was taken in the air, armed for infrared missiles, so in a cold jet
@@ -166,15 +172,26 @@ const levers = [
   moved('autoSw', 'AUT / MAN SWITCH', [754, 542, 36, 40], 'autoMan', s => s.sightAuto === 'man'),
   /* one patch for both red handles: they lie in one another's way */
   moved('handles', 'CANOPY LOCK AND SEAL', [310, 890, 210, 158], 'handles', s => s.canopyLock === 'unlocked'),
-  only('gearLts', 'WHEEL LIGHTS', [432, 1038, 66, 42], 'legs', S => S.caution.red),
+  moved('sightMsl', 'MSL / GYRO LEVER', [790, 548, 62, 88], 'msl', s => s.sightMsl === 'msl'),
+  moved('pipSw', 'PIPPER SWITCH', [1028, 620, 40, 40], 'pip', s => s.pipper === 'off'),
+  moved('netSw', 'FIXED NET SWITCH', [972, 678, 42, 32], 'net', s => s.netSw === 'off'),
 ];
+
+/* the gear lever: the photo has it in the middle. Its lights: red is in the photo, the green ones stand lower, and the left one is out of the picture */
+const gear = deco('gear', 'GEAR LEVER AND LIGHTS', [430, 924, 138, 156], { data: S => ({ at: S.sw.gearLever, red: S.caution.red ? 1 : 0, green: S.caution.green ? 1 : 0 }), draw(c, d, A) {
+  if (!d.red) A.face('legs');
+  if (d.green) for (const [x, y] of [[459.3, 1075.5], [475.4, 1068]]) { c.save(); c.translate(x, y); c.rotate(12 * RAD); c.shadowColor = 'rgba(20,220,50,.7)'; c.shadowBlur = 4; c.fillStyle = '#22b52e'; c.beginPath(); c.ellipse(0, 0, 1.7, 4, 0, 0, 7); c.fill(); c.restore(); }
+  if (d.at !== 'neutral') A.face(d.at === 'up' ? 'gearUp' : 'gearDown');
+} });
+const flapsOut = gearLts(gl('flapsOut', 'FLAPS OUT', { legs: [], win: [, [[486.5, 1052], [510, 1038], [487.5, 1063.5], [510.5, 1051.5]]] }));
 
 export const gauges = [
   sight(gl('asp', 'SIGHT GLASS', { art, face: 'asp' })), ...sua,
-  ...levers, asi, alt, tasM, rpm, egt, fuelG, aoa, gG, aru, cone, da200, ralt, hyd, aspRng, kpp, npp,
-  sightWindows(gl('windows', 'SIGHT WINDOWS')),
-  lens(gl('sight', 'SIGHT LAMPS', { items: LENS.sight_front })), lens(gl('r60', 'R-60 LAMP', { items: LENS.r60_front })), lens(gl('sorc', 'SORC', { items: LENS.sorc_front })),
-  lens(gl('oil', 'OIL', { items: LENS.oil_front })), lens(gl('gyro', 'GYROS', { items: LENS.gyro_front })), lens(gl('arrest', 'ARREST', { items: LENS.arrest_front })), lens(gl('atc', 'ATC RESP', { items: LENS.atc_front })), lens(gl('seal', 'CANOPY LIGHT', { items: LENS.seal_front })),
-  warnLts(gl('warn', 'WARNING LIGHTS')), leftLts(gl('left', 'LIGHTS LEFT OF THE EGT DIAL')), fuelLts(gl('fuel', 'FUEL LIGHTS')),
-  radar(gl('radar', 'RADAR SCREEN')),
+  ...levers, asi, alt, gear, flapsOut, tasM, rpm, egt, fuelG, aoa, gG, aru, cone, da200, ralt, hyd, aspRng, kpp, npp,
+  sightWindows(gl('windows', 'SIGHT WINDOWS', { art, face: 'darkWin' })),
+  lens(gl('sight', 'SIGHT LAMPS', { items: [{ ...LENS.sight_front[0], at: [759.9, 444.8, 8.5, 8.5, 70] }, LENS.sight_front[1]] })), only('egress', 'EGRESS', [1012, 425, 33, 33], 'darkEgress', S => S.caution.egress), only('atc', 'ATC RESP', [1250, 546, 31, 31], 'darkAtc', S => S.caution.atcResp),
+  bulb('r60', 'R-60 LAMP', 'r60', [1107.4, 702.9, 12], 'lit62'), bulb('sorc', 'SORC', 'sorc', [785.2, 757.3, 20], 'litSorc'), bulb('oil', 'OIL', 'oilLt', [1214.6, 835, 13], 'litOil'), bulb('gyro', 'GYROS', 'cage', [1170.8, 1047.3, 13], 'litGyro'), bulb('arrest', 'ARREST', 'arrest', [675.8, 926, 12], 'litArrest'),
+  lens(gl('seal', 'CANOPY LIGHT', { items: LENS.seal_front })),
+  clean(warnLts(gl('warn', 'WARNING LIGHTS'))), clean(leftLts(gl('left', 'LIGHTS LEFT OF THE EGT DIAL'))), clean(fuelLts(gl('fuel', 'FUEL LIGHTS'))),
+  scope(radar(gl('radar', 'RADAR SCREEN'))),
 ];

@@ -1,12 +1,12 @@
 /* Written by tools/build-instruments.py. Do not edit. */
 export const art = {
-  src:'assets/mig21/inst-lchute-38f3b7c4.webp',
+  src:'assets/mig21/inst-lchute-59afe0cb.webp',
   faces:{
     bare: [189, 0, 109, 414, 1811, 347],
-    nolever: [712, 0, 230, 122, 1605, 640],
+    nolever: [638, 0, 237, 128, 1602, 637],
     startMode: [555, 0, 82, 134, 849, 169],
     coneCtl: [465, 0, 89, 138, 1189, 189],
-    surgeDoors: [638, 0, 73, 125, 1068, 204],
+    surgeDoors: [876, 0, 73, 125, 1068, 204],
     rsbn: [229, 443, 188, 50, 1715, 116],
   },
   sprites:{

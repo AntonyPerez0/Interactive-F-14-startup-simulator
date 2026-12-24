@@ -11,9 +11,6 @@ import { art } from './sight.art.js';
 
 const view = 'sight', n0 = (v, dp = 0) => v.toFixed(dp).replace(/^-(0(\.0+)?)$/, '$1');
 
-/* one lamp burns in the photo. Lit, it is left alone; out, a dark glass cut from another photo goes over it */
-const photoLit = (g, i, face) => ({ ...g, draw(c, d, A) { if (d.on[i] !== '1') A.face(face); g.draw(c, { ...d, on: d.on.slice(0, i) + '1' + d.on.slice(i + 1) }, A); } });
-
 /* a handle worked in another picture: `face` is laid over it while it is not where the photo has it */
 const elsewhere = (id, name, sw, away, face, [x, y, w, h]) => ({ id, view, kind: 'inst', deco: true, name, x, y, w, h, art,
   data: S => ({ away: S.sw[sw] === away ? 1 : 0 }), draw(c, d, A) { if (d.away) A.face(face); }, read: S => S.sw[sw] });
@@ -23,8 +20,9 @@ const REST = -24.7;
 
 export const gauges = [
   sight({ id: 'asp', view, name: 'SIGHT GLASS', face: 'glass', art }),
-  photoLit(lens({ id: 'sightLts', view, name: 'SIGHT LAMPS', items: LENS.sight_sight, says: own.sightLampsSay, art }), 2, 'egress'),
-  lens({ id: 'lt62', view, name: 'R-60 LAMP (62)', items: LENS.r60_sight }),
+  lens({ id: 'sightLts', view, name: 'SIGHT LAMPS', items: LENS.sight_sight, says: own.sightLampsSay, face: { egress: 'egress' }, art }),
+  /* dark in the photo; lit, it is the one of guide page 198 */
+  { id: 'lt62', view, kind: 'inst', name: 'R-60 LAMP (62)', x: 1346, y: 1024, w: 56, h: 56, art, data: S => ({ on: S.caution.r60 ? 1 : 0 }), draw(c, d, A) { if (d.on) A.face('lit62'); }, read: S => S.caution.r60 ? '62 lit' : 'out' },
 
   needle({ id: 'aspRng', view, name: 'MISSILE RANGE', x: 922, y: 516, w: 194, h: 72, art, face: 'rng',
     hands: [{ put: 'rngN', home: REST, scale: [[0, REST], [1, -24], [3, -11.9], [5, .2], [7, 12], [9, 24.4]], value: own.aspKm }],
@@ -47,7 +45,7 @@ export const gauges = [
 
   sightWindows({ id: 'windows_sight', view, face: 'windows', art }),
   lens({ id: 'sua_sight', view, name: 'ANGLE OF ATTACK LAMPS', deco: true, items: LENS.sua_sight }),
-  photoLit(lens({ id: 'atc_sight', view, name: 'ATC RESP', deco: true, items: LENS.atc_sight, art }), 0, 'atc'),
+  lens({ id: 'atc_sight', view, name: 'ATC RESP', deco: true, items: LENS.atc_sight }),
   elsewhere('noseBrake_sight', 'NOSEGEAR BRK', 'noseBrake', 'off', 'nose', [510, 984, 170, 96]),
   elsewhere('pitotSel_sight', 'PITOT', 'pitotSel', 'stby', 'pitot', [1890, 1026, 30, 54]),
 ];

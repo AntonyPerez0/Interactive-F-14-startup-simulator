@@ -63,11 +63,33 @@ const wall = deco({ id: 'wall_rfront', name: 'WALL PANEL', x: 1196, y: 400, w: 7
 /* TRANSP burns in the photo, and stays as it is while it burns. Out, it has the dark glass of COD */
 const transp = deco({ id: 'transp_rfront', name: 'TRANSP', x: 1548, y: 836, w: 52, h: 50, data: S => ({ on: S.caution.iffTr ? 1 : 0 }), draw(c, d, A) { if (!d.on) A.face('transp'); } });
 
+/* The other lamps, lit: the glass of one that burns in a photo, TRANSP here or OIL in the engine's (`red`), laid over theirs.
+   `spots` has the glass of each in this photo: its middle, half its width and height, its lean. Out, the photo is right */
+const GLASS = { lit: [18.5, 15.5, 24], red: [22.8, 23.6, 0] };
+export const burning = (g, items, art, spots) => ({ ...g, art, draw(c, d, A) {
+  items.forEach(({ k, ink }, i) => {
+    if (d.on[i] !== '1' || !spots[k]) return;
+    const [x, y, a, b, turn] = spots[k], name = ink === 'green' ? 'lit' : 'red', [w, h, lean] = GLASS[name], n = art.sprites[name];
+    c.save(); c.translate(x, y); c.rotate(turn * RAD); c.scale(a / w, b / h); c.rotate(-lean * RAD); c.translate(-n[6], -n[7]); A.put(name); c.restore();
+  });
+} });
+
+/* A channel in its window, in the figures of the guide's pictures: one thickness, round ends. `step` is one part along the wheel */
+const WIDE = [13.2, 0, 12.4, 11.9, 13, 12.2, 12.8, 12, 12.6, 12.8];
+export const wheel = (A, ch, [x, y]) => {
+  const put = (n, at) => A.put('n' + n, { dx: at * x, dy: at * y }), last = ch % 10, w = 6.2 + WIDE[last];
+  if (ch < 10) put(ch, 0); else { put(1, .8 - w / 2); put(last, .8 + (w - WIDE[last]) / 2); }
+};
+const IFF = LENS.iff_rfront.filter(i => i.k !== 'iffTr');
 const only = f => (o, ...a) => f({ view, deco: true, ...o }, ...a);
 export const gauges = [
-  lens({ id: 'radLts', view, name: 'RADAR PANEL LAMPS', items: LENS.rad_rfront }),
+  burning(lens({ id: 'radLts', view, name: 'RADAR PANEL LAMPS', items: LENS.rad_rfront }), LENS.rad_rfront, art, { radLow: [771.2, 734.8, 14, 11.4, 12] }),
   wall, rpm, egt, fuel, air, hyd,
   only(warnLts)({ id: 'warn_rfront' }), only(leftLts)({ id: 'left_rfront', art, face: 'leftL' }), only(fuelLts)({ id: 'fuel_rfront', art, face: 'fuelL' }),
-  only(lens)({ id: 'oil_rfront', items: LENS.oil_rfront }), only(lens)({ id: 'gyro_rfront', items: LENS.gyro_rfront }), only(lens)({ id: 'iff_rfront', items: LENS.iff_rfront.filter(i => i.k !== 'iffTr') }), transp,
-  only(figures)({ id: 'channel_rfront', what: 'channel', art, face: 'channel' }), only(figures)({ id: 'code_rfront', what: 'code', art, face: 'code' }),
+  burning(only(lens)({ id: 'oil_rfront', items: LENS.oil_rfront }), LENS.oil_rfront, art, { oilLt: [189.6, 316.4, 19.5, 30.5, 12] }),
+  burning(only(lens)({ id: 'gyro_rfront', items: LENS.gyro_rfront }), LENS.gyro_rfront, art, { cage: [210, 992.5, 17.5, 26, 18] }),
+  burning(only(lens)({ id: 'iff_rfront', items: IFF }), IFF, art, { iffDec: [1552, 987, 17.5, 14.6, 24] }), transp,
+  /* the photo has channel 1 and code 2; the other code is the real 1 of the picture beside this one */
+  { ...only(figures)({ id: 'channel_rfront', what: 'channel' }), art, draw(c, d, A) { if (d.n !== '1') { A.face('channel'); wheel(A, +d.n, [.936, .023]); } } },
+  { ...only(figures)({ id: 'code_rfront', what: 'code' }), art, draw(c, d, A) { if (d.n === '1') A.face('one'); } },
 ];

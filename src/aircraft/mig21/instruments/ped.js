@@ -12,7 +12,7 @@
    ============================================================ */
 import { art } from './ped.art.js';
 import { angleOf } from '../../kit/dials.js';
-import { LENS, lens, storeLts } from './glass.js';
+import { storeLts } from './glass.js';
 import * as own from '../systems.js';
 
 const view = 'ped', RAD = Math.PI / 180;
@@ -85,5 +85,8 @@ const clock = { id: 'clock_ped', name: 'CLOCK', view, kind: 'inst', deco: true, 
     c.fillStyle = 'rgb(8,8,8)'; c.beginPath(); c.arc(0, 0, 8, 0, 7); c.fill(); c.restore();
   } };
 
+/* the lamp of the gyros, dark in the photo; lit, it is one like it from guide page 98 */
+const gyroLt = { id: 'gyro_ped', view, kind: 'inst', deco: true, name: 'GYRO LAMP', x: 1532, y: 12, w: 86, h: 86, art, data: S => ({ on: S.caution.cage ? 1 : 0 }), draw(c, d, A) { if (d.on) A.face('litGyro'); } };
+
 export const gauges = [volt, oil, storeLts({ id: 'stores', view, name: 'PYLON AND TANK LIGHTS' }), brakeP,
-  hyd, fuel, charge, cabin, clock, lens({ id: 'gyro_ped', view, name: 'GYRO LAMP', items: LENS.gyro_ped, deco: true })];
+  hyd, fuel, charge, cabin, clock, gyroLt];

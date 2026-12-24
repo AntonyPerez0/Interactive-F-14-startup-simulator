@@ -14,7 +14,7 @@ export const gauges = [
   rsbn('lchute', art),
   others({ id: 'start_lchute', view: 'lchute', name: 'NORMAL / COLD START SWITCH', art, x: 832, y: 148, w: 104, h: 166, home: { startMode: 'normal' } }),
   others({ id: 'nozzle_lchute', view: 'lchute', name: 'E.NOZZLE AND CONE SWITCHES', art, x: 1058, y: 180, w: 226, h: 158, home: { surgeDoors: 'auto', coneCtl: 'auto' } }),
-  { id: 'throttle_lchute', view: 'lchute', kind: 'inst', deco: true, name: 'THROTTLE AND STOP LEVER', art, x: 1590, y: 330, w: 330, h: 470,
+  { id: 'throttle_lchute', view: 'lchute', kind: 'inst', deco: true, name: 'THROTTLE AND STOP LEVER', art, x: 1590, y: 330, w: 330, h: 510,
     data: S => ({ at: Math.min(20, lean(S)), lock: S.sw.throttleLock === 'locked' ? 1 : 0 }), smooth: { at: 7 },
     draw(c, d, A) {
       const still = Math.abs(d.at) < .05;

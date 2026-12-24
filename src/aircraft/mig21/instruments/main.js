@@ -44,7 +44,7 @@ const dial = g => inst({ id: g.id, name: g.name, deco: g.deco, x: g.x, y: g.y, w
 /* ---------------- airspeed ---------------- km/h, once round for 1000. A figure 1 comes up in the small window then */
 const ASI = [[0, -2.6], [50, 15.2], [100, 33.4], [150, 50.6], [200, 68.2], [250, 86.8], [300, 105.2], [350, 122.8], [400, 140.9], [450, 158.7], [500, 176.1], [550, 194.4], [600, 212.4], [650, 229.5], [700, 247.9], [750, 265.6], [800, 283.8], [850, 302.2], [900, 321.3], [950, 340], [1000, 357.4]];
 const asi = dial({ id: 'asi', name: 'AIRSPEED', x: 376, y: 330, w: 212, h: 202, p: [483, 431], E: [1.0412, 0.0741, 0.0741, 0.9657], face: 'asi',
-  hands: [{ put: 'asiN', home: 223.4, scale: ASI, turn: 1000, value: S => { const v = own.kmh(S); return v < 90 ? 0 : v < 110 ? (v - 90) * 5.5 : v; } }],      // it only leaves the 0 at a hundred
+  hands: [{ put: 'asiN', home: 223.4, scale: ASI, turn: 1000, value: own.kmhShown }],
   more: S => ({ k: own.kmh(S) >= 1000 ? 1 : 0 }), under(c, d) { if (d.k) line(c, [[480.5, 376], [481, 392]], 2.6, 'rgb(172,161,143)'); },
   read: S => num(own.kmh(S)) + ' km/h' });
 
@@ -154,8 +154,14 @@ const npp = inst({ id: 'npp', name: 'COURSE (NPP)', x: 714, y: 674, w: 214, h: 1
     const lit = () => { c.beginPath(); c.ellipse(LIT[0], LIT[1], LIT[2], LIT[3], 0, 0, 7); };
     c.save(); c.beginPath(); c.rect(714, 674, 214, 182); c.ellipse(LIT[0], LIT[1], LIT[2], LIT[3], 0, 0, 7); c.clip('evenodd'); card(PALE, 'rgb(74,69,61)', PALE); c.restore();
     c.save(); lit(); c.clip(); card(PAPER, FINE, 'rgb(142,135,122)'); c.restore();
-    /* the course needle stands where it was set, on 95: it goes round with the card */
+    /* the course needle stands where it was set, on 95: it goes round with the card, and so do the small marks inside it, each figure on a black plate */
     const N = 'rgb(200,189,172)', E = 'rgba(8,6,5,.55)', crs = 94.4 - hdg, arc = d.arc === 999 ? 45.3 : d.arc - hdg;
+    soft(c, .4);
+    for (const [t, n, far, near] of [[-35.8, 3, .566, .453], [-15.4, 4, .566, .45], [15.4, 4, .566, .45], [35.8, 3, .566, .453], [146.4, 2, .615, .488], [-146.4, 2, .615, .488]]) {
+      const a = crs + t, q = 3.2, o = on(a, near), k = 1 / near * 57.3, u = on(a + 1, near), v = on(a, near + .01745);
+      c.fillStyle = N; path(c, [[far - .033, -q], [far + .033, -q], [far + .033, q], [far - .033, q]].map(([r, w]) => on(a + w, r))); c.closePath(); c.fill();
+      c.save(); c.transform((u[0] - o[0]) * k / 100, (u[1] - o[1]) * k / 100, (o[0] - v[0]) * .573, (o[1] - v[1]) * .573, ...o); c.fillStyle = 'rgb(9,7,6)'; c.fillRect(-6.4, -8, 12.8, 14); figures(c, String(n), 0, 0, 7, 9.2, 0, 1.3, N); c.restore();
+    }
     c.lineJoin = 'miter'; c.lineCap = 'butt'; soft(c, .35);
     const at = (deg, r, w) => { const a = Math.atan2(w, r) / RAD; return on(deg + a, Math.hypot(r, w)); };                           // w to the side of the line
     for (const [more, ink] of [[1.6, E], [0, N]]) {
@@ -176,11 +182,16 @@ const npp = inst({ id: 'npp', name: 'COURSE (NPP)', x: 714, y: 674, w: 214, h: 1
    m/s, up over the top. The yellow blade hangs from a pin at the foot of the dial and leans with the turn: 30 degrees of bank is the last mark */
 const CLIMB = [[-200, 128.6], [-150, 146.5], [-100, 165.7], [-50, 191.3], [-40, 194.2], [-30, 197.9], [-20, 202], [-15, 219.7], [-10, 238], [-5, 255.1], [0, 273.1], [5, 291.1], [10, 308.9], [15, 326.1], [20, 343.5], [30, 346.8], [40, 350], [50, 353.1], [100, 378.2], [150, 395.6], [200, 413.3]];
 const DA = { p: [1119.8, 496], E: [1.0444, -0.0193, -0.0193, 0.9578] }, GOLD = 'rgb(186,146,22)', GOLD2 = 'rgb(156,120,26)';
+/* what the blade shows through: a long round-ended slot in a black plate that leans with it, black on black */
+const slot = (c, r, w, deg, line) => { const a = deg * RAD, q = Math.PI / 2, end = s => [Math.sin(a) * r * s, -Math.cos(a) * r];
+  c.beginPath(); c.arc(0, 0, r + w, -q - a, -q + a); c.arc(...end(1), w, a - q, a + q); c.arc(0, 0, r - w, -q + a, -q - a, true); c.arc(...end(-1), w, q - a, 3 * q - a); c.closePath();
+  c.fillStyle = 'rgba(9,8,7,.45)'; c.fill(); c.lineWidth = line; c.strokeStyle = 'rgba(0,0,0,.6)'; c.stroke(); };
 const da200 = inst({ id: 'da200', name: 'CLIMB AND TURN (DA-200)', x: 1020, y: 405, w: 196, h: 178,
   data: S => ({ v: r1(angleOf(CLIMB, own.sink(S))), t: r1(clamp(own.turnNeedle(S), -32, 32)) }), smooth: { v: 5, t: 5 },
   draw(c, d, A) {
     A.face('da');
     c.save(); c.translate(1113, 577); c.rotate((3.2 + d.t * .843) * RAD); soft(c, .35); c.lineJoin = 'miter';
+    slot(c, 81.5, 6.4, 36, 1.3);
     c.fillStyle = 'rgba(15,12,9,.8)'; path(c, [[-6, -11], [6, -11], [4.8, -64], [11.6, -75], [-11.6, -75], [-4.8, -64]]); c.closePath(); c.fill(); path(c, [[-4.4, -88], [4.4, -88], [4.2, -113], [-4.2, -113]]); c.closePath(); c.fill();
     line(c, [[-6, -12.8], [6, -12.8]], 2.8, GOLD2);
     line(c, [[-5.2, -13], [-3.8, -66]], 1.5, GOLD2); line(c, [[5.2, -13], [3.8, -66]], 1.5, GOLD2); line(c, [[0, -13], [0, -70]], 2, GOLD2);
@@ -233,12 +244,25 @@ const switches = [
 /* SORC alight, and the wheels' red lights, are the photographed ones. The green lights are where another photo has them */
 const sorcLamp = lens({ id: 'sorcLt', view, name: 'SORC (MASTER CAUTION)', items: LENS.sorc_main, art });
 const sorc = { ...sorcLamp, x: 876, y: 200, w: 82, h: 88, draw(c, d, A) { if (d.on === '1') A.face('sorcOn'); } };
-const legs = gearLts({ id: 'gearLts_main', view, deco: true, art, face: 'gearL', green: [4, 7, 8], legs: [[249.5, 874.5, 10, 5, -28, 253.5, 903.8], [280, 844.5, 5, 7, -20, 286, 872], [316, 840, 9, 5, -26, 321.7, 866]] });
+const legs = gearLts({ id: 'gearLts_main', view, deco: true, art, face: 'gearL',
+  win: [[[169.5, 911], [227, 883], [174, 935.5], [230, 904.5]], [[335, 825], [380, 802], [338, 845.5], [382, 823]], [[341.5, 857.5], [385.5, 835.5], [344, 879.5], [387.5, 855]]] });
 const wheels = { ...legs, draw(c, d, A) { if (d.legs !== 'red') legs.draw(c, d, A); } };
 
+/* the screen while there is a picture: the photo's own glow, its printing and yellow bars taken out, because glass.js draws them */
+const SCREEN = { id: 'radar', view, name: 'RADAR SCREEN', art, n: 1 };        // in one piece: seams show in the clutter
+const shut = radar({ ...SCREEN, face: 'scope' }), open = radar({ ...SCREEN, face: 'scopeOn', on: ['rgba(0,0,0,0)', 'rgba(0,0,0,0)'] });
+const screen = { ...shut, draw(c, d, A) { (d.st === 'off' || d.st === 'stby' ? shut : open).draw(c, d, A); } };
+/* four red dots in each of the radar's eight buttons. The photo has them lit: they are out until the radar is ON */
+const dots = inst({ id: 'dots_main', name: 'LIGHTS OF THE RADAR BUTTONS', deco: true, x: 1366, y: 230, w: 412, h: 122, data: S => ({ on: own.radarLit(S) ? 1 : 0 }), draw(c, d, A) { if (!d.on) A.face('btns'); } });
+/* the white lungs of the oxygen dial are open in the photo: outlines while they are shut, as in the other pictures */
+const LUNG = [[[12.6, 924], [23, 916.4], [28.4, 914.6], [31.6, 917], [39, 936], [38.4, 940.6], [32, 946.6], [27, 946], [23, 942]], [[39.8, 906], [47, 899.8], [54, 899.4], [58.4, 903], [58.6, 911], [57, 930.6], [52, 935.6], [46.4, 935.4], [43, 931], [41, 919]]];
+const lungs = inst({ id: 'lungs_main', name: 'OXYGEN FLOW', deco: true, x: 4, y: 892, w: 64, h: 62, data: S => ({ open: own.breath(S) }),
+  draw(c, d) { if (d.open) return; c.fillStyle = 'rgb(17,12,10)'; c.strokeStyle = 'rgb(172,160,146)'; c.lineWidth = 1.5; c.lineJoin = 'round'; LUNG.forEach(P => { path(c, P); c.closePath(); c.save(); c.lineWidth = 3.4; c.strokeStyle = c.fillStyle; c.stroke(); c.restore(); c.fill(); c.stroke(); }); },
+  read: S => own.breath(S) ? 'open' : 'shut' });
+
 export const gauges = [asi, alt, ralt, kpp, npp, da200, tasM,
-  radar({ id: 'radar', view, name: 'RADAR SCREEN', art, face: 'scope' }), sorc, lens({ id: 'gyroLt', view, name: 'GYRO LAMP', items: LENS.gyro_main }),
-  clock, rpm, egt, fuel, hyd, aru, wheels, ...switches,
+  screen, sorc, lens({ id: 'gyroLt', view, name: 'GYRO LAMP', items: LENS.gyro_main }),
+  clock, rpm, egt, fuel, hyd, aru, wheels, ...switches, dots, lungs,
   leftLts({ id: 'left_main', view, deco: true, art, face: 'left' }), lens({ id: 'arrest_main', view, deco: true, items: LENS.arrest_main }), lens({ id: 'oil_main', view, deco: true, items: LENS.oil_main }), lens({ id: 'seal_main', view, deco: true, items: LENS.seal_main }), lens({ id: 'r60_main', view, deco: true, items: LENS.r60_main }),
-  lens({ id: 'stab_main', view, deco: true, items: [{ k: 'stab', w: 'STAB', ink: 'green', at: [344.5, 1012, 5.5, 6] }] }),
+  lens({ id: 'stab_main', view, deco: true, items: LENS.stab_main }),
 ];

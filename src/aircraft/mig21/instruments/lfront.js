@@ -66,8 +66,11 @@ const FLAPS = ['flapUp', 'flapTo', 'flapLand'];
 const flaps = deco({ id: 'flaps_lfront', name: 'FLAPS', x: 0, y: 960, w: 330, h: 120, data: S => Object.fromEntries(FLAPS.map(k => [k, S.sw[k]])),
   draw(c, d, A) { FLAPS.forEach(k => { if (d[k] === 'in') { A.face(k); A.put(k + 'C', { dx: 4, dy: 13 }); } }); }, read: S => FLAPS.find(k => S.sw[k] === 'in') || 'none' });
 
+/* The photo has the red cover of the JATO button up and channel 1 in the window: the other two pictures of this wall have the cover shut and channel 8 */
+const agree = deco({ id: 'agree_lfront', name: 'JATO COVER AND CHANNEL', x: 268, y: 626, w: 800, h: 290, data: () => ({}), draw(c, d, A) { A.face('guard'); A.face('channel'); }, read: () => 'shut' });
+
 /* where each cut-out of the throttle belongs: how far it lies from its place on the sheet they were cut from */
-const STAND = { off: [243, 629], past: [-30, 568], taxi: [-267, 489], lnd: [-484, 435], final: [-833, 427], mil: [655, -6], afb: [314, -5] };
+const STAND = { off: [243, 629], past: [-30, 568], taxi: [-253, 470], lnd: [-503, 431], final: [-864, 422], mil: [632, -7], afb: [272, -1] };
 const throttle = deco({ id: 'throttle_lfront', name: 'THROTTLE', x: 240, y: 410, w: 930, h: 650, data: S => ({ at: S.sw.throttle }),
   draw(c, d, A) { const at = STAND[d.at]; if (!at) return; A.face('quadrant'); A.put('thr_' + d.at, { dx: at[0], dy: at[1] }); }, read: S => S.sw.throttle });
 
@@ -75,9 +78,9 @@ const throttle = deco({ id: 'throttle_lfront', name: 'THROTTLE', x: 240, y: 410,
 const gearGrip = deco({ id: 'gearGrip_lfront', name: 'GEAR LEVER', x: 1410, y: 440, w: 150, h: 300, data: S => ({ at: S.sw.gearLever }),
   draw(c, d, A) { if (d.at === 'down') A.put('gearD'); else if (d.at === 'neutral') A.put('gearN'); }, read: S => S.sw.gearLever });
 
-export const gauges = [asi, alt, ralt, lungs, small, flaps, throttle,
+export const gauges = [asi, alt, ralt, agree, lungs, small, flaps, throttle,
   gearLts({ id: 'gearLts', view, name: 'WHEELS AND FLAPS', behind: null }), gearGrip,
   lens({ id: 'stabLt', view, name: 'AUTOPILOT STAB LIGHT', items: LENS.stab_lfront }),
   lens({ id: 'seal_lfront', view, deco: true, items: LENS.seal_lfront }),
-  lens({ id: 'rsbn_lfront', view, deco: true, items: LENS.rsbn_lfront }),
+  { ...lens({ id: 'rsbn_lfront', view, deco: true, items: LENS.rsbn_lfront }), art, draw(c, d, A) { if (d.on[0] === '1') A.face('rsbn'); } },        // lit as the picture beside this one shows them
 ];

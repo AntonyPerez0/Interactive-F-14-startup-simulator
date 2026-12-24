@@ -86,16 +86,21 @@ const deco = o => ({ view, kind: 'inst', deco: true, art, ...o });
 const gyro = deco({ ...lens({ id: 'gyro_engine', view, name: 'GYRO LAMP', items: LENS.gyro_engine }), deco: true, art, draw(c, d, A) { if (d.on === '1') A.face('cage'); } });
 const radLow = deco({ id: 'radLow_engine', name: 'LOW ALT LAMP', x: 1622, y: 786, w: 26, h: 35, data: S => ({ on: S.caution.radLow ? 1 : 0 }), draw(c, d, A) { if (d.on) A.face('radLow'); } });
 
+/* the red dots in the radar's buttons at the top edge: out until the radar is ON */
+const dots = deco({ id: 'dots_engine', name: 'LIGHTS OF THE RADAR BUTTONS', x: 440, y: 0, w: 490, h: 36, data: S => ({ on: own.radarLit(S) ? 1 : 0 }), draw(c, d, A) { if (!d.on) A.face('btns'); } });
+
 /* with the picture on the screen is the photo's own, its printing and yellow bars taken out, because glass.js draws them; without it the lit square is gone */
 const SCREEN = { id: 'radar_engine', view, name: 'RADAR SCREEN', deco: true, art };
-const shut = radar({ ...SCREEN, face: 'radarOff' }), open = radar({ ...SCREEN, face: 'radarOn', on: ['rgba(0,0,0,0)', 'rgba(0,0,0,0)'], print: '160,95,58' });
+const shut = radar({ ...SCREEN, face: 'radarOff' }), open = radar({ ...SCREEN, face: 'radarOn', on: ['rgba(0,0,0,0)', 'rgba(0,0,0,0)'] });
 const screen = { ...shut, draw(c, d, A) { (d.st === 'off' || d.st === 'stby' ? shut : open).draw(c, d, A); } };
 
 /* climb and turn. The yellow needle leans as many degrees of bank as the marks over it say: 15, 30 and 45 */
 const VSI = [191, 273.3], TURN = [206.5, 381.5];
 const da200 = dial({ id: 'da200_engine', name: 'CLIMB AND TURN', deco: true, x: 46, y: 136, w: 290, h: 270, face: 'da200', lie: [1, 0, 0, .97],
-  /* the slot in the plate that the yellow needle carries along, black on black */
-  under(c, [turn]) { c.save(); c.translate(...TURN); c.rotate((turn + 17.2) * RAD); c.beginPath(); c.arc(0, 0, 119, -129 * RAD, -51 * RAD); c.arc(0, 0, 102, -51 * RAD, -129 * RAD, true); c.closePath(); c.fillStyle = 'rgba(12,12,12,.5)'; c.fill(); c.lineWidth = 1.6; c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.55)'; c.stroke(); c.restore(); },
+  /* the slot in the plate that the yellow needle carries along, black on black, round at its ends */
+  under(c, [turn]) { const a = 39 * RAD, q = Math.PI / 2, r = 110.5, w = 9; c.save(); c.translate(...TURN); c.rotate((turn + 17.2) * RAD);
+    c.beginPath(); c.arc(0, 0, r + w, -q - a, -q + a); c.arc(Math.sin(a) * r, -Math.cos(a) * r, w, a - q, a + q); c.arc(0, 0, r - w, -q + a, -q - a, true); c.arc(-Math.sin(a) * r, -Math.cos(a) * r, w, q - a, 3 * q - a); c.closePath();
+    c.fillStyle = 'rgba(12,12,12,.5)'; c.fill(); c.lineWidth = 1.8; c.strokeStyle = 'rgba(0,0,0,.6)'; c.stroke(); c.restore(); },
   hands: [{ put: 'turn', c: TURN, tip: [254, 228], value: own.turnNeedle, marks: [[-45, 121, 232.5], [-30, 137, 221], [-15, 160, 215], [0, 184.5, 216], [15, 209, 214.5], [30, 233.5, 218], [45, 255, 227.5]] },
     { put: 'vsi', c: VSI, tip: [80, 205.6], reach: 1.05, value: own.sink,
       marks: [[-200, 293, 331], [-150, 274, 358], [-100, 241, 372.5], [-50, 190, 376], [-40, 184, 378.5], [-30, 177, 378.5], [-20, 170, 374.5], [-15, 134, 364.5], [-10, 106, 340.5], [-5, 82, 311], [0, 73, 275], [5, 71, 239.5], [10, 86, 208], [15, 107, 180], [20, 141, 165], [30, 145.5, 161], [40, 152, 159], [50, 160, 161], [100, 212.5, 163], [150, 249, 175], [200, 277.5, 201]] }] });
@@ -126,4 +131,4 @@ const others = [sw('radarMode', 1522, 810, 70, 94, { off: 'radOff', stby: 'stby'
       c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(65.4, 37.2, 16, 17, 0, 0, 7); c.fill();
     } })];
 
-export const gauges = [rpm, egt, hyd, fuelG, warnL, leftL, fuelL, oilLt, screen, gyro, radLow, da200, tasM, volt, clock, ...others];
+export const gauges = [rpm, egt, hyd, fuelG, warnL, leftL, fuelL, oilLt, screen, dots, gyro, radLow, da200, tasM, volt, clock, ...others];

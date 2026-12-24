@@ -9,6 +9,7 @@
    ============================================================ */
 import { art } from './rcon.art.js';
 import { LENS, lens, figures } from './glass.js';
+import { burning, wheel } from './rfront.js';
 import { angleOf } from '../../kit/dials.js';
 
 const view = 'rcon', RAD = Math.PI / 180, r1 = v => Math.round(v * 10) / 10;
@@ -37,20 +38,25 @@ const airG = { id: 'airG', view, kind: 'inst', name: 'MAIN AIR PRESSURE', x: 410
   read: S => say(S.air13) + ' kg/cm\u00b2 main, ' + say(S.aux13) + ' spare' };
 
 /* ---------------- the lamps ----------------
-   TRANSP burns in the photo. Out, it is the glass of COD under it, which is dark there; COD and DEC are lit by glass.js */
-const all = lens({ id: 'iffLts', view, name: 'IFF LAMPS', items: LENS.iff_rcon, art }), two = lens({ id: 'iffLts', view, items: LENS.iff_rcon.slice(1) });
-const iffLts = { ...all, draw(c, d, A) { if (d.on[0] !== '1') A.face('transp'); two.draw(c, { on: d.on.slice(1) }, A); } };
+   TRANSP burns in the photo. Out, it is the glass of COD under it, which is dark there; the others burn as it does */
+const all = lens({ id: 'iffLts', view, name: 'IFF LAMPS', items: LENS.iff_rcon, art }), two = burning(all, LENS.iff_rcon, art, { iffDec: [1035.2, 761.2, 17.2, 14.6, 22] });
+const iffLts = { ...two, draw(c, d, A) { if (d.on[0] !== '1') A.face('transp'); two.draw(c, d, A); } };
 
 /* ---------------- what others work ---------------- */
 /* the photo has code 2 and channel 0: those stay as they are. The 1 is a real one */
 const code = { ...figures({ id: 'code_rcon', view, what: 'code', deco: true }), art, x: 1250, y: 658, w: 44, h: 46, data: S => ({ n: S.sw.iffCode }), draw(c, d, A) { if (d.n !== 'c2') A.face('one'); } };
-const ch = figures({ id: 'channel_rcon', view, what: 'channel', deco: true, face: 'channel', art }), channel = { ...ch, draw(c, d, A) { if (d.n !== '0') ch.draw(c, d, A); } };
+const ch = figures({ id: 'channel_rcon', view, what: 'channel', deco: true, face: 'channel', art }), channel = { ...ch, draw(c, d, A) { if (d.n !== '0') { A.face('channel'); wheel(A, +d.n, [1.053, .023]); } } };
+/* The cross of the channel knob goes on by 36 degrees a channel, clockwise, two turns for the twenty of them: the scratched end
+   of one arm shows it in the guide's pictures of channels 0, 1, 2 and 16. So 10 looks like 0, and only the figure tells them apart */
+const cross = { id: 'cross_rcon', view, kind: 'inst', name: 'CHANNEL', deco: true, art, x: 545, y: 645, w: 145, h: 140, data: S => ({ n: +S.sw.radioCh % 10 }), draw(c, d, A) { if (d.n) { A.face('plate'); A.put('cross' + d.n); } }, read: S => 'channel ' + S.sw.radioCh };
+const volume = { id: 'vol_rcon', view, kind: 'inst', name: 'VOL', deco: true, art, x: 590, y: 335, w: 95, h: 100, data: S => ({ at: S.sw.radioVol }), draw(c, d, A) { if (d.at !== 'min') A.put('vol_' + d.at); }, read: S => S.sw.radioVol };
 /* switches of the picture before this one, each in the position the photo has unless it is moved */
 const other = (id, home, x, y, w, h) => ({ id: id + '_rcon', view, kind: 'inst', name: id, deco: true, art, x, y, w, h, data: S => ({ at: S.sw[id] }), draw(c, d, A) { if (d.at !== home) A.face(id + '_' + d.at); }, read: S => S.sw[id] });
 
 export const gauges = [
   airG, iffLts, code, channel,
-  lens({ id: 'rad_rcon', view, name: 'RADAR LAMPS', items: LENS.rad_rcon, deco: true }),
+  cross, volume,
+  burning(lens({ id: 'rad_rcon', view, name: 'RADAR LAMPS', items: LENS.rad_rcon, deco: true }), LENS.rad_rcon, art, { radLow: [202.4, 643.6, 15.4, 11.8, 12] }),
   other('atcPwr', 'on', 0, 165, 52, 125), other('atcWave', 'w3', 66, 160, 96, 135), other('typ81', 'on', 215, 178, 66, 104), other('rwrPwr', 'off', 292, 160, 64, 122),
   other('radarMode', 'stby', 92, 692, 70, 100), other('radarLow', 'off', 190, 690, 70, 96),
 ];

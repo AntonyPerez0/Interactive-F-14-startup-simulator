@@ -26,6 +26,7 @@ export const PRESSURE = 760;                                                // m
 
 /* ---------------- metric ---------------- */
 export const kmh = S => S.air.ias * 1.852, height = S => Math.max(0, S.air.alt - S.air.ground) * .3048, metres = S => S.air.alt * .3048, sink = S => S.air.vs * .00508;
+export const kmhShown = S => { const v = kmh(S); return v < 90 ? 0 : v < 110 ? (v - 90) * 5.5 : v; };             // the needle only leaves the 0 at a hundred
 export const kt = km => km / 1.852, asKmh = v => Math.round(v * 1.852) + ' km/h';
 export const asM = m => Math.round(m) + ' m';
 const airborne = S => height(S) > 4, onWheels = S => height(S) < 1.5, standing = S => onWheels(S) && S.air.ias < 3;
@@ -96,10 +97,10 @@ export const canopyNeeds = S => S.sw.canopy !== 'closed' ? 'canopy' : S.canopy >
 
 /* ---------------- the beacons on the way in ----------------
    The jet is over the outer one, 4 km out, at 300 m, and over the inner one, 1 km out, at 80 m. The lamp burns
-   while it is there. The tone is the usual one of Russian beacons, not a figure from the guide: long beeps, then short ones. */
+   while it is there, and not on the way up after a take-off. The tone is the usual one of Russian beacons, not a figure from the guide: long beeps, then short ones. */
 export function marker(S) {
   const h = height(S);
-  return S.gear !== 1 || S.flaps < .3 || S.air.ias < 100 ? '' : h > 293 && h < 307 ? 'outer' : h > 74 && h < 86 ? 'inner' : '';
+  return S.gear !== 1 || S.flaps < .3 || S.air.ias < 100 || S.air.vs > 200 ? '' : h > 293 && h < 307 ? 'outer' : h > 74 && h < 86 ? 'inner' : '';
 }
 export const BEEP = { outer: { hz: 3000, on: .38, off: .12 }, inner: { hz: 3000, on: .09, off: .08 } };
 export const markerTone = S => S.power && on(S, 'arcPwr') && BEEP[marker(S)] || null;
@@ -193,7 +194,7 @@ export const sys = makeSystems({
     radio: { need: 5, run: S => has(S, 'radioPwr'), clear: S => !has(S, 'radioPwr') },
     crank: { need: 75, run: S => S.on.starter, clear: S => !S.on.starter },
     radar: { need: 180, run: S => ac(S) && S.sw.radarMode !== 'off', clear: S => S.radarOff > 60 },      // and it stays warm for a minute
-    hit: { need: 6, run: S => S.shots > 0, clear: S => !S.shots },
+    hit: { need: S => 9 * (S.rate || 1), run: S => S.shots > 0, clear: S => !S.shots },
   },
   hyd: { main: ['E', 210], booster: ['E', 200] },
   gear: S => S.legs > .5, gearTime: 7,
@@ -259,6 +260,7 @@ export const sys = makeSystems({
       if (no) return sim.emit(no, 'warn');
       S.abort = false;
     }),
+    pumpDisp(sim, to) { if (to === 'off' && E(sim.S).lit) sim.emit('That pump feeds the engine: without it the engine goes out in a few seconds.', 'warn'); },
     apPwr(sim, to) { if (to === 'on' && !gyros(sim.S)) sim.emit('Early: the autopilot leans on gyros that still lie on their sides. Wait for the red lamp to go out.', 'warn'); },
     fdsBtn: pressed((sim, S) => {
       if (nppLive(S)) S.slew = true;
@@ -275,7 +277,7 @@ export const sys = makeSystems({
     gearLever(sim, to) {
       const S = sim.S;
       if (to === S.lev) return;
-      const no = S.sw.gearLock === 'locked' ? 'The lock bar lies across the gear lever: swing it up first.' : to === 'up' && !airborne(S) ? 'You are on the wheels: the lever stays off UP until you fly.' : '';
+      const no = S.sw.gearLock === 'locked' ? 'The lock bar lies across the gear lever: swing it up first.' : to === 'up' && !airborne(S) ? 'You are on the wheels: the lever stays off RETRACT until you fly.' : '';
       if (no) { sim.set('gearLever', S.lev); return sim.emit(no, 'warn'); }
       S.lev = to;
       if (to === 'down' && kmh(S) > 610) sim.emit('Too fast for the gear: 600 km/h at most.', 'warn');
@@ -341,8 +343,11 @@ export const sys = makeSystems({
     }),
   },
 
-  tick(sim, dt) {
+  tick(sim, dt, real) {
     const S = sim.S, L = S.sw, e = E(S), p = S.power, hyd = S.hyd.main > 60;
+    /* On a speeded-up clock what is carried along runs out as it does at 1x: reading and clicking take as long as ever */
+    const used = real > 0 ? Math.min(dt, real) : dt;
+    S.fuel += e.ff / 3600 * (dt - used);
     S.gas = toward(S.gas, gas(S), dt / (gas(S) > S.gas ? 11 : 6));              // it takes its time: a dozen seconds from idle to full
     /* electricity */
     if (S.on.starter && load(S) >= TOO_MUCH) { S.abort = true; sim.emit('Too much switched on: the voltage drops and the start breaks off. Switch the extras off and start again.', 'warn'); }
@@ -370,7 +375,7 @@ export const sys = makeSystems({
     if (hyd && L.gearLever === 'up' && airborne(S)) S.legs = toward(S.legs, 0, dt / 7);
     S.gear = S.legs;
     const held = L.wheelBrake === 'held', auto = L.gearLever === 'up' && on(S, 'gearBrake');
-    S.air13 = Math.max(0, S.air13 - dt * (auto ? .05 : 0));
+    S.air13 = Math.max(0, S.air13 - used * (auto ? .05 : 0));
     S.brake = toward(S.brake, S.air13 < 1 ? 0 : held ? 10 : auto ? 8 : 0, 14 * dt);
     /* No nosewheel steering: the lever on the stick brakes, and the pedal decides which wheel. Round to the runway, or back */
     if (held && S.air13 >= 1 && L.pedals !== 'centre' && onWheels(S) && S.air.ias > 2 && S.air.ias < 40 && L.noseBrake === 'off') S.air.hdg = toward(S.air.hdg, L.pedals === 'right' ? RUNWAY : STAND, (Math.abs(S.air.hdg - (L.pedals === 'right' ? RUNWAY : STAND)) <= 40 ? 5 : 0) * dt);
@@ -383,7 +388,7 @@ export const sys = makeSystems({
     if (S.caution.marker || !m) S.beacon = m;
     /* radar: alcohol cools it, and boils away for as long as it is warm */
     S.radarOff = L.radarMode === 'off' || !ac(S) ? Math.min(99, S.radarOff + dt) : 0;
-    if (ac(S) && L.radarMode !== 'off') S.cool = Math.max(0, S.cool - dt * (L.radarMode === 'on' ? 1.65 : 1));
+    if (ac(S) && L.radarMode !== 'off') S.cool = Math.max(0, S.cool - used * (L.radarMode === 'on' ? 1.65 : 1));
     if (!radarUp(S)) S.lock = S.cue = false;
     S.iff = Math.max(0, S.iff - dt); S.smoke = Math.max(0, S.smoke - dt);
     /* somebody to shoot at, once the jet is up where he flies: ahead, a little to the right and higher, going the same way but a good deal slower */
@@ -391,6 +396,7 @@ export const sys = makeSystems({
     const b = S.bogey;
     if (b && !S.shots) b.rng = locked(S) ? toward(b.rng, 2, .17 * dt) : toward(b.rng, Math.min(b.rng, 12), .02 * dt);
     if (b && S.tm.hit.ok && !b.dead) { b.dead = true; sim.emit('Hit. He goes down burning.', 'good'); }
+    if (b && b.dead) b.alt = Math.max(0, b.alt - 120 * dt);                     // and sinks out of the circle
     S.tdc = toward(S.tdc, S.cue && b && !b.dead ? b.rng : 3, 9 * dt);
   },
 
