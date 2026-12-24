@@ -1,10 +1,10 @@
 /* ============================================================
    CORE · AUDIO
 
-   Everything here is synthesised in the browser. Nothing is sampled from the
-   game, so there is nothing to redistribute and nothing to download — the whole
-   soundscape costs zero bytes. This is the way out, the switches, the warnings
-   and the crew's voices. The jet itself is in engine-sound.js.
+   Everything here is synthesised in the browser but what the crew say, which is
+   a computer's voice in small files of our own: tools/build-voices.py. Nothing is
+   sampled from the game. This is the way out, the switches, the warnings and the
+   crew's radio. The jet itself is in engine-sound.js.
 
    SAFETY, which shaped most of the decisions below:
 
@@ -45,8 +45,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) { /* private mode */ } },
 };
 
-/* `profile` is what this jet sounds like: see engine-profile.js. */
-export function createAudio(profile) {
+/* `profile` is what this jet sounds like: see engine-profile.js. `lines` is what its crew say: see radio-lines.js. */
+export function createAudio(profile, lines = {}) {
   let ctx = null, master = null, limiter = null, bedGain = null, jet = null;
   let on = store.get(KEY_ON, '0') === '1';
   const savedVol = parseFloat(store.get(KEY_VOL, '0.7'));       // 0 is a real setting
@@ -271,172 +271,77 @@ export function createAudio(profile) {
   };
 
   /* ---------- crew speech ----------
-     The browser's own speech synthesis. It is free, adds nothing to download,
-     and there is no one's voice work being redistributed. It is also plainly
-     synthetic — so the squelch either side does the heavy lifting: a radio
-     click and a tail of noise is most of what makes a line read as a radio
-     call rather than a computer talking.
+     Each line is a small file: a computer's voice, a man's, already squeezed into the band
+     of a radio by tools/build-voices.py. The browser's own speech did this once. It has
+     whichever voice the phone has, often a woman's, and goes round Web Audio, so it could
+     be neither put through a radio nor held under the limiter.
 
-     Speech cannot be routed through Web Audio, so it sits outside the limiter.
-     Its volume is therefore held low and tied to the same master setting. */
+     Round a line go a click, a hiss for as long as it lasts, and a click: the ear blames
+     the channel for what it hears, and that is most of what makes it a radio. */
   let speaking = store.get(KEY_VOICE, '1') === '1';
-  let voice = null;
+  const RADIO = 0.62;              // the files are all -20 dB RMS while somebody talks
+  const clips = {};                // file: its sound, once fetched, or null if it cannot be had
+  let talk = null;                 // who is on the air
 
-  /* Voice choice matters more than anything else here, and the obvious
-     heuristic is backwards: "localService" voices are usually the old robotic
-     ones shipped with the OS, while the good neural voices are the network
-     ones marked Natural, Neural, Enhanced or Premium. Score rather than guess. */
-  function scoreVoice(v) {
-    const n = v.name || '';
-    let s = 0;
-    if (/natural|neural|premium|enhanced|online/i.test(n)) s += 60;   // modern
-    if (/google/i.test(n)) s += 30;                                    // decent
-    if (/^en-(US|GB)/i.test(v.lang)) s += 12;
-    if (/guy|ryan|christopher|eric|tony|davis|alex|daniel|aaron/i.test(n)) s += 10;
-    if (/compact|espeak|pico/i.test(n)) s -= 50;                       // the tinny ones
-    if (/zira|hazel|susan|female/i.test(n)) s -= 4;                     // crew skew
-    if (v.default) s += 3;
-    return s;
+  function clip(file) {
+    if (!ctx || !file) return Promise.resolve(null);
+    return clips[file] = clips[file] || bytes(file)
+      .then(b => new Promise((ok, no) => { const p = ctx.decodeAudioData(b, ok, no); if (p && p.catch) p.catch(no); }))
+      .catch(() => { clips[file] = null; return null; });         // asked for again the next time it is wanted
   }
+  /* the single file carries them inside itself, where not every browser lets fetch look */
+  const bytes = file => /^data:/.test(file)
+    ? Promise.resolve(Uint8Array.from(atob(file.slice(file.indexOf(',') + 1)), c => c.charCodeAt(0)).buffer)
+    : fetch(file).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+  /* all this jet's lines, as soon as somebody wants to hear them: a radio call that comes late is a wrong one */
+  const fetchLines = () => { if (on && ctx && speaking) Object.values(lines).forEach(clip); };
 
-  function pickVoice() {
-    if (voice || typeof speechSynthesis === 'undefined') return voice;
-    const all = speechSynthesis.getVoices() || [];
-    if (!all.length) return null;
-    const en = all.filter(v => /^en(-|_|$)/i.test(v.lang));
-    const pool = en.length ? en : all;
-    voice = pool.slice().sort((a, b) => scoreVoice(b) - scoreVoice(a))[0];
-    return voice;
-  }
-
-  /* How aircrew say things, versus how a synthesiser reads them. Without this,
-     "AWG-9" comes out as "awg minus nine" and "AIM-54" as "aim fifty four". */
-  const SPOKEN = [
-    [/\bAWG-?9\b/gi,        'A W G nine'],
-    [/\bAIM-?54\b/gi,       'AIM fifty four'],
-    [/\bAIM-?7\b/gi,        'AIM seven'],
-    [/\bAIM-?9\b/gi,        'AIM nine'],
-    [/\bINS\b/g,            'I N S'],
-    [/\bCAINS\b/g,          'canes'],
-    [/\bTID\b/g,            'T I D'],
-    [/\bDDD\b/g,            'D D D'],
-    [/\bHSD\b/g,            'H S D'],
-    [/\bWCS\b/g,            'W C S'],
-    [/\bRWS\b/g,            'R W S'],
-    [/\bTWS\b/g,            'twiz'],
-    [/\bSTT\b/g,            'S T T'],
-    [/\bPD\b/g,             'P D'],
-    [/\bCADC\b/g,           'cadic'],
-    [/\bAoA\b/gi,           'angle of attack'],
-    [/\bDLC\b/g,            'D L C'],
-    [/\bLSO\b/g,            'L S O'],
-    [/\bBRC\b/g,            'B R C'],
-    [/\bkt\b/g,             'knots'],
-    [/\bft\b/g,             'feet'],
-    [/\bRIO\b/g,            'rio'],
-    [/\bSEAM\b/g,           'seam'],
-    [/\bMSL\b/g,            'missile'],
-    [/(\d)°/g,               '$1 degrees'],
-    [/\bSTBY\b/gi,          'standby'],
-  ];
-
-  function forSpeech(s) {
-    let out = String(s).replace(/[“”"]/g, '').replace(/\s+/g, ' ').trim();
-    for (const [re, to] of SPOKEN) out = out.replace(re, to);
-    /* Radio calls are clipped into short phrases. A comma before a trailing
-       clause gives the synthesiser somewhere to breathe, which is most of what
-       separates a read-aloud sentence from a transmission. */
-    out = out.replace(/ - /g, ', ').replace(/\s*—\s*/g, ', ');
-    return out;
-  }
-
-  /* Radio delivery is quicker and flatter than conversation. Pitch differences
-     between the seats are small on purpose — one synthesiser doing two obvious
-     "characters" sounds worse than two people who merely differ. */
-  const CREW = {
-    jester: { pitch: 1.02, rate: 1.16 },   // back seat, busier
-    pilot:  { pitch: 0.88, rate: 1.06 },   // front seat, steadier
-    ground: { pitch: 0.95, rate: 1.10 },
-  };
-
-  /* Whether speech will actually make a sound here. Sandboxed frames and some
-     mobile web views expose the API but have no voices behind it, which is
-     silence with no error — so it is worth reporting rather than guessing. */
-  function speechAvailable() {
-    if (typeof speechSynthesis === 'undefined') return false;
-    try { return (speechSynthesis.getVoices() || []).length > 0; }
-    catch (e) { return false; }
-  }
-
-  /* A carrier: quiet band-limited hiss that runs for as long as the transmission
-     does. This is the single biggest improvement available. The ear blames the
-     channel for the artefacts it hears, so a synthetic voice arriving over an
-     obviously noisy radio reads as a radio call rather than as a computer. */
-  let carrier = null;
-  function openCarrier() {
-    if (!ctx || !noiseBuf) return;
-    closeCarrier();
-    const src = ctx.createBufferSource();
-    src.buffer = noiseBuf;
-    src.loop = true;
-
-    // the classic comms band, roughly 300 Hz to 3 kHz
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass'; hp.frequency.value = 320;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = 2900;
-
-    const g = ctx.createGain();
-    g.gain.value = 0;
-    src.connect(hp).connect(lp).connect(g).connect(master);
-    src.start();
-    ramp(g.gain, 0.075, 0.05);
-    carrier = { src, g };
-  }
-  function closeCarrier() {
-    if (!carrier) return;
-    const { src, g } = carrier;
-    carrier = null;
-    try { ramp(g.gain, 0, 0.12); src.stop(now() + 0.25); } catch (e) {}
+  function hangUp(click) {
+    if (!talk) return;
+    const { nodes, gains, timer } = talk;
+    talk = null;
+    clearTimeout(timer);
+    gains.forEach(g => ramp(g.gain, 0, 0.05));
+    nodes.forEach(n => { try { n.stop(now() + 0.1); } catch (e) { /* already over */ } });
+    if (click) hit({ freq: 1200, q: 3, dur: 0.055, peak: 0.12, sweep: 600 });     // squelch out
+    if (bedGain) ramp(bedGain.gain, AMBIENT, 0.5);
   }
 
   function say(who, text) {
-    if (!on || !speaking || typeof speechSynthesis === 'undefined') return;
-    const clean = forSpeech(text);
-    if (!clean) return;
+    if (!on || !speaking || !ctx) return;
+    const asked = now(), file = lines[who + '|' + text], turn = say.turn = (say.turn || 0) + 1;
+    if (!file) return;
+    clip(file).then(sound => {
+      /* one voice at a time, and nothing said long after it was meant */
+      if (!sound || !on || !speaking || turn !== say.turn || now() - asked > 2.5) return;
+      hangUp(false);
+      hit({ freq: 1800, q: 5, dur: 0.035, peak: 0.20 });                           // squelch in
 
-    // squelch in
-    hit({ freq: 1800, q: 5, dur: 0.035, peak: 0.35 });
-    openCarrier();
-    // pull the cockpit down while someone is talking, as a headset would
-    if (bedGain) ramp(bedGain.gain, AMBIENT * 0.45, 0.12);
+      const t0 = now() + 0.09, end = t0 + sound.duration + 0.07;
+      const voice = ctx.createBufferSource(), level = ctx.createGain();
+      voice.buffer = sound; level.gain.value = RADIO;
+      voice.connect(level).connect(master);
 
-    const u = new SpeechSynthesisUtterance(clean);
-    const v = pickVoice();
-    if (v) u.voice = v;
-    const cfg = CREW[who] || CREW.ground;
-    u.pitch = cfg.pitch;
-    u.rate = cfg.rate;
-    u.volume = Math.min(0.75, vol * 0.95);
+      // the carrier: noise in the classic comms band, roughly 300 Hz to 3 kHz
+      const hiss = ctx.createBufferSource(), air = ctx.createGain();
+      hiss.buffer = noiseBuf; hiss.loop = true;
+      const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter();
+      hp.type = 'highpass'; hp.frequency.value = 320;
+      lp.type = 'lowpass'; lp.frequency.value = 2900;
+      air.gain.value = 0;
+      hiss.connect(hp).connect(lp).connect(air).connect(master);
+      ramp(air.gain, 0.045, 0.05);
 
-    const finish = () => {
-      closeCarrier();
-      hit({ freq: 1200, q: 3, dur: 0.055, peak: 0.20, sweep: 600 });   // squelch out
-      if (bedGain) ramp(bedGain.gain, AMBIENT, 0.5);
-    };
-    u.onend = finish;
-    u.onerror = finish;
-    // a floor, in case onend never arrives — some browsers drop it
-    setTimeout(finish, Math.min(12000, 900 + clean.length * 75));
+      voice.start(t0); hiss.start();
+      // pull the cockpit down while someone is talking, as a headset would
+      ramp(bedGain.gain, AMBIENT * 0.45, 0.12);
 
-    try {
-      if (speechSynthesis.speaking || speechSynthesis.pending) {
-        speechSynthesis.cancel();
-        setTimeout(() => { try { speechSynthesis.speak(u); } catch (e) {} }, 60);
-      } else {
-        speechSynthesis.speak(u);
-      }
-    } catch (e) { finish(); }
+      const mine = talk = { nodes: [voice, hiss], gains: [level, air] };
+      const over = () => { if (talk === mine) hangUp(true); };
+      voice.onended = over;
+      // a floor, in case onended never arrives: the carrier must not stay open
+      mine.timer = setTimeout(over, (end - now()) * 1000 + 250);
+    });
   }
 
   /* An iPhone calls it 'interrupted' after a call or Siri, not 'suspended'. Anything but running is woken. */
@@ -453,6 +358,7 @@ export function createAudio(profile) {
     if (!boot()) { on = false; return; }
     wake();
     applyMaster();
+    fetchLines();
   }
   function armFirstGesture() { WAKE.forEach(e => document.addEventListener(e, go, true)); }
   if (on) armFirstGesture();
@@ -472,15 +378,12 @@ export function createAudio(profile) {
     /* True only when sound is on AND actually running. */
     get live() { return !!(on && ctx && ctx.state === 'running'); },
     get speaking() { return speaking; },
-    get voiceReady() { return speechAvailable(); },
+    /* whether this jet has anybody who says anything */
+    get voiceReady() { return Object.keys(lines).length > 0; },
     setSpeaking(want) {
       speaking = want;
       store.set(KEY_VOICE, want ? '1' : '0');
-      if (typeof speechSynthesis === 'undefined') return;
-      if (!want) { try { speechSynthesis.cancel(); } catch (e) {} return; }
-      /* Some browsers only populate voices after the first call, so nudge it
-         from inside the click that turned this on. */
-      try { speechSynthesis.getVoices(); pickVoice(); } catch (e) {}
+      if (want) fetchLines(); else if (ctx) hangUp(false);
     },
     say,
     get volume() { return vol; },
@@ -492,7 +395,9 @@ export function createAudio(profile) {
       if (want && !boot()) { on = false; return false; }
       if (want) wake();
       applyMaster();
+      if (want) fetchLines();
       if (!want) { stopGrowl(); if (jet) jet.set(null); }
+      if (!want && ctx) hangUp(false);
       return on;
     },
 

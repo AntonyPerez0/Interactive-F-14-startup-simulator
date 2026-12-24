@@ -18,6 +18,8 @@ const STARTER_CUTOUT = 50;
    piecewise rather than linearly with the clock. */
 const INS_MARK = { coarse:120, weapons:294, fine:420 };
 const INS_TIME = { now:20, coarse:120, min:294, fine:420, cva:540 };
+/* whole, because each line a crew member says is spoken in a file of its own: tools/build-voices.py */
+const ALIGN_SAID = { now:'Jester: alignment set to NOW.', coarse:'Jester: alignment set to COARSE.', min:'Jester: alignment set to MIN.', fine:'Jester: alignment set to FINE.' };
 
 /* The field the shore procedures start from, as on the kneeboard, and the height
    of a carrier's deck. The altimeter reads these on the ground. */
@@ -706,7 +708,7 @@ export function radio(sim, act) {
       case 'insNow': case 'insCoarse': case 'insMin': case 'insFine': {
         const m = {insNow:'now',insCoarse:'coarse',insMin:'min',insFine:'fine'}[act];
         S.ins.mode=m; S.ins.t=0; S.ins.complete=false;
-        sim.emit('Jester: alignment set to '+m.toUpperCase()+'.','radio'); break;
+        sim.emit(ALIGN_SAID[m],'radio'); break;
       }
       case 'pPhoenix':
         sim.set('masterArm','on'); sim.set('weaponSel','ph'); sim.set('modeStp','norm');

@@ -62,8 +62,16 @@ It is needed only to rebuild the cut-outs; the site does not serve it as a font.
 
 ## Sound
 
-Every sound is made in the browser by this trainer's own code. No recording ships with it: none from
-DCS World or any other game, and none from anywhere else.
+Every sound but the crew's voices is made in the browser by this trainer's own code. No recording ships
+with it: none from DCS World or any other game, and none from anywhere else.
+
+What the crew say is spoken by a computer, with [Piper](https://github.com/OHF-Voice/piper1-gpl) and three of its
+[voices](https://huggingface.co/rhasspy/piper-voices), then put through a radio by `tools/build-voices.py`. They
+imitate nobody, and nobody from any game.
+
+- **joe**, who is Jester: from [OHF-Voice's recordings](https://github.com/OHF-Voice/voice-datasets), CC0
+- **norman**, the pilot: by [Bryce Beattie](https://brycebeattie.com/files/tts/) from LibriVox recordings, public domain
+- **john**, the ground crew, for when they speak: by [Bryce Beattie](https://brycebeattie.com/files/tts/) from LibriVox recordings, public domain
 
 The figures it works from were read in published reports and measured on public recordings. Shaft
 speeds of the F110, blade counts of the TF34 and J79 are from **NASA** reports
