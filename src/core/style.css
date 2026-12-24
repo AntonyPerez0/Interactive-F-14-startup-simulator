@@ -166,12 +166,13 @@ button.srow:disabled{opacity:.5;cursor:default;background:none}
 .part.button.in{transform:translateY(.6px) scale(.93);filter:brightness(.72)}
 
 /* what you can click. Nothing shows on the panel until you point at it, are
-   being shown it, or ask for the labels: the switch is there to be seen */
+   being shown it, or ask for the labels: the switch is there to be seen. Never all
+   of them at once by itself, not even on a phone: that is no cockpit any more */
 .hs{position:absolute;border:1.5px solid transparent;border-radius:5px;cursor:pointer;
     transition:background .12s,border-color .12s,box-shadow .12s}
-body.labels .hs,#overlay.flash .hs:not(.ro),.noart .hs:not(.ro){border-color:rgba(236,238,233,.42)}
+body.labels .hs,.noart .hs:not(.ro){border-color:rgba(236,238,233,.42)}
 body.labels .hs.idle{border-color:transparent}
-.hs:hover,body.labels .hs:hover{border-color:rgba(236,238,233,.8)}
+@media (hover:hover){.hs:hover,body.labels .hs:hover{border-color:rgba(236,238,233,.8)}}      /* a finger leaves its hover behind on the last thing it touched */
 .hs.ro{cursor:help}
 .hs.ro:hover{border-color:transparent;box-shadow:none}
 body.labels .hs.ok,.noart .hs.ok,.hs.plain.ok{border-color:var(--lit)}
