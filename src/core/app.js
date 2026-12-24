@@ -74,10 +74,14 @@ const strip = $('#strip');
    height over what is below, so that is what it gives then. `s` is for a phone,
    where all four have to go in side by side. */
 let landing = false;
+const metric = !!sim.S.air.metric;       // km/h, metres and m/s, as this jet's own dials have it
+const tens = v => ((Math.round(v / 10) || 0) * 10).toLocaleString('en-US');
+const over0 = v => (v > 0 ? '+' : '') + v.toLocaleString('en-US');
 const FLYING = [
-  { k:'Airspeed kt', s:'Speed', read: s => (s.air.ias < 30 && !s.landing && !s.air.taxi ? 0 : s.air.ias).toFixed(0) },
-  { k:'Altitude ft', s:'Height', read: s => ((Math.round((landing ? s.air.alt - s.air.ground : s.air.alt) / 10) || 0) * 10).toLocaleString('en-US') },
-  { k:'Climb ft/min', s:'Climb', read: s => { const v = (Math.round(s.air.vs / 50) || 0) * 50; return (v > 0 ? '+' : '') + v.toLocaleString('en-US'); } },
+  { k: metric ? 'Airspeed km/h' : 'Airspeed kt', s:'Speed', read: s => ((s.air.ias < 30 && !s.landing && !s.air.taxi ? 0 : s.air.ias) * (metric ? 1.852 : 1)).toFixed(0) },
+  { k: metric ? 'Altitude m' : 'Altitude ft', s:'Height', read: s => tens((landing ? s.air.alt - s.air.ground : s.air.alt) * (metric ? .3048 : 1)) },
+  metric ? { k:'Climb m/s', s:'Climb', read: s => over0(Math.round(s.air.vs * .00508) || 0) }
+    : { k:'Climb ft/min', s:'Climb', read: s => over0((Math.round(s.air.vs / 50) || 0) * 50) },
   { k: 'AoA', read: s => s.air.aoa.toFixed(1) + (s.air.units ? ' units' : '\u00b0') },
 ].map(c => ({ ...c, air: true }));
 const GROUND = /^(TIT|EGT|Oil|Nozzle|Hyd|HYD|INS|Brake|APU|Bleed)/;
@@ -92,7 +96,7 @@ const stripCells = FLYING.concat(ac.strip).map(c => {
   return { k: c.k, s: c.s, read: c.read, cell, name: k, node: v, air: !!c.air, ground: !c.air && GROUND.test(c.k), ins: /^INS/.test(c.k), was: null };
 });
 const pickCells = flying => stripCells.forEach(c => c.cell.classList.toggle('gone', flying ? c.ground : c.air));
-const nameCells = () => stripCells.forEach(c => put(c.name, smallScreen() && c.s || (landing && c.k === 'Altitude ft' ? 'Radar alt ft' : c.k)));
+const nameCells = () => stripCells.forEach(c => put(c.name, smallScreen() && c.s || (landing ? c.k.replace('Altitude', 'Radar alt') : c.k)));
 
 /* How long the alignment still has to run, on the aircraft's clock, from how
    far it moved since the last look. */

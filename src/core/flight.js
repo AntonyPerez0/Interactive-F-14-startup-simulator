@@ -9,6 +9,9 @@
              aoa deg, or units if `units` (the Tomcat's gauge), vs ft/min, g, mach, tas,
              ground ft under the wheels, rng nm and brg deg to the ship or field (null until
              a step gives them) }
+   Always in knots and feet in here. With `metric` the line of figures under the picture
+   gives km/h, metres and m/s, for a jet whose dials do; with `taxi` it gives the speed
+   below 30 kt too, for one that shows it.
 
    fly takes ias, alt, hdg, bank, pitch, aoa, ground, rng, brg, and three that shape
    how it gets there and hold for that step only:
