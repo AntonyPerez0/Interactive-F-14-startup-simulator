@@ -32,6 +32,7 @@
      radio:   { act(sim) { … } }                 the menus
      flight:  { switch: position }  running: { … }     how it is found in the air, or with engines running
      hear:    S => ({ … })          what the page cannot see for itself of what there is to hear: core/sound-state.js
+     seeker:  S => 'growl' | 'lock' | null       a heat seeker in the headset: looking, seeing something, or not to be heard
    })
 
    A push button that is not a `latch` lets itself out again after a second.
@@ -170,6 +171,7 @@ export function makeSystems(cfg) {
     initState, onChange, tick: step, ready,
     know(controls) { buttons = controls.filter(c => c.kind === 'push' && c.states && c.states[1] === 'in' && !c.latch).map(c => c.id); },
     hear: S => ({ cranking: Object.fromEntries(cfg.engines.map(e => [e.key, S.eng[e.key].n2 < 55 && !!e.crank(S)])), ...(cfg.hear ? cfg.hear(S) : {}) }),
+    seeker: cfg.seeker || null,
     insPct: S => cfg.align && !S.tm[cfg.align].ok ? clamp(S.tm[cfg.align].t / S.tm[cfg.align].need, 0, 1) : cfg.align ? 1 : 0,
     radio(sim, act) {
       const f = cfg.radio && cfg.radio[act];
