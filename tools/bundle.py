@@ -146,6 +146,8 @@ def main():
 
     def datauri(rel):
         p = ROOT / rel
+        if p.suffix == '.mp3':
+            return 'data:audio/mpeg;base64,' + base64.b64encode(p.read_bytes()).decode()
         if p.suffix == '.jpg' and p.parent.name in drawn:       # there are many of these: the smaller twin
             p = p.with_suffix('.webp')
         mime = 'image/' + {'.jpg': 'jpeg', '.jpeg': 'jpeg', '.webp': 'webp'}.get(p.suffix, 'png')

@@ -13,6 +13,7 @@ import { createStats, mmss } from './stats.js';
 import { createPresence } from './presence.js';
 import { createAudio } from './audio.js';
 import { profileOf } from './engine-profile.js';
+import { LINES } from './radio-lines.js';
 import { soundState } from './sound-state.js';
 import { PRESENCE_URL } from './config.js';
 import { createMenu } from './menu.js';
@@ -135,7 +136,7 @@ const remember = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 
 const recall = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
 /* ---------------- procedures, chosen from the home screen ---------------- */
-const A = createAudio(profileOf(ac.sound, sim.S.eng.E ? ['E'] : ['L', 'R']));
+const A = createAudio(profileOf(ac.sound, sim.S.eng.E ? ['E'] : ['L', 'R']), LINES[ac.id]);
 let lastSeeker = null;
 
 /* What a control sounds like depends on what it is. A rotary detent, a covered
@@ -215,7 +216,7 @@ function minding(button, panel, open) {
     $('#sp_crewv').textContent = !ready ? 'NONE' : (A.speaking ? 'ON' : 'OFF');
     crewBtn.classList.toggle('yes', ready && A.speaking);
     crewBtn.setAttribute('aria-pressed', String(!!(ready && A.speaking)));
-    crewBtn.title = ready ? '' : 'This browser has no speech voices available';
+    crewBtn.title = ready ? '' : 'Nobody speaks in this jet yet';
 
     vol.value = Math.round(A.volume * 100);
     vol.disabled = !A.on;
@@ -243,9 +244,6 @@ function minding(button, panel, open) {
     if (e.key === 'm' || e.key === 'M') { A.enable(!A.on); paint(); }
   });
 
-  if (typeof speechSynthesis !== 'undefined' && speechSynthesis.addEventListener) {
-    speechSynthesis.addEventListener('voiceschanged', paint);
-  }
   paint();
 }
 
@@ -259,7 +257,7 @@ sim.on((msg, kind) => {
   /* Only crew speech gets voiced. The rest of the messages are narration and
      would be exhausting read aloud. */
   const said = /^(Jester|Pilot|Ground|Deck)\s*:\s*(.+)$/i.exec(msg);
-  if (said) A.say(said[1].toLowerCase(), said[2]);
+  if (said) A.say(said[1].toLowerCase(), said[2].trim());
 });
 
 const P = createPresence(PRESENCE_URL);
@@ -1438,7 +1436,8 @@ try {
           .concat(Object.values(c.module.parts || {}).map(p => p.src),
                   [...new Set(c.module.gauges.map(g => g.art && g.art.src))]))
         .filter(Boolean)
-        .map(s => (webp && webpOf(s)) || s);
+        .map(s => (webp && webpOf(s)) || s)
+        .concat(Object.values(LINES[ac.id] || {}));                // and what its crew say
       navigator.serviceWorker.ready
         .then(r => r.active && r.active.postMessage({ warm: urls }))
         .catch(() => {});

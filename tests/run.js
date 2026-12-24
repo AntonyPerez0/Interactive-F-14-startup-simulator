@@ -1392,48 +1392,52 @@ head('Knob detents');
     ok('knobs, buttons, guards and levers differ',
        /kind === 'knob'/.test(app) && /c\.guard/.test(app) && /kind === 'lever'/.test(app));
 
-    /* Crew speech. Browser synthesis, so nothing is downloaded and no one's
-       voice work is being redistributed. */
-    ok('speech uses the browser, not audio files',
-       /SpeechSynthesisUtterance/.test(au) && !/\.(mp3|ogg|wav)/i.test(au));
-    ok('only crew lines are voiced, not narration',
-       /\^\(Jester\|Pilot\|Ground\|Deck\)/.test(app));
-    ok('the speaker sets the voice', /CREW = \{[\s\S]{0,300}jester/.test(au));
-
-    /* The first version preferred localService voices, which are the old
-       robotic ones. Quality markers should win instead. */
-    ok('voices are scored, not guessed at', /function scoreVoice/.test(au));
-    ok('modern neural voices are preferred',
-       /natural\|neural\|premium\|enhanced\|online/i.test(au));
-    ok('and the tinny ones are pushed down', /compact\|espeak\|pico/i.test(au));
-    ok('it no longer prefers local voices on principle',
-       !/en\.find\(v => v\.localService\)/.test(au));
+    /* Crew speech. It was the browser's own, which on many phones is a woman whoever is speaking, and
+       which no page can put through a radio. Now it is a computer's voice in files made here, from
+       voices free for anyone to use: nobody from a game, and nobody's work passed on without leave. */
+    const { LINES } = await import('../src/core/radio-lines.js');
+    const { existsSync: there, readdirSync: dir, statSync: st } = await import('node:fs');
+    const make = rf(new URL('../tools/build-voices.py', import.meta.url), 'utf8'), at2 = f => new URL('../' + f, import.meta.url);
+    ok('the browser\'s own voice is not used, whoever\'s it may be', !/speechSynthesis|SpeechSynthesis/.test(au + app));
+    const crewSay = /^(Jester|Pilot|Ground|Deck)\s*:\s*(.+)$/i;
+    ok('only crew lines are voiced, not narration', app.includes(crewSay.source));
+    const mute = [], known = new Set();
+    for (const j of jets) {
+      if (!there(at2(`src/aircraft/${j.id}/systems.js`))) continue;
+      for (const [, , t] of rf(at2(`src/aircraft/${j.id}/systems.js`), 'utf8').matchAll(/(['"`])((?:Jester|Pilot|Ground|Deck)\s*:\s*.*?)\1/gi)) {
+        const [, who, said] = crewSay.exec(t) || [], f = who && (LINES[j.id] || {})[who.toLowerCase() + '|' + said.trim()];
+        f && there(at2(f)) ? known.add(f) : mute.push(j.id + ': ' + t);
+      }
+    }
+    ok('every line of the crew has its file', !mute.length && known.size > 30, mute.slice(0, 3).join(' | ') || known.size + ' lines  (tools/build-voices.py)');
+    const files = dir(at2('assets/voice/'));
+    ok('and there is no file nobody says', files.every(f => known.has('assets/voice/' + f)), files.length + ' files');
+    const kb = files.reduce((n, f) => n + st(at2('assets/voice/' + f)).size, 0) / 1e3;
+    ok('they are small', kb < 1200 && files.every(f => st(at2('assets/voice/' + f)).size < 40e3), kb.toFixed(0) + ' KB for every jet');
+    const cast = [...make.matchAll(/^ {4}'(\w+)':\s+dict\(model='(\w+)'/gm)].map(m => [m[1], m[2]]), who = Object.fromEntries(cast);
+    ok('the speaker sets the voice, and front and back seat are two men', who.jester && who.pilot && who.ground && new Set([who.jester, who.pilot, who.ground]).size === 3, cast.map(c => c.join(' ')).join(', '));
+    const credits = rf(at2('CREDITS.md'), 'utf8');
+    ok('whose voice each is, and that it is free, is in the credits', cast.every(([, m]) => new RegExp('\\*\\*' + m + '\\*\\*[^\\n]*(CC0|public domain)', 'i').test(credits)));
 
     /* Jargon read literally is the giveaway. */
-    ok('aviation jargon is respelled for speech', /const SPOKEN = \[/.test(au));
-    ok('AWG-9 is not read as a subtraction', /A W G nine/.test(au));
-    ok('AIM-54 is not read as fifty four', /AIM fifty four/.test(au));
-    ok('units are spoken as words', /'knots'/.test(au) && /'feet'/.test(au));
+    ok('aviation jargon is respelled for speech', /SPOKEN = \[/.test(make));
+    ok('AWG-9 is not read as a subtraction', /A W G nine/.test(make));
+    ok('AIM-54 is not read as fifty four', /AIM fifty four/.test(make));
+    ok('units are spoken as words', /'knots'/.test(make) && /'feet'/.test(make));
 
     /* A noisy channel is what makes synthetic speech pass as a radio call. */
-    ok('speech runs over a radio carrier', /function openCarrier/.test(au));
+    ok('the voice is squeezed into the band of a radio', /def radio\(/.test(make) && /x = band\(x, 3[0-9]{2}, 3000/.test(make));
+    ok('speech runs over a radio carrier', /the carrier: noise/.test(au));
     ok('the carrier is band limited to comms',
        /highpass'; hp\.frequency\.value = 3[0-9]{2}/.test(au) &&
        /lowpass'; lp\.frequency\.value = 2[0-9]{3}/.test(au));
     ok('the cockpit ducks while someone talks', /AMBIENT \* 0\.45/.test(au));
-    ok('a dropped onend cannot leave the carrier open', /setTimeout\(finish/.test(au));
     ok('a radio click brackets each line',
-       /squelch in[\s\S]{0,120}hit\(/.test(au) && /squelch out/.test(au));
-    ok('speech volume is capped', /Math\.min\(0\.75, vol \* 0\.95\)/.test(au));
-    ok('only one voice at a time', /speechSynthesis\.cancel\(\)/.test(au));
-    /* Chrome silently drops an utterance queued in the same tick as a cancel. */
-    ok('cancel and speak are not in the same tick',
-       /speechSynthesis\.speaking \|\| speechSynthesis\.pending/.test(au) &&
-       /setTimeout\(\(\) => \{ try \{ speechSynthesis\.speak/.test(au));
-    ok('it can tell whether speech will work at all', /function speechAvailable/.test(au));
+       /squelch in/.test(au) && /squelch out/.test(au));
+    ok('and it is under the limiter and the volume like the rest', /voice\.connect\(level\)\.connect\(master\)/.test(au));
+    ok('it can tell whether there is anybody to hear', /get voiceReady/.test(au));
     ok('and says so rather than failing silently', /'NONE'/.test(app));
-    ok('the toggle is disabled when there are no voices', /crewBtn\.disabled = !ready/.test(app));
-    ok('voices arriving late repaint the panel', /voiceschanged', paint/.test(app));
+    ok('the toggle is disabled when nobody speaks', /crewBtn\.disabled = !ready/.test(app));
 
     /* Volume. The module could always set it; there was no way for anyone to. */
     const css3 = rf(new URL('../src/core/style.css', import.meta.url), 'utf8');
@@ -1452,8 +1456,6 @@ head('Knob detents');
     ok('and the chip says whether it is open', /aria-expanded/.test(app));
     ok('the volume row is styled', /#sp_vol\{/.test(css3));
 
-    ok('missing voices cannot break it',
-       /typeof speechSynthesis === 'undefined'/.test(au) && /catch \(e\)/.test(au));
     ok('it can be silenced separately from the switches',
        /setSpeaking/.test(au) && /sp_crew/.test(app));
     ok('and the choice is remembered', /KEY_VOICE/.test(au));

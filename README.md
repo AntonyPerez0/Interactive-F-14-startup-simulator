@@ -172,6 +172,7 @@ src/core/                      everything aircraft-agnostic
   menu.js  menu.css            the screens before the cockpit, and the completion card
   parts.js                     the switches cut from the photos: moves, presses, lights them
   audio.js                     the way out for all sound, switches, warnings, crew speech
+  radio-lines.js               built by tools/build-voices.py: what each jet's crew say, and in which file
   engine-sound.js              the jet itself: engines, starters, air, wind, what moves
   engine-loops.js              draws the loops it plays, in a worker
   engine-profile.js            what a jet sounds like in figures; a jet's own `sound` goes over it
@@ -199,6 +200,7 @@ tools/photos/                  photos as they came, where the one shown is not t
 tools/f14b-seat.py             the seat in the F-14B's Consoles photo: a model, and the join
 tools/jets/                    one sheet for each of the other jets, and how to write one
 tools/build-jet.mjs            the sheet into src/aircraft/<id>/index.js
+tools/build-voices.py          speaks the crew's lines and puts them through a radio (wants piper-tts); run it when one is added or changed
 tools/measure-sound.mjs        records and measures what the page really plays
 tools/build-parts.py           cuts the switches out of the photos, per tools/parts/
 tools/build-instruments.py     cuts the needles and counters out, per tools/instruments/

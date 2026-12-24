@@ -237,7 +237,31 @@ console.log('-----------');
       const whole = chops.every((c, i) => gates[i] && Math.abs(gates[i].gain.at0 - c.to[0].gain.at0) < 1e-9 && gates[i].gain.at0 * 2 <= 1 && !gates[i].gain.ev.length), next = gates.every(g => g && g.to[0].kind === 'gain' && g.to[0].gain.ev.length);
       ok(`the ${name} swells, chopped or not`, chops.length > 0 && whole && next);
     }
-    A.growl(null); delete globalThis.document; delete globalThis.window;
+    A.growl(null);
+
+    /* The crew's radio: a click, a hiss with the voice in it, a click, and quiet again whatever goes wrong */
+    ctx.decodeAudioData = (b, yes, no) => { b === 'bad' ? no(new Error('bad')) : yes({ duration: 1.5 }); };                     // as an old Safari has it: no promise
+    const asked = [], fetched = globalThis.fetch, soon = () => new Promise(r => setTimeout(r, 0));
+    globalThis.fetch = async f => { asked.push(f); return { ok: f !== 'gone.mp3', arrayBuffer: async () => f === 'bad.mp3' ? 'bad' : 'good' }; };
+    const R = createAudio(profileOf(undefined), { 'jester|one.': 'one.mp3', 'jester|two.': 'two.mp3', 'jester|gone.': 'gone.mp3', 'jester|bad.': 'bad.mp3' });
+    ok('no line of the crew is fetched before sound is on', !asked.length && R.voiceReady);
+    R.enable(true); await soon();
+    ok('  and all of them then', asked.length === 4, asked.join(', '));
+    ctx.pass(ctx.currentTime + 1);
+    const call = async t => { const n = ctx.nodes.length; R.say('jester', t); await soon(); await soon(); const f = ctx.nodes.slice(n), voice = f.find(x => x.kind === 'source' && x.buffer && x.buffer.duration === 1.5); return { voice, hiss: f.find(x => x.kind === 'source' && x.loop), f }; };
+    const one = await call('one.');
+    ok('a line comes over its hiss, after a click', one.voice && one.hiss && one.voice.from > ctx.currentTime && one.f.some(x => x.type === 'bandpass'));
+    const lv = one.voice.to[0].gain.at0, rms = 20 * Math.log10(lv * .7) - 20;
+    ok('  clear, and well under a shout', rms < -24 && rms > -31, rms.toFixed(1) + ' dB RMS at the volume the page starts at');
+    const two = await call('two.');
+    ok('only one voice at a time', two.voice && one.voice.till <= ctx.currentTime + .11 && one.hiss.till <= ctx.currentTime + .11);
+    two.voice.onended();
+    ok('the hiss ends with the voice', two.hiss.till <= ctx.currentTime + .11);
+    ok('a file that is gone or broken, or a line without one, is silence and no more', !(await call('gone.')).f.length && !(await call('bad.')).f.length && !(await call('who?')).f.length);
+    const three = await call('one.'); R.setSpeaking(false);
+    ok('turned off in the middle of a word it stops', three.hiss.till <= ctx.currentTime + .11 && !(await call('one.')).f.length);
+    R.enable(false); globalThis.fetch = fetched;
+    delete globalThis.document; delete globalThis.window;
   }
 
   /* a jet nobody has described yet */

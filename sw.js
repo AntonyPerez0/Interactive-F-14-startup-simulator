@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-31830ead';
+const CACHE = 'dcs-trainer-140c9e43';
 const SHELL = [
   "./assets/a10c2/cdu-1.jpg",
   "./assets/a10c2/cdu-1.webp",
@@ -225,6 +225,45 @@ const SHELL = [
   "./assets/icons/icon-192.png",
   "./assets/icons/icon-512.png",
   "./assets/icons/icon-maskable-512.png",
+  "./assets/voice/06e06a3ca8.mp3",
+  "./assets/voice/0d2aa5e816.mp3",
+  "./assets/voice/11658dae96.mp3",
+  "./assets/voice/18a34cf10d.mp3",
+  "./assets/voice/26b49a9735.mp3",
+  "./assets/voice/393565395b.mp3",
+  "./assets/voice/3cdb3774f8.mp3",
+  "./assets/voice/45e5f49220.mp3",
+  "./assets/voice/4850aa5f03.mp3",
+  "./assets/voice/4e2f6a2857.mp3",
+  "./assets/voice/5d483898d6.mp3",
+  "./assets/voice/5f8ed4ce60.mp3",
+  "./assets/voice/61119b55d9.mp3",
+  "./assets/voice/6c6f7b7f37.mp3",
+  "./assets/voice/6f458262ba.mp3",
+  "./assets/voice/868d1c82a2.mp3",
+  "./assets/voice/8ab06ea0ff.mp3",
+  "./assets/voice/8d526795bc.mp3",
+  "./assets/voice/9008ff9f0e.mp3",
+  "./assets/voice/96057c1ca5.mp3",
+  "./assets/voice/9b6b967f03.mp3",
+  "./assets/voice/9e478b503c.mp3",
+  "./assets/voice/a2a78c5de0.mp3",
+  "./assets/voice/b3c6565b12.mp3",
+  "./assets/voice/bc21b1bd71.mp3",
+  "./assets/voice/bc90949109.mp3",
+  "./assets/voice/bd70fbc19c.mp3",
+  "./assets/voice/ce931cb609.mp3",
+  "./assets/voice/cf6105d782.mp3",
+  "./assets/voice/d0b8217c94.mp3",
+  "./assets/voice/d0f815ec73.mp3",
+  "./assets/voice/d90fdd4f16.mp3",
+  "./assets/voice/daf0c2abaa.mp3",
+  "./assets/voice/dc83d32df4.mp3",
+  "./assets/voice/e4b01910fa.mp3",
+  "./assets/voice/e541f1a7a9.mp3",
+  "./assets/voice/e743fe2ee3.mp3",
+  "./assets/voice/e998d2db43.mp3",
+  "./assets/voice/ea487df0d5.mp3",
   "./favicon.ico",
   "./favicon.svg",
   "./index.html",
@@ -406,6 +445,7 @@ const SHELL = [
   "./src/core/menu.js",
   "./src/core/parts.js",
   "./src/core/presence.js",
+  "./src/core/radio-lines.js",
   "./src/core/sim.js",
   "./src/core/sound-state.js",
   "./src/core/stats.js",
@@ -419,7 +459,7 @@ const STATIC = /\/assets\//;                 // big, immutable
    made the site slow to start. A photo is cached the first time it is shown
    (cache-first, below), and once the page has settled it asks for the rest in
    whichever format it is using, so the whole trainer still works offline. */
-const PHOTO = /\.(jpg|webp)$/;
+const PHOTO = /\.(jpg|webp|mp3)$/;           // and what the crew say, which is only for who has sound on
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.filter(f => !PHOTO.test(f)).map(f => new Request(f, { cache: 'reload' }))))
