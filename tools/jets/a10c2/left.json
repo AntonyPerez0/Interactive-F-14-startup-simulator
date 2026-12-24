@@ -1,0 +1,16 @@
+{"controls":{
+  "antiSkid": {"box": [286, 450, 50, 68]},
+  "gearLever": {"box": [455, 676, 106, 326]},
+  "masterArm": {"box": [622, 443, 64, 97]},
+  "gunPac": {"box": [740, 443, 62, 97]},
+  "cicu": {"box": [634, 783, 62, 110]},
+  "jtrs": {"box": [714, 783, 60, 110]},
+  "iffcc": {"box": [790, 783, 60, 110]},
+  "saiCage": {"box": [1070, 606, 58, 72], "angles": [38, 0]},
+  "mfcdL": {"box": [464, 342, 58, 60], "angles": [130, 90, 50]},
+  "osbTad": {"box": [571, 341, 36, 36]},
+  "osbDsms": {"box": [638, 341, 36, 36]},
+  "osbAim9": {"box": [978, 195, 36, 36]},
+  "nmspEgi": {"box": [1544, 797, 50, 48]}
+},
+"gauges":["gearLts", "flapG", "aoaG", "sai", "uhfRpt", "clockG", "hsi", "nmsp", "mfcdLG"]}

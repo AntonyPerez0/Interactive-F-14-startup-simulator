@@ -1,0 +1,8 @@
+{
+  "controls": {
+    "oxySupply": { "box": [956, 330, 112, 100] },
+    "oxyTest": { "box": [1080, 643, 82, 78] },
+    "pitotHeat": { "box": [1198, 952, 160, 119] }
+  },
+  "gauges": ["oxyPress", "lox", "cabinG", "flowB"]
+}

@@ -278,8 +278,10 @@ if (!failed) {
   let drawn = 0;
   for (const v of [...ac.views, ac.views[0]]) {
     const before = new Set(insts());
-    doc.querySelectorAll('.tab').find(t => t.dataset.view === v.id).click();
+    const tab = () => doc.querySelectorAll('.tab').find(t => t.dataset.view === v.id);
+    tab().click();
     frames(60);
+    if (!tab()._classes.has('on')) { tab().click(); frames(60); }      // a landing that opens with flying goes on to its next step by itself
     const fresh = insts().filter(n => !before.has(n));
     if (fresh.length) kept.push(...[...before].filter(n => canvas(n).width).map(n => n.dataset.id));
     for (const g of ac.gauges.filter(g => g.view === v.id && g.kind === 'inst')) {
@@ -356,6 +358,7 @@ if (!failed) {
     byId.btnReset.click(); frames(120);
     let under = 0, after = 0;
     for (let i = 0; i < 40; i++) {
+      byId.btnHint.click(); frames(60);                      // or the step's switch may never be on the photo that is open
       const cue = hot().find(n => n._classes.has('cue')), c = cue && ac.controls.find(x => x.id === cue.dataset.id);
       const at = cue && { target: { closest: q => q.includes('.hs') ? cue : null } };
       if (c && !c.holdFor) for (const way of ['tapup', 'tapdown']) {
