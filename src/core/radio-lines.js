@@ -1,5 +1,11 @@
 /* Written by tools/build-voices.py. Do not edit. What the crew of each jet say, and the file it is spoken in. */
 export const LINES = {
+ "av8b": {
+  "ground|chocks are in.": "assets/voice/9fafd6c2a5.mp3",
+  "ground|chocks are out.": "assets/voice/08d934b3fe.mp3",
+  "ground|power is off the jet.": "assets/voice/c582b5329a.mp3",
+  "ground|power is on the jet.": "assets/voice/01195a827b.mp3"
+ },
  "f14b": {
   "jester|TWS auto, tracking.": "assets/voice/9e478b503c.mp3",
   "jester|alignment set to COARSE.": "assets/voice/e743fe2ee3.mp3",
