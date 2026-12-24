@@ -208,6 +208,7 @@ button.srow:disabled{opacity:.5;cursor:default;background:none}
 .parts.still .part{transition:none!important}
 /* until the cut-outs arrive the photo may show a switch where it is not set */
 #world.waiting img{filter:brightness(.6)}
+#world.opening img,#world.opening .parts,#world.opening .gauge{opacity:0}
 #world.blank .part,#world.blank .gauge{visibility:hidden}
 #world.blank img{background:none}
 .part{position:absolute;background-image:var(--atlas);background-repeat:no-repeat;

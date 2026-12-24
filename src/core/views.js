@@ -51,6 +51,8 @@ function fetchPhoto(img) {
 
 /* An instrument bigger than this, in photo pixels, takes real work to paint. */
 const BIG = 6000;
+/* how long, in ms, a photo waits in the dark for its cut-outs before it is shown without them */
+const SLOW = 4000;
 
 /* Controls no photo shows, as [where it is, name, kind of handle]. `modes` are
    separate buttons, so picking one does not run through its neighbours. */
@@ -404,7 +406,12 @@ export function createViews(sim, ac) {
         ['load', 'error'].forEach(t => img.addEventListener(t, () => this.settle()));
       }
       world.classList.toggle('blank', blank);
-      world.classList.toggle('waiting', [...sets, ...this.insts].some(a => a.ready === null));
+      const waiting = sets.some(a => a.ready === null) || this.insts.some(it => !it.shown);
+      world.classList.toggle('waiting', waiting);
+      /* A photo just opened stays dark until its lights and needles are over it, or it would
+         flash every lamp that was lit the day it was taken. Not for long, on a slow line. */
+      if (this.opening && !this.building && (!blank && !waiting || performance.now() - this.openedAt > SLOW)) this.opening = false;
+      world.classList.toggle('opening', !!this.opening);
       const lost = sets.some(a => a.ready === false);
       if (lost && !world.classList.contains('noart'))
         toast('The moving switches did not load. Every control still works and is outlined; reload to try again.', 'bad');
@@ -420,6 +427,8 @@ export function createViews(sim, ac) {
       const ov = $('#overlay');
       ov.innerHTML = '';
       this.gnodes = {};
+      this.building = true;
+      if (this.opened !== this.view) { this.opened = this.view; this.openedAt = performance.now(); this.opening = true; }
       Object.entries(this.arts).forEach(([k, a]) => { a.node.remove(); a.rest(); if (a.ready === false) delete this.arts[k]; });
       this.showParts();
       this.nodes = Object.fromEntries(
@@ -471,6 +480,7 @@ export function createViews(sim, ac) {
       this.near = this.hot.filter(h => this.shows(h.c)).map(h => h.c).concat(this.readers.map(r => r.g));
       this.stop = this._named = null;
       this.stopAt((this.hot.find(h => h.n._works && this.shows(h.c)) || {}).n);
+      this.building = false;
       this.settle();
     },
 
@@ -841,6 +851,7 @@ export function createViews(sim, ac) {
         const did = it.render(S, this.zoom, this.seen, slow && big && spent > 0);
         if (big && did) { spent += did; this.turn = i + 1; }
       }
+      if (this.opening || this.insts.length && $('#world').classList.contains('waiting')) this.settle();
       new Set([this.cue, this.good, this.over, this.told, this.focused]).forEach(n => this.tag(n));
       if (this.fresh && !--this.fresh) (this.sets || []).forEach(a => a.still(false));
     },
