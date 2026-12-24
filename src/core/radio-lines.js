@@ -31,6 +31,20 @@ export const LINES = {
   "pilot|“Right throttle to idle.”": "assets/voice/daf0c2abaa.mp3",
   "pilot|“Seat armed, canopy coming down.”": "assets/voice/26b49a9735.mp3"
  },
+ "f15e": {
+  "pilot|A/G it is.": "assets/voice/9318067760.mp3",
+  "pilot|both engines are running.": "assets/voice/1fd47bad1b.mp3",
+  "pilot|both engines running, both generators on. The canopy is coming down and the INS is aligning.": "assets/voice/0c2e0d490f.mp3",
+  "pilot|master arm is hot, no old target designated.": "assets/voice/3644a1b8e8.mp3",
+  "pilot|master arm safe, target dropped.": "assets/voice/80c6b4aa13.mp3",
+  "pilot|my master arm is not set. Ask me for it.": "assets/voice/b01ba3d16d.mp3",
+  "pilot|no target designated yet.": "assets/voice/676a9eef2c.mp3",
+  "pilot|on the pickle, and holding it.": "assets/voice/bcc767985a.mp3",
+  "pilot|ready to taxi.": "assets/voice/3cdb3774f8.mp3",
+  "pilot|starting the right one first.": "assets/voice/96057c1ca5.mp3",
+  "wso|not in the air, I am using it.": "assets/voice/146577b36e.mp3",
+  "wso|pod, jammer and warning receiver are off, my seat is safe.": "assets/voice/6804cb2a6a.mp3"
+ },
  "f4e": {
   "jester|BATH alignment, two minutes and a bit.": "assets/voice/45e5f49220.mp3",
   "jester|alignment is done, ready to taxi.": "assets/voice/0d2aa5e816.mp3",

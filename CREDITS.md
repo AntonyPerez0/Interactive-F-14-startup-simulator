@@ -44,6 +44,7 @@ or any of them would rather they were not here, contact the site owner and they 
 <!-- jets:start  written by tools/build-pages.mjs -->
 - **F-16C Viper** (Eagle Dynamics module), from Chuck's DCS F-16C guide, Parts 4-6 and 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 - **A-10C II Warthog** (Eagle Dynamics module), from Chuck's DCS A-10C guide, Parts 4-6 and 10. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
+- **F-15E Strike Eagle** (RAZBAM module), from Chuck's DCS F-15E guide, Parts 4-6, 10 and 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 - **F-4E Phantom II** (Heatblur module), from Chuck's DCS F-4E guide, Parts 4-6 and 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 <!-- jets:end -->
 
@@ -71,7 +72,7 @@ imitate nobody, and nobody from any game.
 
 - **joe**, who is Jester: from [OHF-Voice's recordings](https://github.com/OHF-Voice/voice-datasets), CC0
 - **norman**, the pilot: by [Bryce Beattie](https://brycebeattie.com/files/tts/) from LibriVox recordings, public domain
-- **john**, the ground crew, for when they speak: by [Bryce Beattie](https://brycebeattie.com/files/tts/) from LibriVox recordings, public domain
+- **john**, who is the F-15E's back-seater, and the ground crew for when they speak: by [Bryce Beattie](https://brycebeattie.com/files/tts/) from LibriVox recordings, public domain
 
 The figures it works from were read in published reports and measured on public recordings. Shaft
 speeds of the F110, blade counts of the TF34 and J79 are from **NASA** reports

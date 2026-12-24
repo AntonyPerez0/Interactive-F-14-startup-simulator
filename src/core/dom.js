@@ -49,7 +49,7 @@ export function toast(msg, kind) {
   if (!box) return;
   const line = () => {
     const d = el('div', 'tst ' + (kind || ''));
-    const said = /^(Jester|Pilot|Ground|Deck|RIO)\s*:\s*(.+)$/i.exec(msg);
+    const said = /^(Jester|WSO|Pilot|Ground|Deck|RIO)\s*:\s*(.+)$/i.exec(msg);
     if (said) {
       const who = el('b'); who.textContent = said[1];
       const what = el('span'); what.textContent = said[2];

@@ -1399,12 +1399,12 @@ head('Knob detents');
     const { existsSync: there, readdirSync: dir, statSync: st } = await import('node:fs');
     const make = rf(new URL('../tools/build-voices.py', import.meta.url), 'utf8'), at2 = f => new URL('../' + f, import.meta.url);
     ok('the browser\'s own voice is not used, whoever\'s it may be', !/speechSynthesis|SpeechSynthesis/.test(au + app));
-    const crewSay = /^(Jester|Pilot|Ground|Deck)\s*:\s*(.+)$/i;
+    const crewSay = /^(Jester|WSO|Pilot|Ground|Deck)\s*:\s*(.+)$/i;
     ok('only crew lines are voiced, not narration', app.includes(crewSay.source));
     const mute = [], known = new Set();
     for (const j of jets) {
       if (!there(at2(`src/aircraft/${j.id}/systems.js`))) continue;
-      for (const [, , t] of rf(at2(`src/aircraft/${j.id}/systems.js`), 'utf8').matchAll(/(['"`])((?:Jester|Pilot|Ground|Deck)\s*:\s*.*?)\1/gi)) {
+      for (const [, , t] of rf(at2(`src/aircraft/${j.id}/systems.js`), 'utf8').matchAll(/(['"`])((?:Jester|WSO|Pilot|Ground|Deck)\s*:\s*.*?)\1/gi)) {
         const [, who, said] = crewSay.exec(t) || [], f = who && (LINES[j.id] || {})[who.toLowerCase() + '|' + said.trim()];
         f && there(at2(f)) ? known.add(f) : mute.push(j.id + ': ' + t);
       }

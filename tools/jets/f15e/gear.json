@@ -1,0 +1,5 @@
+{"controls": {
+  "gearHandle": {"box": [1068, 712, 156, 196]},
+  "masterArm": {"box": [1268, 396, 98, 82]},
+  "stbyAdi": {"box": [1706, 452, 84, 86], "angles": [13, -30]}},
+"gauges": ["gearLts"]}

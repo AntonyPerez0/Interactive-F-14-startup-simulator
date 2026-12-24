@@ -255,7 +255,7 @@ sim.on((msg, kind) => {
 
   /* Only crew speech gets voiced. The rest of the messages are narration and
      would be exhausting read aloud. */
-  const said = /^(Jester|Pilot|Ground|Deck)\s*:\s*(.+)$/i.exec(msg);
+  const said = /^(Jester|WSO|Pilot|Ground|Deck)\s*:\s*(.+)$/i.exec(msg);
   if (said) A.say(said[1].toLowerCase(), said[2].trim());
 });
 

@@ -13,8 +13,9 @@ import fa18c from './fa18c/index.js';
 import f16c from './f16c/index.js';
 import f4e from './f4e/index.js';
 import a10c2 from './a10c2/index.js';
+import f15e from './f15e/index.js';
 
-export const aircraft = [f14b, fa18c, f16c, f4e, a10c2];
+export const aircraft = [f14b, fa18c, f16c, f4e, a10c2, f15e];
 
 export const catalogue = [
   /* ---------------- modern jets ---------------- */
@@ -22,7 +23,7 @@ export const catalogue = [
   { id:'fa18c', cat:'Modern jets', name:'F/A-18C Hornet',       maker:'Eagle Dynamics', module:fa18c },
   { id:'f16c',  cat:'Modern jets', name:'F-16C Viper',          maker:'Eagle Dynamics', module:f16c },
   { id:'a10c2', cat:'Modern jets', name:'A-10C II Warthog',     maker:'Eagle Dynamics', module:a10c2 },
-  { id:'f15e',  cat:'Modern jets', name:'F-15E Strike Eagle',   maker:'RAZBAM' },
+  { id:'f15e',  cat:'Modern jets', name:'F-15E Strike Eagle',   maker:'RAZBAM', module:f15e },
   { id:'av8b',  cat:'Modern jets', name:'AV-8B N/A Harrier II', maker:'RAZBAM' },
   { id:'m2000', cat:'Modern jets', name:'Mirage 2000C',         maker:'RAZBAM' },
   { id:'jf17',  cat:'Modern jets', name:'JF-17 Thunder',        maker:'Deka Ironwork' },
