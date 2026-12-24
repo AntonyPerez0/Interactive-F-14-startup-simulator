@@ -19,7 +19,7 @@ STAMP = ROOT / 'src' / 'core' / 'build.js'
 # it would never settle.
 files = ['./index.html', './manifest.webmanifest', './favicon.ico', './favicon.svg']
 for pat in ('src/**/*.js', 'src/**/*.css', 'assets/**/*.jpg', 'assets/**/*.png',
-            'assets/**/*.webp', 'assets/voice/*.mp3'):
+            'assets/**/*.webp', 'assets/fonts/*.woff2', 'assets/voice/*.mp3'):
     files += ['./' + p.relative_to(ROOT).as_posix() for p in sorted(ROOT.glob(pat))]
 
 stamp_rel = './' + STAMP.relative_to(ROOT).as_posix()

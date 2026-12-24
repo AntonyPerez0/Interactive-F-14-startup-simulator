@@ -16,7 +16,7 @@ import { profileOf } from './engine-profile.js';
 import { LINES } from './radio-lines.js';
 import { soundState } from './sound-state.js';
 import { PRESENCE_URL } from './config.js';
-import { createMenu } from './menu.js';
+import { createMenu, nameOf, photo } from './menu.js';
 import { arrived } from './flight.js';
 import { catalogue, byId } from '../aircraft/registry.js';
 
@@ -34,6 +34,7 @@ sim.on((m, k) => toast(m, k));
 /* ---------------- chrome built from the aircraft ---------------- */
 let crew = ac.views[0].crew;
 
+document.body.dataset.jet = ac.id;             // the light the page takes: see [data-jet] in style.css
 document.querySelector('[data-brand]').textContent = ac.name.split(' ')[0];
 
 /* A new photo starts framed whole. The pan and zoom left over from the last one
@@ -304,21 +305,10 @@ menu.entry = ownEntry;
 function swapAircraft(picked, procedure) {
   const q = new URLSearchParams({ aircraft: picked.id, proc: procedure.meta.id });
   const curtain = document.createElement('div');
-  curtain.style.cssText = [
-    'position:fixed', 'inset:0', 'z-index:9999',
-    'display:flex', 'flex-direction:column', 'gap:10px',
-    'align-items:center', 'justify-content:center',
-    'background:#0b0f12', 'color:#dfe8ee',
-    'font:600 15px/1.4 ui-monospace,Menlo,Consolas,monospace',
-    'letter-spacing:.08em', 'text-align:center', 'padding:24px',
-  ].join(';');
-  const name = document.createElement('div');
-  name.textContent = picked.name.toUpperCase();
-  name.style.cssText = 'font-size:22px;letter-spacing:.14em';
-  const sub = document.createElement('div');
-  sub.textContent = procedure.meta.name;
-  sub.style.cssText = 'color:#7b8a95;font-size:12px;letter-spacing:.1em';
-  curtain.append(name, sub);
+  curtain.className = 'curtain';
+  curtain.dataset.jet = picked.id;
+  curtain.innerHTML = photo(picked, { wide: '(min-width:641px)', first: true }) +
+    `<p><b>${nameOf(picked)}</b><span>${procedure.meta.name}</span></p>`;
   document.body.appendChild(curtain);
   window.addEventListener('pageshow', e => {
     if (e.persisted) { curtain.remove(); menu.entry = ownEntry; menu.open(); }
@@ -1224,7 +1214,7 @@ else menu.open(arrival.get('aircraft') === ac.id ? 'procs' : undefined);
 let last = performance.now();
 let lastStepLabel = '';
 let lastCue = null, stepbarFlown = false, stepbarAt = 0, barStep = -1, barWas = {};
-document.fonts?.ready.then(() => { barWas = {}; });   // measured again in the real lettering
+document.fonts?.ready.then(() => { barWas = {}; layout(); });   // measured again in the real lettering
 
 /* On this photo but out of sight, the ring would be too: show the whole of it. Under a
    button or a message, it only has to move clear. */

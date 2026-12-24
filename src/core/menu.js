@@ -13,6 +13,7 @@ import { $, el, finishCard } from './dom.js';
 import { mmss, statId, wholeRuns } from './stats.js';
 import { countingOff, setCounting } from './presence.js';
 import { webpOf } from './views.js';
+import { EXTERIORS } from './exteriors.js';
 import { FEEDBACK_URL, SIM_LINK } from './config.js';
 import { BUILD, BUILT } from './build.js';
 
@@ -75,14 +76,32 @@ const seatIcon = crew =>
   [['pilot', 16.5], [crew === 'wso' ? 'wso' : 'rio', 26]].map(([id, x]) =>
     `<circle cx="${x}" cy="6" r="2.9"${id === crew ? ' fill="currentColor"' : ''}/>`).join('') + '</svg>';
 
-/* The aircraft's own first cockpit photo; menu.css picks the part of it worth
-   showing. Markup rather than elements, and lazy, so nothing is fetched for a
-   screen that is not open. */
-const photo = ac => {
-  const src = ac.views[0].src, webp = webpOf(src);
-  return `<span class="acphoto ${ac.id}"><picture>` +
-    (webp ? `<source type="image/webp" srcset="${webp}">` : '') +
-    `<img alt="" loading="lazy" decoding="async" width="1920" height="1080" src="${src}"></picture></span>`;
+/* The jet from outside, for the place it is shown in: `wide` is a media query for the
+   whole picture, and the close one stands everywhere else. A jet without any is shown by
+   its own first cockpit photo. Markup rather than elements, and lazy, so nothing is
+   fetched for a screen that is not open. */
+const DESK = '(min-width:900px) and (min-height:600px) and (hover:hover)';
+export const photo = (ac, { wide = '', tall = false, first = false } = {}) => {
+  const x = EXTERIORS[ac.id], base = x ? x.near : ac.views[0].src;
+  const from = (src, on) => {
+    const webp = webpOf(src), q = on ? ` media="${on}"` : '';
+    return (webp ? `<source type="image/webp"${q} srcset="${webp}">` : '') +
+      (on ? `<source${q} srcset="${src}">` : '');
+  };
+  return `<span class="acphoto ${ac.id}${x ? '' : ' panel'}" data-jet="${ac.id}"><picture>` +
+    (x && tall && x.tall ? from(x.tall, '(max-width:640px)') : '') +
+    (x && wide ? from(x.sky, wide) : '') + from(base) +
+    `<img alt="" loading="${first ? 'eager' : 'lazy'}"${first ? ' fetchpriority="high"' : ''} decoding="async" src="${base}"></picture></span>`;
+};
+
+/* "F-14B Tomcat" is a number and a name, and the name is what is set large. Its longest
+   word says how large that can be: see .nick in menu.css. */
+export const nameOf = ac => {
+  const m = /^(\S*\d\S*(?: II)?) (.+)$/.exec(ac.name), nick = m ? m[2] : ac.name;
+  const one = / [IVX]+$/.test(nick);                      // Phantom II stays on one line
+  const len = one ? nick.length : Math.max(...nick.split(' ').map(w => w.length));
+  return (m ? `<span class="desig">${m[1]}</span> ` : '') +
+    `<span class="nick${one ? ' one' : / /.test(nick) ? ' two' : ''}" style="--len:${len}">${nick}</span>`;
 };
 
 const count = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
@@ -145,6 +164,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
 
   const M = {
     screen: 'hangar',
+    lit: null,              // the jet whose picture fills the hangar
     entry: catalogue.find(c => c.module) || catalogue[0],
     seat: '',               // which seat the list is cut down to, '' for both
     isOpen: false,
@@ -179,6 +199,9 @@ export function createMenu(catalogue, onPick, stats, presence) {
       this.draw();
       this.box.scrollTop = 0;
       this.box.focus({ preventScroll: true });
+      this.box.classList.add('enter');          // it comes up once, and not again when a seat is chosen
+      clearTimeout(this.entering);
+      this.entering = setTimeout(() => this.box.classList.remove('enter'), 1100);
     },
     close() {
       this.isOpen = false;
@@ -200,12 +223,17 @@ export function createMenu(catalogue, onPick, stats, presence) {
     draw() {
       this.inner.innerHTML = '';
       this.visitors = null;
-      const run = this.running && this.current();
-      if (run) this.pausedBar(run);
+      this.box.dataset.jet = '';
       const screens = { procs:'renderProcs', privacy:'renderPrivacy' };
       const name = screens[this.screen] || 'renderHangar';
       this.inner.className = 'menuinner at-' + (screens[this.screen] ? this.screen : 'hangar');
       this[name]();
+    },
+
+    /* the bar for a run that is waiting, at the top of whichever screen */
+    waiting(into = this.inner) {
+      const run = this.running && this.current();
+      if (run) this.pausedBar(run, into);
     },
 
     /* ---------------- getting about ----------------
@@ -280,7 +308,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
                skipped: document.querySelectorAll('#board .step.skipped').length };
     },
 
-    pausedBar({ p, entry, done, total, skipped }) {
+    pausedBar({ p, entry, done, total, skipped }, into) {
       const over = total > 0 && done === total;      // nothing to go back for, so no amber
       const bar = el('div', !over ? 'paused' : skipped ? 'paused over part' : 'paused over');
       bar.innerHTML = `<p><b>${p.meta.name}</b><span>${entry.module.name}` +
@@ -289,7 +317,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
       resume.textContent = 'Back to the cockpit';
       resume.onclick = () => this.close();
       bar.appendChild(resume);
-      this.inner.appendChild(bar);
+      into.appendChild(bar);
     },
 
     /* The single amber button on a screen: what to do next. */
@@ -305,11 +333,14 @@ export function createMenu(catalogue, onPick, stats, presence) {
     /* ---------------- screen 1: the hangar ---------------- */
     renderHangar() {
       const sum = stats ? stats.summary() : null;
+      /* the first screen: the pictures, with the words and the way in over them */
+      const line = el('div', 'flightline'), over = el('div', 'over');
+      this.waiting(over);
       const head = el('div', 'menuhead');
       head.classList.add('withmark');
       head.innerHTML =
         '<div class="headtext">' +
-          '<p class="site"><b>SortiePrep</b> DCS cockpit trainer</p>' +
+          '<p class="site"><b>Sortie<i>Prep</i></b> DCS cockpit trainer</p>' +
           '<h1>Choose your aircraft</h1>' +
           '<p class="lede">Every switch works and every dial moves. The checklist ticks itself ' +
           'off, and Show me points to the next control.</p>' +
@@ -321,18 +352,23 @@ export function createMenu(catalogue, onPick, stats, presence) {
           '<img class="mark" alt="Virtual Weapons Academy" title="Virtual Weapons Academy — a good squadron to learn DCS with"' +
           ' width="72" height="68" src=' + JSON.stringify(VWA_1X) +
           ' srcset=' + JSON.stringify(VWA_1X + ' 1x, ' + VWA_2X + ' 2x') + '></a>';
-      this.inner.appendChild(head);
+      over.appendChild(head);
+      line.appendChild(over);
 
       // someone who has been here before gets back to work in one tap
       const last = !this.running && latest(built.flatMap(c => c.module.procedures));
       if (last) {
         const c = built.find(x => x.module.procedures.includes(last));
-        this.inner.appendChild(this.nextUp(c, suggest(inOrder(c.module.procedures)), true));
+        over.appendChild(this.nextUp(c, suggest(inOrder(c.module.procedures)), true));
+        if (!this.lit) this.lit = c.module.id;               // and finds that jet on the screen
       }
 
       const jets = el('div', 'jets');
-      built.forEach(c => jets.appendChild(this.jetCard(c)));
-      this.inner.appendChild(jets);
+      this.cards = built.map((c, i) => this.jetCard(c, i));
+      this.cards.forEach(c => jets.appendChild(c.b));
+      line.appendChild(jets);
+      this.inner.appendChild(line);
+      this.show(this.cards.find(c => c.id === this.lit) || this.cards[0]);
 
       this.notBuilt();
 
@@ -355,12 +391,32 @@ export function createMenu(catalogue, onPick, stats, presence) {
       this.footer();
     },
 
-    jetCard(c) {
+    /* One jet at a time: the one you point at, or reach with the Tab key, has the whole
+       screen, and the rest stand in a row under it. The picture waits until it has been
+       fetched, so there is never a hole. Without a pointer each jet has a picture of its
+       own down the page, and menu.css does not look at any of this. */
+    show(card) {
+      this.lit = card.id;
+      this.cards.forEach(c => c.b.classList.toggle('on', c === card));
+      const img = card.b.querySelector('img');
+      const up = () => {
+        if (this.lit !== card.id || !this.cards.includes(card)) return;
+        this.cards.forEach(c => c.b.classList.toggle('lit', c === card));
+        this.box.dataset.jet = card.id;
+      };
+      if (img && img.decode && !(img.complete && img.naturalWidth)) {
+        img.loading = 'eager';
+        img.decode().then(up, up);
+      } else up();
+    },
+
+    jetCard(c, i) {
       const ac = c.module, all = ac.procedures, done = all.filter(finished).length;
       const b = el('button', 'planecard');
       const seats = seatsOf(ac);
-      b.innerHTML = photo(ac) +
-        `<span class="plate"><b>${ac.name}</b><span class="maker">${c.maker}</span>` +
+      b.innerHTML = photo(ac, { wide: i ? DESK : '(min-width:641px)', tall: !i, first: !i }) +
+        `<span class="big" aria-hidden="true">${nameOf(ac)}</span>` +
+        `<span class="plate"><b>${nameOf(ac)}</b><span class="maker">${c.maker}</span>` +
         `<span class="tag">${count(all.length, 'procedure')}, ` +
           `${seats.length > 1 ? `pilot and ${SEATS[seats.find(s => s !== 'pilot')]} seats` : 'single seat'}</span>` +
         (all.some(rec)       // one segment to a procedure, lit when it has been finished
@@ -370,10 +426,14 @@ export function createMenu(catalogue, onPick, stats, presence) {
       b.onclick = () => {
         this.entry = c;
         this.seat = '';
+        this.lit = ac.id;
         this.step({ aircraft: ac.id });
         this.open('procs');
       };
-      return b;
+      const card = { id: ac.id, b };
+      b.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') this.show(card); });
+      b.addEventListener('focus', () => this.show(card));
+      return card;
     },
 
     /* The rest of the catalogue: one line, opened by whoever wants to know. */
@@ -417,7 +477,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
         'An unofficial, non-commercial fan project. Not affiliated with or ' +
         'endorsed by <b>Eagle Dynamics</b>, <b>Heatblur Simulations</b> or any ' +
         'other developer. The cockpit pictures show their artwork and ' +
-        'are used here to teach switch positions. Those of the other jets are screenshots from <a href="https://chucksguides.com" target="_blank" rel="noopener noreferrer">Chuck\'s Guides</a>.';
+        'are used here to teach switch positions. Those of the other jets, and the jets in the air, are screenshots from <a href="https://chucksguides.com" target="_blank" rel="noopener noreferrer">Chuck\'s Guides</a>.';
       foot.appendChild(note);
 
       /* Where the squadron actually stands: they reviewed it, they did not
@@ -463,7 +523,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
 
     backButton(label) {
       const back = el('button', 'menuback');
-      back.textContent = '\u2190 ' + label;
+      back.innerHTML = '<i aria-hidden="true"></i>' + label;
       back.onclick = () => this.toHangar();
       this.inner.appendChild(back);
     },
@@ -478,12 +538,15 @@ export function createMenu(catalogue, onPick, stats, presence) {
       const run = this.running && this.current();
       const next = run && run.done < run.total ? null : suggest(list);
 
+      this.box.dataset.jet = this.lit = ac.id;
+      this.waiting();
       this.backButton('All aircraft');
 
       const brief = el('div', 'brief');
       const done = ac.procedures.filter(finished).length;
-      brief.innerHTML = photo(ac) +
-        `<div class="menuhead"><h1>${ac.name}</h1>` +
+      /* beside the list it is tall, and the close picture fits; over it, wide, the whole one does */
+      brief.innerHTML = photo(ac, { wide: '(min-width:641px) and (max-width:1080px), (min-width:641px) and (max-height:560px)', first: true }) +
+        `<div class="menuhead"><h1>${nameOf(ac)}</h1>` +
         `<p class="lede">${entry.maker} module. Procedures follow ${ac.source}.</p>` +
         (ac.pictures ? `<p class="lede">Cockpit pictures: ${ac.pictures}.</p>` : '') +
         (ac.procedures.some(rec) ? `<p class="lede">${done} of ${ac.procedures.length} finished.</p>` : '') +
@@ -598,6 +661,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
        What the site keeps, in plain words, with a switch for the one thing that
        is not strictly necessary. */
     renderPrivacy() {
+      this.waiting();
       this.backButton('Back');
 
       const head = el('div', 'menuhead');
@@ -688,9 +752,14 @@ export function createMenu(catalogue, onPick, stats, presence) {
       row.insertBefore(next, row.firstChild);
       row.appendChild(list);
 
+      /* the jet you made ready, in the air */
+      const jet = el('div', 'flown');
+      card.insertBefore(jet, card.firstChild);
+
       let entry = null, p = null;
       stats.onFinish(id => {
         entry = built.find(c => c.module.procedures.some(x => filed.get(x) === id));
+        jet.innerHTML = photo(entry.module, { first: true });
         const all = inOrder(entry.module.procedures);
         p = after(all, all.find(x => filed.get(x) === id));
         next.hidden = !p;

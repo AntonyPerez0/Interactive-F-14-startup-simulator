@@ -12,11 +12,13 @@
 */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { catalogue } from '../src/aircraft/registry.js';
+import { EXTERIORS } from '../src/core/exteriors.js';
 import { PHASES, briefOf } from '../src/core/menu.js';        // the same order and lines as the app
 
 const ROOT = new URL('../', import.meta.url);
 const SITE = 'https://sortieprep.com';
 const check = process.argv.includes('--check');
+const STYLE = readFileSync(new URL('src/core/style.css', ROOT), 'utf8');       // each jet's own colours
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -75,7 +77,8 @@ function landing({ module: ac, maker }) {
   const note = NOTES[ac.id] || { what: ac.pictures ? 'Cockpit pictures: ' + ac.pictures + '.' : '', source: '' };
   const source = `Procedures follow ${ac.source}${note.source}.`;
   const oneSeat = new Set(ac.procedures.map(p => p.meta.crew)).size === 1;
-  const photo = ac.views[0].src;
+  const photo = (EXTERIORS[ac.id] || {}).sky || ac.views[0].src;
+  const colours = new RegExp(`\\[data-jet="${ac.id}"\\]\\{([^}]*)\\}`).exec(STYLE), light = colours ? colours[1] : '--rgb:20 18 16;--hull:#141210;--seam:#35302b';
   const others = built.filter(c => c.module !== ac)
     .map(c => `<a href="/${c.module.id}/">${esc(c.module.name)}</a>`).join(' · ');
 
@@ -109,41 +112,48 @@ ${list.map(p => `      <li><a href="${esc(trainerUrl(ac, p))}">${esc(p.meta.name
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#1b1e20">
+<meta name="theme-color" content="${/--hull:(#\w+)/.exec(light)[1]}">
 <style>
   /* the colours and lettering of src/core/menu.css, in the little this page needs */
+  @font-face{font-family:"Science Gothic";src:url(/assets/fonts/science-gothic.woff2) format("woff2");font-weight:400 700;font-display:swap}
+  @font-face{font-family:"Archivo";src:url(/assets/fonts/archivo.woff2) format("woff2");font-weight:400 700;font-display:swap}
+  :root{${light};--side:clamp(20px,5vw,72px)}
   *{box-sizing:border-box}
-  body{margin:0;background:#1b1e20;color:#c6ccce;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-  main{max-width:820px;margin:0 auto;padding:28px 20px 56px}
-  a{color:#eceee9;text-underline-offset:3px}
-  a:focus-visible{outline:3px solid #eceee9;outline-offset:2px}
-  .site{margin:0 0 16px;font-size:14px;color:#979fa2}
-  .photo{display:block;overflow:hidden;aspect-ratio:21/9;border:1px solid #474e53;border-radius:4px;background:#0d0f10}
-  .photo img{display:block;width:100%;height:auto}
-  h1,h2,.cta{font-family:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow",Impact,system-ui,sans-serif}
-  h1{margin:20px 0 8px;font-size:38px;line-height:1.05;letter-spacing:.03em;text-transform:uppercase;color:#eceee9}
+  body{margin:0;background:var(--hull);color:#d2cabe;font:16px/1.55 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  main{padding:0 var(--side) 56px}
+  a{color:#f8f2e8;text-underline-offset:4px}
+  a:focus-visible{outline:3px solid #f8f2e8;outline-offset:3px}
+  header{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:min(78vh,720px);margin:0 calc(-1*var(--side)) 34px;padding:24px var(--side) 0}
+  .photo{position:absolute;inset:0;overflow:hidden}
+  .photo img{display:block;width:100%;height:100%;object-fit:cover}
+  .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgb(var(--rgb)) 0,rgb(var(--rgb)/.8) 22%,rgb(var(--rgb)/0) 62%),linear-gradient(180deg,rgb(var(--rgb)/.7) 0,rgb(var(--rgb)/0) 24%)}
+  .site,h1,.lead{position:relative;color:#f8f2e8}
+  .site{margin:0 0 auto;font-size:14px}
+  .site a{display:inline-block;margin-right:10px;padding:8px 0;text-decoration:none}
+  .site a,h1,h2{font-family:"Science Gothic","Arial Black",Arial,sans-serif;text-transform:uppercase}
+  .site a{font-size:20px;font-weight:700}
+  h1{margin:120px 0 14px -.03em;font-weight:600;font-size:clamp(42px,8.4vw,124px);line-height:.96;letter-spacing:-.025em}
   p{margin:0 0 10px;max-width:68ch}
-  .cta{display:inline-block;margin:8px 0 6px;padding:12px 20px;border-radius:3px;background:#f2b134;color:#191407;
-       font-size:18px;font-weight:700;text-decoration:none}
-  .cta:hover{background:#ffc552}
-  h2{margin:22px 0 0;padding:9px 16px;border:1px solid #474e53;border-bottom-color:#0a0c0d;border-radius:4px 4px 0 0;
-     background:#101213;color:#eceee9;font-size:17px;letter-spacing:.06em;text-transform:uppercase}
-  .procs{list-style:none;margin:0;padding:0;border:1px solid #474e53;border-top:0;border-radius:0 0 4px 4px;background:#25292c}
-  .procs li{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 16px;padding:10px 16px}
-  .procs li+li{border-top:1px solid #30353a}
-  .procs a{font-weight:600}
+  .cta{display:inline-block;margin:12px 0 6px;padding:14px 24px;border-radius:2px;background:#f5b32e;color:#1c1405;font-size:18px;font-weight:700;text-decoration:none}
+  .cta:hover{background:#ffc658}
+  h2{margin:38px 0 8px;font-size:24px;line-height:1.2;font-weight:500;color:#f8f2e8}
+  .procs{list-style:none;margin:0;padding:0;max-width:900px}
+  .procs li{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 16px;padding:13px 0;border-top:1px solid var(--seam)}
+  .procs a{font-size:17px;font-weight:600;text-decoration:none}
+  .procs a:hover{text-decoration:underline}
   .procs p{grid-column:1/-1;margin:0;font-size:14.5px}
-  .procs span{grid-column:2;grid-row:1;color:#c6ccce;font-size:14.5px;white-space:nowrap}
-  .fine{font-size:13.5px;color:#979fa2;margin-top:24px}
-  @media (max-width:600px){h1{font-size:29px}.procs a{display:inline-block;padding:4px 0}}
+  .procs span{grid-column:2;grid-row:1;font-size:14.5px;white-space:nowrap}
+  .fine{font-size:14px;color:#aaa195;margin-top:28px}
 </style>
 </head>
 <body>
 <main>
-  <p class="site"><a href="/">SortiePrep</a> DCS cockpit trainer</p>
+<header>
   <picture class="photo"><source type="image/webp" srcset="/${photo.replace(/\.jpg$/, '.webp')}"><img
-    src="/${photo}" width="1920" height="1080" alt="The ${esc(ac.name)} front panel"></picture>
+    src="/${photo}" width="1920" height="1080" alt="${EXTERIORS[ac.id] ? `The ${esc(ac.name)} in the air` : `The ${esc(ac.name)} front panel`}"></picture>
+  <p class="site"><a href="/">SortiePrep</a> DCS cockpit trainer</p>
   <h1>${esc(ac.name)}</h1>
+</header>
   <p>${esc(maker)} module. ${esc(note.what)} ${esc(LIVE)}</p>
   <p>${esc(summary(ac))}. ${esc(source)}</p>
   <p><a class="cta" href="${esc(trainerUrl(ac))}">Open the ${esc(ac.name)} trainer</a></p>

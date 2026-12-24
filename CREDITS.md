@@ -33,6 +33,21 @@ hotspots in `src/aircraft/fa18c/controls.js` were re-measured against the
 photographs; swapping imagery again means re-measuring, with no procedure,
 system or test changes.
 
+### The jets in the air
+
+The pictures of the jets from outside, on the screens before the cockpit and on the
+pages about each aircraft (`assets/ext/`), are DCS World screenshots from
+**[Chuck's Guides](https://chucksguides.com)** as well, cropped for the screen. In the
+F-14B's the sky has been carried on above and to the left, to make room for the title.
+
+## Lettering
+
+**Science Gothic** (The Science Gothic Project Authors) and **Archivo** (The Archivo Project
+Authors), both under the SIL Open Font License 1.1, cut down to the characters used here.
+The licences are beside the files in `assets/fonts/`.
+
+## More cockpit imagery
+
 ### The other cockpits
 
 The cockpit pictures of the jets below are DCS World screenshots taken by **Chuck** for
