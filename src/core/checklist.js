@@ -673,7 +673,7 @@ export function createChecklist(sim, ac) {
         rows.push([S.eng.L === S.eng.R ? 'Engine' : 'Engines', S.eng.L.lit || S.eng.R.lit ? 'still running' : S.eng.L.n2 >= 1 || S.eng.R.n2 >= 1 ? 'running down' : S.eng.L === S.eng.R ? 'run down' : 'both run down',
                    S.eng.L.lit || S.eng.R.lit]);
       else
-        rows.push(['Fuel remaining', Math.round(S.fuel) + ' lb', false]);
+        rows.push(['Fuel remaining', Math.round(S.fuel) + (S.air.metric ? ' L' : ' lb'), false]);
       if (res && res.best != null) {
         const b = Math.floor(res.best / 60) + ':' + String(Math.floor(res.best % 60)).padStart(2, '0');
         rows.splice(1, 0, ['Best clean run', b, false]);
