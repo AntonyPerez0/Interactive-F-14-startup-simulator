@@ -46,6 +46,7 @@
 [data-jet="f15e"]{--rgb:21 20 15;--hull:#15140f;--panel:#222018;--plate-hi:#312e23;--placard:#0d0c08;--ink:#0b0a07;--seam:#363327;--seam-hi:#625d49}
 [data-jet="f4e"]{--rgb:23 16 13;--hull:#17100d;--panel:#261b16;--plate-hi:#352720;--placard:#0e0907;--ink:#0b0705;--seam:#3a2a22;--seam-hi:#6a5245}
 [data-jet="mig21"]{--rgb:22 18 24;--hull:#161218;--panel:#231d26;--plate-hi:#322a36;--placard:#0e0b10;--ink:#0b090c;--seam:#372e3b;--seam-hi:#61546a}
+[data-jet="av8b"]{--rgb:18 19 20;--hull:#121314;--panel:#1d1f20;--plate-hi:#2c2e2f;--placard:#0b0c0d;--ink:#090a0a;--seam:#313435;--seam-hi:#565b5d}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 /* dvh tracks the browser chrome as it hides and shows; % does not */
