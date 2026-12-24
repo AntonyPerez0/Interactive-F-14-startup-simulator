@@ -1,0 +1,18 @@
+{
+ "controls": {
+  "canopyLock": { "box": [1318, 98, 134, 176] },
+  "canopySeal": { "box": [1214, 46, 104, 136] },
+  "gearLever": { "box": [1448, 430, 92, 196] },
+  "gearLock": { "box": [1440, 296, 162, 122] },
+  "lightSw": { "box": [1248, 326, 54, 178] },
+  "sauStab": { "box": [1356, 800, 46, 44] },
+  "gearBrake": { "box": [678, 386, 56, 128] },
+  "afbSw": { "box": [758, 370, 60, 128] },
+  "apuSw": { "box": [758, 508, 60, 130] },
+  "fireExt": { "box": [838, 498, 60, 126] },
+  "ailBoost": { "box": [1066, 796, 96, 88] },
+  "secondAfb": { "box": [1098, 884, 100, 82] },
+  "chuteOut": { "box": [820, 200, 56, 48] }
+ },
+ "gauges": ["gearLts", "stabLt"]
+}

@@ -58,5 +58,14 @@ export const LINES = {
   "pilot|ground power is on.": "assets/voice/dc83d32df4.mp3",
   "pilot|ready to taxi.": "assets/voice/3cdb3774f8.mp3",
   "pilot|starting the right one first.": "assets/voice/96057c1ca5.mp3"
+ },
+ "mig21": {
+  "ground|Tower. Cleared to start.": "assets/voice/fe5fa09b4b.mp3",
+  "ground|Tower. Cleared to taxi, runway zero nine.": "assets/voice/a9501b5dd8.mp3",
+  "ground|air and radar coolant are full.": "assets/voice/b572379569.mp3",
+  "ground|chocks are in.": "assets/voice/9fafd6c2a5.mp3",
+  "ground|chocks are out.": "assets/voice/08d934b3fe.mp3",
+  "ground|power is off the jet.": "assets/voice/c582b5329a.mp3",
+  "ground|power is on the jet.": "assets/voice/01195a827b.mp3"
  }
 };

@@ -33,6 +33,22 @@ hotspots in `src/aircraft/fa18c/controls.js` were re-measured against the
 photographs; swapping imagery again means re-measuring, with no procedure,
 system or test changes.
 
+### The jets in the air
+
+The pictures of the jets from outside, on the screens before the cockpit and on the
+pages about each aircraft (`assets/ext/`), are DCS World screenshots from
+**[Chuck's Guides](https://chucksguides.com)** as well, cropped for the screen. In some
+the sky or the ground has been carried on past the edge, to make room for the words
+(`tools/make-ext.py`). The picture that goes with a shared link is made from one of them.
+
+## Lettering
+
+**Science Gothic** (The Science Gothic Project Authors) and **Archivo** (The Archivo Project
+Authors), both under the SIL Open Font License 1.1, cut down to the characters used here.
+The licences are beside the files in `assets/fonts/`.
+
+## More cockpit imagery
+
 ### The other cockpits
 
 The cockpit pictures of the jets below are DCS World screenshots taken by **Chuck** for
@@ -46,6 +62,7 @@ or any of them would rather they were not here, contact the site owner and they 
 - **A-10C II Warthog** (Eagle Dynamics module), from Chuck's DCS A-10C guide, Parts 4-6 and 10. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 - **F-15E Strike Eagle** (RAZBAM module), from Chuck's DCS F-15E guide, Parts 4-6, 10 and 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 - **F-4E Phantom II** (Heatblur module), from Chuck's DCS F-4E guide, Parts 4-6 and 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
+- **MiG-21bis Fishbed** (Magnitude 3 module), from Chuck's DCS MiG-21bis guide, Parts 3 to 10. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 <!-- jets:end -->
 
 ### The moving switches and instruments

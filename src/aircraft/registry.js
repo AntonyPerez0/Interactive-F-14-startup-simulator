@@ -14,8 +14,9 @@ import f16c from './f16c/index.js';
 import f4e from './f4e/index.js';
 import a10c2 from './a10c2/index.js';
 import f15e from './f15e/index.js';
+import mig21 from './mig21/index.js';
 
-export const aircraft = [f14b, fa18c, f16c, f4e, a10c2, f15e];
+export const aircraft = [f14b, fa18c, f16c, f4e, a10c2, f15e, mig21];
 
 export const catalogue = [
   /* ---------------- modern jets ---------------- */
@@ -32,7 +33,7 @@ export const catalogue = [
   { id:'aj37',  cat:'Modern jets', name:'AJS-37 Viggen',        maker:'Heatblur' },
 
   /* ---------------- cold war jets ---------------- */
-  { id:'mig21', cat:'Cold War jets', name:'MiG-21bis',          maker:'Magnitude 3' },
+  { id:'mig21', cat:'Cold War jets', name:'MiG-21bis Fishbed',         maker:'Magnitude 3', module:mig21 },
   { id:'f5e',   cat:'Cold War jets', name:'F-5E Tiger II',      maker:'Eagle Dynamics' },
   { id:'mig19', cat:'Cold War jets', name:'MiG-19P Farmer',     maker:'RAZBAM' },
   { id:'f86f',  cat:'Cold War jets', name:'F-86F Sabre',        maker:'Eagle Dynamics' },

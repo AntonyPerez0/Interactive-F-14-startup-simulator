@@ -173,8 +173,14 @@ def main():
     # reach; the menu copes with it being absent
     html = re.sub(r'<!-- about:start[\s\S]*?<!-- about:end -->\s*', '', html)
 
+    # the lettering goes in with the styles, so there is nothing to fetch ahead
+    html = re.sub(r'<link rel="preload"[^>]*>\s*', '', html)
+
+    def styles(rel):
+        return re.sub(r'url\(\.\./\.\./(assets/fonts/[\w-]+\.woff2)\)', lambda f: 'url(data:font/woff2;base64,%s)'
+                      % base64.b64encode((ROOT / f.group(1)).read_bytes()).decode(), (ROOT / rel).read_text())
     html = re.sub(r'<link rel="stylesheet" href="(src/core/[^"]+\.css)">',
-                  lambda m: '<style>\n' + (ROOT / m.group(1)).read_text() + '\n</style>', html)
+                  lambda m: '<style>\n' + styles(m.group(1)) + '\n</style>', html)
     html = html.replace('<script type="module" src="src/core/app.js"></script>',
                         '<script>\n' + body + '\n</script>')
 

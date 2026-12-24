@@ -5,6 +5,10 @@ export const $$ = sel => Array.from(document.querySelectorAll(sel));
    phone on its side is wider than most tablets but only 400 px tall. */
 export const smallScreen = () => window.innerWidth <= 820 || window.innerHeight <= 500;
 
+/* Words that stay together at the end of a line: a figure with its unit, and a dot with
+   the word before it. */
+export const glue = s => s.replace(/(\d) (?=°C|(psi|kt|ft|nm|NM|lb)\b)/g, '$1\u00a0').replace(/ \u00b7 /g, '\u00a0\u00b7 ');
+
 /* Media queries, for places where there may not be any (the tests). */
 export const media = q => typeof matchMedia === 'function' && matchMedia(q).matches;
 

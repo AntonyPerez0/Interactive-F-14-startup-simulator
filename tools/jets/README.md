@@ -85,6 +85,9 @@ Rules the tests hold you to:
 
 `strip` is the line of figures under the picture, `cautions` the lamps named beside it. `kneeboard` is a list of pages, `rows` of two and a `foot`.
 
+A jet whose dials are metric has `air: { metric: true }` in its systems file: the line of figures under the picture then gives km/h, metres and m/s. The sheet and the state stay in
+knots, feet and ft/min whatever the dials say (1 km/h = 0.54 kt, 1 m = 3.28 ft, 1 m/s = 197 ft/min); the words of the steps are in what the pilot reads.
+
 ## What it sounds like
 
 `sound` in the sheet, and it may be left out: then it sounds like a middling modern jet. It holds only what is different from `BASE` in
