@@ -63,6 +63,19 @@ add another. Switch positions in a cold jet that the source does not show are a 
 
 From Chuck's DCS F-16C guide, Parts 4-6 and 11.
 
+### A-10C II Warthog
+
+| phase | crew | procedure | steps |
+|---|---|---|---|
+| startup | Pilot | Cold start | 62 |
+| takeoff | Pilot | Taxi and takeoff | 20 |
+| landing | Pilot | Landing · 360 pattern | 15 |
+| combat | Pilot | GAU-8 gun run | 15 |
+| combat | Pilot | AIM-9 Sidewinder | 12 |
+| shutdown | Pilot | Shutdown | 30 |
+
+From Chuck's DCS A-10C guide, Parts 4-6 and 10.
+
 ### F-4E Phantom II
 
 | phase | crew | procedure | steps |

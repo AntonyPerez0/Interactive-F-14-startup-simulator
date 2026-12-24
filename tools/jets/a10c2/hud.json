@@ -1,0 +1,8 @@
+{
+ "controls": {
+  "masterCaution": {"box": [859, 545, 92, 50]},
+  "ufcEnt": {"box": [776, 549, 55, 41]},
+  "ufcSel": {"box": [1043, 544, 38, 66]}
+ },
+ "gauges": ["hudG", "indexer", "frontLts", "accel", "stbyCompass"]
+}

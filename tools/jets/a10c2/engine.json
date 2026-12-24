@@ -1,0 +1,3 @@
+{ "controls": {
+    "fuelTest": { "box": [1654, 686, 58, 54] } },
+  "gauges": ["ittL", "ittR", "fanL", "fanR", "coreL", "coreR", "ffL", "ffR", "oilL", "oilR", "apuRpmG", "apuEgtG", "hydLG", "hydRG", "fuelG"] }

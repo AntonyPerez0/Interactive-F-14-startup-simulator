@@ -1350,7 +1350,7 @@ function paintBar() {
 let did = false;                      // the switch that did it is still being looked at
 function frame(now) {
   requestAnimationFrame(frame);    // first, so one bad frame cannot be the last
-  const dt = (now - last) / 1000;
+  const dt = Math.max(0, now - last) / 1000;      // the first frame can be stamped a hair before the script ran
   last = now;
   if (!menu.isOpen) {              // the run waits while you are in the menu
     sim.tick(dt);
