@@ -198,36 +198,47 @@ export function createAudio(profile, lines = {}) {
     o.stop(t0 + dur + 0.05);
   }
 
-  /* The Sidewinder growl is amplitude modulated noise, which is what it
-     actually is: a rough tone that tightens as the seeker sees the target. */
+  /* What a Sidewinder's seeker says in the headset. Looking, it growls: rough noise, low. On
+     something hot it sings: higher, smooth, hardly wavering. It goes on for as long as
+     the seeker looks, half a minute at times, so it is under the engines' own level
+     and steps back once it has been noticed. */
+  const SEEKER = { growl: 0.90, lock: 0.036 };       // narrow noise needs far more than a tone to be as loud
   let growl = null;
-  function startGrowl(locked) {
-    if (!on || !ctx) return;
-    stopGrowl();
-    const o = ctx.createOscillator();
-    const { lfo, gate } = chopper(locked ? 92 : 34);   // tightens on lock
-    const g = ctx.createGain();
-    const lp = ctx.createBiquadFilter();
-
-    o.type = 'sawtooth';
-    o.frequency.value = locked ? 420 : 210;
+  function startGrowl(kind) {
+    const t = now(), lock = kind === 'lock', g = ctx.createGain(), ease = ctx.createGain(), waver = ctx.createGain(), lp = ctx.createBiquadFilter();
+    const tone = (type, freq) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq; return o; };
     lp.type = 'lowpass';
     lp.frequency.value = 1400;                // keep it out of the harsh band
-
     g.gain.value = 0;
-    o.connect(lp).connect(gate).connect(g).connect(master);
-    o.start(); lfo.start();
-    ramp(g.gain, locked ? 0.45 : 0.34, 0.08);
-    growl = { o, lfo, g };
+    ease.gain.setValueAtTime(1, t + 2.5);
+    ease.gain.linearRampToValueAtTime(0.5, t + 7);
+
+    const wave = tone('sine', lock ? 11 : 27), depth = ctx.createGain();
+    waver.gain.value = lock ? 0.9 : 0.6;
+    depth.gain.value = lock ? 0.1 : 0.4;
+    wave.connect(depth).connect(waver.gain);
+
+    const from = [wave];
+    if (lock) from.push(tone('triangle', 640), tone('triangle', 644));
+    else {
+      const rasp = ctx.createBufferSource(), body = ctx.createBiquadFilter();
+      rasp.buffer = noiseBuf; rasp.loop = true;
+      body.type = 'bandpass'; body.frequency.value = 330; body.Q.value = 1.6;
+      rasp.connect(body).connect(lp);
+      from.push(rasp);
+    }
+    from.slice(1).forEach(n => { if (n.frequency) n.connect(lp); });
+    lp.connect(waver).connect(ease).connect(g).connect(master);
+    from.forEach(n => n.start());
+    ramp(g.gain, SEEKER[kind], 0.3);
+    growl = { kind, from, g };
   }
   function stopGrowl() {
     if (!growl) return;
-    const { o, lfo, g } = growl;
+    const { from, g } = growl;
     growl = null;
-    try {
-      ramp(g.gain, 0, 0.12);
-      o.stop(now() + 0.2); lfo.stop(now() + 0.2);
-    } catch (e) { /* already stopped */ }
+    ramp(g.gain, 0, 0.12);
+    from.forEach(n => { try { n.stop(now() + 0.2); } catch (e) { /* already stopped */ } });
   }
 
   const voices = {
@@ -369,7 +380,7 @@ export function createAudio(profile, lines = {}) {
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && on) wake();
-      if (document.visibilityState === 'hidden' && jet) jet.set(null);
+      if (document.visibilityState === 'hidden' && jet) { jet.set(null); stopGrowl(); }
     });
   }
 
@@ -412,6 +423,12 @@ export function createAudio(profile, lines = {}) {
     engines(state) { if (on && ctx) jet.set(state); },
 
     play(name) { if (on && ctx && voices[name]) voices[name](); },
-    growl(state) { if (!on || !ctx) return; state ? startGrowl(state === 'lock') : stopGrowl(); },
+    /* 'growl', 'lock' or null, as often as you like: what it is now, not what has changed. So it
+       comes back with the sound, and it can never be left on. */
+    growl(kind) {
+      if (!on || !ctx || (growl ? growl.kind : null) === (kind || null)) return;
+      stopGrowl();
+      if (kind) startGrowl(kind);
+    },
   };
 }

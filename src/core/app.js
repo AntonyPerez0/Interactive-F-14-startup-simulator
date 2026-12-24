@@ -137,7 +137,6 @@ const recall = k => { try { return localStorage.getItem(k); } catch (e) { return
 
 /* ---------------- procedures, chosen from the home screen ---------------- */
 const A = createAudio(profileOf(ac.sound, sim.S.eng.E ? ['E'] : ['L', 'R']), LINES[ac.id]);
-let lastSeeker = null;
 
 /* What a control sounds like depends on what it is. A rotary detent, a covered
    guard and a throttle lever are three different noises in the real cockpit. */
@@ -1406,9 +1405,7 @@ function frame(now) {
   if (A.on) A.engines(menu.isOpen ? null : soundState(ac, S));
 
   // the Sidewinder seeker, if one is looking
-  const seeker = S.sw.weaponSel === 'sw' && S.sw.masterArm === 'on'
-    ? (S.sw.cageSeam === 'seam' ? 'lock' : 'growl') : null;
-  if (seeker !== lastSeeker) { A.growl(seeker); lastSeeker = seeker; }
+  A.growl(!menu.isOpen && ac.seeker ? ac.seeker(S) : null);
 }
 requestAnimationFrame(frame);
 

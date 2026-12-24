@@ -1478,7 +1478,7 @@ head('Knob detents');
     ok('the bed follows the engines', /if \(A\.on\) A\.engines\(menu\.isOpen \? null : soundState\(ac, S\)\)/.test(app));
     ok('and is silent in a cold jet', soundState(jets[0], createSim(jets[0]).S).power === false && /power: !!S\.power/.test(state));
     ok('muted, or on a page nobody looks at, the jet stands still too',
-       /if \(!want\) \{ stopGrowl\(\); if \(jet\) jet\.set\(null\); \}/.test(au) && /visibilityState === 'hidden' && jet\) jet\.set\(null\)/.test(au));
+       /if \(!want\) \{ stopGrowl\(\); if \(jet\) jet\.set\(null\); \}/.test(au) && /visibilityState === 'hidden' && jet\) \{ jet\.set\(null\); stopGrowl\(\); \}/.test(au));
   }
 
   // the things that make it a project rather than a file

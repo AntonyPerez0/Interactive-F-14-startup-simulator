@@ -53,6 +53,7 @@ export default {
   onChange:  systems.onChange,
   tick:      systems.tick,
   hear:      systems.hear,
+  seeker:    systems.seekerTone,
 
   /* aircraft-specific extras the UI can call */
   radio:     systems.radio,
