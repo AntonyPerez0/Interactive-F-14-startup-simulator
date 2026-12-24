@@ -501,7 +501,7 @@ head('Saved progress');
     setItem: (k, v) => store.set(k, String(v)),
     removeItem: k => store.delete(k),
   };
-  const { createStats, mmss } = await import('../src/core/stats.js');
+  const { createStats, mmss, statId } = await import('../src/core/stats.js');
   const ST = createStats();
 
   ok('storage is available', ST.available);
@@ -533,6 +533,12 @@ head('Saved progress');
   // survives a reload
   const ST2 = createStats();
   ok('progress persists', ST2.of('pilot-start').best === 450);
+
+  // five aircraft have a 'cold-start': one flown must not tick the others
+  ok('each aircraft keeps its own record', statId('f16c', 'cold-start') !== statId('f15e', 'cold-start')
+     && statId('f16c', 'cold-start') !== statId('fa18c', 'cold-start'));
+  ok('times set before that are still found', statId('fa18c', 'cold-start') === 'cold-start'
+     && statId('f14b', 'pilot-start') === 'pilot-start');
 
   ST2.clear();
   ok('clearing wipes it', ST2.of('pilot-start') === null);

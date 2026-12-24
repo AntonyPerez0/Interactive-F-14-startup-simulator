@@ -11,7 +11,7 @@
    a dial is for its width, `c` where its needle turns.
    ============================================================ */
 import { art } from './wfront.art.js';
-import { UFC, fuelDrums, mpd, strip, ufc, wModeLts } from './glass.js';
+import { fuelDrums, mpd, strip, ufc, wModeLts } from './glass.js';
 import * as own from '../systems.js';
 
 const view = 'wfront', RAD = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r1 = v => Math.round(v * 10) / 10;
@@ -21,7 +21,7 @@ const inst = o => ({ view, kind: 'inst', art, ...o });
 
 /* ---------------- what is drawn with light ---------------- */
 /* a little of the clean glass goes over a picture again: the map and the horizon are no brighter than in the photo */
-const VEIL = { tsd: .24, adi: .16, tpod: .1 };
+const VEIL = { tsd: .1, adi: .16, tpod: .1 };
 const displays = [['OL', 'OUTER LEFT MPCD'], ['IL', 'INNER LEFT MPD'], ['IR', 'INNER RIGHT MPD'], ['OR', 'OUTER RIGHT MPCD']].map(([D, name]) => {
   const g = mpd({ id: 'mpd' + D, view, name, D, art, face: 'mpd' + D });
   return { ...g, draw(c, d, A) { g.draw(c, d, A); if (VEIL[d.p]) { c.save(); c.globalAlpha = VEIL[d.p]; A.face('mpd' + D); c.restore(); } } };
@@ -38,28 +38,9 @@ const wStrip = { ...base, art, x: 655, y: 316, w: 745, h: 66, draw(c, d, A) {
   LAMPS.forEach((n, i) => { if (d.on[i] === '1') A.put(n); });
 } };
 
-/* A/A is the photo's own; the other three are written like it */
-const modes = wModeLts({ id: 'wModeLts', view, name: 'MASTER MODE LIGHTS, REAR' });
-const mode = { ...modes, art, draw(c, d, A) {
-  A.face('modeAA');
-  ['', 'A/G', 'NAV', 'INST'].forEach((w, i) => {
-    if (d.on[i] !== '1') return; if (!i) return A.put('aa');
-    const y = [920, 932.6, 944.8][i - 1], x = n => 654.2 + (n - (w.length - 1) / 2) * 4.9;
-    soft(c, [639, y - 6, 30, 12], c => {
-      const g = c.createRadialGradient(654.2, y, 1, 654.2, y, 10); g.addColorStop(0, 'rgba(120,52,14,.2)'); g.addColorStop(1, 'rgba(120,52,14,0)'); c.fillStyle = g; c.fillRect(642, y - 4, 24, 8);
-      [...w].forEach((ch, n) => letter(c, ch, x(n), y, ch === '/' ? 2.6 : 3.3, 4.6, 'rgb(156,116,90)', .62));
-    }, 1.6);
-  });
-} };
+const mode = wModeLts({ id: 'wModeLts', view, name: 'MASTER MODE LIGHTS, REAR', art, face: 'modeAA' });
 
-const screen = ufc({ id: 'wUfcG_wfront', view, deco: true, rear: true, art, face: 'ufcGlass' });
-const wUfc = { ...screen, y: screen.y - 3, h: screen.h + 3, draw(c, d, A) {
-  screen.draw(c, d, A);
-  /* the letters are no brighter than in the photo: a little of the glass goes over them again */
-  if (d.l) { c.globalAlpha = .4; A.face('ufcGlass'); c.globalAlpha = 1; }
-  else for (const q of UFC.wfront) { path(c, [[q[0][0] - 1, q[0][1] - 1], [q[1][0], q[1][1] - 1], [q[3][0], q[3][1] + 1.6], [q[2][0] - 1, q[2][1] + 1.6]]); c.fillStyle = 'rgba(5,4,5,.42)'; c.fill(); }          // the red glass without its light
-} };
-
+const wUfc = ufc({ id: 'wUfcG_wfront', view, deco: true, rear: true, art, face: 'ufcGlass' });
 /* what is drawn on a dial is drawn no finer than the photo round it, or it stands out as soon as one looks closely */
 let pad;
 function soft(c, [x, y, w, h], paint, k = 1.4) {
@@ -106,9 +87,6 @@ const fuel = inst({ id: 'wFuel', name: 'FUEL QUANTITY, REAR', x: 1209, y: 888, w
     A.face('fuel');
     soft(c, [1236, 942, 32, 14], c => {
       drums.draw(c, { on: 1, total: d.total, left: 0, right: 0 }, A);
-      /* the wheels are dark, and darker at the edges of their window */
-      const g = c.createLinearGradient(0, 943.6, 0, 954.4); for (const [p, a] of [[0, .8], [.25, .3], [.5, .2], [.8, .3], [1, .75]]) g.addColorStop(p, `rgba(12,12,11,${a})`);
-      c.fillStyle = g; c.fillRect(1238, 943.6, 28, 10.8);
     });
     turned(c, FUEL.c, d.a, { home: FUEL.home, put: () => A.put('fuelN') }, 20);
   },

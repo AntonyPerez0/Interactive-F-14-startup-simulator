@@ -31,10 +31,8 @@ function needle(c, { p, X, Y, from, to, w, tip }, deg, ink) {
   c.fillStyle = ink; c.fill();
 }
 
-/* ---------------- the counters ----------------
-   The flag hangs over the L of LEFT, as on page 177, its upper corner just behind the frame. */
-const drums = fuelDrums({ id: 'fuelG_right', view: 'right', deco: true, left: [[98, 284], [134, 261], [104, 300.5], [141, 278.5]], right: [[181, 229.3], [218.5, 207.3], [187.5, 247.3], [224.8, 226]],
-  flag: [[83, 219.5], [93.5, 213.2], [94.5, 251], [105, 244.7]] });
+/* ---------------- the counters ---------------- the flag's upper corner is just behind the frame */
+const drums = fuelDrums({ id: 'fuelG_right', view: 'right', deco: true });
 const WINDOW = [[85.6, 217.2], [108, 200], [170, 162], [184, 160], [229, 228], [226, 238], [106.4, 303], [103, 296]];
 
 /* the switches of the ENGINE panel: [cut-out, control, where the photo has it]. The left ones stand in front of the right ones */

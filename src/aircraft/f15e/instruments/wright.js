@@ -11,7 +11,7 @@
    ============================================================ */
 import { art } from './wright.art.js';
 import { angleOf } from '../../kit/dials.js';
-import { failLts, FAILLTS, AMBER } from './glass.js';
+import { failLts } from './glass.js';
 import * as own from '../systems.js';
 
 const view = 'wright', RAD = Math.PI / 180;
@@ -60,26 +60,7 @@ const ufcPwr = deco({ id: 'wUfcPwr_wright', name: 'UFC BRIGHTNESS KNOB, REAR', x
   draw(c, d, A) { if (Math.abs(d.a) > .2) A.put('brt', { rot: d.a }); },
   read: S => S.sw.wUfcPwr });
 
-/* ---------------- the FAIL lights ----------------
-   The letters are printed on the dark caps, and the lamp lights those: a plain narrow sans, two thirds of the
-   cap's width. So they are drawn where the photo has them, on a cap of 600 by 333. */
-const FAIL = [[[222, 95], [160, 95], [160, 230]], [[160, 156], [214, 156]], [[261, 240], [308, 95], [353, 240]], [[280, 188], [336, 188]], [[376, 95], [376, 230]], [[411, 95], [411, 230], [478, 230]]];
-const letters = c => { c.beginPath(); FAIL.forEach(l => l.forEach(([x, y], n) => n ? c.lineTo(x, y) : c.moveTo(x, y))); };
-const failLt = failLts({ id: 'wFailLts', view, name: 'ICS, RWR AND EWWS FAIL LIGHTS' });
-failLt.draw = (c, d) => FAILLTS.wright.forEach(([a, b, e, f], i) => {
-  if (d.on[i] !== '1') return;
-  c.save();
-  path(c, [a, b, f, e]); c.fillStyle = 'rgb(6,7,7)'; c.fill(); c.clip();
-  c.transform((b[0] - a[0]) / 600, (b[1] - a[1]) / 600, (e[0] - a[0]) / 333, (e[1] - a[1]) / 333, ...a);
-  c.lineCap = 'butt'; c.lineJoin = 'miter'; c.miterLimit = 3;
-  letters(c);
-  c.strokeStyle = 'rgba(255,200,30,.05)'; for (const w of [70, 54, 40, 30]) { c.lineWidth = w; c.stroke(); }         // the glow round them
-  c.beginPath(); c.rect(0, 84, 600, 152); c.clip();                // the feet of the A are cut level
-  letters(c); c.strokeStyle = AMBER; c.lineWidth = 17; c.stroke();
-  c.restore();
-});
-
 export const gauges = [
-  failLt,
+  failLts({ id: 'wFailLts', view, name: 'ICS, RWR AND EWWS FAIL LIGHTS' }),
   oxyPsi, oxyFlow, ufcPwr,
 ];

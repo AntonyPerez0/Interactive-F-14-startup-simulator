@@ -152,30 +152,18 @@ const sel = { id: 'fuelSel_front', view, kind: 'inst', deco: true, name: 'FUEL Q
   },
   read: S => S.sw.fuelSel };
 
-/* a lit word is painted as the A/A lit in this photo: small, warm, a little below the middle of its cap */
-const modes = glass.caps({ art, view, id: 'modeLts', name: 'MASTER MODE LIGHTS', none: 'dark', items: own.MODES.map(([k, w], i) => ({ k, w, q: glass.MODELTS.front[i] })) });
-const modeWords = { ...modes, draw(c, d) {
-  c.save(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = 'bold 9px Arial, Helvetica, "Liberation Sans", sans-serif'; c.fillStyle = 'rgb(255,238,206)'; c.shadowColor = 'rgba(255,170,80,.55)'; c.shadowBlur = 2;
-  own.MODES.forEach(([, w], i) => { if (d.on[i] !== '1') return; const q = glass.MODELTS.front[i], x = (q[0][0] + q[1][0]) / 2 + .6, wide = [...w].map(t => c.measureText(t).width + .9); let at = -(wide.reduce((a, b) => a + b, 0) - .9) / 2; c.save(); c.translate(x, 597.4); [...w].forEach((t, j) => { c.fillText(t, at, 0); at += wide[j]; }); c.restore(); });
-  c.restore();
-} };
 const lit = { art, view };
-/* these displays are dimmer in this photo than in the ones they are worked in: a thin veil over the glass brings them to it */
-const veil = (g, windows, ink) => ({ ...g, draw(c, d, A) { g.draw(c, d, A); c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = ink(d); for (const [a, b, l, r] of windows) { path(c, [a, b, r, l]); c.fill(); } c.restore(); } });
-const ufcFront = glass.ufc({ ...lit, id: 'ufcG_front', deco: true });
-const engFront = glass.engMon({ ...lit, id: 'engMon_front', deco: true });
-const F = glass.FUEL.front;
 export const gauges = [
   glass.mpd({ ...lit, id: 'mpdR', name: 'RIGHT MPD', D: 'R', face: 'mpdR' }),
   glass.mpd({ ...lit, id: 'mpdC', name: 'MPCD', D: 'C', face: 'mpdC' }),
   asi, sai, alt, aoaG, vvi, ...hyd,
   glass.warnLts({ ...lit, id: 'warnLts', name: 'WARNING LIGHTS' }),
-  modeWords,                                   // the caps themselves are cut-outs that sink: tools/parts/f15e/front.json has A/A dark
+  glass.modeLts({ ...lit, id: 'modeLts', name: 'MASTER MODE LIGHTS' }),                                   // the caps themselves are cut-outs that sink: tools/parts/f15e/front.json has A/A dark
   glass.mpd({ ...lit, id: 'mpdL_front', deco: true, D: 'L', face: 'mpdL' }),
-  veil({ ...ufcFront, draw: (c, d, A) => ufcFront.draw(c, { ...d, dim: 1 }, A) }, glass.UFC.front.filter(Boolean), d => !d.l ? 'rgba(0,0,0,0)' : d.dim ? 'rgba(9,7,7,.5)' : 'rgba(9,7,7,.24)'),
+  glass.ufc({ ...lit, id: 'ufcG_front', deco: true }),
   glass.fireLts({ ...lit, id: 'fireLts_front', deco: true }),
   glass.masterCau({ ...lit, id: 'masterCau_front', deco: true }),
   glass.gearLts({ ...lit, id: 'gearLts_front', deco: true }),
-  veil(engFront, [glass.ENGMON.front], () => 'rgba(3,4,4,.34)'),
-  { ...cabin, id: 'cabin_front' }, fuel, veil(glass.fuelDrums({ ...lit, id: 'fuelG_front', deco: true }), [F.total, F.left, F.right], () => 'rgba(12,14,15,.3)'), arm, sel,
+  glass.engMon({ ...lit, id: 'engMon_front', deco: true }),
+  { ...cabin, id: 'cabin_front' }, fuel, glass.fuelDrums({ ...lit, id: 'fuelG_front', deco: true }), arm, sel,
 ];

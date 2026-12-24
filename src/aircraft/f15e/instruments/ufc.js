@@ -10,7 +10,7 @@
    ends of the printed marks in photo pixels and `c` is where the needle turns.
    ============================================================ */
 import { art } from './ufc.art.js';
-import { UFC, fireLts, hud, masterCau, modeLts, mpd, ufc, warnLts } from './glass.js';
+import { fireLts, hud, masterCau, modeLts, mpd, ufc, warnLts } from './glass.js';
 import * as own from '../systems.js';
 
 const view = 'ufc', RAD = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r1 = v => Math.round(v * 10) / 10;
@@ -20,43 +20,12 @@ const deco = o => ({ view, kind: 'inst', deco: true, art, ...o });
 
 /* ---------------- what is drawn with light ----------------
    glass.js writes with a pen that is a little broad for this photo. `fine` is the same canvas with every line k times
-   as wide. With `bars` a letter falls apart into the bars it has on the real thing: an upright, a slanting or a middle
-   one is two halves with the dark between them. Only lines are touched, what is cut out or filled stays as it is. */
-function fine(c, k, bars) {
-  let run = [], dots = [];
-  const own = !bars ? {} : {
-    beginPath() { run = []; dots = []; c.beginPath(); },
-    rect(...r) { dots.push(r); c.rect(...r); },
-    moveTo(x, y) { run.push([x, y]); c.moveTo(x, y); },
-    lineTo(x, y) { run.push([x, y, 1]); c.lineTo(x, y); },
-    stroke() {
-      if (run.length) c.beginPath();
-      for (const [x, y, w, h] of dots) c.rect(x - .4, y - .4, w + .8, h + .8);
-      run.forEach(([X, Y, on], i) => {
-        if (!on) return;
-        const [x, y] = run[i - 1], l = Math.hypot(X - x, Y - y), u = (X - x) / l, v = (Y - y) / l, end = u && v ? 2 : .8;
-        if (l < 5) { c.moveTo(x - 5, y + .5); c.lineTo(x - 5.4, y + 6.5); return; }                                       // the mark for feet stands close to its figure
-        const halves = l > 15 || Math.abs((y + Y) / 2 - 15.5) < .5 && l > 9 ? [[end, l / 2 - 1.6], [l / 2 + 1.6, l - end]] : [[end, l - end]];
-        for (const [a, b] of halves) { c.moveTo(x + u * a, y + v * a); c.lineTo(x + u * b, y + v * b); }
-      });
-      c.stroke();
-    },
-  };
-  return new Proxy(c, {
-    get(t, n) { if (n in own) return own[n]; const v = t[n]; return typeof v === 'function' ? v.bind(t) : v; },
-    set(t, n, v) { t[n] = n === 'lineWidth' ? v * k : v; return true; },
-  });
-}
-/* where the letters stood in the photo: a little higher in their windows than the middle */
-const LETTERS = [[[1228, 201], [1707.8, 209.1], [1225.7, 229.2], [1703.6, 238]], [[1224.6, 264.5], [1695.2, 274.3], [1221.9, 291.1], [1691.5, 301.5]], [[1221.2, 325.5], [1682.4, 336.7], [1218.4, 352.1], [1678.7, 363.7]],
-  [[1217.7, 387.1], [1670.8, 399.6], [1215, 411], [1667, 423.9]], [[1214, 444.3], [1659.2, 457.1], [1211.9, 468.6], [1656.1, 482]], [[1211, 499.1], [1648.3, 513], [1208.4, 522.7], [1644.5, 536.7]]];
-const base = ufc({ id: 'ufcG', view, name: 'UPFRONT CONTROL (UFC)', art }), print = ufc({ view, art, face: 'ufcGlass', rows: LETTERS });
-const ufcG = { ...base, draw(c, d, A) {
-  print.draw(fine(c, .84, true), d, A);
-  /* the letters are no brighter than in the photo: a little of the glass goes over them again */
-  if (d.l) { c.globalAlpha = .38; A.face('ufcGlass'); c.globalAlpha = 1; }
-  else for (const q of UFC.ufc) { path(c, [q[0], q[1], q[3], q[2]]); c.fillStyle = 'rgba(4,4,5,.34)'; c.fill(); }          // the red glass without its light
-} };
+   as wide. What is cut out or filled stays as it is. */
+const fine = (c, k) => new Proxy(c, {
+  get(t, n) { const v = t[n]; return typeof v === 'function' ? v.bind(t) : v; },
+  set(t, n, v) { t[n] = n === 'lineWidth' ? v * k : v; return true; },
+});
+const ufcG = ufc({ id: 'ufcG', view, name: 'UPFRONT CONTROL (UFC)', art, face: 'ufcGlass' });
 /* the corners are where the photo's own page had its grid */
 const page = mpd({ id: 'mpdL', view, name: 'LEFT MPD', D: 'L', art, face: 'mpdL', corners: [[617.6, 412.9], [1026.2, 425.4], [617.2, 818.4], [1015.9, 836.4]] });
 const mpdL = { ...page, draw: (c, d, A) => page.draw(fine(c, .82), d, A) };

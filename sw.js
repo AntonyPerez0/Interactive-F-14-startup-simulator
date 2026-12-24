@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-3353082c';
+const CACHE = 'dcs-trainer-d2330572';
 const SHELL = [
   "./assets/a10c2/cdu-1.jpg",
   "./assets/a10c2/cdu-1.webp",
@@ -293,6 +293,7 @@ const SHELL = [
   "./assets/voice/45e5f49220.mp3",
   "./assets/voice/4850aa5f03.mp3",
   "./assets/voice/4e2f6a2857.mp3",
+  "./assets/voice/52c6d7e2ea.mp3",
   "./assets/voice/5d483898d6.mp3",
   "./assets/voice/5f8ed4ce60.mp3",
   "./assets/voice/61119b55d9.mp3",
@@ -328,6 +329,7 @@ const SHELL = [
   "./assets/voice/e743fe2ee3.mp3",
   "./assets/voice/e998d2db43.mp3",
   "./assets/voice/ea487df0d5.mp3",
+  "./assets/voice/f8b0aa000c.mp3",
   "./favicon.ico",
   "./favicon.svg",
   "./index.html",

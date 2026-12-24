@@ -20,9 +20,9 @@ const lamps = (g, items, box) => ({ ...g, ...box, art,
   draw(c, d, A) { items.forEach(([, ...cuts], i) => { if (d.on[i] === '1') cuts.forEach(n => A.put(n)); }); } });
 
 /* The symbols of the photo are thinner than light on paper: what is behind them comes through, there
-   by a good third, here by a fifth, so that they can still be read when the picture is small.
+   by a good third, here by a seventh, so that they can still be read when the picture is small.
    So the clean glass is laid over them once more, that much of it, but not with the knob half way. It is the photo itself, and changes nothing else. */
-const THROUGH = .2;
+const THROUGH = .15;
 const glass = hud({ id: 'hudG', view: VIEW, name: 'HUD', art, face: 'hud' });
 const veiled = { ...glass, draw(c, d, A) {
   glass.draw(c, d, A);

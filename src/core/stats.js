@@ -11,6 +11,12 @@
 
 const KEY = 'dcs-trainer-stats-v1';
 
+/* What a procedure is filed under. Several aircraft have a 'cold-start', so the
+   aircraft goes in front. The first two were filed by the bare id, and stay so:
+   nobody loses the times they have already set. */
+const BARE = ['f14b', 'fa18c'];
+export const statId = (aircraft, id) => BARE.includes(aircraft) ? id : aircraft + '/' + id;
+
 function read() {
   try {
     const raw = localStorage.getItem(KEY);

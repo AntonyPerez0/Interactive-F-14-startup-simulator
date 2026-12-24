@@ -122,17 +122,7 @@ const switches = [
   gearLts({ id: 'gearLts_fuel', view: 'fuel', deco: true, art, handle: null }),                       // its glow is drawn with the handle, above
 ];
 
-/* Lit, the glass goes green in its steel ring and keeps its shine (guide page 183) */
-const trim = { ...lens({ id: 'toTrimL', view: 'fuel', name: 'T/O TRIM LIGHT', items: LENS.trim_fuel, art }), draw(c, d) {
-  if (d.on !== '1') return;
-  c.save(); c.translate(1006.2, 804.6); c.scale(1, .9);
-  const round = (r, stops, x = 0, y = 0) => { const g = c.createRadialGradient(x, y, 0, 0, 0, r); stops.forEach(([at, ink]) => g.addColorStop(at, ink)); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); };
-  round(26, [[.5, 'rgba(40,230,140,.34)'], [.8, 'rgba(40,230,140,.14)'], [1, 'rgba(40,230,140,0)']]);
-  round(15.6, [[0, 'rgba(206,255,232,.96)'], [.22, 'rgba(110,244,178,.95)'], [.55, 'rgba(42,208,130,.94)'], [.9, 'rgba(20,150,92,.92)'], [1, 'rgba(18,120,76,0)']], -3.5, -4);
-  c.restore();
-} };
-
 export const gauges = [
-  trim,
+  lens({ id: 'toTrimL', view: 'fuel', name: 'T/O TRIM LIGHT', items: LENS.trim_fuel, art }),
   ...dials, sai, ...switches,
 ];
