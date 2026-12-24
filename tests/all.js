@@ -1,6 +1,6 @@
 /* npm test — runs the logic suite, works every instrument, checks what the dials
    read, plays every checklist through, does what every hint says to the letter, knocks switches out and follows the way back,
-   tries the offline worker, then boots the app against a fake DOM, for each jet
+   measures what each jet sounds like, tries the offline worker, then boots the app against a fake DOM, for each jet
    from cold and from the air.
 
    Every suite is a process of its own, and those that go jet by jet are one for each jet, as many at a time
@@ -16,7 +16,7 @@ const here = dirname(fileURLToPath(import.meta.url)), only = process.argv[2];
 const jets = aircraft.filter(a => !only || a.id === only), each = (f, ...more) => jets.map(a => [f, a.id, ...more]);
 const flown = a => (a.procedures.find(p => /carrier|case1/.test(p.meta.id) && p.meta.phase === 'landing') || a.procedures.find(p => p.meta.phase === 'landing')).meta.id;
 const jobs = [
-  ...(only ? [] : [['run.js'], ['readings.mjs'], ['worker.mjs']]),
+  ...(only ? [] : [['run.js'], ['sound.mjs'], ['readings.mjs'], ['worker.mjs']]),
   ...each('instruments.mjs'), ...each('drawn.mjs').filter(([, id]) => aircraft.find(a => a.id === id).kit),
   ...each('play.mjs'), ...each('hints.mjs'),
   ...jets.flatMap(a => a.procedures.map(p => ['undo.mjs', a.id, p.meta.id, '--some'])),

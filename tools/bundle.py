@@ -88,7 +88,7 @@ def transform(path):
     for m in re.finditer(r'^\s*export\s+(?:const|let|var)\s+([A-Za-z_$][\w$]*)', src, re.M):
         names.add(m.group(1))
         names.update(more_on_line(src[m.end():].split('\n', 1)[0]))
-    for m in re.finditer(r'^\s*export\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)', src, re.M):
+    for m in re.finditer(r'^\s*export\s+(?:async\s+)?function\*?\s+([A-Za-z_$][\w$]*)', src, re.M):
         names.add(m.group(1))
     EXPORTS[path] = names
     src = re.sub(r'^(\s*)export\s+', r'\1', src, flags=re.M)

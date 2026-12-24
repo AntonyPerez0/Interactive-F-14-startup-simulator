@@ -670,8 +670,8 @@ export function createChecklist(sim, ac) {
       } else if (M.phase === 'shutdown' && M.crew === 'rio')   // no throttles back there
         rows.push(['WCS', S.rio.wcsUp ? 'still up' : 'down', S.rio.wcsUp]);
       else if (M.phase === 'shutdown')
-        rows.push([S.eng.L === S.eng.R ? 'Engine' : 'Engines', S.eng.L.n2 < 1 && S.eng.R.n2 < 1 ? S.eng.L === S.eng.R ? 'run down' : 'both run down' : 'still turning',
-                   !(S.eng.L.n2 < 1 && S.eng.R.n2 < 1)]);
+        rows.push([S.eng.L === S.eng.R ? 'Engine' : 'Engines', S.eng.L.lit || S.eng.R.lit ? 'still running' : S.eng.L.n2 >= 1 || S.eng.R.n2 >= 1 ? 'running down' : S.eng.L === S.eng.R ? 'run down' : 'both run down',
+                   S.eng.L.lit || S.eng.R.lit]);
       else
         rows.push(['Fuel remaining', Math.round(S.fuel) + ' lb', false]);
       if (res && res.best != null) {

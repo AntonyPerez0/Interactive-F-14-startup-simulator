@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-3d3b023b';
+const CACHE = 'dcs-trainer-31830ead';
 const SHELL = [
   "./assets/a10c2/cdu-1.jpg",
   "./assets/a10c2/cdu-1.webp",
@@ -295,6 +295,7 @@ const SHELL = [
   "./src/aircraft/f14b/procedures/rio-common.js",
   "./src/aircraft/f14b/procedures/shutdown-pilot.js",
   "./src/aircraft/f14b/procedures/shutdown-rio.js",
+  "./src/aircraft/f14b/sound.js",
   "./src/aircraft/f14b/systems.js",
   "./src/aircraft/f16c/index.js",
   "./src/aircraft/f16c/instruments/arm.art.js",
@@ -379,6 +380,7 @@ const SHELL = [
   "./src/aircraft/fa18c/procedures/combat.js",
   "./src/aircraft/fa18c/procedures/shutdown.js",
   "./src/aircraft/fa18c/pushbuttons.js",
+  "./src/aircraft/fa18c/sound.js",
   "./src/aircraft/fa18c/systems.js",
   "./src/aircraft/fa18c/ufc.js",
   "./src/aircraft/kit/dials.js",
@@ -391,6 +393,9 @@ const SHELL = [
   "./src/core/checklist.js",
   "./src/core/config.js",
   "./src/core/dom.js",
+  "./src/core/engine-loops.js",
+  "./src/core/engine-profile.js",
+  "./src/core/engine-sound.js",
   "./src/core/flight.js",
   "./src/core/glyphs.js",
   "./src/core/howto.js",
@@ -402,6 +407,7 @@ const SHELL = [
   "./src/core/parts.js",
   "./src/core/presence.js",
   "./src/core/sim.js",
+  "./src/core/sound-state.js",
   "./src/core/stats.js",
   "./src/core/style.css",
   "./src/core/views.js"

@@ -12,6 +12,8 @@ import { createKneecard } from './kneecard.js';
 import { createStats, mmss } from './stats.js';
 import { createPresence } from './presence.js';
 import { createAudio } from './audio.js';
+import { profileOf } from './engine-profile.js';
+import { soundState } from './sound-state.js';
 import { PRESENCE_URL } from './config.js';
 import { createMenu } from './menu.js';
 import { arrived } from './flight.js';
@@ -133,7 +135,7 @@ const remember = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 
 const recall = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
 /* ---------------- procedures, chosen from the home screen ---------------- */
-const A = createAudio();
+const A = createAudio(profileOf(ac.sound, sim.S.eng.E ? ['E'] : ['L', 'R']));
 let lastSeeker = null;
 
 /* What a control sounds like depends on what it is. A rotary detent, a covered
@@ -1401,10 +1403,9 @@ function frame(now) {
     $('#cautionlist').textContent = lit.map(c => c.label).join(', ');
   }
 
-  /* The bed rises with the engines: nothing cold and dark, a little on
-     electrical power, more once they are turning. */
-  const spool = Math.min(1, (S.eng.L.n2 + S.eng.R.n2) / 180);
-  A.ambient(S.power ? 0.25 + spool * 0.75 : 0);
+  /* The engines and all the rest of the jet: nothing cold and dark, and nothing
+     behind the menu, where it stands still. */
+  if (A.on) A.engines(menu.isOpen ? null : soundState(ac, S));
 
   // the Sidewinder seeker, if one is looking
   const seeker = S.sw.weaponSel === 'sw' && S.sw.masterArm === 'on'

@@ -436,6 +436,11 @@ export const sys = makeSystems({
     S.apu.rpm = 0; S.apu.egt = 15;
     for (const k of ['mmcb', 'lock', 'hit', 'bit']) Object.assign(S.tm[k], { t: 0, ok: false });
   },
+  hear: S => ({
+    avionics: S.power ? ac(S) ? .4 + ['cicu', 'cduPwr', 'iffcc'].filter(k => S.sw[k] !== 'off').length * .2 : .1 : 0,
+    air: !ac(S) ? 0 : S.eng.L.n2 > 50 || S.eng.R.n2 > 50 ? 1 : .5,
+    apu: S.apu.rpm / 100, canopy: S.canopy, brake: S.brk / .4,
+  }),
   running: {
     battSw: 'pwr', inverter: 'stby', acGenL: 'pwr', acGenR: 'pwr', oxySupply: 'on', fmMode: 'tr', uhfFunc: 'main', arc210: 'tr',
     boostWingL: 'on', boostWingR: 'on', boostMainL: 'on', boostMainR: 'on', throttleL: 'idle', throttleR: 'idle',

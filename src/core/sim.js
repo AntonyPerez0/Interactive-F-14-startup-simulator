@@ -110,3 +110,6 @@ export function createSim(aircraft) {
 
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const approach = (v, target, rate, dt) => v + (target - v) * rate * dt;
+/* An engine shut off, in % rpm. The air it still pumps brakes it at first and its bearings at the end, so it
+   falls ever more slowly: half gone after 9 or 10 seconds, as in NASA's recordings of F/A-18s, still after 28. */
+export const runDown = (n2, dt) => Math.max(0, n2 - (1 + .055 * n2) * dt);

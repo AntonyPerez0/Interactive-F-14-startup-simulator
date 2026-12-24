@@ -4,6 +4,7 @@
    warm-up, the INS alignment and the CAP data entry. The core
    sim knows none of this — it just calls initState / onChange / tick.
    ============================================================ */
+import { runDown } from '../../core/sim.js';
 import { parked } from '../../core/flight.js';
 
 const IDLE_N2 = 69;
@@ -745,6 +746,23 @@ export function radio(sim, act) {
     }
   }
 
+/* ---------------- what there is to hear ---------------- see core/sound-state.js.
+   The cart outside gives current and, once it is asked to, air. With no hydraulics a lever moves nothing,
+   and the wheels cannot leave the ground they stand on. */
+export function hear(S) {
+  const jack = v => hydraulics(S) ? v : null;
+  const on = ['vdiPower', 'hudPower', 'hsdPower'].filter(k => S.sw[k] === 'on').length / 3;
+  const bleed = S.sw.airSource === 'both' ? 1 : S.sw.airSource === 'off' ? 0 : .8;
+  return {
+    avionics: S.power ? .2 + .4 * on + (S.rio.wcsUp ? .4 : 0) : 0,
+    air: S.power && Math.max(S.eng.L.n2, S.eng.R.n2) > 50 ? bleed : 0,
+    cart: S.airCart ? 1 : S.gpu ? .7 : 0,
+    cranking: { L: S.sw.engCrank === 'left' && S.airCart, R: S.sw.engCrank === 'right' && S.airCart },
+    canopy: S.sw.canopy === 'open', gear: jack(S.sw.gearHandle === 'down' || S.air.alt <= S.air.ground + 5), flaps: jack(S.sw.flapsLever === 'down'), brake: jack(S.sw.speedBrake === 'out'),
+    sweep: (S.sweep - SWEEP.forward) / (SWEEP.over - SWEEP.forward),
+  };
+}
+
 /* ---------------- per-frame physics ---------------- */
 export function tick(sim, dt, dtReal = dt) {
     const S = sim.S;
@@ -765,10 +783,11 @@ export function tick(sim, dt, dtReal = dt) {
 
       if(e.lit){
         // N2 chases whatever the throttle is asking for; the extra term is the
-        // spool-up assist after light-off and only applies while below target
+        // spool-up assist after light-off and only applies while below target. Pulled
+        // back, it falls at 5% a second and eases in at the end
         const tgt = N2_TARGET[thr] ?? IDLE_N2;
-        e.n2 += (tgt - e.n2) * 0.085 * dt + (e.n2 < tgt - 0.2 ? 0.9*dt : 0);
-        if(e.n2 > tgt) e.n2 = tgt;
+        if(e.n2 > tgt) e.n2 = Math.max(tgt, e.n2 - Math.min(5, Math.max(.6, (e.n2 - tgt) * 1.2)) * dt);
+        else e.n2 = Math.min(tgt, e.n2 + (tgt - e.n2) * 0.085 * dt + (e.n2 < tgt - 0.2 ? 0.9*dt : 0));
         const startPeak = e.n2 < 52 ? 340 + (52-e.n2)*8.5 : 500;
         const egtT = thr==='mil' ? 760 : thr==='half' ? 640 : startPeak;
         const ffT  = thr==='mil' ? 9500 : thr==='half' ? 4200 : 700 + (e.n2/IDLE_N2)*430;
@@ -787,8 +806,8 @@ export function tick(sim, dt, dtReal = dt) {
         e.noz += (0 - e.noz) * 1.5 * dt;
         e.gen = false;
       } else {
-        // a big fan takes a while to stop: most of twenty seconds from idle
-        e.n2  = Math.max(0, e.n2 - (0.6 + e.n2 * 0.2) * dt);
+        // a big fan takes a while to stop: most of half a minute from idle
+        e.n2  = runDown(e.n2, dt);
         e.egt += (18 - e.egt) * 0.35 * dt;
         e.ff  += (0 - e.ff)  * 2.5 * dt;
         e.oil += (0 - e.oil) * 1.5 * dt;

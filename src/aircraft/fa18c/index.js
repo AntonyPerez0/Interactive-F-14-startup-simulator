@@ -12,6 +12,7 @@ import { controls } from './controls.js';
 import { gauges } from './gauges.js';
 import * as systems from './systems.js';
 import { parts } from './parts.js';
+import { sound } from './sound.js';
 
 import * as coldStart     from './procedures/cold-start.js';
 import * as carrierLaunch from './procedures/carrier-launch.js';
@@ -48,11 +49,13 @@ export default {
   controls,
   parts,
   gauges,
+  sound,
 
   initState:    systems.initState,
   beforeChange: systems.beforeChange,
   onChange:     systems.onChange,
   tick:         systems.tick,
+  hear:         systems.hear,
 
   insPct: systems.insPct,
   radio:  systems.radio,

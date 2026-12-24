@@ -129,6 +129,10 @@ npm test             # headless checks, no browser needed
 - **`tests/instruments.mjs`** — works every checklist and asks every instrument
   for its data, its words and its picture at each step. It fails on a NaN, on an
   exception, on a cut-out that is not there, and on an instrument that never moves.
+- **`tests/sound.mjs`** — works out what each jet sounds like, without a browser and without
+  ears: cold is silent, the whine is the note of its own fan, nothing is loud, sharp or
+  sudden, a dead jet's levers move nothing, an engine shut off takes its time to run down,
+  and never more than 60 audio nodes. `node tools/measure-sound.mjs f16c` does it for real: Chromium plays a cold start and what comes out is recorded and measured (wants playwright).
 - **`tests/readings.mjs`** — puts the jet in a known state and follows each needle to
   the photo: does its tip point at the mark printed for that number? Then the signs
   (bank, turn, climb), both engines from rest at 60 and 144 frames a second, fuel burned
@@ -167,6 +171,11 @@ src/core/                      everything aircraft-agnostic
   kneecard.js                  the in-game kneeboard (RSHIFT+K, page with [ and ])
   menu.js  menu.css            the screens before the cockpit, and the completion card
   parts.js                     the switches cut from the photos: moves, presses, lights them
+  audio.js                     the way out for all sound, switches, warnings, crew speech
+  engine-sound.js              the jet itself: engines, starters, air, wind, what moves
+  engine-loops.js              draws the loops it plays, in a worker
+  engine-profile.js            what a jet sounds like in figures; a jet's own `sound` goes over it
+  sound-state.js               what there is to hear in the jet right now
   app.js                       bootstrap, tabs, radio menus, frame loop
   dom.js  style.css            style.css also holds the colours everything uses
 src/aircraft/
@@ -176,6 +185,7 @@ src/aircraft/
   f14b/
     index.js                   manifest: views, procedures, menus, status strip
     controls.js                every switch, with its photo coordinates
+    sound.js                   what is different about its sound, and why
     parts.js                   written by tools/build-parts.py
     gauges.js                  the list of instruments
     instruments/*.js           the instruments, by area of the cockpit
@@ -189,6 +199,7 @@ tools/photos/                  photos as they came, where the one shown is not t
 tools/f14b-seat.py             the seat in the F-14B's Consoles photo: a model, and the join
 tools/jets/                    one sheet for each of the other jets, and how to write one
 tools/build-jet.mjs            the sheet into src/aircraft/<id>/index.js
+tools/measure-sound.mjs        records and measures what the page really plays
 tools/build-parts.py           cuts the switches out of the photos, per tools/parts/
 tools/build-instruments.py     cuts the needles and counters out, per tools/instruments/
 tests/                         the checks npm test runs; tests/all.js lists most of them

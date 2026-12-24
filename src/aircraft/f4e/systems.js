@@ -329,6 +329,13 @@ export const sys = makeSystems({
     if (S.sw.rdrMsl === 'off') Object.assign(S.tm.tune, cold);
     for (const k of ['gate', 'hit']) Object.assign(S.tm[k], cold);
   },
+  /* On the ground the air conditioner gives next to nothing in this one, so there is only the cart outside, on its hose */
+  hear: S => ({
+    avionics: S.power ? (S.rear ? .4 : .2) + (radarOn(S) ? .4 : 0) + (S.sw.dscgMode !== 'off' ? .2 : 0) : 0,
+    air: S.power && S.sw.canopy === 'closed' ? clamp((S.air.ias - 60) / 120, 0, 1) : 0,
+    cart: S.flow ? 1 : S.ext || S.hose ? .7 : 0,
+    canopy: S.sw.canopy === 'open', flaps: (S.flaps + S.slats) / 2, brake: S.sb,
+  }),
   running: {
     genL: 'on', genR: 'on', masterL: 'on', masterR: 'on', throttleL: 'idle', throttleR: 'idle', commFunc: 'tr', squelch: 'on', icsMode: 'hot', compass: 'slaved', navMode: 'navcomp', navInput: 'navcomp',
     antiSkid: 'on', antSel: 'upr', oxySup: 'on', tempMode: 'auto', iffMaster: 'stby', iffCode: 'a', iffM3: 'on', saYaw: 'on', saRoll: 'on', saPitch: 'on', refSys: 'prim', saiCage: 'uncaged', radAlt: 'on',

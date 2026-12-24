@@ -117,6 +117,43 @@
  "gauges": [
 
  ],
+ "sound": {
+  "why": "One F110-GE-129 right behind the seat, so nothing to one side and no beat. The fullest rush of conditioned air of them all, as NATO measured it in an F-16A. A jet fuel starter that labours as it takes the load. The whistle people know is the Pratt engine's nozzle drive, and this one is a GE.",
+  "seed": 1600,
+  "trim": -5.5,
+  "engines": {"E": {"pan": 0}},
+  "n2Full": 14934,
+  "whine": {"rpm": 14934},
+  "canopy": {"shut": [1500, -6], "room": [165, 1.2, 1.5]},
+  "levels": {
+   "fan": [[0, -80], [4, -56], [12, -41.5], [25, -33], [45, -31.5], [60, -31.5], [70, -31.6], [80, -30.7], [90, -31], [100, -32]],
+   "core": [[0, -80], [3, -60], [10, -42], [25, -32], [50, -30], [70, -31], [85, -30], [100, -29]],
+   "whine": [[0, -80], [3, -64], [10, -46], [25, -36], [40, -35], [55, -41], [70, -48], [76, -50], [84, -100]],
+   "buzz": [[0, -80], [5, -65], [40, -49], [70, -46], [78, -38], [84, -29], [98, -25], [100, -25]],
+   "roar": [[0, -80], [18, -50], [50, -42], [70, -36.5], [80, -31], [90, -25.5], [98, -22], [105, -21]],
+   "burn": [[0, -38], [18, -26], [30, -27], [50, -31.5], [70, -34], [86, -30], [98, -27.5]]
+  },
+  "burner": {"level": -26, "rate": 1},
+  "thump": {"light": -20, "burner": -16},
+  "air": {"level": -22},
+  "fans": {
+   "avionics": -41,
+   "lines": [[472, 0, -6, 0.02, 0.4], [944, -6, -9, 0.02, 0.4], [1180, -9, -12, 0.02, 0.4], [1000, -120, 6, 0.4], [500, -120, 5, 0.35]]
+  },
+  "turbine": {
+   "from": "starter",
+   "up": 7,
+   "down": 9,
+   "rpm": 61565,
+   "wander": 0.06,
+   "labour": 0.35,
+   "lines": [[1, 0, -4, 0.012, 0.8], [0.35, 3, 2, 0.05, 0.6], [0.154, 0, 0, 0.06, 0.6], [8.35, 8, 7, 0.014, 0.8], [6.9, 2, 1, 0.014, 0.8]],
+   "level": [[0, -90], [5, -50], [30, -37], [70, -33], [100, -32]],
+   "rush": [[0, -90], [5, -54], [30, -41], [60, -33], [100, -28.5]],
+   "noise": [[80, -18], [125, -9], [200, -3], [315, 0], [400, -2], [500, -9], [800, -12], [1250, -11], [2000, -13], [3150, -13], [5000, -18]]
+  },
+  "starter": null
+ },
  "procedures": [
   {"id": "cold-start", "phase": "startup", "name": "Cold start", "view": "front", "scramble": ["cmdsMode", "parkBrake", "fuelQty", "uhfFunc"], "ending": {"title": "Ready to Taxi", "sub": "Aligned, linked and lit."}, "steps": [
      {"g": "1 · Power", "t": "Ejection seat lever — <b>ARMED</b>", "note": "Down. Many pilots leave this until just before takeoff; the guide lists it first.", "want": {"ejectLever": "armed"}},

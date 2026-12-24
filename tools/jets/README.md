@@ -23,7 +23,7 @@ site raise the view's `rev`: `/assets` is cached for good. `tools/build-parts.py
 { "id":"f16c", "name":"F-16C Viper", "maker":"Eagle Dynamics", "source":"Chuck's DCS F-16C guide, Parts 4-6 and 11", "photo":true,
   "pictures":"DCS screenshots from Chuck's Guides (chucksguides.com)",
   "views":[{ "id":"front", "label":"Front \u00b7 ICP", "crew":"pilot" }], "controls":[…], "procedures":[…], "menus":{…}, "kneeboard":[…],
-  "start":{…}, "scramble":{…}, "strip":[…], "cautions":[…] }
+  "start":{…}, "scramble":{…}, "strip":[…], "cautions":[…], "sound":{…} }
 ```
 
 The first view is the one on the jet's card. Tab names are short: there may be a dozen.
@@ -84,6 +84,24 @@ Rules the tests hold you to:
 `ready` and seconds to wait, then for each engine its key, what turns it, the % at which it takes fuel, and what gives it fuel. An engine that needs nothing more after `ready` has `null` for what turns it.
 
 `strip` is the line of figures under the picture, `cautions` the lamps named beside it. `kneeboard` is a list of pages, `rows` of two and a `foot`.
+
+## What it sounds like
+
+`sound` in the sheet, and it may be left out: then it sounds like a middling modern jet. It holds only what is different from `BASE` in
+`src/core/engine-profile.js`, which says what everything is. `why` is for whoever reads the sheet. What matters most, in this order:
+
+- `engines`: `{ "L":{ "pan":-.3 }, "R":{ "pan":.3, "off":.002 } }`, or `{ "E":{ "pan":0 } }` for one. `off` is how much faster than the other: they beat.
+- `n1`, the fan's rpm at each N2, and `fan`: `{ "rpm": the highest of those, "blades":[first stage, second, third] }`. That is the note of the whine, so look them up. The fan of a
+  modern engine at idle turns at a third of its speed, not at 70 %. A single shaft has `n1` in a straight line.
+- `n2Full`, `core.rpm`, `whine.rpm`: the core's rpm at 100 %, which is the hum. `whine.blades` is the compressor's first stage: it climbs from nothing during a start, and at idle its level is
+  so low that the fan is heard and not it, or it would be a thin line at 5 kHz with nothing round it.
+- `levels`: how loud each is, by N2, in dB. The whine (`fan`) stays 8 dB under everything else at idle with the canopy open: `tests/sound.mjs` says by how much it does.
+- `turbine`: what starts it, `from` `apu`, `starter` or `cart`. `burner`: null for none.
+- `seed`: any number no other jet has.
+
+`hear: S => ({ … })` in the systems file tells what the page cannot see for itself: `apu`, `starter` or `cart` 0 to 1, `air` (conditioned air), `avionics` (how much of it is on),
+`canopy` 1 open, `brake`, `flaps`. null for what has no hydraulic pressure to move it: it stays put and makes no noise. See `src/core/sound-state.js`. Then `node tests/sound.mjs`, and `node tools/measure-sound.mjs <id>` for the real page.
+And have somebody listen, with headphones: a test cannot.
 
 ## The systems file
 
