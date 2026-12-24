@@ -1,1 +1,48 @@
-{"controls": {}, "gauges": ["flapW", "gearLts"]}
+{
+ "controls": {
+  "h2oSw": {
+   "box": [
+    1174,
+    104,
+    120,
+    144
+   ]
+  },
+  "flapMode": {
+   "box": [
+    1006,
+    508,
+    100,
+    100
+   ]
+  },
+  "flapPwr": {
+   "box": [
+    966,
+    626,
+    86,
+    82
+   ]
+  },
+  "antiSkid": {
+   "box": [
+    674,
+    628,
+    66,
+    72
+   ]
+  },
+  "gear": {
+   "box": [
+    696,
+    770,
+    196,
+    260
+   ]
+  }
+ },
+ "gauges": [
+  "flapW",
+  "gearLts"
+ ]
+}

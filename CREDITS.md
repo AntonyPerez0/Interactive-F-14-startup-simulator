@@ -61,6 +61,7 @@ or any of them would rather they were not here, contact the site owner and they 
 - **F-16C Viper** (Eagle Dynamics module), from Chuck's DCS F-16C guide, Parts 4-6 and 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 - **A-10C II Warthog** (Eagle Dynamics module), from Chuck's DCS A-10C guide, Parts 4-6 and 10. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 - **F-15E Strike Eagle** (RAZBAM module), from Chuck's DCS F-15E guide, Parts 4-6, 10 and 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
+- **AV-8B N/A Harrier II** (RAZBAM module), from Chuck's DCS AV-8B guide, Parts 3 to 7 and 10. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 - **F-4E Phantom II** (Heatblur module), from Chuck's DCS F-4E guide, Parts 4-6 and 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 - **MiG-21bis Fishbed** (Magnitude 3 module), from Chuck's DCS MiG-21bis guide, Parts 3 to 10. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 <!-- jets:end -->

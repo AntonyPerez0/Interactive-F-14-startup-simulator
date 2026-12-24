@@ -1,1 +1,1 @@
-{"controls": {}, "gauges": ["volt"]}
+{"controls": {"battSw": {"box": [1134, 419, 90, 128]}, "genSw": {"box": [1022, 515, 84, 100]}, "engStart": {"box": [895, 542, 92, 140]}, "apuGen": {"box": [775, 613, 90, 140]}}, "gauges": ["volt"]}
