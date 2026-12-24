@@ -501,7 +501,7 @@ head('Saved progress');
     setItem: (k, v) => store.set(k, String(v)),
     removeItem: k => store.delete(k),
   };
-  const { createStats, mmss } = await import('../src/core/stats.js');
+  const { createStats, mmss, statId } = await import('../src/core/stats.js');
   const ST = createStats();
 
   ok('storage is available', ST.available);
@@ -533,6 +533,12 @@ head('Saved progress');
   // survives a reload
   const ST2 = createStats();
   ok('progress persists', ST2.of('pilot-start').best === 450);
+
+  // five aircraft have a 'cold-start': one flown must not tick the others
+  ok('each aircraft keeps its own record', statId('f16c', 'cold-start') !== statId('f15e', 'cold-start')
+     && statId('f16c', 'cold-start') !== statId('fa18c', 'cold-start'));
+  ok('times set before that are still found', statId('fa18c', 'cold-start') === 'cold-start'
+     && statId('f14b', 'pilot-start') === 'pilot-start');
 
   ST2.clear();
   ok('clearing wipes it', ST2.of('pilot-start') === null);
@@ -1399,12 +1405,12 @@ head('Knob detents');
     const { existsSync: there, readdirSync: dir, statSync: st } = await import('node:fs');
     const make = rf(new URL('../tools/build-voices.py', import.meta.url), 'utf8'), at2 = f => new URL('../' + f, import.meta.url);
     ok('the browser\'s own voice is not used, whoever\'s it may be', !/speechSynthesis|SpeechSynthesis/.test(au + app));
-    const crewSay = /^(Jester|Pilot|Ground|Deck)\s*:\s*(.+)$/i;
+    const crewSay = /^(Jester|WSO|Pilot|Ground|Deck)\s*:\s*(.+)$/i;
     ok('only crew lines are voiced, not narration', app.includes(crewSay.source));
     const mute = [], known = new Set();
     for (const j of jets) {
       if (!there(at2(`src/aircraft/${j.id}/systems.js`))) continue;
-      for (const [, , t] of rf(at2(`src/aircraft/${j.id}/systems.js`), 'utf8').matchAll(/(['"`])((?:Jester|Pilot|Ground|Deck)\s*:\s*.*?)\1/gi)) {
+      for (const [, , t] of rf(at2(`src/aircraft/${j.id}/systems.js`), 'utf8').matchAll(/(['"`])((?:Jester|WSO|Pilot|Ground|Deck)\s*:\s*.*?)\1/gi)) {
         const [, who, said] = crewSay.exec(t) || [], f = who && (LINES[j.id] || {})[who.toLowerCase() + '|' + said.trim()];
         f && there(at2(f)) ? known.add(f) : mute.push(j.id + ': ' + t);
       }
@@ -1478,7 +1484,7 @@ head('Knob detents');
     ok('the bed follows the engines', /if \(A\.on\) A\.engines\(menu\.isOpen \? null : soundState\(ac, S\)\)/.test(app));
     ok('and is silent in a cold jet', soundState(jets[0], createSim(jets[0]).S).power === false && /power: !!S\.power/.test(state));
     ok('muted, or on a page nobody looks at, the jet stands still too',
-       /if \(!want\) \{ stopGrowl\(\); if \(jet\) jet\.set\(null\); \}/.test(au) && /visibilityState === 'hidden' && jet\) jet\.set\(null\)/.test(au));
+       /if \(!want\) \{ stopGrowl\(\); if \(jet\) jet\.set\(null\); \}/.test(au) && /visibilityState === 'hidden' && jet\) \{ jet\.set\(null\); stopGrowl\(\); \}/.test(au));
   }
 
   // the things that make it a project rather than a file

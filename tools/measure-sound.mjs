@@ -103,7 +103,8 @@ for (const ac of jets) {
       if (!p) {                                            // one that went by while the clock ran: what the page itself says is wanted
         if (S.t - last < 3) return;
         const w = K.wants(), id = K.target(); last = S.t;
-        if (w && w.dir && id) sim.click(id, w.dir, null); else K.confirm();
+        if (id && id.startsWith('kb:')) Object.assign(S.kb, { open: true, page: Math.max(0, ac.kneeboard.pages.findIndex(p => p.id === id.slice(3))) });
+        else if (w && id) sim.click(id, w.dir || 1, null); else K.confirm();     // a push button has no way to turn
         return;
       }
       if (S.t - since < p.after) return;

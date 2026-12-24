@@ -1,0 +1,18 @@
+{
+ "controls": {
+  "oxySupply": { "box": [1246, 514, 102, 136] },
+  "oxyDilute": { "box": [1084, 604, 100, 110] },
+  "genL": { "box": [1003, 774, 82, 156] },
+  "genR": { "box": [1085, 739, 90, 154] },
+  "emerGen": { "box": [1203, 692, 88, 136] },
+  "engCtlL": { "box": [1314, 638, 84, 132] },
+  "engCtlR": { "box": [1398, 604, 78, 134] },
+  "masterCovL": { "box": [1100, 918, 160, 152] },
+  "engMasterL": { "box": [1169, 1006, 56, 42] },
+  "masterCovR": { "box": [1430, 750, 160, 150] },
+  "engMasterR": { "box": [1492, 830, 56, 42] },
+  "jfsSw": { "box": [1369, 846, 84, 116] },
+  "extPwr": { "box": [1245, 886, 84, 106] }
+ },
+ "gauges": ["readyLt", "oxyFlow", "oxyPsiG"]
+}

@@ -231,13 +231,37 @@ console.log('-----------');
     ok('  and then a touch is only a touch', ctx.asked === n);
 
     /* The chopper is a stage of its own: added to the swell, it opened it half way in the first instant */
-    for (const [name, play] of [['warning', () => A.play('warning')], ['caution', () => A.play('caution')], ['growl', () => A.growl('lock')]]) {
+    for (const [name, play] of [['warning', () => A.play('warning')], ['caution', () => A.play('caution')]]) {
       const from = ctx.nodes.length; play();
       const fresh = ctx.nodes.slice(from), chops = fresh.filter(n => n.type === 'square'), gates = chops.map(c => fresh.find(g => g.kind === 'gain' && g.gain === c.to[0].to[0]));
       const whole = chops.every((c, i) => gates[i] && Math.abs(gates[i].gain.at0 - c.to[0].gain.at0) < 1e-9 && gates[i].gain.at0 * 2 <= 1 && !gates[i].gain.ev.length), next = gates.every(g => g && g.to[0].kind === 'gain' && g.to[0].gain.ev.length);
       ok(`the ${name} swells, chopped or not`, chops.length > 0 && whole && next);
     }
-    A.growl(null);
+
+    /* The Sidewinder's seeker: it once sang on after the shot, behind the menu and with the page put away */
+    const swell = () => { const g = ctx.nodes.filter(n => n.kind === 'gain' && n.to[0] && n.to[0].to?.[0]?.kind === 'limiter').pop().gain.ev, a = g[0], b = g[g.length - 1]; return a.v < .001 && b.v > .01 && b.v < 1 && b.t - a.t >= .2; };
+    const singing = () => ctx.nodes.filter(n => (n.kind === 'tone' || n.kind === 'source' && n.loop && n.buffer && n.buffer.duration < 1) && n.from != null && !n.ended);
+    const watch = () => ctx.nodes.forEach(n => { if (n.kind === 'tone' && !n.seen) { n.seen = true; n.stop = () => { n.ended = true; }; } if (n.kind === 'source' && !n.seen) { n.seen = true; const s = n.stop; n.stop = (...a) => { n.ended = true; s(...a); }; } });
+    watch(); const before = singing().length;
+    A.growl('growl'); watch(); const low = singing().length - before;
+    A.growl('growl'); watch(); ok('the seeker told the same thing again does not start again', low > 0 && singing().length - before === low);
+    ok('  it swells', swell());
+    A.growl('lock'); watch(); const high = singing().length - before;
+    ok('  a lock takes the place of the growl', high > 0 && high <= 3);
+    A.growl(null); ok('  and it stops when there is nothing to hear', singing().length === before);
+    A.growl('lock'); watch(); page.visibilityState = 'hidden'; fire('visibilitychange'); page.visibilityState = 'visible';
+    ok('  and when the page is put away', singing().length === before);
+    A.growl('lock'); watch(); A.enable(false); ok('  and when the sound is switched off', singing().length === before);
+    A.enable(true); A.growl('lock'); watch(); ok('  it is back with the sound', singing().length > before); A.growl(null);
+
+    { /* in the drill itself: from the first step to the shot and after */
+      const ac = aircraft.find(a => a.id === 'f14b'), p = ac.procedures.find(p => p.meta.id === 'aa-sidewinder'), it = student(ac, p), seen = [];
+      let bad = '';
+      const see = S => { const k = ac.seeker(S); if (k !== seen[seen.length - 1]) seen.push(k); if (k && (!S.bvr.cooled || S.bvr.swFired)) bad = k; };
+      see(it.S); it.run({ watch: see }); for (let i = 0; i < 200; i++) { it.frame(); see(it.S); }
+      ok('the Sidewinder growls, sings, and is quiet once it is fired', !bad && seen.join() === ',growl,lock,', seen.map(k => k || 'quiet').join(', '));
+      ok('no other checklist of that jet has it', ac.procedures.filter(q => q !== p).every(q => { const o = student(ac, q); let any = false; o.run({ watch: S => { any = any || !!ac.seeker(S); } }); return !any; }));
+    }
 
     /* The crew's radio: a click, a hiss with the voice in it, a click, and quiet again whatever goes wrong */
     ctx.decodeAudioData = (b, yes, no) => { b === 'bad' ? no(new Error('bad')) : yes({ duration: 1.5 }); };                     // as an old Safari has it: no promise

@@ -1,0 +1,9 @@
+{ "photo": "wright-1",
+  "faces": {
+    "psi": { "photo": "wright-clean", "whole": { "line": [571.5, 408.2, 609, 391.8, 9.2, 9.2] }, "feather": 0.8 }
+  },
+  "sprites": {
+    "psiN": { "mask": { "line": [571.5, 408.2, 609, 391.8, 4.9, 4.9] }, "feather": 0.5, "pivot": [612.7, 389.7] },
+    "brt": { "mask": { "ellipse": [188, 277.4, 22.6, 22.4] }, "feather": 0.8, "pivot": [188, 277.4] }
+  }
+}

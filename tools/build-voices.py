@@ -10,7 +10,7 @@ not, and no page can put it through a radio: it never passes through Web Audio. 
 once, by a computer voice, squeezed into the band of a radio and saved as assets/voice/<hash>.mp3, with
 src/core/radio-lines.js to say which is which. The hiss and the clicks round a call are made by the page.
 
-A line is any 'Jester: …', 'Pilot: …', 'Ground: …' or 'Deck: …' written out whole in a jet's systems.js.
+A line is any 'Jester: …', 'WSO: …', 'Pilot: …', 'Ground: …' or 'Deck: …' written out whole in a jet's systems.js.
 
 The voices are Piper's, from recordings that are in the public domain or CC0: see VOICES and CREDITS.md. Nobody
 from any game, and nobody imitated. DIR holds <model>.onnx and <model>.onnx.json, from
@@ -20,11 +20,12 @@ import argparse, hashlib, io, json, pathlib, re, subprocess, wave
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT, LIST = ROOT / 'assets/voice', ROOT / 'src/core/radio-lines.js'
-LINE = re.compile(r"""(['"`])((?:Jester|Pilot|Ground|Deck)\s*:\s*[^'"`]+)\1""", re.I)
+LINE = re.compile(r"""(['"`])((?:Jester|WSO|Pilot|Ground|Deck)\s*:\s*[^'"`]+)\1""", re.I)
 
 # Everybody a man, and no two the same one. `pace` over 1 is slower; `pitch` over 1 is higher.
 VOICES = {
     'jester': dict(model='joe', pace=1.02, pitch=1.07),         # back seat, busier
+    'wso':    dict(model='john', pace=.98, pitch=1.05),        # another back seat, another man
     'pilot':  dict(model='norman', pace=1.06, pitch=.98),       # front seat, steadier
     'ground': dict(model='john', pace=1.02, pitch=1.0),
     'deck':   dict(model='john', pace=.98, pitch=1.04),
@@ -34,7 +35,7 @@ VOICES = {
 # "AWG-9" comes out as "awg minus nine" and "AIM-54" as "aim fifty four".
 SPOKEN = [
     (r'\bAWG-?9\b', 'A W G nine'), (r'\bAIM-?54\b', 'AIM fifty four'), (r'\bAIM-?7\b', 'AIM seven'), (r'\bAIM-?9\b', 'AIM nine'),
-    (r'\bICS\b', 'I C S'), (r'\bINS\b', 'I N S'), (r'\bTID\b', 'T I D'), (r'\bWCS\b', 'W C S'), (r'\bRWS\b', 'R W S'), (r'\bTWS\b', 'T W S'),
+    (r'\bICS\b', 'I C S'), (r'\bA/G\b', 'air to ground'), (r'\bA/A\b', 'air to air'), (r'\bINS\b', 'I N S'), (r'\bTID\b', 'T I D'), (r'\bWCS\b', 'W C S'), (r'\bRWS\b', 'R W S'), (r'\bTWS\b', 'T W S'),
     (r'\bPD\b', 'P D'), (r'\bLSO\b', 'L S O'), (r'\bRIO\b', 'Rio'), (r'\bWSO\b', 'Wizzo'), (r'\bMSL\b', 'missile'), (r'\bSTBY\b', 'standby'),
     (r'\bAoA\b', 'angle of attack'), (r'\bkt\b', 'knots'), (r'\bft\b', 'feet'), (r'(\d)°', r'\1 degrees'),
     (r'\bNORM\b', 'norm'), (r'\bBATH\b', 'bath'), (r'\bNOW\b', 'now'), (r'\bCOARSE\b', 'coarse'), (r'\bMIN\b', 'minimum'), (r'\bFINE\b', 'fine'),

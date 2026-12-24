@@ -9,7 +9,7 @@ import { createViews, webpOf } from './views.js';
 import { holdOf, howTo } from './howto.js';
 import { createChecklist } from './checklist.js';
 import { createKneecard } from './kneecard.js';
-import { createStats, mmss } from './stats.js';
+import { createStats, mmss, statId } from './stats.js';
 import { createPresence } from './presence.js';
 import { createAudio } from './audio.js';
 import { profileOf } from './engine-profile.js';
@@ -27,7 +27,7 @@ const K   = createChecklist(sim, ac);
 const KB  = createKneecard(sim, ac);
 const ST  = createStats();
 let cardAt = -1e9;                    // the finish card came up, perhaps under a finger
-K.onFinish = r => { cardAt = performance.now(); return ST.finished(K.procedure.meta.id, r); };
+K.onFinish = r => { cardAt = performance.now(); return ST.finished(statId(ac.id, K.procedure.meta.id), r); };
 
 sim.on((m, k) => toast(m, k));
 
@@ -75,7 +75,7 @@ const strip = $('#strip');
    where all four have to go in side by side. */
 let landing = false;
 const FLYING = [
-  { k:'Airspeed kt', s:'Speed', read: s => (s.air.ias < 30 && !s.landing ? 0 : s.air.ias).toFixed(0) },
+  { k:'Airspeed kt', s:'Speed', read: s => (s.air.ias < 30 && !s.landing && !s.air.taxi ? 0 : s.air.ias).toFixed(0) },
   { k:'Altitude ft', s:'Height', read: s => ((Math.round((landing ? s.air.alt - s.air.ground : s.air.alt) / 10) || 0) * 10).toLocaleString('en-US') },
   { k:'Climb ft/min', s:'Climb', read: s => { const v = (Math.round(s.air.vs / 50) || 0) * 50; return (v > 0 ? '+' : '') + v.toLocaleString('en-US'); } },
   { k: 'AoA', read: s => s.air.aoa.toFixed(1) + (s.air.units ? ' units' : '\u00b0') },
@@ -137,7 +137,6 @@ const recall = k => { try { return localStorage.getItem(k); } catch (e) { return
 
 /* ---------------- procedures, chosen from the home screen ---------------- */
 const A = createAudio(profileOf(ac.sound, sim.S.eng.E ? ['E'] : ['L', 'R']), LINES[ac.id]);
-let lastSeeker = null;
 
 /* What a control sounds like depends on what it is. A rotary detent, a covered
    guard and a throttle lever are three different noises in the real cockpit. */
@@ -256,7 +255,7 @@ sim.on((msg, kind) => {
 
   /* Only crew speech gets voiced. The rest of the messages are narration and
      would be exhausting read aloud. */
-  const said = /^(Jester|Pilot|Ground|Deck)\s*:\s*(.+)$/i.exec(msg);
+  const said = /^(Jester|WSO|Pilot|Ground|Deck)\s*:\s*(.+)$/i.exec(msg);
   if (said) A.say(said[1].toLowerCase(), said[2].trim());
 });
 
@@ -362,7 +361,7 @@ function startProcedure(procedure) {
   K.setProcedure(procedure);
   V.buildTray(K.touches());     // only the off-panel controls this one uses
   K.runStart = sim.S.t;
-  ST.started(procedure.meta.id);
+  ST.started(statId(ac.id, procedure.meta.id));
   landing = procedure.meta.phase === 'landing';
   pickCells(['landing', 'combat', 'takeoff'].includes(procedure.meta.phase));
   $('#btnScramble').hidden = !K.canScramble().length;
@@ -393,7 +392,7 @@ function hardReset() {
   if (current && current.setup) current.setup(sim);   // a landing restarts in the air
   K.resetProgress();
   K.build();
-  if (current) ST.started(current.meta.id);
+  if (current) ST.started(statId(ac.id, current.meta.id));
   setRate(1);
   closeComms();
   KB.render();
@@ -1288,6 +1287,17 @@ const moveOn = tgt => {
   lastCue = tgt;
   cueMoved(tgt);
 };
+/* A switch that takes several presses can travel out of sight between them, as a
+   canopy handle does. The view goes after it. */
+let cueSpot = '';
+const followCue = tgt => {
+  const c = tgt && controlOf(tgt), b = c && !c.tray && V.at(c);
+  const now = b ? [tgt, b.x, b.y].join() : '';
+  if (now === cueSpot) return;
+  const same = cueSpot.startsWith(tgt + ',');
+  cueSpot = now;
+  if (same) seeCue(c);
+};
 let tabsWas = '';
 const paintTabs = tgt => {
   const now = [tgt, V.view, V.guided].join();
@@ -1360,7 +1370,7 @@ function frame(now) {
   const tgt = K.completed ? null : K.target();        // finished: nothing left to point at
   if (seeing && !looking()) seenIt();
   const still = !!seeing || fingers.size > 0;
-  if (!still) moveOn(tgt);
+  if (!still) { moveOn(tgt); followCue(tgt); }
   if (!menu.isOpen) {              // it covers all of this
     noteHand(tgt);
     if (!K.completed && !still) stepMoved();
@@ -1406,9 +1416,7 @@ function frame(now) {
   if (A.on) A.engines(menu.isOpen ? null : soundState(ac, S));
 
   // the Sidewinder seeker, if one is looking
-  const seeker = S.sw.weaponSel === 'sw' && S.sw.masterArm === 'on'
-    ? (S.sw.cageSeam === 'seam' ? 'lock' : 'growl') : null;
-  if (seeker !== lastSeeker) { A.growl(seeker); lastSeeker = seeker; }
+  A.growl(!menu.isOpen && ac.seeker ? ac.seeker(S) : null);
 }
 requestAnimationFrame(frame);
 

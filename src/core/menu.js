@@ -10,7 +10,7 @@
    line for it in BRIEFS is welcome but nothing depends on one.
    ============================================================ */
 import { $, el, finishCard } from './dom.js';
-import { mmss, wholeRuns } from './stats.js';
+import { mmss, statId, wholeRuns } from './stats.js';
 import { countingOff, setCounting } from './presence.js';
 import { webpOf } from './views.js';
 import { FEEDBACK_URL, SIM_LINK } from './config.js';
@@ -106,12 +106,13 @@ export function createMenu(catalogue, onPick, stats, presence) {
 
   /* Has it been flown to the end with nothing skipped, and is the last go still
      unfinished? */
-  const rec = p => (stats && stats.of(p.meta.id)) || null;
+  const filed = new Map(built.flatMap(c => c.module.procedures.map(p => [p, statId(c.module.id, p.meta.id)])));
+  const rec = p => (stats && stats.of(filed.get(p))) || null;
   const finished = p => !!(rec(p) && wholeRuns(rec(p)));
   const leftOpen = p => { const r = rec(p); return !!r && (r.open === undefined ? !r.completed : r.open); };
   const latest = list => {
-    const id = stats && stats.latest(list.map(p => p.meta.id));
-    return id ? list.find(p => p.meta.id === id) : null;
+    const id = stats && stats.latest(list.map(p => filed.get(p)));
+    return id ? list.find(p => filed.get(p) === id) : null;
   };
 
   /* The shore and carrier versions of one job. Having done one, the next thing
@@ -689,9 +690,9 @@ export function createMenu(catalogue, onPick, stats, presence) {
 
       let entry = null, p = null;
       stats.onFinish(id => {
-        entry = built.find(c => c.module.procedures.some(x => x.meta.id === id));
+        entry = built.find(c => c.module.procedures.some(x => filed.get(x) === id));
         const all = inOrder(entry.module.procedures);
-        p = after(all, all.find(x => x.meta.id === id));
+        p = after(all, all.find(x => filed.get(x) === id));
         next.hidden = !p;
         next.innerHTML = p ? `Next: <b>${p.meta.name}</b>` : '';
         /* The card goes up straight after this. Focus the card and not a button,

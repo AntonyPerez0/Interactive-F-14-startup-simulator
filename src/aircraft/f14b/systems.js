@@ -372,6 +372,14 @@ export function seamLock(S) {
   return !!S.power && !!B && B.weapon === 'sw' && B.cooled && S.sw.cageSeam === 'seam' && (B.seamT < 4.5 || !!ahead(S));
 }
 
+/* What the seeker sounds like in the headset: nothing until it is cold and selected, a growl
+   while it looks about, a high tone when SEAM has it on somebody, and nothing once it is gone. */
+export function seekerTone(S) {
+  const B = S.bvr;
+  if (!S.power || !B || B.weapon !== 'sw' || !B.cooled || S.sw.masterArm !== 'on' || B.swFired) return null;
+  return S.sw.cageSeam === 'seam' && ahead(S) ? 'lock' : 'growl';
+}
+
 const inTws = S => S.sw.radarMode === 'twsman' || S.sw.radarMode === 'twsauto';
 
 /* Who the A/A LAUNCH button would shoot at this moment, or null. The button is

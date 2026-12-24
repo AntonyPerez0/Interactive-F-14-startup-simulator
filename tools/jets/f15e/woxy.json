@@ -1,0 +1,4 @@
+{
+  "controls": { "wOxySupply": { "box": [1002, 309, 66, 114] } },
+  "gauges": ["wOxyFlow"]
+}

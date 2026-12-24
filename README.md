@@ -76,6 +76,20 @@ From Chuck's DCS F-16C guide, Parts 4-6 and 11.
 
 From Chuck's DCS A-10C guide, Parts 4-6 and 10.
 
+### F-15E Strike Eagle
+
+| phase | crew | procedure | steps |
+|---|---|---|---|
+| startup | Pilot | Cold start | 73 |
+| startup | WSO | Cold start, back seat | 22 |
+| takeoff | Pilot | Taxi and takeoff | 23 |
+| landing | Pilot | Landing · overhead | 24 |
+| combat | Pilot | AIM-120C · single target | 18 |
+| combat | WSO | GBU-12 with the targeting pod | 32 |
+| shutdown | Pilot | Shutdown | 25 |
+
+From Chuck's DCS F-15E guide, Parts 4-6, 10 and 11.
+
 ### F-4E Phantom II
 
 | phase | crew | procedure | steps |
