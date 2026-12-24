@@ -472,17 +472,6 @@ export function createViews(sim, ac) {
       this.stop = this._named = null;
       this.stopAt((this.hot.find(h => h.n._works && this.shows(h.c)) || {}).n);
       this.settle();
-      this.flash();
-    },
-
-    /* No mouse to hover with: outline what can be tapped for a moment when a
-       panel opens. */
-    flash() {
-      if (typeof matchMedia !== 'function' || !matchMedia('(hover:none)').matches) return;
-      const ov = $('#overlay');
-      ov.classList.add('flash');
-      clearTimeout(this._flash);
-      this._flash = setTimeout(() => ov.classList.remove('flash'), 1800);
     },
 
     setView(id) {
@@ -676,11 +665,19 @@ export function createViews(sim, ac) {
       $('#world').style.cssText =
         `transform:translate(${this.panX}px,${this.panY}px) scale(${this.zoom});--z:${this.zoom}`;
     },
+    /* How far in to go to show somebody a thing: a little closer than the photo as it
+       comes, so that the panel round it still tells you where you are, and more only
+       as far as something small needs it to be `size` pixels on the screen. */
+    reach(b, size = 34) {
+      const st = $('#stage'), x = st.clientWidth / 1920, y = st.clientHeight / 1080;
+      const whole = st.clientHeight / Math.max(1, st.clientWidth) > 1.15 ? Math.max(x, y) : Math.min(x, y);
+      return Math.min(1.35, Math.max(whole * 1.3, size / Math.min(b.w || 40, b.h || 40)));
+    },
     /* Fit everything in `rects` on screen at once, rather than slamming the
        zoom to a fixed level and centring on one control. That keeps a readout
        in view while you work the keys that feed it. `edge` is the room to leave
        round it in screen pixels, for a phone, where 70 of the photo's is too much. */
-    frameOn(rects, maxZoom = 1.35, edge = 0) {
+    frameOn(rects, maxZoom = this.reach(rects[0]), edge = 0) {
       const st = $('#stage'), pad = edge ? edge / this.zoomFor(rects, maxZoom, edge) : 70;
       const x0 = Math.min(...rects.map(r => r.x)) - pad;
       const y0 = Math.min(...rects.map(r => r.y)) - pad;

@@ -1833,7 +1833,9 @@ head('Default framing');
 head('Show me framing');
 {
   const find = id => AC.controls.find(c => c.id === id) || AC.gauges.find(g => g.id === id);
-  const frame = (rects, W = 1400, H = 790, maxZoom = 1.35) => {
+  // V.reach() and V.frameOn() of views.js
+  const reach = (b, W, H, size = 34) => Math.min(1.35, Math.max((H / W > 1.15 ? Math.max : Math.min)(W / 1920, H / 1080) * 1.3, size / Math.min(b.w || 40, b.h || 40)));
+  const frame = (rects, W = 1400, H = 790, maxZoom = reach(rects[0], W, H)) => {
     const pad = 70;
     const x0 = Math.min(...rects.map(r => r.x)) - pad, y0 = Math.min(...rects.map(r => r.y)) - pad;
     const x1 = Math.max(...rects.map(r => r.x + (r.w || 40))) + pad;
@@ -1854,6 +1856,15 @@ head('Show me framing');
   });
   ok('controls declaring a readout keep it framed', hidden === 0,
      withCtx.length + ' controls, zoom <= ' + maxZoom.toFixed(2));
+  const plain = aircraft.flatMap(a => a.controls.filter(c => !c.tray && c.states).map(c => [a.id + ' ' + c.id, c]));
+  for (const [what, W, H] of [['a phone', 390, 664], ['a desktop', 1120, 743]]) {
+    const whole = (H / W > 1.15 ? Math.max : Math.min)(W / 1920, H / 1080), close = plain.filter(([, c]) => reach(c, W, H) > whole * 1.31);
+    ok(`Show me leaves the panel round the switch in the picture, on ${what}`, close.every(([, c]) => Math.min(c.w, c.h) * reach(c, W, H) < 34.5), close.length + ' of ' + plain.length + ' are small and get closer than a third more');
+    const lost = plain.filter(([, c]) => Math.min(c.w, c.h) * reach(c, W, H) < 33.5 && reach(c, W, H) < 1.35);      // the tiniest: as close as it goes
+    ok(`and it is big enough to press, on ${what}`, !lost.length, lost.slice(0, 5).map(x => x[0]).join(', '));
+  }
+  const { readFileSync } = await import('node:fs'), V = ['views.js', 'style.css'].map(f => readFileSync(new URL('../src/core/' + f, import.meta.url), 'utf8')).join();
+  ok('the switches are never all outlined by themselves', !/flash/.test(V));
   ok('every ctx reference resolves',
      withCtx.every(c => [].concat(c.ctx).every(id => !!find(id))));
 }
