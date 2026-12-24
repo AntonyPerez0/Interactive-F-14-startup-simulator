@@ -387,6 +387,11 @@ if (!failed) {
     const rows = registry.slice(before).filter(n => n._classes.has('proc') && !n._classes.has('proclink')).map(n => n.innerHTML);
     const lost = ac.procedures.filter(p => !rows.some(r => r.includes('<b>' + p.meta.name + '</b>') && (!p.meta.brief || r.includes(p.meta.brief)))).map(p => p.meta.id);
     say(!why && !lost.length, 'its menu lists every checklist', why || lost.join(', ') || String(rows.length));
+    /* several jets have a checklist called cold-start, and the way back has to name this one */
+    const bar = registry.slice(before).filter(n => n._classes.has('paused')).map(n => n.innerHTML);
+    say(bar.length === 1 && bar[0].includes(ac.name + ','), 'the bar back to the cockpit names this jet', bar.join(' ').replace(/<[^>]+>/g, ' ').trim() || 'there is none');
+    const face = byId.progwrap.children[0].innerHTML, marks = (face.match(/M[\d.]+ [\d.]+A/g) || []).length;
+    say(marks === ac.procedures[0].steps.length, 'the dial has a mark for every step', marks + ' of ' + ac.procedures[0].steps.length);
   }
 
   /* Start again puts a landing back in the air where it began. */

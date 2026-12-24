@@ -34,7 +34,6 @@ sim.on((m, k) => toast(m, k));
 /* ---------------- chrome built from the aircraft ---------------- */
 let crew = ac.views[0].crew;
 
-document.body.dataset.jet = ac.id;             // the light the page takes: see [data-jet] in style.css
 document.querySelector('[data-brand]').textContent = ac.name.split(' ')[0];
 
 /* A new photo starts framed whole. The pan and zoom left over from the last one

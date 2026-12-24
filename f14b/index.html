@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="SortiePrep">
 <meta property="og:title" content="F-14B Tomcat cockpit procedure trainer for DCS — SortiePrep">
 <meta property="og:description" content="Practise DCS F-14B Tomcat cockpit procedures in the browser: 13 procedures for Pilot and RIO, from start-up to shutdown.">
-<meta property="og:image" content="https://sortieprep.com/assets/brand/og-card.png">
+<meta property="og:image" content="https://sortieprep.com/assets/brand/og-card-2.jpeg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -30,12 +30,13 @@
   header{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:min(78vh,720px);margin:0 calc(-1*var(--side)) 34px;padding:24px var(--side) 0}
   .photo{position:absolute;inset:0;overflow:hidden}
   .photo img{display:block;width:100%;height:100%;object-fit:cover}
-  .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgb(var(--rgb)) 0,rgb(var(--rgb)/.8) 22%,rgb(var(--rgb)/0) 62%),linear-gradient(180deg,rgb(var(--rgb)/.7) 0,rgb(var(--rgb)/0) 24%)}
+  .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgb(var(--rgb)) 0,rgb(var(--rgb)/.8) 22%,rgb(var(--rgb)/0) 62%),linear-gradient(180deg,rgb(var(--rgb)/.84) 0,rgb(var(--rgb)/.68) 76px,rgb(var(--rgb)/0) 220px)}
   .site,h1,.lead{position:relative;color:#f8f2e8}
   .site{margin:0 0 auto;font-size:14px}
   .site a{display:inline-block;margin-right:10px;padding:8px 0;text-decoration:none}
   .site a,h1,h2{font-family:"Science Gothic","Arial Black",Arial,sans-serif;text-transform:uppercase}
   .site a{font-size:20px;font-weight:700}
+  @media (max-width:640px){header{min-height:min(66vh,520px)} .photo{bottom:18%}}
   h1{margin:120px 0 14px -.03em;font-weight:600;font-size:clamp(42px,8.4vw,124px);line-height:.96;letter-spacing:-.025em}
   p{margin:0 0 10px;max-width:68ch}
   .cta{display:inline-block;margin:12px 0 6px;padding:14px 24px;border-radius:2px;background:#f5b32e;color:#1c1405;font-size:18px;font-weight:700;text-decoration:none}
@@ -45,7 +46,7 @@
   .procs li{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 16px;padding:13px 0;border-top:1px solid var(--seam)}
   .procs a{font-size:17px;font-weight:600;text-decoration:none}
   .procs a:hover{text-decoration:underline}
-  .procs p{grid-column:1/-1;margin:0;font-size:14.5px}
+  .procs p{grid-column:1/-1;margin:0;font-size:14.5px;text-wrap:pretty}
   .procs span{grid-column:2;grid-row:1;font-size:14.5px;white-space:nowrap}
   .fine{font-size:14px;color:#aaa195;margin-top:28px}
 </style>
@@ -53,7 +54,7 @@
 <body>
 <main>
 <header>
-  <picture class="photo"><source type="image/webp" srcset="/assets/ext/f14b-sky.webp"><img
+  <picture class="photo"><source media="(max-width:640px)" type="image/webp" srcset="/assets/ext/f14b-near.webp"><source type="image/webp" srcset="/assets/ext/f14b-sky.webp"><img
     src="/assets/ext/f14b-sky.jpg" width="1920" height="1080" alt="The F-14B Tomcat in the air"></picture>
   <p class="site"><a href="/">SortiePrep</a> DCS cockpit trainer</p>
   <h1>F-14B Tomcat</h1>
@@ -89,7 +90,7 @@
     </ul>
 
   <p class="fine">Also on SortiePrep: <a href="/fa18c/">F/A-18C Hornet</a> · <a href="/f16c/">F-16C Viper</a> · <a href="/a10c2/">A-10C II Warthog</a> · <a href="/f15e/">F-15E Strike Eagle</a> · <a href="/f4e/">F-4E Phantom II</a></p>
-  <p class="fine">An unofficial, non-commercial fan project. Not affiliated with or endorsed by Eagle Dynamics, Heatblur Simulations or any other developer. The cockpit pictures show their artwork and are used here to teach switch positions. Those of the jets other than the F-14B and F/A-18C are screenshots from Chuck's Guides (chucksguides.com).</p>
+  <p class="fine">An unofficial, non-commercial fan project. Not affiliated with or endorsed by Eagle Dynamics, Heatblur Simulations or any other developer. The cockpit pictures show their artwork and are used here to teach switch positions. Those of the jets other than the F-14B and F/A-18C, and the jets in the air, are screenshots from Chuck's Guides (chucksguides.com).</p>
 </main>
 </body>
 </html>

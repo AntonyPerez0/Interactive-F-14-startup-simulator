@@ -1,7 +1,8 @@
 /* SortiePrep, everything around and over the cockpit photo.
    The photo is the thing to look at, so the page round it is plain and dark and has
-   no frames: the dark is warm, and takes its cast from the picture of the jet in the
-   air that you came in by. Colour means something and is used for nothing else: green
+   no frames: a dark with next to no colour, a little on the cool side, or it looks brown
+   against the grey of a panel. The screens with a jet in the air on them take their
+   cast from that picture instead: see [data-jet]. Colour means something and is used for nothing else: green
    is done or on, amber is the one thing to do now, red is a warning. A caution lamp
    keeps its own amber, because that is what it is in the jet.
    The screens before the cockpit are in menu.css. */
@@ -11,17 +12,18 @@
 @font-face{font-family:"Archivo";src:url(../../assets/fonts/archivo.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:"Wide fallback";src:local("Arial Bold"),local("Roboto Bold"),local("Arial");size-adjust:112%}
 :root{
-  --rgb:20 18 16;           /* the hull, for what fades into it */
-  --ink:#0b0a09;            /* behind the photo */
-  --hull:#141210;           /* the page */
-  --panel:#211e1b;          /* a step up from it */
-  --plate-hi:#302c28;       /* and another: a button, or under the pointer */
-  --placard:#0c0b0a;        /* black label stock */
-  --seam:#35302b;
-  --seam-hi:#5f5750;
-  --white:#f8f2e8;          /* lettering, in evening light */
-  --txt:#d2cabe;
-  --txt-dim:#aaa195;
+  --rgb:18 20 23;           /* the hull, for what fades into it */
+  --ink:#0a0b0d;            /* behind the photo */
+  --hull:#121417;           /* the page */
+  --panel:#1e2226;          /* a step up from it */
+  --plate-hi:#2c3137;       /* and another: a button, or under the pointer */
+  --placard:#0b0d0f;        /* black label stock */
+  --seam:#30363c;
+  --seam-hi:#58616a;
+  --white:#f5f5f3;          /* lettering */
+  --txt:#c9cdd1;
+  --txt-dim:#9ca3a9;
+  --mark:#69727b;           /* a mark on a dial, not done yet */
   --lit:#5fcf90;            /* done, on */
   --cue:#f5b32e;            /* do this now */
   --cue-hi:#ffc658;
@@ -35,13 +37,15 @@
   --data:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
 }
 /* the light each jet is seen in: blue evening, a sunset over the deck, desert dusk,
-   slate, bronze, embers */
+   slate, bronze, embers, the last of the sun over cloud. Lettering is in evening light */
+[data-jet]{--white:#f8f2e8;--txt:#d2cabe;--txt-dim:#aaa195;--mark:rgb(255 246 230/.36)}
 [data-jet="f14b"]{--rgb:18 22 29;--hull:#12161d;--panel:#1c222c;--plate-hi:#29323f;--placard:#0b0e13;--ink:#090b0f;--seam:#2c3541;--seam-hi:#4d5a69}
 [data-jet="fa18c"]{--rgb:23 18 15;--hull:#17120f;--panel:#251d18;--plate-hi:#342922;--placard:#0f0b09;--ink:#0c0908;--seam:#392d26;--seam-hi:#665446}
 [data-jet="f16c"]{--rgb:24 18 19;--hull:#181213;--panel:#251d1e;--plate-hi:#342a2b;--placard:#0f0b0b;--ink:#0c0809;--seam:#392d2e;--seam-hi:#665355}
 [data-jet="a10c2"]{--rgb:17 21 19;--hull:#111513;--panel:#1c221f;--plate-hi:#2a312d;--placard:#0b0e0c;--ink:#090b0a;--seam:#2f3732;--seam-hi:#525d57}
 [data-jet="f15e"]{--rgb:21 20 15;--hull:#15140f;--panel:#222018;--plate-hi:#312e23;--placard:#0d0c08;--ink:#0b0a07;--seam:#363327;--seam-hi:#625d49}
-[data-jet="f4e"]{--rgb:26 16 11;--hull:#1a100b;--panel:#2a1a12;--plate-hi:#3a271c;--placard:#100905;--ink:#0d0705;--seam:#402b1f;--seam-hi:#73513e}
+[data-jet="f4e"]{--rgb:23 16 13;--hull:#17100d;--panel:#261b16;--plate-hi:#352720;--placard:#0e0907;--ink:#0b0705;--seam:#3a2a22;--seam-hi:#6a5245}
+[data-jet="mig21"]{--rgb:22 18 24;--hull:#161218;--panel:#231d26;--plate-hi:#322a36;--placard:#0e0b10;--ink:#0b090c;--seam:#372e3b;--seam-hi:#61546a}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 /* dvh tracks the browser chrome as it hides and shows; % does not */
@@ -57,8 +61,23 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--white);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-kbd{display:inline-block;min-width:20px;padding:0 6px;border-radius:2px;
+kbd{display:inline-block;font-family:var(--body);min-width:20px;padding:0 6px;border-radius:2px;
   background:var(--plate-hi);color:var(--white);font-size:12.5px;font-weight:600;line-height:20px;text-align:center;white-space:nowrap}
+
+/* ---------- the dial ----------
+   How far you have got: see dial.js. */
+.dial{display:block;width:100%;height:100%;fill:none}
+.dial .off{stroke:var(--mark)}
+.dial .miss{stroke:var(--txt)}
+.dial .lit,.dial .tick{stroke:var(--lit)}
+.dial .now{stroke:var(--cue)}
+.dial .point{fill:var(--cue)}
+.dial .tick{stroke-width:7}
+.dial .dash{stroke:var(--txt);stroke-width:6}
+.dialface{display:block;width:100%;height:100%}
+/* the needle, from the middle to just short of the marks */
+.dialhand{position:absolute;inset:0;background:var(--cue);clip-path:polygon(50% 17%,56% 53%,53.5% 57%,46.5% 57%,44% 53%)}
+.dialhand.off{visibility:hidden}
 
 /* ---------- buttons ---------- */
 .btn{min-height:38px;padding:0 14px;border-radius:2px;background:var(--plate-hi);
@@ -115,7 +134,7 @@ button.chip[aria-expanded="true"]{color:var(--white);background:var(--plate-hi)}
 #speed button,#zoompad button,#tapdir button{min-width:36px;height:34px;padding:0 9px;color:var(--txt);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
 #speed button,#zoompad button{border-radius:2px}
 #speed button:hover,#zoompad button:hover{color:var(--white);background:var(--panel)}
-#speed button[aria-pressed="true"],#tapdir button[aria-pressed="true"]{background:var(--white);color:#17130e;font-weight:600;z-index:1}
+#speed button[aria-pressed="true"],#tapdir button[aria-pressed="true"]{background:var(--white);color:#121417;font-weight:600;z-index:1}
 #top #zoompad{padding:0 14px}
 #zoompad button{font-size:17px}
 #zoompad #zfit{font-size:14px;padding:0 10px}
@@ -396,15 +415,11 @@ body.nodata #databack{display:block}
 
 /* ---------- the checklist ---------- */
 #rail{position:relative;flex:0 0 356px;min-height:0;display:flex;flex-direction:column;background:var(--hull)}
-.railhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;padding:15px 20px 16px}
-.railhead h2{flex:1 1 auto;font-family:var(--display);font-size:21px;line-height:1.15;font-weight:600;letter-spacing:-.01em;color:var(--white)}
-#stepcount{font-size:14px;color:var(--txt);font-variant-numeric:tabular-nums}
-#progwrap{flex:0 0 100%;display:flex;gap:4px;height:4px;margin-top:11px}
-.seg{flex-basis:0;min-width:5px;background:var(--seam);border-radius:1px;overflow:hidden}
-.seg{display:flex}
-.seg i{display:block;width:0;height:100%;background:var(--lit);transition:width .3s}
-.seg i.miss{background:var(--txt-dim)}
-#btnNext{order:2;margin-top:8px}
+.railhead{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:0 16px;padding:13px 20px 14px}
+.railhead h2{grid-area:1/2;align-self:end;font-family:var(--display);font-size:21px;line-height:1.12;font-weight:600;letter-spacing:-.01em;color:var(--white)}
+#stepcount{grid-area:2/2;margin-top:3px;font-size:14.5px;line-height:1.3;color:var(--txt);font-variant-numeric:tabular-nums}
+#progwrap{grid-area:1/1/3/2;position:relative;width:58px;height:58px;align-self:center}
+#btnNext{grid-area:1/3/3/4;align-self:center}
 #btnNext.gone{display:none}
 
 /* room below the last step, so the one to do can always be brought to the top,
@@ -633,7 +648,7 @@ body.edit #editbar{display:flex}
     touch-action:none}   /* or the browser takes the swipe for a scroll */
   .grabpill{width:44px;height:4px;border-radius:3px;background:var(--seam-hi)}
   .grabtext{font-size:14px;font-weight:500;color:var(--txt)}
-  .railhead{padding-top:2px}
+  .railhead{padding-top:0}
   .step{padding:9px 20px}
   #railfoot{padding-bottom:calc(9px + env(safe-area-inset-bottom))}
   #againmenu{top:auto;bottom:calc(66px + env(safe-area-inset-bottom))}
@@ -643,7 +658,11 @@ body.edit #editbar{display:flex}
 background:var(--panel);
     padding-bottom:env(safe-area-inset-bottom)}
   #stepbarOpen{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:9px;padding:4px 8px 4px 14px;text-align:left}
-  #stepbarN{flex:0 0 auto;min-width:18px;font-family:var(--display);font-size:20px;line-height:1;font-weight:600;color:var(--cue);font-variant-numeric:tabular-nums}
+  /* here the number is in the middle of the dial, so what points is a short arrow */
+  #stepbar .dialbox{position:relative;flex:0 0 46px;height:46px;margin-left:-4px}
+  #stepbarDial{position:absolute;inset:0}
+  #stepbar .dialhand{clip-path:polygon(50% 12.5%,57% 23.5%,43% 23.5%)}
+  #stepbarN{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:14.5px;line-height:1;font-weight:600;letter-spacing:-.04em;color:var(--white);font-variant-numeric:tabular-nums}
   .bartext{flex:1 1 auto;min-width:0;display:block}
   #stepbarT{font-size:15px;line-height:18px;font-weight:500;color:var(--white);
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -719,6 +738,7 @@ background:var(--panel);
   body:not(.docked) #tray.shut{left:8px;bottom:60px}
   .tab{padding:0 8px} .tab::before{left:8px;right:8px}
   #stepbarShow{padding:0 9px} #stepbarC{min-width:42px}
+  #stepbarOpen{gap:7px;padding-left:10px} #stepbar .dialbox{flex-basis:42px;height:42px} #stepbarN{font-size:13.5px}
 }
 
 /* On its side: every line of height goes to the photo. */
@@ -728,6 +748,7 @@ background:var(--panel);
   #stepbar{min-height:48px}
   #stepbarT{-webkit-line-clamp:1}
   .railhead{padding-bottom:8px}
+  #stepbar .dialbox{flex-basis:40px;height:40px} #stepbarN{font-size:13px}
   #railgrab{min-height:36px}
   body:not(.docked) .tgroups{flex-wrap:nowrap;overflow-x:auto}
   body:not(.docked) #tray.shut{left:8px;bottom:60px}      /* beside the photo, not on it */
@@ -744,6 +765,7 @@ background:var(--panel);
   #btnMenu,#brand span,.chip,#speed>span,#speed button,#zoompad #zfit{font-size:16px}
   #brand b{font-size:23px} .tab{font-size:16px;padding:0 18px} .tab::before{left:18px;right:18px}
   #rail{flex-basis:430px}
+  .railhead{grid-template-columns:70px minmax(0,1fr) auto} #progwrap{width:70px;height:70px}
   .railhead h2{font-size:25px} #stepcount,.grp .gcount{font-size:15px}
   .grp{min-height:42px;font-size:16px} .step{font-size:16px} .step .n{font-size:15px;line-height:22px;flex-basis:22px}
   .step.now .do,.step.now .where:not(:empty){font-size:15px} .step.now .what,.step.now.astray .back{font-size:23px} .step.now.astray .what{font-size:16px}
@@ -768,6 +790,7 @@ background:var(--panel);
 @media (prefers-reduced-motion:no-preference){
   #viewport{animation:comeup .7s ease-out}
   #rail,#dock{animation:comeup .5s ease-out}
+  .dialhand{transition:transform .35s cubic-bezier(.3,.1,.2,1)}
 }
 @keyframes comeup{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

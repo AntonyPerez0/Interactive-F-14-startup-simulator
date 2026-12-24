@@ -8,6 +8,7 @@
 import { $, el, finishCard, media, put, toast } from './dom.js';
 import { flyTo, arrived } from './flight.js';
 import { titled } from './howto.js';
+import { DASH, TICK, dial, liveDial, sections } from './dial.js';
 
 /* A step that is already right when you get to it stays up this long, in real
    seconds, so you see where its switch is before the list moves on. */
@@ -107,6 +108,7 @@ export function createChecklist(sim, ac) {
       $('#rail').appendChild($('#nowacts'));     // out of the step first, or it goes with it
       b.innerHTML = '';
       b.dataset.key = this.key();
+      b.dataset.ac = ac.id;                // two jets can have a checklist of the same id
       this.groups = [];
       this.rows = [];
       this._lastNow = -1;
@@ -154,16 +156,19 @@ export function createChecklist(sim, ac) {
         this.rows.push(d);
       });
 
-      /* one bar per section, as wide as the section is long */
-      const bar = $('#progwrap');
-      bar.innerHTML = '';
-      this.groups.forEach(g => {
-        const seg = el('div', 'seg');
-        seg.style.flexGrow = g.steps.length;
-        seg.appendChild(g.fill = el('i'));
-        seg.appendChild(g.miss = el('i', 'miss'));
-        bar.appendChild(seg);
-      });
+      /* the dial at the head of the list, and the one in the bar on a phone */
+      this.dials = [liveDial($('#progwrap'), el), liveDial($('#stepbarDial'), el)];
+      this._dial = '';
+    },
+
+    /* One mark to a step: see dial.js. Drawn again only when a step changes. */
+    mark(i) { return this.skipped()[i] ? 'miss' : this.sync()[i] ? 'lit' : i === this.curStep ? 'now' : ''; },
+    face() { return [sections(this.steps()), i => this.mark(i), this.sync().every(Boolean) ? (this.skips ? DASH : TICK) : '']; },
+    paintDials(n) {
+      const now = [n, this.skips, this.curStep].join();
+      if (now === this._dial) return;
+      this._dial = now;
+      this.dials.forEach(d => d(...this.face()));
     },
 
     unfold(group, open) {
@@ -562,9 +567,8 @@ export function createChecklist(sim, ac) {
         g.got = now;
         g.count.textContent = got + ' of ' + g.steps.length + (miss ? ', ' + miss + ' skipped' : '');
         g.node.classList.toggle('all', got === g.steps.length);
-        g.fill.style.width = (got / g.steps.length * 100) + '%';
-        g.miss.style.width = (miss / g.steps.length * 100) + '%';
       });
+      this.paintDials(n);
       put($('#phaseName'), all ? (this.skips ? 'End of the checklist' : 'Complete') : (here ? here.name : '—'));
       put($('#stepcount'), all ? (this.skips ? `${this.skips} of ${total} skipped` : `${total} steps`) : `Step ${this.curStep + 1} of ${total}`);
       $('#btnNext').classList.toggle('gone', !all);
@@ -639,6 +643,7 @@ export function createChecklist(sim, ac) {
       /* and with steps skipped it is not finished, so it does not say it is */
       const total = this.steps().length, n = this.skips;
       $('#done').classList.toggle('part', n > 0);
+      $('#doneDial').innerHTML = dial(...this.face());
       $('#doneKick').textContent = n ? 'End of the checklist' : 'Procedure complete';
       $('#doneTitle').firstChild.textContent = n ? n + (n === 1 ? ' step skipped' : ' steps skipped') : end.title;
       $('#doneSub').textContent = n

@@ -37,8 +37,9 @@ system or test changes.
 
 The pictures of the jets from outside, on the screens before the cockpit and on the
 pages about each aircraft (`assets/ext/`), are DCS World screenshots from
-**[Chuck's Guides](https://chucksguides.com)** as well, cropped for the screen. In the
-F-14B's the sky has been carried on above and to the left, to make room for the title.
+**[Chuck's Guides](https://chucksguides.com)** as well, cropped for the screen. In some
+the sky or the ground has been carried on past the edge, to make room for the words
+(`tools/make-ext.py`). The picture that goes with a shared link is made from one of them.
 
 ## Lettering
 

@@ -12,14 +12,14 @@
 <meta property="og:site_name" content="SortiePrep">
 <meta property="og:title" content="SortiePrep — DCS cockpit procedure trainer">
 <meta property="og:description" content="Every switch works and the aircraft is simulated underneath. The F-14B, F/A-18C, F-16C and more: start-up, alignment, combat, landing and shutdown.">
-<meta property="og:image" content="https://sortieprep.com/assets/brand/og-card.png">
+<meta property="og:image" content="https://sortieprep.com/assets/brand/og-card-2.jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="SortiePrep DCS cockpit trainer">
+<meta property="og:image:alt" content="SortiePrep, DCS cockpit trainer: an F-14B Tomcat in the evening sun">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="SortiePrep — DCS cockpit procedure trainer">
 <meta name="twitter:description" content="Practise DCS World cockpit procedures for the F-14B, F/A-18C, F-16C and more, with the jet simulated underneath.">
-<meta name="twitter:image" content="https://sortieprep.com/assets/brand/og-card.png">
+<meta name="twitter:image" content="https://sortieprep.com/assets/brand/og-card-2.jpeg">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -32,7 +32,7 @@
   "operatingSystem": "Any (web browser)",
   "browserRequirements": "Requires JavaScript",
   "inLanguage": "en",
-  "image": "https://sortieprep.com/assets/brand/og-card.png",
+  "image": "https://sortieprep.com/assets/brand/og-card-2.jpeg",
   "isAccessibleForFree": true,
   "offers": {
     "@type": "Offer",
@@ -43,14 +43,14 @@
 </script>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="icon" href="assets/icons/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="assets/icons/dial2-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/icons/dial2-16.png" sizes="16x16" type="image/png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#12161d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cockpit Trainer">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="assets/icons/dial2-apple.png">
 <link rel="preload" href="assets/fonts/science-gothic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="src/core/style.css">
@@ -123,6 +123,7 @@
 
       <div id="done" class="gone">
         <div class="card">
+          <div id="doneDial" aria-hidden="true"></div>
           <div class="kick" id="doneKick">Procedure complete</div>
           <h2 id="doneTitle">Ready to Taxi<small id="doneSub"></small></h2>
           <dl id="doneStats"></dl>
@@ -150,10 +151,10 @@
       <span class="grabtext">Close</span>
     </button>
     <div class="railhead">
+      <div id="progwrap" aria-hidden="true"></div>
       <h2 id="phaseName">—</h2>
       <span id="stepcount"></span>
       <button class="btn sm gone" id="btnNext">What next</button>
-      <div id="progwrap" aria-hidden="true"></div>
     </div>
     <div id="board" tabindex="0" role="region" aria-label="Checklist"></div>
     <!-- lives inside the current step, checklist.js moves it along -->
@@ -202,7 +203,7 @@
 
 <div id="stepbar" role="region" aria-label="Current checklist step">
   <button id="stepbarOpen" aria-label="Current step: —. Open the checklist">
-    <span id="stepbarN"></span>
+    <span class="dialbox"><span id="stepbarDial" aria-hidden="true"></span><span id="stepbarN"></span></span>
     <span class="bartext"><span id="stepbarT">—</span><span id="stepbarHow"></span></span>
   </button>
   <button id="stepbarShow">Show me</button>

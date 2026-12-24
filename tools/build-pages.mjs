@@ -31,7 +31,7 @@ const LIVE = 'Every switch is live, the dials and displays read what the aircraf
 const UNOFFICIAL = 'An unofficial, non-commercial fan project. Not affiliated with or ' +
   'endorsed by Eagle Dynamics, Heatblur Simulations or any other developer. The cockpit ' +
   'pictures show their artwork and are used here to teach switch positions. Those of the jets other than ' +
-  'the F-14B and F/A-18C are screenshots from Chuck\'s Guides (chucksguides.com).';     // the hangar footer
+  'the F-14B and F/A-18C, and the jets in the air, are screenshots from Chuck\'s Guides (chucksguides.com).';     // the hangar footer
 
 /* Per aircraft, only what README.md, CREDITS.md and the aircraft modules already say. */
 const NOTES = {
@@ -77,8 +77,8 @@ function landing({ module: ac, maker }) {
   const note = NOTES[ac.id] || { what: ac.pictures ? 'Cockpit pictures: ' + ac.pictures + '.' : '', source: '' };
   const source = `Procedures follow ${ac.source}${note.source}.`;
   const oneSeat = new Set(ac.procedures.map(p => p.meta.crew)).size === 1;
-  const photo = (EXTERIORS[ac.id] || {}).sky || ac.views[0].src;
-  const colours = new RegExp(`\\[data-jet="${ac.id}"\\]\\{([^}]*)\\}`).exec(STYLE), light = colours ? colours[1] : '--rgb:20 18 16;--hull:#141210;--seam:#35302b';
+  const out = EXTERIORS[ac.id], photo = out ? out.sky : ac.views[0].src, webp = p => '/' + p.replace(/\.jpg$/, '.webp');
+  const colours = new RegExp(`\\[data-jet="${ac.id}"\\]\\{([^}]*)\\}`).exec(STYLE), light = colours ? colours[1] : '--rgb:18 20 23;--hull:#121417;--seam:#30363c';
   const others = built.filter(c => c.module !== ac)
     .map(c => `<a href="/${c.module.id}/">${esc(c.module.name)}</a>`).join(' · ');
 
@@ -108,7 +108,7 @@ ${list.map(p => `      <li><a href="${esc(trainerUrl(ac, p))}">${esc(p.meta.name
 <meta property="og:site_name" content="SortiePrep">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
-<meta property="og:image" content="${SITE}/assets/brand/og-card.png">
+<meta property="og:image" content="${SITE}/assets/brand/og-card-2.jpeg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -126,12 +126,13 @@ ${list.map(p => `      <li><a href="${esc(trainerUrl(ac, p))}">${esc(p.meta.name
   header{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:min(78vh,720px);margin:0 calc(-1*var(--side)) 34px;padding:24px var(--side) 0}
   .photo{position:absolute;inset:0;overflow:hidden}
   .photo img{display:block;width:100%;height:100%;object-fit:cover}
-  .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgb(var(--rgb)) 0,rgb(var(--rgb)/.8) 22%,rgb(var(--rgb)/0) 62%),linear-gradient(180deg,rgb(var(--rgb)/.7) 0,rgb(var(--rgb)/0) 24%)}
+  .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgb(var(--rgb)) 0,rgb(var(--rgb)/.8) 22%,rgb(var(--rgb)/0) 62%),linear-gradient(180deg,rgb(var(--rgb)/.84) 0,rgb(var(--rgb)/.68) 76px,rgb(var(--rgb)/0) 220px)}
   .site,h1,.lead{position:relative;color:#f8f2e8}
   .site{margin:0 0 auto;font-size:14px}
   .site a{display:inline-block;margin-right:10px;padding:8px 0;text-decoration:none}
   .site a,h1,h2{font-family:"Science Gothic","Arial Black",Arial,sans-serif;text-transform:uppercase}
   .site a{font-size:20px;font-weight:700}
+  @media (max-width:640px){header{min-height:min(66vh,520px)} .photo{bottom:18%}}
   h1{margin:120px 0 14px -.03em;font-weight:600;font-size:clamp(42px,8.4vw,124px);line-height:.96;letter-spacing:-.025em}
   p{margin:0 0 10px;max-width:68ch}
   .cta{display:inline-block;margin:12px 0 6px;padding:14px 24px;border-radius:2px;background:#f5b32e;color:#1c1405;font-size:18px;font-weight:700;text-decoration:none}
@@ -141,7 +142,7 @@ ${list.map(p => `      <li><a href="${esc(trainerUrl(ac, p))}">${esc(p.meta.name
   .procs li{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 16px;padding:13px 0;border-top:1px solid var(--seam)}
   .procs a{font-size:17px;font-weight:600;text-decoration:none}
   .procs a:hover{text-decoration:underline}
-  .procs p{grid-column:1/-1;margin:0;font-size:14.5px}
+  .procs p{grid-column:1/-1;margin:0;font-size:14.5px;text-wrap:pretty}
   .procs span{grid-column:2;grid-row:1;font-size:14.5px;white-space:nowrap}
   .fine{font-size:14px;color:#aaa195;margin-top:28px}
 </style>
@@ -149,7 +150,7 @@ ${list.map(p => `      <li><a href="${esc(trainerUrl(ac, p))}">${esc(p.meta.name
 <body>
 <main>
 <header>
-  <picture class="photo"><source type="image/webp" srcset="/${photo.replace(/\.jpg$/, '.webp')}"><img
+  <picture class="photo">${out ? `<source media="(max-width:640px)" type="image/webp" srcset="${webp(out.near)}">` : ''}<source type="image/webp" srcset="${webp(photo)}"><img
     src="/${photo}" width="1920" height="1080" alt="${EXTERIORS[ac.id] ? `The ${esc(ac.name)} in the air` : `The ${esc(ac.name)} front panel`}"></picture>
   <p class="site"><a href="/">SortiePrep</a> DCS cockpit trainer</p>
   <h1>${esc(ac.name)}</h1>

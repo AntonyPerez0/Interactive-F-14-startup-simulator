@@ -9,11 +9,12 @@
    modules, so adding a jet or a procedure needs no change here. A
    line for it in BRIEFS is welcome but nothing depends on one.
    ============================================================ */
-import { $, el, finishCard } from './dom.js';
+import { $, el, finishCard, media } from './dom.js';
 import { mmss, statId, wholeRuns } from './stats.js';
 import { countingOff, setCounting } from './presence.js';
 import { webpOf } from './views.js';
 import { EXTERIORS } from './exteriors.js';
+import { DASH, TICK, dial, sections } from './dial.js';
 import { FEEDBACK_URL, SIM_LINK } from './config.js';
 import { BUILD, BUILT } from './build.js';
 
@@ -76,20 +77,19 @@ const seatIcon = crew =>
   [['pilot', 16.5], [crew === 'wso' ? 'wso' : 'rio', 26]].map(([id, x]) =>
     `<circle cx="${x}" cy="6" r="2.9"${id === crew ? ' fill="currentColor"' : ''}/>`).join('') + '</svg>';
 
-/* The jet from outside, for the place it is shown in: `wide` is a media query for the
-   whole picture, and the close one stands everywhere else. A jet without any is shown by
-   its own first cockpit photo. Markup rather than elements, and lazy, so nothing is
-   fetched for a screen that is not open. */
+/* The jet from outside, for the place it is shown in: `as` is the picture that stands
+   there (see exteriors.js), and `wide` a media query for the whole one instead. A jet
+   without any is shown by its own first cockpit photo. Markup rather than elements, and
+   lazy, so nothing is fetched for a screen that is not open. */
 const DESK = '(min-width:900px) and (min-height:600px) and (hover:hover)';
-export const photo = (ac, { wide = '', tall = false, first = false } = {}) => {
-  const x = EXTERIORS[ac.id], base = x ? x.near : ac.views[0].src;
+export const photo = (ac, { as = 'near', wide = '', first = false } = {}) => {
+  const x = EXTERIORS[ac.id], base = x ? x[as] || x.near : ac.views[0].src;
   const from = (src, on) => {
     const webp = webpOf(src), q = on ? ` media="${on}"` : '';
     return (webp ? `<source type="image/webp"${q} srcset="${webp}">` : '') +
       (on ? `<source${q} srcset="${src}">` : '');
   };
   return `<span class="acphoto ${ac.id}${x ? '' : ' panel'}" data-jet="${ac.id}"><picture>` +
-    (x && tall && x.tall ? from(x.tall, '(max-width:640px)') : '') +
     (x && wide ? from(x.sky, wide) : '') + from(base) +
     `<img alt="" loading="${first ? 'eager' : 'lazy'}"${first ? ' fetchpriority="high"' : ''} decoding="async" src="${base}"></picture></span>`;
 };
@@ -101,8 +101,11 @@ export const nameOf = ac => {
   const one = / [IVX]+$/.test(nick);                      // Phantom II stays on one line
   const len = one ? nick.length : Math.max(...nick.split(' ').map(w => w.length));
   return (m ? `<span class="desig">${m[1]}</span> ` : '') +
-    `<span class="nick${one ? ' one' : / /.test(nick) ? ' two' : ''}" style="--len:${len}">${nick}</span>`;
+    `<span class="nick${one ? ' one' : / /.test(nick) ? ' two' : ''}" style="--len:${len};--all:${nick.length}">${nick}</span>`;
 };
+
+/* 'F-14B' is not broken at its hyphen at the end of a line */
+const whole = s => s.replace(/[A-Z][\w/]*-\d+\w*|\d+-\d+/g, '<span class="nb">$&</span>');
 
 const count = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
 
@@ -299,10 +302,13 @@ export function createMenu(catalogue, onPick, stats, presence) {
     /* The procedure under way in the cockpit behind this menu, and how far it
        has got. The checklist itself is the record of that, so read it there. */
     current() {
-      const board = $('#board'), key = board && board.dataset.key;
-      const entry = built.find(c => c.module.procedures.some(p => p.meta.id === key));
-      if (!entry) return null;
-      return { entry, p: entry.module.procedures.find(p => p.meta.id === key),
+      const { key, ac } = ($('#board') || {}).dataset || {};
+      const entry = built.find(c => c.module.id === ac);         // several jets have a 'cold-start'
+      const p = entry && entry.module.procedures.find(x => x.meta.id === key);
+      if (!p) return null;
+      return { entry, p,
+               marks: Array.from(document.querySelectorAll('#board .step'), n =>
+                 n.classList.contains('skipped') ? 'miss' : n.classList.contains('done') ? 'lit' : n.classList.contains('now') ? 'now' : ''),
                total: document.querySelectorAll('#board .step').length,
                done: document.querySelectorAll('#board .step.done').length,
                skipped: document.querySelectorAll('#board .step.skipped').length };
@@ -364,11 +370,16 @@ export function createMenu(catalogue, onPick, stats, presence) {
       }
 
       const jets = el('div', 'jets');
-      this.cards = built.map((c, i) => this.jetCard(c, i));
+      /* down a phone the first one has the big picture, so that is the jet you last flew */
+      const mine = last && !media(DESK) && built.find(x => x.module.procedures.includes(last));
+      this.cards = (mine ? [mine, ...built.filter(c => c !== mine)] : built).map((c, i) => this.jetCard(c, i));
       this.cards.forEach(c => jets.appendChild(c.b));
       line.appendChild(jets);
+      line.appendChild(this.onward(jets));
       this.inner.appendChild(line);
-      this.show(this.cards.find(c => c.id === this.lit) || this.cards[0]);
+      const lit = this.cards.find(c => c.id === this.lit) || this.cards[0];
+      this.show(lit);
+      if (lit !== this.cards[0] && media(DESK)) lit.b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
       this.notBuilt();
 
@@ -410,19 +421,44 @@ export function createMenu(catalogue, onPick, stats, presence) {
       } else up();
     },
 
+    /* With a pointer the jets are in a row, and when there are more than fit it moves along
+       under these two. menu.css has them away everywhere else. */
+    onward(jets) {
+      const box = el('div', 'onward');
+      const [back, on] = [[-1, 'Earlier aircraft'], [1, 'More aircraft']].map(([way, label]) => {
+        const b = el('button', way < 0 ? 'back' : 'on');
+        b.setAttribute('aria-label', label);
+        b.title = label;
+        b.onclick = () => jets.scrollBy({ left: way * jets.clientWidth * .8,
+          behavior: media('(prefers-reduced-motion:reduce)') ? 'auto' : 'smooth' });
+        box.appendChild(b);
+        return b;
+      });
+      const paint = () => {
+        const room = jets.scrollWidth - jets.clientWidth;
+        box.classList.toggle('none', room < 2);
+        back.disabled = jets.scrollLeft < 2;
+        on.disabled = jets.scrollLeft > room - 2;
+      };
+      jets.addEventListener('scroll', paint, { passive: true });
+      if (this.rowSize) this.rowSize.disconnect();
+      if (typeof ResizeObserver === 'function') (this.rowSize = new ResizeObserver(paint)).observe(jets);
+      return box;
+    },
+
     jetCard(c, i) {
       const ac = c.module, all = ac.procedures, done = all.filter(finished).length;
       const b = el('button', 'planecard');
       const seats = seatsOf(ac);
-      b.innerHTML = photo(ac, { wide: i ? DESK : '(min-width:641px)', tall: !i, first: !i }) +
+      b.innerHTML = photo(ac, i ? { as: 'band', wide: DESK } : { as: 'tall', wide: '(min-width:641px)', first: true }) +
         `<span class="big" aria-hidden="true">${nameOf(ac)}</span>` +
         `<span class="plate"><b>${nameOf(ac)}</b><span class="maker">${c.maker}</span>` +
         `<span class="tag">${count(all.length, 'procedure')}, ` +
           `${seats.length > 1 ? `pilot and ${SEATS[seats.find(s => s !== 'pilot')]} seats` : 'single seat'}</span>` +
-        (all.some(rec)       // one segment to a procedure, lit when it has been finished
-          ? `<span class="tally"><span class="segs" aria-hidden="true">` +
-            inOrder(all).map(p => `<i class="${finished(p) ? 'lit' : ''}"></i>`).join('') +
-            `</span>${done} of ${all.length} finished</span>` : '') + '</span>';
+        (all.some(rec)       // one mark to a procedure, green when it has been finished
+          ? `<span class="tally"><span class="tallydial" aria-hidden="true">` +
+            dial([all.length], i => (finished(inOrder(all)[i]) ? 'lit' : ''), done === all.length ? TICK : '') +
+            `</span><span class="tallyn">${done} of ${all.length} finished</span></span>` : '') + '</span>';
       b.onclick = () => {
         this.entry = c;
         this.seat = '';
@@ -547,7 +583,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
       /* beside the list it is tall, and the close picture fits; over it, wide, the whole one does */
       brief.innerHTML = photo(ac, { wide: '(min-width:641px) and (max-width:1080px), (min-width:641px) and (max-height:560px)', first: true }) +
         `<div class="menuhead"><h1>${nameOf(ac)}</h1>` +
-        `<p class="lede">${entry.maker} module. Procedures follow ${ac.source}.</p>` +
+        `<p class="lede">${entry.maker} module. Procedures follow ${whole(ac.source)}.</p>` +
         (ac.pictures ? `<p class="lede">Cockpit pictures: ${ac.pictures}.</p>` : '') +
         (ac.procedures.some(rec) ? `<p class="lede">${done} of ${ac.procedures.length} finished.</p>` : '') +
         '</div>';
@@ -596,7 +632,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
           /* The interactive trainer sits directly under the checklist it
              partners: that one tells you the steps, this one makes you fly
              them. Same row, different kind of thing, so it has a badge and an
-             arrow where the others have a tick box, and nothing that would look
+             arrow where the others have a dial, and nothing that would look
              like a step count or a record it does not have. */
           if (SIM_LINK && SIM_LINK.after === p.meta.id) {
             const link = el('a', 'proc proclink');
@@ -632,7 +668,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
       const clean = !!r && r.clean > 0;
 
       /* What there is to say about it, and nothing if it has never been run: the
-         empty box says that, without a column of "never run" down the page. */
+         empty dial says that, without a column of "never run" down the page. */
       const why = r && [r.skips ? r.skips + ' skipped' : '', r.faults ? count(r.faults, 'fault') : '']
         .filter(Boolean).join(', ');
       const [top, sub] =
@@ -644,9 +680,12 @@ export function createMenu(catalogue, onPick, stats, presence) {
         : r.completed ? ['Last ' + mmss(r.last), why || 'no clean run yet']
         : ['Not finished', count(r.runs, 'try', 'tries')];
 
+      const box = clean ? 'clean' : finished(p) ? 'done' : r && r.completed ? 'part' : '';
+      /* one mark to a step: the run in the cockpit as it stands, or else all or nothing */
+      const face = on ? i => run.marks[i] : i => (finished(p) ? 'lit' : isNext && !box && !i ? 'now' : '');
       const row = el('button', 'proc' + (isNext ? ' next' : '') + (on ? ' on' : ''));
       row.innerHTML =
-        `<span class="box ${clean ? 'clean' : finished(p) ? 'done' : r && r.completed ? 'part' : ''}"></span>` +
+        `<span class="box ${box}">${dial(sections(p.steps), face, on ? '' : clean ? TICK : box === 'part' ? DASH : '')}</span>` +
         `<span class="what"><b>${p.meta.name}</b>` +
           (briefOf(entry.module, p) ? `<span class="teach">${briefOf(entry.module, p)}</span>` : '') + '</span>' +
         (twoSeats ? `<span class="crew ${p.meta.crew}">${seatIcon(p.meta.crew)}${SEATS[p.meta.crew]}</span>` : '') +
@@ -725,7 +764,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
         '</ul>' +
         '<h2>Credit where it is due</h2>' +
         '<p>The cockpit pictures show the artwork of Eagle Dynamics, Heatblur and the other module makers, used ' +
-        'to teach switch positions. Those of the other jets are screenshots from <a href="https://chucksguides.com" target="_blank" rel="noopener noreferrer">Chuck\'s Guides</a>. The procedures follow Chuck\'s guide, corrected ' +
+        'to teach switch positions. Those of the other jets, and the jets in the air, are screenshots from <a href="https://chucksguides.com" target="_blank" rel="noopener noreferrer">Chuck\'s Guides</a>. The procedures follow Chuck\'s guide, corrected ' +
         'by aircrew from the Virtual Weapons Academy, who I fly with but do not ' +
         'speak for. This is an unofficial, non-commercial community tool with no ' +
         'affiliation to any of them.</p>' +
@@ -760,6 +799,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
       stats.onFinish(id => {
         entry = built.find(c => c.module.procedures.some(x => filed.get(x) === id));
         jet.innerHTML = photo(entry.module, { first: true });
+        card.dataset.jet = entry.module.id;
         const all = inOrder(entry.module.procedures);
         p = after(all, all.find(x => filed.get(x) === id));
         next.hidden = !p;

@@ -1123,6 +1123,18 @@ head('Offline cache');
   ok('manifest names icons that exist',
      manifest.icons.every(i => { try { readFileSync(new URL(i.src, root)); return true; } catch (e) { return false; } }),
      manifest.icons.length + ' icons');
+  const { existsSync: at } = await import('node:fs'), there = f => at(new URL(f, root));
+  const { EXTERIORS } = await import('../src/core/exteriors.js');
+  const gone = Object.values(EXTERIORS).flatMap(x => Object.values(x)).filter(f => !there(f));
+  ok('every picture of a jet in the air is there', gone.length === 0, gone.join(', ') || Object.keys(EXTERIORS).length + ' jets');
+  const { dial, sections } = await import('../src/core/dial.js');
+  const odd = aircraft.flatMap(a => a.procedures).filter(p => {
+    const all = p.steps.length, half = all >> 1;
+    const svg = dial(sections(p.steps), i => (i < half ? 'lit' : i === half ? 'now' : ''));
+    const of = k => (new RegExp(`class="${k}" d="([^"]*)"`).exec(svg)?.[1].match(/M/g) || []).length;
+    return of('lit') !== half || of('now') !== 1 || of('off') !== all - half - 1 || !/class="point"/.test(svg) || /NaN/.test(svg);
+  });
+  ok('a dial has one mark for each step', odd.length === 0, odd.map(p => p.meta.id).join(', '));
   ok('manifest is installable',
      !!manifest.name && !!manifest.start_url && manifest.display === 'standalone' &&
      manifest.icons.some(i => i.sizes === '512x512'));
