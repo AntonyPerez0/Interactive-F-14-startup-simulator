@@ -105,12 +105,12 @@ From Chuck's DCS F-15E guide, Parts 4-6, 10 and 11.
 
 From Chuck's DCS F-4E guide, Parts 4-6 and 11.
 
-### MiG-21bis
+### MiG-21bis Fishbed
 
 | phase | crew | procedure | steps |
 |---|---|---|---|
 | startup | Pilot | Cold start | 56 |
-| takeoff | Pilot | Taxi and take-off | 35 |
+| takeoff | Pilot | Taxi and takeoff | 35 |
 | landing | Pilot | Landing · straight in | 30 |
 | combat | Pilot | R-60 · with the radar | 27 |
 | shutdown | Pilot | Shutdown | 28 |
@@ -194,6 +194,8 @@ src/core/                      everything aircraft-agnostic
   flight.js                    airspeed, height and heading, for the flight instruments
   checklist.js                 step gating, progress, completion card
   howto.js                     the line that says how to work a switch, for mouse or finger
+  dial.js                      the progress dial: one mark for each step, on every screen
+  exteriors.js                 the pictures of the jets in the air; a jet without any shows its front panel
   kneecard.js                  the in-game kneeboard (RSHIFT+K, page with [ and ])
   menu.js  menu.css            the screens before the cockpit, and the completion card
   parts.js                     the switches cut from the photos: moves, presses, lights them
@@ -222,6 +224,8 @@ src/aircraft/
 assets/f14b/*.jpg              cockpit photos
 .nojekyll                      stops GitHub Pages running Jekyll over the source
 tools/bundle.py                single-file build
+tools/make-ext.py              cuts the pictures in assets/ext/ from full screenshots
+tools/make-brand.mjs           draws the icons and the picture for a shared link
 tools/photos/                  photos as they came, where the one shown is not that
 tools/f14b-seat.py             the seat in the F-14B's Consoles photo: a model, and the join
 tools/jets/                    one sheet for each of the other jets, and how to write one

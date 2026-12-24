@@ -12,45 +12,56 @@
 <meta property="og:site_name" content="SortiePrep">
 <meta property="og:title" content="A-10C II Warthog cockpit procedure trainer for DCS — SortiePrep">
 <meta property="og:description" content="Practise DCS A-10C II Warthog cockpit procedures in the browser: 6 procedures for Pilot, from start-up to shutdown.">
-<meta property="og:image" content="https://sortieprep.com/assets/brand/og-card.png">
+<meta property="og:image" content="https://sortieprep.com/assets/brand/og-card-2.jpeg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#1b1e20">
+<meta name="theme-color" content="#111513">
 <style>
   /* the colours and lettering of src/core/menu.css, in the little this page needs */
+  @font-face{font-family:"Science Gothic";src:url(/assets/fonts/science-gothic.woff2) format("woff2");font-weight:400 700;font-display:swap}
+  @font-face{font-family:"Archivo";src:url(/assets/fonts/archivo.woff2) format("woff2");font-weight:400 700;font-display:swap}
+  :root{--rgb:17 21 19;--hull:#111513;--panel:#1c221f;--plate-hi:#2a312d;--placard:#0b0e0c;--ink:#090b0a;--seam:#2f3732;--seam-hi:#525d57;--side:clamp(20px,5vw,72px)}
   *{box-sizing:border-box}
-  body{margin:0;background:#1b1e20;color:#c6ccce;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-  main{max-width:820px;margin:0 auto;padding:28px 20px 56px}
-  a{color:#eceee9;text-underline-offset:3px}
-  a:focus-visible{outline:3px solid #eceee9;outline-offset:2px}
-  .site{margin:0 0 16px;font-size:14px;color:#979fa2}
-  .photo{display:block;overflow:hidden;aspect-ratio:21/9;border:1px solid #474e53;border-radius:4px;background:#0d0f10}
-  .photo img{display:block;width:100%;height:auto}
-  h1,h2,.cta{font-family:"Arial Narrow","Helvetica Neue Condensed","Liberation Sans Narrow",Impact,system-ui,sans-serif}
-  h1{margin:20px 0 8px;font-size:38px;line-height:1.05;letter-spacing:.03em;text-transform:uppercase;color:#eceee9}
+  body{margin:0;background:var(--hull);color:#d2cabe;font:16px/1.55 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  main{padding:0 var(--side) 56px}
+  a{color:#f8f2e8;text-underline-offset:4px}
+  a:focus-visible{outline:3px solid #f8f2e8;outline-offset:3px}
+  header{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:min(78vh,720px);margin:0 calc(-1*var(--side)) 34px;padding:24px var(--side) 0}
+  .photo{position:absolute;inset:0;overflow:hidden}
+  .photo img{display:block;width:100%;height:100%;object-fit:cover}
+  .photo::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgb(var(--rgb)) 0,rgb(var(--rgb)/.8) 22%,rgb(var(--rgb)/0) 62%),linear-gradient(180deg,rgb(var(--rgb)/.84) 0,rgb(var(--rgb)/.68) 76px,rgb(var(--rgb)/0) 220px)}
+  .site,h1,.lead{position:relative;color:#f8f2e8}
+  .site{margin:0 0 auto;font-size:14px}
+  .site a{display:inline-block;margin-right:10px;padding:8px 0;text-decoration:none}
+  .site a,h1,h2{font-family:"Science Gothic","Arial Black",Arial,sans-serif;text-transform:uppercase}
+  .site a{font-size:20px;font-weight:700}
+  h1{--size:clamp(42px,8.4vw,124px);margin:120px 0 14px;font-weight:600;line-height:.96}
+  .desig,.nick{display:block;margin-left:calc(var(--in,0)*-1em)}
+  .desig{margin-bottom:.15em;font-size:calc(var(--size)*.36);font-weight:400}
+  .nick{font-size:min(var(--size),calc((100vw - 2*var(--side))/var(--len)/.95));letter-spacing:-.025em}
+  @media (max-width:640px){header{min-height:min(62vh,480px)} h1{--size:min(68px,16vw)}}
   p{margin:0 0 10px;max-width:68ch}
-  .cta{display:inline-block;margin:8px 0 6px;padding:12px 20px;border-radius:3px;background:#f2b134;color:#191407;
-       font-size:18px;font-weight:700;text-decoration:none}
-  .cta:hover{background:#ffc552}
-  h2{margin:22px 0 0;padding:9px 16px;border:1px solid #474e53;border-bottom-color:#0a0c0d;border-radius:4px 4px 0 0;
-     background:#101213;color:#eceee9;font-size:17px;letter-spacing:.06em;text-transform:uppercase}
-  .procs{list-style:none;margin:0;padding:0;border:1px solid #474e53;border-top:0;border-radius:0 0 4px 4px;background:#25292c}
-  .procs li{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 16px;padding:10px 16px}
-  .procs li+li{border-top:1px solid #30353a}
-  .procs a{font-weight:600}
-  .procs p{grid-column:1/-1;margin:0;font-size:14.5px}
-  .procs span{grid-column:2;grid-row:1;color:#c6ccce;font-size:14.5px;white-space:nowrap}
-  .fine{font-size:13.5px;color:#979fa2;margin-top:24px}
-  @media (max-width:600px){h1{font-size:29px}.procs a{display:inline-block;padding:4px 0}}
+  .cta{display:inline-block;margin:12px 0 6px;padding:14px 24px;border-radius:2px;background:#f5b32e;color:#1c1405;font-size:18px;font-weight:700;text-decoration:none}
+  .cta:hover{background:#ffc658}
+  h2{margin:38px 0 8px;font-size:24px;line-height:1.2;font-weight:500;color:#f8f2e8}
+  .procs{list-style:none;margin:0;padding:0;max-width:900px}
+  .procs li{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 16px;padding:13px 0;border-top:1px solid var(--seam)}
+  .procs a{font-size:17px;font-weight:600;text-decoration:none}
+  .procs a:hover{text-decoration:underline}
+  .procs p{grid-column:1/-1;margin:0;font-size:14.5px;text-wrap:pretty}
+  .procs span{grid-column:2;grid-row:1;font-size:14.5px;white-space:nowrap}
+  .fine{font-size:14px;color:#aaa195;margin-top:28px}
 </style>
 </head>
 <body>
 <main>
+<header>
+  <picture class="photo"><source media="(max-width:640px)" type="image/webp" srcset="/assets/ext/a10c2-near.webp"><source type="image/webp" srcset="/assets/ext/a10c2-sky.webp"><img
+    src="/assets/ext/a10c2-sky.jpg" width="1920" height="1080" alt="The A-10C II Warthog in the air"></picture>
   <p class="site"><a href="/">SortiePrep</a> DCS cockpit trainer</p>
-  <picture class="photo"><source type="image/webp" srcset="/assets/a10c2/front-1.webp"><img
-    src="/assets/a10c2/front-1.jpg" width="1920" height="1080" alt="The A-10C II Warthog front panel"></picture>
-  <h1>A-10C II Warthog</h1>
+  <h1><span class="desig" style="--in:0">A-10C II</span> <span class="nick" style="--len:7;--all:7;--in:0">Warthog</span></h1>
+</header>
   <p>Eagle Dynamics module. Cockpit pictures: DCS screenshots from Chuck's Guides (chucksguides.com). Every switch is live, the dials and displays read what the aircraft is doing, and the checklist ticks itself off when it actually gets there.</p>
   <p>6 procedures, 154 checklist steps. Procedures follow Chuck's DCS A-10C guide, Parts 4-6 and 10.</p>
   <p><a class="cta" href="/?aircraft=a10c2">Open the A-10C II Warthog trainer</a></p>
@@ -77,8 +88,8 @@
       <li><a href="/?aircraft=a10c2&amp;proc=shutdown">Shutdown</a><p>The start run backwards: safe, chocks in, computers, engines, battery.</p><span>30 steps</span></li>
     </ul>
 
-  <p class="fine">Also on SortiePrep: <a href="/f14b/">F-14B Tomcat</a> · <a href="/fa18c/">F/A-18C Hornet</a> · <a href="/f16c/">F-16C Viper</a> · <a href="/f15e/">F-15E Strike Eagle</a> · <a href="/f4e/">F-4E Phantom II</a> · <a href="/mig21/">MiG-21bis</a></p>
-  <p class="fine">An unofficial, non-commercial fan project. Not affiliated with or endorsed by Eagle Dynamics, Heatblur Simulations or any other developer. The cockpit pictures show their artwork and are used here to teach switch positions. Those of the jets other than the F-14B and F/A-18C are screenshots from Chuck's Guides (chucksguides.com).</p>
+  <p class="fine">Also on SortiePrep: <a href="/f14b/">F-14B Tomcat</a> · <a href="/fa18c/">F/A-18C Hornet</a> · <a href="/f16c/">F-16C Viper</a> · <a href="/f15e/">F-15E Strike Eagle</a> · <a href="/f4e/">F-4E Phantom II</a> · <a href="/mig21/">MiG-21bis Fishbed</a></p>
+  <p class="fine">An unofficial, non-commercial fan project. Not affiliated with or endorsed by Eagle Dynamics, Heatblur Simulations or any other developer. The cockpit pictures show their artwork and are used here to teach switch positions. Those of the jets other than the F-14B and F/A-18C, and the jets in the air, are screenshots from Chuck's Guides (chucksguides.com).</p>
 </main>
 </body>
 </html>

@@ -1,6 +1,6 @@
 {
  "id": "mig21",
- "name": "MiG-21bis",
+ "name": "MiG-21bis Fishbed",
  "maker": "Magnitude 3",
  "source": "Chuck's DCS MiG-21bis guide, Parts 3 to 10",
  "photo": true,
@@ -176,7 +176,7 @@
      {"g": "7 · Canopy and last switches", "t": "Both pitot heats — <b>ON</b>", "note": "Up. The first one also warms the clock and the mirror.", "want": {"pitotHeat": "on", "pitotHeatE": "on"}},
      {"g": "7 · Canopy and last switches", "t": "Tower — <b>REQUEST TAXI</b>", "note": "If you had ground power, have the cable taken off first.", "call": "towerTaxi", "when": "s.cleared==='taxi'", "first": "own.radioNeeds(s)", "wait": "own.radioWait(s)", "key": "\\"}
    ]},
-  {"id": "takeoff", "phase": "takeoff", "crew": "pilot", "name": "Taxi and take-off", "view": "lfront", "brief": "No nosewheel steering, brakes that run on bottled air, full burner, and a gear lever that wants to go back to the middle.", "setup": {"kind": "running", "sw": {"noseBrake": "on", "gearLock": "locked"}}, "ending": {"title": "Airborne", "sub": "600 metres, 600 km/h, clean."}, "steps": [
+  {"id": "takeoff", "phase": "takeoff", "crew": "pilot", "name": "Taxi and takeoff", "view": "lfront", "brief": "No nosewheel steering, brakes that run on bottled air, full burner, and a gear lever that wants to go back to the middle.", "setup": {"kind": "running", "sw": {"noseBrake": "on", "gearLock": "locked"}}, "ending": {"title": "Airborne", "sub": "600 metres, 600 km/h, clean."}, "steps": [
      {"g": "1 · Taxi", "t": "Ground crew — <b>CHOCKS OUT</b>", "call": "chocksOut", "when": "!s.chocks", "key": "\\"},
      {"g": "1 · Taxi", "t": "Light switch — <b>TAXI</b>", "note": "The middle.", "want": {"lightSw": "taxi"}},
      {"g": "1 · Taxi", "t": "NOSEGEAR BRK — <b>OFF</b>", "note": "Handle upright. With it on the nosewheel drags, and the jet will not turn.", "want": {"noseBrake": "off"}},
@@ -198,11 +198,11 @@
      {"g": "2 · On the runway", "t": "NOSEGEAR BRK — <b>ON</b>", "note": "Handle flat. All the brakes there are, in case you have to stop.", "want": {"noseBrake": "on"}},
      {"g": "2 · On the runway", "t": "AP OFF — <b>PRESS</b>", "note": "The red button on the stick. Whatever was on is off now: the autopilot panel, in the next photo, stays dark.", "want": {"apOff": "in"}, "look": ["stabLt"], "when": "!s.stab"},
      {"g": "2 · On the runway", "t": "Lock bar of the gear lever — <b>UNLOCKED</b>", "note": "Up. The last chance to look.", "want": {"gearLock": "unlocked"}},
-     {"g": "3 · Take-off run", "t": "Throttle — <b>AFB</b>: AFB and NOZZLE OPEN <b>lit</b>", "note": "You still hold the brakes. No light, no afterburner, no take-off.", "want": {"throttle": "afb"}, "look": ["warnL"], "when": "s.caution.afb", "first": "s.sw.afbSw==='off'&&'afbSw'", "wait": "s.sw.throttle==='afb'&&!s.caution.afb?'Needle 1 climbs: '+Math.round(own.n1(s))+' %.':''", "keeps": ["wheelBrake"]},
-     {"g": "3 · Take-off run", "t": "Wheel brakes — <b>RELEASE</b>", "want": {"wheelBrake": "released"}},
-     {"g": "3 · Take-off run", "t": "Straight, with the pedals only, up to <b>250 km/h</b>", "note": "Hands off the brakes: they are not for steering now.", "look": ["asi"], "when": "own.kmh(s)>=250", "wait": "own.kmh(s)<250?'Gathering speed: '+Math.round(own.kmh(s))+' km/h.':''", "fly": {"ias": 162.0, "accel": 12}},
-     {"g": "3 · Take-off run", "t": "Stick back: nose at <b>5°</b>, and hold it there", "note": "About 10° on the angle of attack dial. Have it up before 300 km/h, or the tyres burst.", "look": ["kpp", "asi"], "fly": {"ias": 180.0, "pitch": 5, "aoa": 10, "accel": 9}},
-     {"g": "3 · Take-off run", "t": "It flies off by itself at <b>350 to 360 km/h</b>", "note": "A bare jet gets there 15 to 17 seconds after the brakes. Yours carries a tank and missiles.", "look": ["asi", "ralt"], "fly": {"ias": 192.2, "pitch": 6, "aoa": 10, "accel": 12}},
+     {"g": "3 · Takeoff run", "t": "Throttle — <b>AFB</b>: AFB and NOZZLE OPEN <b>lit</b>", "note": "You still hold the brakes. No light, no afterburner, no takeoff.", "want": {"throttle": "afb"}, "look": ["warnL"], "when": "s.caution.afb", "first": "s.sw.afbSw==='off'&&'afbSw'", "wait": "s.sw.throttle==='afb'&&!s.caution.afb?'Needle 1 climbs: '+Math.round(own.n1(s))+' %.':''", "keeps": ["wheelBrake"]},
+     {"g": "3 · Takeoff run", "t": "Wheel brakes — <b>RELEASE</b>", "want": {"wheelBrake": "released"}},
+     {"g": "3 · Takeoff run", "t": "Straight, with the pedals only, up to <b>250 km/h</b>", "note": "Hands off the brakes: they are not for steering now.", "look": ["asi"], "when": "own.kmh(s)>=250", "wait": "own.kmh(s)<250?'Gathering speed: '+Math.round(own.kmh(s))+' km/h.':''", "fly": {"ias": 162.0, "accel": 12}},
+     {"g": "3 · Takeoff run", "t": "Stick back: nose at <b>5°</b>, and hold it there", "note": "About 10° on the angle of attack dial. Have it up before 300 km/h, or the tyres burst.", "look": ["kpp", "asi"], "fly": {"ias": 180.0, "pitch": 5, "aoa": 10, "accel": 9}},
+     {"g": "3 · Takeoff run", "t": "It flies off by itself at <b>350 to 360 km/h</b>", "note": "A bare jet gets there 15 to 17 seconds after the brakes. Yours carries a tank and missiles.", "look": ["asi", "ralt"], "fly": {"ias": 192.2, "pitch": 6, "aoa": 10, "accel": 12}},
      {"g": "4 · Clean up", "t": "Climb through <b>10 m</b>", "look": ["ralt", "asi"], "when": "own.height(s)>=10", "wait": "own.height(s)<10?'Climbing: '+own.asM(own.height(s))+'.':''", "fly": {"ias": 199.8, "alt": 148, "pitch": null, "aoa": 9, "vs": 984}},
      {"g": "4 · Clean up", "t": "Gear lever — <b>RETRACT</b>, three <b>red</b>", "note": "No light at all while the wheels move.", "want": {"gearLever": "up"}, "look": ["gearLts"], "when": "s.gear===0", "first": "s.sw.gearLock==='locked'&&'gearLock'", "wait": "s.sw.gearLever==='up'&&s.gear>0?'The wheels are on their way.':''", "fly": {"ias": 199.8, "alt": 312, "aoa": 9, "vs": 984}},
      {"g": "4 · Clean up", "t": "Gear lever — <b>NEUTRAL</b>", "note": "Never leave it at RETRACT: it keeps the wheel brakes on, and empties the air you want for the landing.", "want": {"gearLever": "neutral"}},

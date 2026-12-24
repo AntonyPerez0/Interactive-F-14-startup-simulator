@@ -97,7 +97,7 @@ export const canopyNeeds = S => S.sw.canopy !== 'closed' ? 'canopy' : S.canopy >
 
 /* ---------------- the beacons on the way in ----------------
    The jet is over the outer one, 4 km out, at 300 m, and over the inner one, 1 km out, at 80 m. The lamp burns
-   while it is there, and not on the way up after a take-off. The tone is the usual one of Russian beacons, not a figure from the guide: long beeps, then short ones. */
+   while it is there, and not on the way up after a takeoff. The tone is the usual one of Russian beacons, not a figure from the guide: long beeps, then short ones. */
 export function marker(S) {
   const h = height(S);
   return S.gear !== 1 || S.flaps < .3 || S.air.ias < 100 || S.air.vs > 200 ? '' : h > 293 && h < 307 ? 'outer' : h > 74 && h < 86 ? 'inner' : '';
