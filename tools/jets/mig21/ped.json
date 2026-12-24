@@ -1,0 +1,26 @@
+{
+ "controls": {
+  "pitotHeat": {
+   "box": [
+    950,
+    318,
+    64,
+    130
+   ]
+  },
+  "pitotHeatE": {
+   "box": [
+    1047,
+    295,
+    64,
+    130
+   ]
+  }
+ },
+ "gauges": [
+  "volt",
+  "oil",
+  "stores",
+  "brakeP"
+ ]
+}

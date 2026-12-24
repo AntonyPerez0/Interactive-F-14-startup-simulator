@@ -1,14 +1,53 @@
-/* A PLACEHOLDER, for the logic tests only: written by sheet/mig21_contract.py. The real dials are cut out of the photo. */
-import { LENS, lens, sight } from './glass.js';
+/* ============================================================
+   MIG-21BIS · THE GUNSIGHT AND WHAT STANDS ROUND IT
+   The glass, its lamps and its two range scales, and the dials either side of it. The needles are those
+   of the photo; every dial leans a little, so each printed mark was measured where the photo has it:
+   angles clockwise from the top, about the needle's own pivot.
+   ============================================================ */
+import { needle } from '../../kit/needles.js';
+import { LENS, lens, sight, sightWindows } from './glass.js';
 import * as own from '../systems.js';
+import { art } from './sight.art.js';
+
+const view = 'sight', n0 = (v, dp = 0) => v.toFixed(dp).replace(/^-(0(\.0+)?)$/, '$1');
+
+/* one lamp burns in the photo. Lit, it is left alone; out, a dark glass cut from another photo goes over it */
+const photoLit = (g, i, face) => ({ ...g, draw(c, d, A) { if (d.on[i] !== '1') A.face(face); g.draw(c, { ...d, on: d.on.slice(0, i) + '1' + d.on.slice(i + 1) }, A); } });
+
+/* a handle worked in another picture: `face` is laid over it while it is not where the photo has it */
+const elsewhere = (id, name, sw, away, face, [x, y, w, h]) => ({ id, view, kind: 'inst', deco: true, name, x, y, w, h, art,
+  data: S => ({ away: S.sw[sw] === away ? 1 : 0 }), draw(c, d, A) { if (d.away) A.face(face); }, read: S => S.sw[sw] });
+
+/* 1 to 9 km of the two grey scales; nothing locked, and it lies where the photo has it */
+const REST = -24.7;
 
 export const gauges = [
-  sight({ id:'asp', view:'sight', name:'SIGHT GLASS' }),
-  lens({ id:'sightLts', view:'sight', name:'SIGHT LAMPS', items:LENS.sight_sight, says:own.sightLampsSay }),
-  lens({ id:'lt62', view:'sight', name:'R-60 LAMP (62)', items:LENS.r60_sight }),
-  { id:'aspRng', view:'sight', kind:'inst', name:"MISSILE RANGE", x:930, y:515, w:180, h:70, data: S => ({ t: own.aspKm(S)?(own.aspKm(S)).toFixed(1).replace(/^-0$/,'0')+' km':'no range' }), draw(c, d) { c.fillText(d.t, 930, 535); }, read: S => own.aspKm(S)?(own.aspKm(S)).toFixed(1).replace(/^-0$/,'0')+' km':'no range' },
-  { id:'aoaG', view:'sight', kind:'inst', name:"ANGLE OF ATTACK", x:1668, y:820, w:185, h:180, data: S => ({ t: (S.air.aoa).toFixed(0).replace(/^-0$/,'0')+'\u00b0' }), draw(c, d) { c.fillText(d.t, 1668, 840); }, read: S => (S.air.aoa).toFixed(0).replace(/^-0$/,'0')+'\u00b0' },
-  { id:'gG', view:'sight', kind:'inst', name:"ACCELERATION", x:1445, y:815, w:185, h:185, data: S => ({ t: (S.air.g).toFixed(1).replace(/^-0$/,'0')+' g' }), draw(c, d) { c.fillText(d.t, 1445, 835); }, read: S => (S.air.g).toFixed(1).replace(/^-0$/,'0')+' g' },
-  { id:'aru', view:'sight', kind:'inst', name:"STABILIZER ARM (ARU)", x:440, y:845, w:150, h:150, data: S => ({ t: (S.aru).toFixed(0).replace(/^-0$/,'0')+' km/h' }), draw(c, d) { c.fillText(d.t, 440, 865); }, read: S => (S.aru).toFixed(0).replace(/^-0$/,'0')+' km/h' },
-  { id:'coneG', view:'sight', kind:'inst', name:"INLET CONE", x:418, y:630, w:160, h:155, data: S => ({ t: (S.cone).toFixed(0).replace(/^-0$/,'0')+' %' }), draw(c, d) { c.fillText(d.t, 418, 650); }, read: S => (S.cone).toFixed(0).replace(/^-0$/,'0')+' %' },
+  sight({ id: 'asp', view, name: 'SIGHT GLASS', face: 'glass', art }),
+  photoLit(lens({ id: 'sightLts', view, name: 'SIGHT LAMPS', items: LENS.sight_sight, says: own.sightLampsSay, art }), 2, 'egress'),
+  lens({ id: 'lt62', view, name: 'R-60 LAMP (62)', items: LENS.r60_sight }),
+
+  needle({ id: 'aspRng', view, name: 'MISSILE RANGE', x: 922, y: 516, w: 194, h: 72, art, face: 'rng',
+    hands: [{ put: 'rngN', home: REST, scale: [[0, REST], [1, -24], [3, -11.9], [5, .2], [7, 12], [9, 24.4]], value: own.aspKm }],
+    read: S => own.aspKm(S) ? n0(own.aspKm(S), 1) + ' km' : 'no range' }),
+  needle({ id: 'mslKm_sight', view, deco: true, name: 'RANGE, SMALL DIAL', x: 738, y: 492, w: 78, h: 38, art, face: 'km',
+    hands: [{ put: 'kmN', home: -37.9, scale: [[1.9, -37.9], [2, -33.3], [2.5, -12.7], [3, 2.1], [3.5, 14], [4, 21], [4.5, 28.4], [5, 36.9]], value: S => own.aspKm(S) ? Math.min(5, Math.max(2, own.aspKm(S))) : 0 }] }),
+
+  needle({ id: 'aoaG', view, name: 'ANGLE OF ATTACK', x: 1668, y: 818, w: 180, h: 178, art, face: 'aoa',
+    hands: [{ put: 'aoaN', home: 223.8, scale: [[-10, 158.2], [-5, 186], [0, 213], [5, 237.9], [10, 262.4], [15, 287.7], [20, 313.4], [25, 340.1], [30, 366.9], [33, 382]], value: S => S.air.aoa }],
+    read: S => n0(S.air.aoa) + '\u00b0' }),
+  needle({ id: 'gG', view, name: 'ACCELERATION', x: 1447, y: 814, w: 180, h: 178, art, face: 'g',
+    hands: [{ put: 'gN', home: 13.9, scale: [[-5, -105], [-4, -85.4], [-3, -65.6], [-2, -45], [-1, -21.8], [0, -1.3], [1, 20.1], [2, 40.8], [3, 64.6], [4, 86.5], [5, 110.1], [6, 136.3], [7, 156.8], [8, 182.6], [9, 204.7], [10, 227.3]], value: S => S.air.g }],
+    read: S => n0(S.air.g, 1) + ' g' }),
+  needle({ id: 'aru', view, name: 'STABILIZER ARM (ARU)', x: 444, y: 850, w: 126, h: 140, art, face: 'aru',
+    hands: [{ put: 'aruN', home: -73.8, scale: [[450, -112.6], [500, -93.2], [550, -67.2], [600, -47.4], [650, -22], [700, 2.3], [750, 37.1], [800, 64.4], [850, 87.9]], value: S => S.aru }],
+    read: S => n0(S.aru) + ' km/h' }),
+  needle({ id: 'coneG', view, name: 'INLET CONE', x: 420, y: 628, w: 160, h: 158, art, face: 'cone',
+    hands: [{ put: 'coneN', home: 197, scale: [[0, 177.8], [5, 192.3], [10, 208.2], [15, 223.8], [20, 239], [25, 254.8], [30, 270], [35, 285.3], [40, 301.6], [45, 315], [50, 329.9], [55, 343.9], [60, 358.2], [65, 373], [70, 388.2], [75, 403.1], [80, 419.3], [90, 450], [100, 479.7]], value: S => S.cone }],
+    read: S => n0(S.cone) + ' %' }),
+
+  sightWindows({ id: 'windows_sight', view, face: 'windows', art }),
+  lens({ id: 'sua_sight', view, name: 'ANGLE OF ATTACK LAMPS', deco: true, items: LENS.sua_sight }),
+  photoLit(lens({ id: 'atc_sight', view, name: 'ATC RESP', deco: true, items: LENS.atc_sight, art }), 0, 'atc'),
+  elsewhere('noseBrake_sight', 'NOSEGEAR BRK', 'noseBrake', 'off', 'nose', [510, 984, 170, 96]),
+  elsewhere('pitotSel_sight', 'PITOT', 'pitotSel', 'stby', 'pitot', [1890, 1026, 30, 54]),
 ];

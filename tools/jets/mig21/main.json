@@ -1,0 +1,2 @@
+{ "controls": { "noseBrake": { "box": [744, 90, 166, 162] }, "fdsBtn": { "box": [1036, 284, 66, 72] }, "radIff": { "box": [1346, 288, 72, 66] }, "radReset": { "box": [1682, 290, 84, 70] } },
+  "gauges": ["asi", "alt", "ralt", "kpp", "npp", "da200", "tasM", "radar", "sorcLt", "gyroLt"] }

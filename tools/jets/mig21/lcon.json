@@ -1,0 +1,12 @@
+{
+ "controls": {
+  "startBtn": { "box": [358, 434, 66, 58] },
+  "startMode": { "box": [368, 514, 64, 90] },
+  "surgeDoors": { "box": [540, 546, 58, 88] },
+  "coneCtl": { "box": [636, 536, 44, 92] },
+  "spsSw": { "box": [972, 290, 50, 146] },
+  "aruMode": { "box": [1208, 288, 58, 136] },
+  "throttleLock": { "box": [992, 824, 96, 72] }
+ },
+ "gauges": []
+}

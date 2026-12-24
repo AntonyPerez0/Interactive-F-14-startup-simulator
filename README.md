@@ -104,6 +104,18 @@ From Chuck's DCS F-15E guide, Parts 4-6, 10 and 11.
 | shutdown | Pilot | Shutdown | 27 |
 
 From Chuck's DCS F-4E guide, Parts 4-6 and 11.
+
+### MiG-21bis
+
+| phase | crew | procedure | steps |
+|---|---|---|---|
+| startup | Pilot | Cold start | 56 |
+| takeoff | Pilot | Taxi and take-off | 33 |
+| landing | Pilot | Landing · straight in | 29 |
+| combat | Pilot | R-60 · with the radar | 26 |
+| shutdown | Pilot | Shutdown | 28 |
+
+From Chuck's DCS MiG-21bis guide, Parts 3 to 10.
 <!-- jets:end -->
 
 ## Sources
