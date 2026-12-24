@@ -32,7 +32,7 @@
 #menu .marklink{flex:0 0 auto;display:block;line-height:0;border-radius:3px}
 #menu .mark{display:block;width:72px;height:auto;margin:0;opacity:1;filter:none;transform:none}
 #menu .marklink:hover .mark{transform:none;opacity:.85}
-.desig,.nick{display:block;text-transform:uppercase}
+.desig,.nick{display:block;text-transform:uppercase;margin-left:calc(var(--in,0)*-1em)}      /* the first letter on the margin: see nameOf() */
 .nick.one,.nb{white-space:nowrap}
 
 /* ---------- buttons ---------- */
@@ -46,6 +46,7 @@
 #menu .nextup .do{font-size:14px;line-height:1.35;font-weight:600}
 #menu .nextup strong{font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.005em}
 #menu .nextup .why{margin-top:3px;font-size:14px;line-height:1.35}
+#menu .nextup strong,#menu .nextup .why{text-wrap:balance}
 #menu .nextup::after{content:"";position:absolute;right:26px;top:50%;width:11px;height:11px;margin-top:-6px;
   border:solid currentColor;border-width:3px 3px 0 0;transform:rotate(45deg)}
 #menu .nextup:active{background:#dd9f27}
@@ -91,13 +92,13 @@
   linear-gradient(180deg,rgb(var(--rgb)/.76) 0,rgb(var(--rgb)/.66) 200px,rgb(var(--rgb)/.5) 236px,rgb(var(--rgb)/0) 340px)}
 /* the dark is as high as the words are, whatever the name and the picture */
 #menu .plate::before{content:"";position:absolute;z-index:-1;inset:-70px calc(-1*var(--side)) -26px;
-  background:linear-gradient(0deg,rgb(var(--rgb)/.84) 0,rgb(var(--rgb)/.7) 40%,rgb(var(--rgb)/.6) calc(100% - 92px),rgb(var(--rgb)/.52) calc(100% - 66px),rgb(var(--rgb)/0) 100%)}
+  background:linear-gradient(0deg,rgb(var(--rgb)/.84) 0,rgb(var(--rgb)/.7) 40%,rgb(var(--rgb)/.62) calc(100% - 92px),rgb(var(--rgb)/.56) calc(100% - 66px),rgb(var(--rgb)/0) 100%)}
 #menu .big{display:none}
 #menu .plate{position:absolute;left:var(--side);right:var(--side);bottom:18px;z-index:2;display:grid;gap:0}
 #menu .planecard:first-child .plate{bottom:24px}
 #menu .plate b{display:block;margin:0 0 6px;color:var(--white);font-weight:600}
 #menu .plate .desig{font-size:17px;line-height:1.25;font-weight:400}
-#menu .plate .nick{margin-left:-.03em;font-size:min(46px,calc((50vw - 2*var(--side))/var(--len)/.95));line-height:.96;letter-spacing:-.02em}
+#menu .plate .nick{font-size:min(46px,calc((50vw - 2*var(--side))/var(--len)/.95));line-height:.96;letter-spacing:-.02em}
 /* a band has the height for one line of name */
 #menu .planecard:not(:first-child) .plate .nick.two{font-size:min(46px,calc((50vw - 2*var(--side))/var(--all)/.9));white-space:nowrap}
 #menu .planecard:first-child .plate .desig{font-size:20px}
@@ -112,10 +113,8 @@
 #menu .planecard:active .acphoto img{transform:scale(1.015)}
 
 @media (max-width:899px),(max-height:599px),(hover:none){
-  /* on a band the dial stands beside the words, and says it without a line of its own */
-  #menu .planecard:not(:first-child) .tally{position:absolute;right:0;bottom:0;margin:0}
-  #menu .planecard:not(:first-child) .tallydial{flex-basis:40px;height:40px}
-  #menu .planecard:not(:first-child) .tallyn{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  /* on a band it stands across from the maker's name, and takes no line of its own */
+  #menu .planecard:not(:first-child) .tally{position:absolute;right:0;bottom:0;margin:0;flex-direction:row-reverse;align-items:flex-end;gap:9px;line-height:20px}
 }
 
 /* ---------- the hangar, with a pointer ----------
@@ -131,7 +130,7 @@
   #menu .over .menuhead h1{font-size:28px}
   #menu .over .lede{max-width:46ch}
   /* not positioned, on purpose: the pictures belong to the screen and are not cut off by the row */
-  #menu .jets{align-self:end;display:flex;gap:0 18px;height:var(--row);padding:2px var(--side) 0;overflow:auto hidden;overscroll-behavior-x:contain;
+  #menu .jets{align-self:end;display:flex;gap:0 14px;height:var(--row);padding:2px var(--side) 0;overflow:auto hidden;overscroll-behavior-x:contain;
     scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:0 var(--side)}
   #menu .jets::-webkit-scrollbar{display:none}
   #menu .onward{display:flex;gap:4px;position:relative;z-index:3;place-self:end;margin:0 var(--side) calc(var(--row) + 18px) 0}
@@ -145,18 +144,19 @@
   #menu .planecard,#menu .planecard:first-child{position:static;flex:1 0 clamp(164px,11.8vw,260px);scroll-snap-align:start;width:auto;height:auto;min-height:0;max-height:none;overflow:visible}
   #menu .planecard:focus-visible{outline-offset:-2px}
   #menu .planecard .acphoto{z-index:0;pointer-events:none;opacity:0;transition:opacity 0s .65s}
+  #menu .planecard:not(.near) .acphoto{display:none}      /* so it is not fetched yet: see fetchRest() */
   #menu .planecard.lit .acphoto{z-index:1;opacity:1;transition:opacity .6s ease}
   #menu .planecard .acphoto img{object-position:0 50%;transform:scale(1.045);transition:transform 0s .65s}
   #menu .planecard.lit .acphoto img{transform:none;transition:transform 7s cubic-bezier(.12,.6,.2,1)}
   #menu .planecard .acphoto::after,#menu .planecard:first-child .acphoto::after{background:
-    linear-gradient(0deg,rgb(var(--rgb)) 0,rgb(var(--rgb)/.84) 14%,rgb(var(--rgb)/.44) 33%,rgb(var(--rgb)/0) 56%),
+    linear-gradient(0deg,rgb(var(--rgb)) 0,rgb(var(--rgb)/.84) max(14%,120px),rgb(var(--rgb)/.44) max(33%,290px),rgb(var(--rgb)/0) max(56%,480px)),
     linear-gradient(78deg,rgb(var(--rgb)/.5) 0,rgb(var(--rgb)/0) 46%),
-    radial-gradient(70% 62% at 0 0,rgb(var(--rgb)/.86) 0,rgb(var(--rgb)/.6) 42%,rgb(var(--rgb)/0) 100%)}
+    radial-gradient(max(70vw,1040px) max(62vh,560px) at 0 0,rgb(var(--rgb)/.9) 0,rgb(var(--rgb)/.7) 42%,rgb(var(--rgb)/0) 100%)}      /* never smaller than the words it is behind */
   /* the title of the picture, and as good a place to press as its name in the row */
-  #menu .big{position:absolute;left:calc(var(--side) - .04em);bottom:calc(var(--row) + 34px);z-index:2;color:var(--white);
+  #menu .big{position:absolute;left:var(--side);bottom:calc(var(--row) + 34px);z-index:2;color:var(--white);
     visibility:hidden;opacity:0;cursor:pointer;text-shadow:0 0 60px rgb(var(--rgb)/.5)}
   #menu .planecard.on .big{display:block;visibility:visible;opacity:1}
-  #menu .big .desig{margin:0 0 .1em .08em;font-size:clamp(28px,4.6vh,54px);line-height:1;font-weight:400}
+  #menu .big .desig{margin-bottom:.1em;font-size:clamp(28px,4.6vh,54px);line-height:1;font-weight:400}
   #menu .big .nick,#menu .planecard:first-child .big .nick{font-size:min(19vh,calc(64vw/var(--len)/.95));line-height:.86;font-weight:600;letter-spacing:-.035em}
   /* two words stand on two lines, so they are smaller */
   #menu .big .nick.two{font-size:min(14.5vh,calc(64vw/var(--len)/.95))}
@@ -165,15 +165,33 @@
   #menu .planecard.on .plate::before{transform:none}
   #menu .plate b{margin:0 0 7px}
   #menu .plate .desig,#menu .planecard:first-child .plate .desig{font-size:13.5px;line-height:1.35;color:var(--txt)}
-  #menu .plate .nick,#menu .planecard:first-child .plate .nick,#menu .planecard:not(:first-child) .plate .nick.two{margin:0;font-size:clamp(14px,1.13vw,23px);line-height:1.2;letter-spacing:0;font-weight:600;white-space:normal}
+  #menu .plate .nick,#menu .planecard:first-child .plate .nick,#menu .planecard:not(:first-child) .plate .nick.two{font-size:clamp(14px,1.13vw,23px);line-height:1.2;letter-spacing:0;font-weight:600;white-space:normal}
   #menu .planecard.on .plate .desig{color:var(--white)}
-  #menu .plate .tag{font-size:13.5px;line-height:1.4;text-wrap:balance;color:var(--txt)}
+  #menu .plate .tag{font-size:13px;line-height:1.4;letter-spacing:-.005em;text-wrap:balance;color:var(--txt)}
   #menu .plate .maker{font-size:13.5px;line-height:1.4;color:var(--txt-dim)}
   #menu .planecard.on .plate .tag,#menu .planecard.on .plate .maker{color:var(--white)}
   #menu .tally{gap:9px;margin-top:7px;font-size:13.5px}
   #menu .tallydial{flex-basis:24px;height:24px}
   #menu .planecard:active .acphoto img{transform:none}
   #menu .planecard:active .plate{border-top-color:var(--white)}
+}
+/* where some of them take two lines for the seats, all have the room, and the makers stay level */
+@media (min-width:900px) and (max-width:1365px) and (min-height:600px) and (hover:hover){ #menu .plate .tag{min-height:2.8em} }
+@media (min-width:900px) and (min-height:600px) and (hover:hover){ #menu .jets:has(.planecard:nth-child(7)) .tag{min-height:2.8em} }
+/* a low window: the words at the top and the title over the row come close */
+@media (min-width:900px) and (min-height:600px) and (max-height:700px) and (hover:hover){
+  #menu .over{padding-top:24px;gap:12px}
+  #menu .site{margin-bottom:14px}
+  #menu .big{bottom:calc(var(--row) + 22px)}
+  #menu .big .desig{font-size:24px}
+  #menu .big .nick,#menu .planecard:first-child .big .nick,#menu .big .nick.two{font-size:min(14vh,calc(64vw/var(--len)/.95))}
+}
+/* a narrow one: the words go further over the jet, and a name in two words keeps clear of the arrows */
+@media (min-width:900px) and (max-width:1240px) and (min-height:600px) and (hover:hover){
+  #menu .planecard .acphoto::after,#menu .planecard:first-child .acphoto::after{background:
+    linear-gradient(0deg,rgb(var(--rgb)) 0,rgb(var(--rgb)/.86) 18%,rgb(var(--rgb)/.62) 42%,rgb(var(--rgb)/0) 64%),
+    radial-gradient(86% 84% at 0 0,rgb(var(--rgb)/.9) 0,rgb(var(--rgb)/.78) 55%,rgb(var(--rgb)/0) 100%)}
+  #menu .big .nick.two{font-size:min(14.5vh,calc((100vw - 2*var(--side) - 120px)/var(--all)/.95));white-space:nowrap}
 }
 
 /* ---------- under the pictures ---------- */
@@ -206,7 +224,7 @@
 
 /* ---------- one aircraft: its picture, tall, and the procedures beside it ---------- */
 #menu .menuinner.at-procs{--poster:42vw;display:grid;grid-template-columns:var(--poster) minmax(0,1fr);align-items:start}
-#menu .at-procs>.menuback:not(.resume){grid-area:1/1;position:sticky;top:26px;z-index:4;justify-self:start;margin:26px 0 0 calc(var(--side) - 12px)}
+#menu .at-procs>.menuback:not(.resume){grid-area:1/1;position:sticky;top:26px;z-index:4;justify-self:start;margin:26px 0 0 var(--side);padding:0 14px 0 12px}
 #menu .at-procs>.paused{grid-column:2;position:relative;z-index:1;margin:34px var(--side) 0 48px}
 #menu .brief{grid-row:1/span 9;grid-column:1;position:sticky;top:0;z-index:0;height:100vh;height:100svh;min-height:540px;display:flex;flex-direction:column;justify-content:flex-end;
   gap:22px;padding:90px 0 40px var(--side)}
@@ -215,11 +233,11 @@
 #menu .brief .acphoto{position:absolute;z-index:0;inset:0 -9vw 0 0;pointer-events:none}
 #menu .brief .acphoto::after{background:
   linear-gradient(270deg,rgb(var(--rgb)) 0,rgb(var(--rgb)/.94) 9%,rgb(var(--rgb)/.5) 22%,rgb(var(--rgb)/0) 40%),
-  linear-gradient(0deg,rgb(var(--rgb)/.97) 0,rgb(var(--rgb)/.84) 28%,rgb(var(--rgb)/.66) 52%,rgb(var(--rgb)/0) 78%),
+  linear-gradient(0deg,rgb(var(--rgb)/.97) 0,rgb(var(--rgb)/.84) max(28%,240px),rgb(var(--rgb)/.66) max(52%,450px),rgb(var(--rgb)/0) max(78%,640px)),
   linear-gradient(180deg,rgb(var(--rgb)/.6) 0,rgb(var(--rgb)/0) 17%)}
 #menu .brief .menuhead h1{font-weight:600}
-#menu .brief .desig{margin:0 0 4px .06em;font-size:30px;line-height:1.1;font-weight:400}
-#menu .brief .nick{margin-left:-.03em;font-size:min(98px,calc((var(--poster) - var(--side))/var(--len)/.93));line-height:.9;letter-spacing:-.03em}
+#menu .brief .desig{margin-bottom:4px;font-size:30px;line-height:1.1;font-weight:400}
+#menu .brief .nick{font-size:min(98px,calc((var(--poster) - var(--side))/var(--len)/.93));line-height:.9;letter-spacing:-.03em}
 #menu .brief .lede{max-width:46ch;margin-top:3px;font-size:14.5px;line-height:1.45}
 #menu .brief .lede:first-of-type{margin-top:16px}
 
@@ -327,15 +345,15 @@ body > #about{position:fixed;inset:0;z-index:90;max-width:none;margin:0;overflow
 #done.gone{display:none}
 #done .card{position:relative;width:100%;max-width:820px;max-height:100%;overflow-y:auto;padding:0 0 0 min(43%,352px);border-radius:3px;background:var(--hull);
   box-shadow:0 24px 70px rgba(0,0,0,.6);outline:none;color:var(--txt);font-size:15px;scrollbar-width:thin;scrollbar-color:var(--seam-hi) transparent}
-#done .flown{position:absolute;left:0;top:0;bottom:0;width:48%;min-height:100%}
+#done .flown{position:absolute;left:0;top:0;bottom:0;width:min(43%,352px);min-height:100%}      /* as wide as the card leaves free */
 #done .flown .acphoto{position:absolute;inset:0}
-#done .flown .acphoto::after{background:linear-gradient(270deg,rgb(var(--rgb)) 0,rgb(var(--rgb)/.7) 14%,rgb(var(--rgb)/0) 46%)}
+#done .flown .acphoto::after{background:linear-gradient(270deg,rgb(var(--rgb)) 0,rgb(var(--rgb)/.55) 9%,rgb(var(--rgb)/0) 30%)}
 #done .card>:not(.flown){position:relative}
 /* every step of it, as large as it gets */
 #done .card>#doneDial{float:right;width:118px;height:118px;margin:26px 30px 8px 14px}
 #done .kick{padding:34px 0 0 24px;color:var(--lit);font-size:15px;font-weight:600}
 #done h2{margin:8px 0 0 24px;font-size:37px;line-height:1.02;font-weight:600;letter-spacing:-.015em;color:var(--white);text-transform:uppercase}
-#done h2 small{display:block;padding-right:32px;margin-top:12px;font-family:var(--body);font-size:15px;line-height:1.45;font-weight:400;letter-spacing:0;color:var(--txt);text-transform:none}
+#done h2 small{display:block;text-wrap:pretty;padding-right:32px;margin-top:12px;font-family:var(--body);font-size:15px;line-height:1.45;font-weight:400;letter-spacing:0;color:var(--txt);text-transform:none}
 #done #doneStats{clear:both;margin:0 32px 0 24px;padding-top:18px}
 #done #doneStats div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:8px 0;border-top:1px solid var(--seam);font-size:15px}
 #done #doneStats dt{color:var(--txt)}
@@ -350,8 +368,7 @@ body > #about{position:fixed;inset:0;z-index:90;max-width:none;margin:0;overflow
 #done #doneStats dd small.ok{color:var(--txt)!important}
 #done #doneStats dd.warn,#done #doneStats dd small{color:var(--fault)}
 #done #doneStats dd small{display:block;font-size:14px;font-weight:400;line-height:1.45}
-#done .gaterow{position:sticky!important;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0;padding:18px 32px 28px 24px;
-  background:linear-gradient(90deg,transparent 0,var(--hull) 22px)}
+#done .gaterow{position:sticky!important;bottom:0;display:grid;grid-template-columns:1fr 1.5fr 1.2fr;gap:6px;margin:0;padding:18px 32px 28px 24px;background:var(--hull)}
 #done .gaterow .btn{padding:0 6px;line-height:1.25;font-size:14.5px}
 #done .gaterow .nextbtn{grid-column:1/-1;min-height:52px;background:var(--cue);color:var(--on-cue);font-size:16px}
 #done .gaterow .nextbtn[hidden]{display:none}
@@ -362,7 +379,7 @@ body > #about{position:fixed;inset:0;z-index:90;max-width:none;margin:0;overflow
   #menu .menuinner{--side:32px}
   #menu .menuinner.at-procs{--poster:100vw;display:block}
   #menu .at-procs>.paused{margin:0;border-radius:0;padding:12px var(--side)}
-  #menu .at-procs>.menuback:not(.resume){display:flex;width:fit-content;position:relative;top:auto;margin:12px 0 -56px calc(var(--side) - 10px)}
+  #menu .at-procs>.menuback:not(.resume){display:flex;width:fit-content;position:relative;top:auto;margin:12px 0 -56px var(--side)}
   #menu .brief{position:relative;height:auto;min-height:0;padding:216px var(--side) 0;gap:16px}
   #menu .brief .acphoto{inset:0;bottom:auto;height:430px}
   #menu .brief .acphoto img{object-position:50% 30%}
@@ -376,7 +393,7 @@ body > #about{position:fixed;inset:0;z-index:90;max-width:none;margin:0;overflow
 @media (min-width:821px) and (max-width:1180px) and (min-height:501px){
   #done{padding:10px}
   #done .card{padding-left:28%}
-  #done .flown{width:34%}
+  #done .flown{width:28%}
   #done .card>#doneDial{width:88px;height:88px;margin:20px 22px 6px 10px}
   #done .kick{padding-top:22px}
   #done h2{font-size:29px}
@@ -390,13 +407,14 @@ body > #about{position:fixed;inset:0;z-index:90;max-width:none;margin:0;overflow
   #menu .site b{font-size:19px}
   #menu .menuhead.withmark{gap:14px}
   #menu .over{padding-top:20px;gap:16px}
+  #menu .over>.paused{margin:-20px calc(-1*var(--side)) 0;border-radius:0;padding:12px var(--side)}      /* as it is over the procedures */
   #menu .over .lede{max-width:33ch;margin-top:6px}
   #menu .jets{display:block}
   #menu .planecard{height:30vh;height:30svh;min-height:216px;max-height:280px}
   #menu .planecard:first-child{height:80vh;height:80svh;min-height:560px;max-height:800px}
   /* the jet is a third of the way up its picture, and above it is as much sky as there are words */
   #menu .planecard:first-child .acphoto img{object-position:50% 58%}
-  #menu .flightline:has(.nextup,.paused) .planecard:first-child{height:calc(80svh + 118px);max-height:none}
+  #menu .flightline:has(.nextup,.paused) .planecard:first-child{height:calc(max(80svh,540px) + 118px);max-height:none}
   #menu .flightline:has(.nextup,.paused) .planecard:first-child .acphoto img{object-position:50% 12%}
   #menu .plate{bottom:15px}
   #menu .plate .nick{font-size:min(44px,calc((100vw - 2*var(--side))/var(--len)/.95))}
@@ -405,6 +423,7 @@ body > #about{position:fixed;inset:0;z-index:90;max-width:none;margin:0;overflow
   #menu .planecard:first-child .plate b{margin-bottom:9px}
   #menu .paused{flex-wrap:wrap}
   #menu .menuback.resume{width:100%;justify-content:center}
+  #menu .wipe{margin-left:-6px}
   #menu .menufoot{display:block}
   #menu .brief{padding-top:208px}
   #menu .brief .acphoto{height:392px}
@@ -431,20 +450,20 @@ body > #about{position:fixed;inset:0;z-index:90;max-width:none;margin:0;overflow
   #done{padding:0}
   #done .card{height:100%;max-width:none;border-radius:0;padding:180px 0 0}
   #done .flown{right:0;bottom:auto;width:auto;height:250px;min-height:0}
-  #done .flown .acphoto::after{background:linear-gradient(0deg,rgb(var(--rgb)) 0,rgb(var(--rgb)/.7) 24%,rgb(var(--rgb)/0) 60%)}
+  #done .flown .acphoto::after{background:linear-gradient(0deg,rgb(var(--rgb)) 0,rgb(var(--rgb)) 26%,rgb(var(--rgb)/.72) 40%,rgb(var(--rgb)/0) 72%)}
   #done .kick{padding:0 20px}
-  #done .card>#doneDial{position:absolute;float:none;right:16px;top:40px;width:124px;height:124px;padding:8px;margin:0;border-radius:50%;background:rgb(var(--rgb)/.8)}
+  #done .card>#doneDial{width:100px;height:100px;margin:2px 20px 6px 12px}
   #done h2{margin:6px 0 0 20px;font-size:32px}
   #done h2 small{padding-right:20px}
   #done #doneStats{margin:0 20px;padding-top:14px}
-  #done .gaterow{background:var(--hull);padding:14px 20px calc(16px + env(safe-area-inset-bottom))}
+  #done .gaterow{padding:14px 20px calc(16px + env(safe-area-inset-bottom))}
   #done .gaterow .btn:not(.nextbtn):not(#doneAgain){font-size:14px}
 }
 /* a short phone: the figures are worth more than the picture */
 @media (max-width:640px) and (max-height:720px){
   #done .card{padding-top:112px}
   #done .flown{height:176px}
-  #done .card>#doneDial{top:10px;width:98px;height:98px}
+  #done .card>#doneDial{width:84px;height:84px}
   #done h2{font-size:28px}
 }
 @media (max-width:380px){ #menu .over .lede{max-width:none;font-size:14px} }
@@ -458,8 +477,9 @@ body > #about{position:fixed;inset:0;z-index:90;max-width:none;margin:0;overflow
   /* the name is on the left at the foot, so what to do next is on the right */
   #menu .over:has(.nextup){min-height:max(340px,100svh);align-content:space-between}
   #menu .over>.nextup{justify-self:end;max-width:340px;margin-bottom:18px}
-  #menu .flightline:has(.nextup) .planecard:first-child .nick{font-size:min(66px,calc(44vw/var(--len)/.95))}
+  #menu .flightline:has(.nextup) .planecard:first-child .nick{font-size:min(66px,calc((100vw - 2*var(--side) - 360px)/var(--len)/.95))}
   #menu .planecard:first-child{height:100vh;height:100svh;min-height:340px}
+  #menu .flightline:has(.paused) .planecard:first-child{height:calc(max(100svh,340px) + 100px);max-height:none}
   #menu .planecard{height:58vh;height:58svh;min-height:216px}
   #menu .planecard:first-child .nick{font-size:min(72px,calc(60vw/var(--len)/.95))}
   #menu .planecard .acphoto img{object-position:50% 40%}
@@ -474,7 +494,7 @@ body > #about{position:fixed;inset:0;z-index:90;max-width:none;margin:0;overflow
   #menu .brief .seats{grid-area:2/2}
   #menu .brief .nick{font-size:min(58px,calc(42vw/var(--len)/.95))}
   #done .card{max-width:760px;padding-left:min(32%,243px)}
-  #done .flown{width:38%}
+  #done .flown{width:min(32%,243px)}
   #done .kick{padding-top:14px}
   #done h2{margin-top:4px;font-size:26px}
   #done .card>#doneDial{width:84px;height:84px;margin:12px 24px 4px 12px}
@@ -508,7 +528,8 @@ body > #about{position:fixed;inset:0;z-index:90;max-width:none;margin:0;overflow
   #menu .over .menuhead h1{font-size:36px}
   #menu .lede,#menu .fold summary,#menu .yourstats,#menu .wipe,#menu .privacy{font-size:17.5px}
   #menu .flightline{--row:200px}
-  #menu .plate .desig,#menu .plate .tag,#menu .plate .maker{font-size:16px} #menu .tally{font-size:15px}
+  #menu .plate .desig,#menu .planecard:first-child .plate .desig,#menu .plate .tag,#menu .plate .maker{font-size:16px} #menu .tally{font-size:15px}
+  #menu .over>.nextup{max-width:560px}
   #menu .nextup .do,#menu .nextup .why,#menu .seatbtn,#menu .menuback{font-size:17px} #menu .nextup strong{font-size:23px}
   #menu .brief .lede{font-size:16.5px} #menu .brief .desig{font-size:40px}
   #menu .brief .nick{font-size:min(136px,calc((var(--poster) - var(--side))/var(--len)/.93))}
@@ -519,7 +540,7 @@ body > #about{position:fixed;inset:0;z-index:90;max-width:none;margin:0;overflow
   #menu .proclink{grid-template-columns:54px minmax(0,1fr) auto 152px}
   #menu .proc b{font-size:20px} #menu .proc .teach,#menu .proc .stat,#menu .proc .n,#menu .proc .crew{font-size:16.5px} #menu .proc .stat small{font-size:15px}
   #menu .unofficial,#menu .smallprint{font-size:15px}
-  #done .card{max-width:980px;padding-left:min(43%,421px);font-size:17px} #done h2{font-size:46px}
+  #done .card{max-width:980px;padding-left:min(43%,421px);font-size:17px} #done .flown{width:min(43%,421px)} #done h2{font-size:46px}
   #done .card>#doneDial{width:140px;height:140px}
   #done h2 small,#done #doneStats div,#done .gaterow .nextbtn{font-size:17px} #done .gaterow .btn:not(.nextbtn){font-size:16px} #done .kick,#done #doneStats dd small{font-size:16px}
 }

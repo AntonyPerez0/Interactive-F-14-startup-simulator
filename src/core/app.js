@@ -3,7 +3,7 @@
    Wires everything together. Reads its whole layout from the
    aircraft module, so adding a jet needs no changes in here.
    ============================================================ */
-import { $, $$, clearCard, el, finishCard, media, put, toast, smallScreen } from './dom.js';
+import { $, $$, clearCard, el, finishCard, glue, media, put, toast, smallScreen } from './dom.js';
 import { createSim } from './sim.js';
 import { createViews, webpOf } from './views.js';
 import { holdOf, howTo } from './howto.js';
@@ -1330,7 +1330,7 @@ function paintBar() {
   stepbarFlown = flown;
   put($('#stepbarShow'), K.completed ? 'What next' : flown ? $('#btnOk').textContent : 'Show me');
   const out = K.completed ? '' : K.lost();
-  const stepT = out ? 'Put back: ' + out : K.completed ? (K.skips ? 'End of the checklist' : 'Complete') : (cur ? cur.t.replace(/<[^>]+>/g, '') : '—');
+  const stepT = out ? 'Put back: ' + out : K.completed ? (K.skips ? 'End of the checklist' : 'Complete') : (cur ? glue(cur.t.replace(/<[^>]+>/g, '')) : '—');
   $('#stepbar').classList.toggle('waits', !K.completed && !!K.waiting(cur));
   const stepLabel = `Current step: ${[stepN, stepT].filter(Boolean).join(" ")}. Open the checklist`;
   if (stepLabel !== lastStepLabel) {   /* name carries the visible text (WCAG 2.5.3) */

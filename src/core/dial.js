@@ -2,8 +2,8 @@
    CORE · DIAL
    How far you have got, the same on every screen: a dial with one
    mark for each step and a wider gap where a section ends. Marks turn
-   green as steps are done, one that was skipped is a thin line, and
-   the yellow needle is on the one to do now.
+   green as steps are done, one that was skipped is a short white one
+   at the rim, and the yellow needle is on the one to do now.
 
    Everything of one colour is one path, so the longest checklist is
    four shapes. Plain strings, as the lists are, and the colours are
@@ -27,17 +27,18 @@ function places(parts) {
 }
 
 /* `parts`: how many steps each section has. `is(i)`: 'lit', 'miss', 'now' or nothing.
+   Every mark ends on the rim, so it is a true circle however it went.
    `mid`: a drawing for the middle, see below. Gives the drawing, and where the needle goes. */
 function face(parts, is, mid) {
   const { mid: angles, half, deep } = places(parts), d = { off: '', lit: '', miss: '', now: '' };
   let to = null;
   angles.forEach((a, i) => {
-    const k = is(i) || 'off', h = k === 'now' ? Math.max(half, .045) : half, r = k === 'miss' ? R - deep + 1.5 : R - deep / 2;
+    const k = is(i) || 'off', h = k === 'now' ? Math.max(half, .045) : half, r = k === 'miss' ? R - 2 : R - deep / 2;
     if (k === 'now') to = a;
     d[k] += `M${at(r, a - h)}A${r} ${r} 0 ${h > 1.57 ? 1 : 0} 1 ${at(r, a + h)}`;
   });
   return { to, svg: open => '<svg class="dial" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
-    Object.keys(d).map(k => (d[k] ? `<path class="${k}" d="${d[k]}" stroke-width="${k === 'miss' ? 3 : deep}"/>` : '')).join('') +
+    Object.keys(d).map(k => (d[k] ? `<path class="${k}" d="${d[k]}" stroke-width="${k === 'miss' ? 4 : deep}"/>` : '')).join('') +
     mid + (open || '') + '</svg>' };
 }
 export const TICK = '<path class="tick" d="M34 51.500l11 11 22-25"/>';

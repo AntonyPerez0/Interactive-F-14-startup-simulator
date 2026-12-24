@@ -9,7 +9,7 @@
    modules, so adding a jet or a procedure needs no change here. A
    line for it in BRIEFS is welcome but nothing depends on one.
    ============================================================ */
-import { $, el, finishCard, media } from './dom.js';
+import { $, el, finishCard, glue, media } from './dom.js';
 import { mmss, statId, wholeRuns } from './stats.js';
 import { countingOff, setCounting } from './presence.js';
 import { webpOf } from './views.js';
@@ -95,13 +95,15 @@ export const photo = (ac, { as = 'near', wide = '', first = false } = {}) => {
 };
 
 /* "F-14B Tomcat" is a number and a name, and the name is what is set large. Its longest
-   word says how large that can be: see .nick in menu.css. */
+   word says how large that can be, and its first letter how far in from the margin the
+   drawing of it starts, for these are large enough to see it: .desig and .nick in menu.css. */
+const inset = s => (/^[ATVWXY4]/i.test(s) ? 0 : /^[JSZ1-9]/i.test(s) ? .063 : .094);
 export const nameOf = ac => {
   const m = /^(\S*\d\S*(?: II)?) (.+)$/.exec(ac.name), nick = m ? m[2] : ac.name;
   const one = / [IVX]+$/.test(nick);                      // Phantom II stays on one line
   const len = one ? nick.length : Math.max(...nick.split(' ').map(w => w.length));
-  return (m ? `<span class="desig">${m[1]}</span> ` : '') +
-    `<span class="nick${one ? ' one' : / /.test(nick) ? ' two' : ''}" style="--len:${len};--all:${nick.length}">${nick}</span>`;
+  return (m ? `<span class="desig" style="--in:${inset(m[1])}">${m[1]}</span> ` : '') +
+    `<span class="nick${one ? ' one' : / /.test(nick) ? ' two' : ''}" style="--len:${len};--all:${nick.length};--in:${inset(nick)}">${nick}</span>`;
 };
 
 /* 'F-14B' is not broken at its hyphen at the end of a line */
@@ -330,7 +332,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
     nextUp(entry, s, onHangar) {
       const b = el('button', 'nextup');
       b.innerHTML = `<span class="do">${s.head}</span>` +
-        `<strong>${onHangar ? entry.module.name + ', ' : ''}${s.p.meta.name}</strong>` +
+        `<strong>${onHangar ? entry.module.name + ', ' : ''}${glue(s.p.meta.name)}</strong>` +
         (s.why ? `<span class="why">${s.why}</span>` : '');
       b.onclick = () => this.pick(entry, s.p);
       return b;
@@ -370,9 +372,7 @@ export function createMenu(catalogue, onPick, stats, presence) {
       }
 
       const jets = el('div', 'jets');
-      /* down a phone the first one has the big picture, so that is the jet you last flew */
-      const mine = last && !media(DESK) && built.find(x => x.module.procedures.includes(last));
-      this.cards = (mine ? [mine, ...built.filter(c => c !== mine)] : built).map((c, i) => this.jetCard(c, i));
+      this.cards = built.map((c, i) => this.jetCard(c, i));      // always in the same places
       this.cards.forEach(c => jets.appendChild(c.b));
       line.appendChild(jets);
       line.appendChild(this.onward(jets));
@@ -408,17 +408,35 @@ export function createMenu(catalogue, onPick, stats, presence) {
        own down the page, and menu.css does not look at any of this. */
     show(card) {
       this.lit = card.id;
+      card.b.classList.add('near');
       this.cards.forEach(c => c.b.classList.toggle('on', c === card));
       const img = card.b.querySelector('img');
       const up = () => {
         if (this.lit !== card.id || !this.cards.includes(card)) return;
         this.cards.forEach(c => c.b.classList.toggle('lit', c === card));
         this.box.dataset.jet = card.id;
+        this.fetchRest();
       };
       if (img && img.decode && !(img.complete && img.naturalWidth)) {
         img.loading = 'eager';
         img.decode().then(up, up);
       } else up();
+    },
+
+    /* With a pointer the pictures lie over each other and one is seen, so nothing holds a
+       lazy one back. menu.css has them away until they are `near`: one after the other once
+       the first is up, and no further than the row can be seen. */
+    fetchRest() {
+      if (this.fetching || !media(DESK)) return;
+      const card = this.cards.find(c => !c.b.classList.contains('near') && c.b.isConnected &&
+        c.b.getBoundingClientRect().left < innerWidth);
+      const img = card && card.b.querySelector('img');
+      if (!img) return;
+      const done = () => { this.fetching = false; this.fetchRest(); };
+      this.fetching = true;
+      card.b.classList.add('near');
+      img.loading = 'eager';
+      img.decode().then(done, done);
     },
 
     /* With a pointer the jets are in a row, and when there are more than fit it moves along
@@ -449,8 +467,10 @@ export function createMenu(catalogue, onPick, stats, presence) {
     jetCard(c, i) {
       const ac = c.module, all = ac.procedures, done = all.filter(finished).length;
       const b = el('button', 'planecard');
+      const first = media(DESK) ? ac.id === (this.lit || built[0].module.id) : !i;      // seen as soon as the page is
+      b.dataset.jet = ac.id;
       const seats = seatsOf(ac);
-      b.innerHTML = photo(ac, i ? { as: 'band', wide: DESK } : { as: 'tall', wide: '(min-width:641px)', first: true }) +
+      b.innerHTML = photo(ac, i ? { as: 'band', wide: DESK, first } : { as: 'tall', wide: '(min-width:641px)', first }) +
         `<span class="big" aria-hidden="true">${nameOf(ac)}</span>` +
         `<span class="plate"><b>${nameOf(ac)}</b><span class="maker">${c.maker}</span>` +
         `<span class="tag">${count(all.length, 'procedure')}, ` +

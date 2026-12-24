@@ -5,7 +5,7 @@
    whose condition happens to hold on a cold jet still waits its
    turn rather than passing for free.
    ============================================================ */
-import { $, el, finishCard, media, put, toast } from './dom.js';
+import { $, el, finishCard, glue, media, put, toast } from './dom.js';
 import { flyTo, arrived } from './flight.js';
 import { titled } from './howto.js';
 import { DASH, TICK, dial, liveDial, sections } from './dial.js';
@@ -134,8 +134,8 @@ export function createChecklist(sim, ac) {
         d.innerHTML = `<div class="n">${st.n ?? i + 1}</div><div class="t">` +
           `<div class="do">${this.ask(st)}</div><div class="back" data-back></div>` +
           // a button, so the list can be worked from the keyboard
-          `<button class="what">${st.t}<span class="sr" data-state></span></button>` +
-          (st.note ? `<div class="note">${st.note}</div>` : '') +
+          `<button class="what">${glue(st.t)}<span class="sr" data-state></span></button>` +
+          (st.note ? `<div class="note">${glue(st.note)}</div>` : '') +
           (keys ? `<div class="keys">In DCS: ${keys}</div>` : '') +
           `<div class="how" data-how></div><div class="wait" data-wait></div><div class="where" data-where></div></div>`;
         d.classList.toggle('ack', !!st.ack);
@@ -648,7 +648,7 @@ export function createChecklist(sim, ac) {
       $('#doneTitle').firstChild.textContent = n ? n + (n === 1 ? ' step skipped' : ' steps skipped') : end.title;
       $('#doneSub').textContent = n
         ? `${M.name}: ${total - n} of ${total} steps done. The ones you skipped have a dash in the list.`
-        : (end.sub ? end.sub + ' ' : '') + M.name + ', ' + total + ' steps.';
+        : (end.sub ? end.sub + ' ' : '') + glue(M.name) + ', ' + total + '\u00a0steps.';
       const res = this.onFinish
         ? this.onFinish({ seconds: secs, skips: this.skips, faults: S.faults.length, missed: lost.length, again: this.again })
         : null;

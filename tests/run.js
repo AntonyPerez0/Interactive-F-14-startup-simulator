@@ -1078,7 +1078,7 @@ head('Crawlable copy');
     const src = existsSync(page) ? readFileSync(page, 'utf8') : '';
     ok(`/${a.id}/ exists with its own canonical and h1`,
        src.includes(`<link rel="canonical" href="https://sortieprep.com/${a.id}/">`) &&
-       src.includes(`<h1>${a.name}</h1>`));
+       (/<h1>(.*?)<\/h1>/.exec(src) || ['', ''])[1].replace(/<[^>]+>/g, '') === a.name);    // set in two sizes, and read as one name
     ok(`/${a.id}/ lists every procedure`,
        a.procedures.every(p => src.includes(`proc=${p.meta.id}"`)), a.procedures.length + ' procedures');
     ok(`and is in the sitemap`, sitemap.includes(`<loc>https://sortieprep.com/${a.id}/</loc>`));

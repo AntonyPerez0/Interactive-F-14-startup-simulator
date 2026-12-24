@@ -13,7 +13,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { catalogue } from '../src/aircraft/registry.js';
 import { EXTERIORS } from '../src/core/exteriors.js';
-import { PHASES, briefOf } from '../src/core/menu.js';        // the same order and lines as the app
+import { PHASES, briefOf, nameOf } from '../src/core/menu.js';        // the same order and lines as the app
 
 const ROOT = new URL('../', import.meta.url);
 const SITE = 'https://sortieprep.com';
@@ -132,8 +132,11 @@ ${list.map(p => `      <li><a href="${esc(trainerUrl(ac, p))}">${esc(p.meta.name
   .site a{display:inline-block;margin-right:10px;padding:8px 0;text-decoration:none}
   .site a,h1,h2{font-family:"Science Gothic","Arial Black",Arial,sans-serif;text-transform:uppercase}
   .site a{font-size:20px;font-weight:700}
-  @media (max-width:640px){header{min-height:min(66vh,520px)} .photo{bottom:18%}}
-  h1{margin:120px 0 14px -.03em;font-weight:600;font-size:clamp(42px,8.4vw,124px);line-height:.96;letter-spacing:-.025em}
+  h1{--size:clamp(42px,8.4vw,124px);margin:120px 0 14px;font-weight:600;line-height:.96}
+  .desig,.nick{display:block;margin-left:calc(var(--in,0)*-1em)}
+  .desig{margin-bottom:.15em;font-size:calc(var(--size)*.36);font-weight:400}
+  .nick{font-size:min(var(--size),calc((100vw - 2*var(--side))/var(--len)/.95));letter-spacing:-.025em}
+  @media (max-width:640px){header{min-height:min(62vh,480px)} h1{--size:min(68px,16vw)}}
   p{margin:0 0 10px;max-width:68ch}
   .cta{display:inline-block;margin:12px 0 6px;padding:14px 24px;border-radius:2px;background:#f5b32e;color:#1c1405;font-size:18px;font-weight:700;text-decoration:none}
   .cta:hover{background:#ffc658}
@@ -153,7 +156,7 @@ ${list.map(p => `      <li><a href="${esc(trainerUrl(ac, p))}">${esc(p.meta.name
   <picture class="photo">${out ? `<source media="(max-width:640px)" type="image/webp" srcset="${webp(out.near)}">` : ''}<source type="image/webp" srcset="${webp(photo)}"><img
     src="/${photo}" width="1920" height="1080" alt="${EXTERIORS[ac.id] ? `The ${esc(ac.name)} in the air` : `The ${esc(ac.name)} front panel`}"></picture>
   <p class="site"><a href="/">SortiePrep</a> DCS cockpit trainer</p>
-  <h1>${esc(ac.name)}</h1>
+  <h1>${nameOf(ac)}</h1>
 </header>
   <p>${esc(maker)} module. ${esc(note.what)} ${esc(LIVE)}</p>
   <p>${esc(summary(ac))}. ${esc(source)}</p>

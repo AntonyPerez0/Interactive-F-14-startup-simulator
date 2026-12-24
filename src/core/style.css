@@ -38,7 +38,7 @@
 }
 /* the light each jet is seen in: blue evening, a sunset over the deck, desert dusk,
    slate, bronze, embers, the last of the sun over cloud. Lettering is in evening light */
-[data-jet]{--white:#f8f2e8;--txt:#d2cabe;--txt-dim:#aaa195;--mark:rgb(255 246 230/.36)}
+[data-jet]{--white:#f8f2e8;--txt:#d2cabe;--txt-dim:#aaa195;--mark:rgb(255 246 230/.38)}
 [data-jet="f14b"]{--rgb:18 22 29;--hull:#12161d;--panel:#1c222c;--plate-hi:#29323f;--placard:#0b0e13;--ink:#090b0f;--seam:#2c3541;--seam-hi:#4d5a69}
 [data-jet="fa18c"]{--rgb:23 18 15;--hull:#17120f;--panel:#251d18;--plate-hi:#342922;--placard:#0f0b09;--ink:#0c0908;--seam:#392d26;--seam-hi:#665446}
 [data-jet="f16c"]{--rgb:24 18 19;--hull:#181213;--panel:#251d1e;--plate-hi:#342a2b;--placard:#0f0b0b;--ink:#0c0809;--seam:#392d2e;--seam-hi:#665355}
@@ -78,17 +78,42 @@ kbd{display:inline-block;font-family:var(--body);min-width:20px;padding:0 6px;bo
 /* the needle, from the middle to just short of the marks */
 .dialhand{position:absolute;inset:0;background:var(--cue);clip-path:polygon(50% 17%,56% 53%,53.5% 57%,46.5% 57%,44% 53%)}
 .dialhand.off{visibility:hidden}
+/* it turns as a square, and its corners would make the page longer than the screen */
+#progwrap,#stepbarDial{contain:paint}
+
+/* ---------- under the pointer ----------
+   Only where there is one: a finger leaves its hover behind on the last thing it touched,
+   and that would look chosen. First, so that what is on, pressed or shut still wins. */
+@media (hover:hover){
+  .btn:hover{background:var(--seam-hi)}
+  .btn.go:hover{background:var(--cue-hi)}
+  .btn.quiet:hover{background:var(--plate-hi);color:var(--white)}
+  #btnMenu:hover{color:var(--white);background:var(--panel)}
+  .tab:hover{color:var(--white)}
+  button.chip:hover{color:var(--white);background:var(--panel)}
+  #speed button:hover,#zoompad button:hover{color:var(--white);background:var(--panel)}
+  button.srow:hover{background:var(--plate-hi)}
+  .hit:hover{box-shadow:0 0 0 calc(1px / var(--z,1)) rgba(65,224,124,.5)}
+  .det:hover{color:#fff;background:rgba(255,255,255,.06)}
+  .handle:hover{filter:brightness(1.18)}
+  body:not(.docked) .trayhead:hover{background:var(--plate-hi)}
+  .striphide:hover{color:var(--white)}
+  #databack:hover{color:var(--white)}
+  .grp:hover{background:var(--panel)}
+  .step:hover{background:var(--panel)}
+  #commsClose:hover,#helpclose:hover{color:var(--white)}
+  #comms .row:hover{background:var(--plate-hi);color:var(--white)}
+  .kbkeys button:hover{background:#cabfa7}
+  #railfoot .btn:hover{background:var(--plate-hi);color:var(--white)}
+}
 
 /* ---------- buttons ---------- */
 .btn{min-height:38px;padding:0 14px;border-radius:2px;background:var(--plate-hi);
   color:var(--white);font-size:14px;line-height:1.2;font-weight:500}
-.btn:hover{background:var(--seam-hi)}
 .btn:active{background:var(--seam)}
 .btn.go{background:var(--cue);color:var(--on-cue);font-weight:600}
-.btn.go:hover{background:var(--cue-hi)}
 .btn.go:active{background:#dd9f27}
 .btn.quiet{background:none;color:var(--txt)}
-.btn.quiet:hover{background:var(--plate-hi);color:var(--white)}
 .btn.sm{min-height:32px;padding:0 10px;font-size:13px}
 .gone{display:none}
 
@@ -97,7 +122,6 @@ kbd{display:inline-block;font-family:var(--body);min-width:20px;padding:0 6px;bo
   flex:0 0 auto;display:flex;align-items:stretch;min-height:46px;position:relative;z-index:50;background:var(--hull);
 }
 #btnMenu{display:flex;align-items:center;gap:10px;padding:0 16px 0 18px;color:var(--txt);font-size:14px;font-weight:500}
-#btnMenu:hover{color:var(--white);background:var(--panel)}
 #btnMenu i{width:9px;height:9px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg);margin-left:2px}
 #brand{display:flex;align-items:baseline;align-self:center;gap:11px;padding:0 20px 0 12px;white-space:nowrap;min-width:0}
 #brand b{font-family:var(--display);font-size:19px;line-height:1.2;font-weight:600;color:var(--white)}
@@ -106,18 +130,16 @@ kbd{display:inline-block;font-family:var(--body);min-width:20px;padding:0 6px;bo
 .tabs::-webkit-scrollbar{display:none}
 .tab{position:relative;display:flex;align-items:center;padding:0 13px;white-space:nowrap;font-size:14px;font-weight:500;color:var(--txt)}
 .tab::before{content:"";position:absolute;left:13px;right:13px;bottom:0;height:3px;background:var(--white);transform:scaleX(0);transform-origin:0 0;transition:transform .22s cubic-bezier(.2,.6,.2,1)}
-.tab:hover{color:var(--white)}
 .tab.on{color:var(--white);font-weight:600}
 .tab.on::before{transform:none}
 .tab:focus-visible,#btnMenu:focus-visible{outline-offset:-3px}
 .tab.away{display:none}
 /* the next switch is on this photo */
 .tab.want{color:var(--cue)}
-.tab.want::after{content:"";position:absolute;top:5px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--cue)}
+.tab.want::after{content:"";position:relative;flex:0 0 8px;height:8px;top:-7px;left:4px;margin-right:-8px;border-radius:50%;background:var(--cue)}
 #topright{margin-left:auto;display:flex;align-items:center;gap:6px;padding:0 10px}
 .chip{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 10px;border-radius:2px;font-weight:500;
   font-size:14px;color:var(--txt);white-space:nowrap}
-button.chip:hover{color:var(--white);background:var(--panel)}
 button.chip[aria-expanded="true"]{color:var(--white);background:var(--plate-hi)}
 .chip i{width:18px;height:18px;flex:0 0 auto;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
 #soundchip i{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9z' fill='%23000'/%3E%3Cpath d='M16.5 9a4.5 4.5 0 0 1 0 6M19 6a9 9 0 0 1 0 12'/%3E%3C/svg%3E")}
@@ -133,7 +155,6 @@ button.chip[aria-expanded="true"]{color:var(--white);background:var(--plate-hi)}
 #speed>span{margin-right:8px;font-size:14px;color:var(--txt-dim)}
 #speed button,#zoompad button,#tapdir button{min-width:36px;height:34px;padding:0 9px;color:var(--txt);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
 #speed button,#zoompad button{border-radius:2px}
-#speed button:hover,#zoompad button:hover{color:var(--white);background:var(--panel)}
 #speed button[aria-pressed="true"],#tapdir button[aria-pressed="true"]{background:var(--white);color:#121417;font-weight:600;z-index:1}
 #top #zoompad{padding:0 14px}
 #zoompad button{font-size:17px}
@@ -147,7 +168,6 @@ button.chip[aria-expanded="true"]{color:var(--white);background:var(--plate-hi)}
 .srow{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:44px;padding:10px 12px;
   text-align:left;font-size:15px;font-weight:500;color:var(--white);border-radius:2px}
 .srow small{display:block;margin-top:1px;font-weight:400;font-size:13px;line-height:1.35;color:var(--txt-dim)}
-button.srow:hover{background:var(--plate-hi)}
 button.srow:disabled{opacity:.5;cursor:default;background:none}
 .srow b{flex:0 0 auto;min-width:36px;font-size:14px;font-weight:600;text-align:right;color:var(--txt-dim)}
 .srow.yes b{color:var(--lit)}
@@ -277,7 +297,6 @@ body.did .step.now .how,body.did .step.now .where,body.did .step.now .wait{visib
 .gauge.deco{pointer-events:none}
 /* a track on a radar display, which can be pressed */
 .hit{position:absolute;border-radius:50%}
-.hit:hover{box-shadow:0 0 0 calc(1px / var(--z,1)) rgba(65,224,124,.5)}
 
 .hs.sel{box-shadow:inset 0 0 9px rgba(120,255,170,.55),0 0 9px rgba(65,224,124,.4)}
 
@@ -288,7 +307,7 @@ body.did .step.now .how,body.did .step.now .where,body.did .step.now .wait{visib
 #dock{flex:0 0 auto;position:relative;z-index:26;display:flex;align-items:stretch;background:var(--hull)}
 #dock h4,.tgroup h4{font-size:13px;font-weight:600;line-height:16px;color:var(--white)}
 #logbox{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;min-height:88px;padding:7px 6px 6px 18px}
-#log{flex:1 1 0;min-height:0;overflow-y:auto;margin-top:4px;font-size:13px;line-height:1.35}
+#log{flex:1 1 0;min-height:0;overflow-y:auto;padding-top:6px;-webkit-mask:linear-gradient(transparent,#000 8px);mask:linear-gradient(transparent,#000 8px);font-size:13px;line-height:1.35}
 #log:empty::before{content:"What the crew says and what the aircraft does is listed here.";color:var(--txt-dim)}
 #log .tst{padding:2px 8px 2px 0;color:var(--txt-dim)}
 #log .tst:last-child{color:var(--white)}
@@ -315,14 +334,12 @@ body.did .step.now .how,body.did .step.now .where,body.did .step.now .wait{visib
   box-shadow:inset 0 1px 3px #000,0 1px 0 rgba(255,246,230,.16)}
 .det{position:relative;min-width:54px;padding:1px 6px 0;display:flex;align-items:flex-start;justify-content:center;
   font-family:var(--stencil);font-size:13px;line-height:15px;font-weight:500;white-space:nowrap;color:var(--txt-dim)}
-.det:hover{color:#fff;background:rgba(255,255,255,.06)}
 .det.on{color:#fff;font-weight:700}
 .det.want{color:var(--cue);font-weight:700}
 .det:focus-visible{outline-offset:-2px}
 /* the detent, a notch in the edge of the slot */
 .det::after{content:"";position:absolute;left:50%;bottom:18px;width:2px;height:4px;margin-left:-1px;background:#8b9294}
 .handle{position:absolute;touch-action:none;bottom:2px;left:0;width:34px;height:22px;transform:translateX(-50%);z-index:1;transition:left .14s ease-out}
-.handle:hover{filter:brightness(1.18)}
 .handle.cue,.tctl .handle.cue,.gate.cue,.det.cue{outline:2px solid var(--cue);outline-offset:0;border-radius:5px}
 .k-modes .det.cue{color:var(--cue);box-shadow:0 0 12px 2px rgba(242,177,52,.6)}
 .tctl:has(.cue) .tname{color:var(--cue)}
@@ -383,7 +400,6 @@ body.nolog #logbox{display:none}
 body:not(.docked) #tray{position:absolute;left:0;bottom:0;max-width:100%;flex-direction:column;
   border-radius:0 3px 0 0;background:var(--hull);box-shadow:0 -10px 30px rgba(0,0,0,.5)}
 body:not(.docked) .trayhead{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:38px;padding:0 16px;font-size:14px;font-weight:500;color:var(--white)}
-body:not(.docked) .trayhead:hover{background:var(--plate-hi)}
 .trayhead b{width:9px;height:9px;border:solid var(--txt);border-width:2px 0 0 2px;transform:translateY(3px) rotate(45deg)}
 .trayhead[aria-expanded="true"] b{transform:translateY(-2px) rotate(225deg)}
 body:not(.docked) #tray.shut .tgroups{display:none}
@@ -406,17 +422,16 @@ body:not(.docked) #tray.shut .tgroups{display:none}
 #cautionlist{padding:0 10px 8px;color:var(--amber);font-family:var(--stencil);font-size:15px;line-height:1.5;letter-spacing:.03em}
 .cell.gone{display:none}
 .striphide{position:sticky;right:0;flex:0 0 40px;background:var(--placard);font-size:20px;line-height:1;color:var(--txt-dim)}
-.striphide:hover{color:var(--white)}
 body.nodata #strip{display:none}
 #databack{display:none;position:absolute;right:0;bottom:0;z-index:24;min-height:32px;padding:0 14px;border-radius:3px 0 0 0;
   background:var(--hull);font-size:13px;font-weight:500;color:var(--txt)}
 body.nodata #databack{display:block}
-#databack:hover{color:var(--white)}
 
 /* ---------- the checklist ---------- */
 #rail{position:relative;flex:0 0 356px;min-height:0;display:flex;flex-direction:column;background:var(--hull)}
-.railhead{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:0 16px;padding:13px 20px 14px}
-.railhead h2{grid-area:1/2;align-self:end;font-family:var(--display);font-size:21px;line-height:1.12;font-weight:600;letter-spacing:-.01em;color:var(--white)}
+/* one height, whether the name of the section takes one line or two, or the list would jump */
+.railhead{flex:0 0 auto;display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-content:center;gap:0 16px;min-height:85px;padding:9px 20px}
+.railhead h2{grid-area:1/2;align-self:end;font-family:var(--display);font-size:18px;line-height:1.14;font-weight:600;text-transform:uppercase;color:var(--white)}
 #stepcount{grid-area:2/2;margin-top:3px;font-size:14.5px;line-height:1.3;color:var(--txt);font-variant-numeric:tabular-nums}
 #progwrap{grid-area:1/1/3/2;position:relative;width:58px;height:58px;align-self:center}
 #btnNext{grid-area:1/3/3/4;align-self:center}
@@ -428,7 +443,6 @@ body.nodata #databack{display:block}
 #board{flex:1 1 auto;position:relative;overflow-y:auto;overscroll-behavior:contain;padding:0 0 16px;scrollbar-width:thin;scrollbar-color:var(--seam-hi) transparent}
 #board:focus-visible{outline-offset:-2px}
 .grp{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 20px;text-align:left;font-size:15px;font-weight:500;color:var(--txt)}
-.grp:hover{background:var(--panel)}
 .grp .gname{flex:1 1 auto}
 .grp.open .gname{color:var(--white);font-weight:600}
 .grp .gcount{font-size:13px;color:var(--txt-dim);font-variant-numeric:tabular-nums}
@@ -436,7 +450,6 @@ body.nodata #databack{display:block}
 .grp::after{content:"";width:7px;height:7px;border:solid var(--txt-dim);border-width:0 2px 2px 0;transform:rotate(-45deg);margin-right:2px}
 .grp.open::after{transform:translateY(-2px) rotate(45deg)}
 .step{position:relative;display:flex;gap:12px;padding:6px 20px;font-size:14.5px;line-height:1.4;color:var(--txt);cursor:pointer}
-.step:hover{background:var(--panel)}
 .step.shut:not(.now){display:none}
 .step .n{flex:0 0 18px;font-size:13px;line-height:20px;text-align:center;color:var(--txt-dim);font-variant-numeric:tabular-nums}
 .step .t{flex:1 1 auto;min-width:0}
@@ -480,9 +493,10 @@ body.nodata #databack{display:block}
 #nowacts .btn{min-height:44px;font-size:15px}
 #nowacts .btn.gone{display:none}
 #btnHint,#btnOk{flex:1 1 auto}
-#railfoot{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px 10px;background:var(--hull)}
+#railfoot{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px 10px;background:var(--hull);
+  position:relative;box-shadow:0 -1px 0 var(--seam),0 -14px 18px var(--hull)}      /* so no line of the list is cut in half over it */
 #railfoot .btn{min-height:42px;padding:0 4px;text-align:center;background:none;color:var(--txt)}
-#railfoot .btn:hover,#railfoot .btn[aria-expanded="true"]{background:var(--plate-hi);color:var(--white)}
+#railfoot .btn[aria-expanded="true"]{background:var(--plate-hi);color:var(--white)}
 #againmenu{left:10px;right:10px;bottom:62px;width:auto}
 
 /* ---------- messages, beside the checklist ----------
@@ -505,16 +519,14 @@ body.docked:not(.nolog) #toast{display:none}     /* they are under the photo alr
 #comms{position:absolute;left:14px;top:14px;z-index:35;width:330px;max-width:calc(100% - 28px);max-height:calc(100% - 28px);overflow-y:auto;display:none;
   border-radius:3px;background:var(--panel);box-shadow:0 18px 44px rgba(0,0,0,.65);scrollbar-width:thin;scrollbar-color:var(--seam-hi) transparent}
 #comms.open{display:block}
-#comms h3{padding:15px 18px 8px;font-family:var(--display);font-size:19px;line-height:1.2;font-weight:600;color:var(--white)}
+#comms h3{padding:15px 18px 8px;font-family:var(--display);text-transform:uppercase;font-size:18px;line-height:1.2;font-weight:600;color:var(--white)}
 #commsClose{position:absolute;top:0;right:0;width:46px;height:46px;font-size:24px;line-height:1;color:var(--txt)}
-#commsClose:hover,#helpclose:hover{color:var(--white)}
 #commsTabs{display:flex;padding:0 8px 6px}
 .ctab{min-height:40px;padding:0 10px;font-weight:500;font-size:14px;color:var(--txt)}
 .ctab.on{color:var(--white);box-shadow:inset 0 -3px 0 var(--white)}
 #comms .row{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:6px 18px;text-align:left;font-size:14.5px;color:var(--txt)}
 #comms .row span{flex:1 1 auto}
 #comms .row i{font-style:normal;color:var(--txt-dim);font-size:18px;line-height:1}
-#comms .row:hover{background:var(--plate-hi);color:var(--white)}
 #comms .row kbd{flex:0 0 42px;background:var(--placard)}
 #comms .row.back{color:var(--txt-dim)}
 #comms .row.next{color:var(--white);font-weight:600}
@@ -533,7 +545,8 @@ body.docked:not(.nolog) #toast{display:none}     /* they are under the photo alr
   #zoompad button{border-radius:0}
   #stage #zoompad,#tapdir{overflow:hidden;border-radius:3px;background:rgb(var(--rgb)/.9)}
   #speed button{min-width:44px;height:44px}
-  .chip,.btn,#nowacts .btn,.grp,#databack,body:not(.docked) .trayhead{min-height:44px}
+  #speed button[aria-pressed="true"]{padding:5px 3px;background-clip:content-box}      /* as large to press, and no larger to look at */
+  .chip,.btn,#nowacts .btn,.grp,#databack,body:not(.docked) .trayhead,#railfoot .btn,.ctab{min-height:44px}
   .chip{min-width:44px;justify-content:center}
   .gate,.k-press .gate{height:46px}
   .gate::before{bottom:13px}
@@ -594,7 +607,6 @@ body.edit #editbar{display:flex}
 .kbkeys{position:sticky;bottom:0;   /* in reach however far the page above has to scroll */
   display:flex;align-items:center;gap:6px;padding:8px 12px;background:#ddd3be;font-size:13px;color:#574f43}
 .kbkeys button{min-width:44px;min-height:34px;padding:0 10px;border-radius:2px;color:#1f1b15;font-size:14.5px;font-weight:600}
-.kbkeys button:hover{background:#cabfa7}
 .kbkeys button:focus-visible{outline-color:#1f1b15}
 .kbkeys button:last-child{margin-left:auto}
 @media (any-pointer:coarse){ .kbkeys button{min-height:44px} }
@@ -632,6 +644,7 @@ body.edit #editbar{display:flex}
   #helpchip{display:none}          /* it is a row in the View panel here */
   #speed{margin-right:2px}
   #speed button{min-width:40px;padding:0 4px;height:44px}
+  #speed button[aria-pressed="true"]{padding:6px 3px;background-clip:content-box}
   .tab{padding:0 12px}
   .pop{top:4px}
   #soundpanel{right:6px}
@@ -648,7 +661,7 @@ body.edit #editbar{display:flex}
     touch-action:none}   /* or the browser takes the swipe for a scroll */
   .grabpill{width:44px;height:4px;border-radius:3px;background:var(--seam-hi)}
   .grabtext{font-size:14px;font-weight:500;color:var(--txt)}
-  .railhead{padding-top:0}
+  .railhead{min-height:72px;padding-top:0;padding-bottom:6px}
   .step{padding:9px 20px}
   #railfoot{padding-bottom:calc(9px + env(safe-area-inset-bottom))}
   #againmenu{top:auto;bottom:calc(66px + env(safe-area-inset-bottom))}
@@ -657,23 +670,23 @@ body.edit #editbar{display:flex}
   #stepbar{display:flex;flex:0 0 auto;align-items:stretch;min-height:64px;   /* one height, so the photo never moves */
 background:var(--panel);
     padding-bottom:env(safe-area-inset-bottom)}
-  #stepbarOpen{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:9px;padding:4px 8px 4px 14px;text-align:left}
+  #stepbarOpen{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:7px;padding:4px 4px 4px 12px;text-align:left}
   /* here the number is in the middle of the dial, so what points is a short arrow */
-  #stepbar .dialbox{position:relative;flex:0 0 46px;height:46px;margin-left:-4px}
+  #stepbar .dialbox{position:relative;flex:0 0 40px;height:40px;margin-left:-6px}
   #stepbarDial{position:absolute;inset:0}
-  #stepbar .dialhand{clip-path:polygon(50% 12.5%,57% 23.5%,43% 23.5%)}
-  #stepbarN{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:14.5px;line-height:1;font-weight:600;letter-spacing:-.04em;color:var(--white);font-variant-numeric:tabular-nums}
+  #stepbar .dialhand{clip-path:polygon(50% 12.5%,56% 21%,44% 21%)}
+  #stepbarN{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;font-weight:600;letter-spacing:-.02em;color:var(--white);font-variant-numeric:tabular-nums}
   .bartext{flex:1 1 auto;min-width:0;display:block}
-  #stepbarT{font-size:15px;line-height:18px;font-weight:500;color:var(--white);
+  #stepbarT{font-size:15px;line-height:18px;font-weight:500;letter-spacing:-.012em;color:var(--white);
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   #stepbarHow{display:block;font-size:13px;line-height:18px;color:var(--cue);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #stepbar.long #stepbarT{-webkit-line-clamp:1}
   #stepbar.long #stepbarHow{white-space:normal;line-height:17px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
   #stepbar.waits #stepbarHow{color:var(--txt)}
-  #stepbarShow{flex:0 0 auto;align-self:center;min-height:44px;margin:0 4px 0 2px;padding:0 14px;border-radius:2px;background:var(--cue);
+  #stepbarShow{flex:0 0 auto;align-self:center;min-height:44px;margin:0 2px 0 0;padding:0 11px;border-radius:2px;background:var(--cue);
     color:var(--on-cue);font-size:14px;font-weight:600;white-space:nowrap}
   #stepbarShow:active{background:var(--cue-hi)}
-  #stepbarC{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:50px;font-size:13px;color:var(--white)}
+  #stepbarC{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:46px;font-size:13px;color:var(--white)}
   #stepbarC i{width:10px;height:10px;margin-top:5px;border:solid currentColor;border-width:2px 0 0 2px;transform:rotate(45deg)}
   body.rail-open #stepbar{visibility:hidden}
 
@@ -737,8 +750,20 @@ background:var(--panel);
   /* three sets of buttons do not go side by side here, so the levers get a row of their own */
   body:not(.docked) #tray.shut{left:8px;bottom:60px}
   .tab{padding:0 8px} .tab::before{left:8px;right:8px}
-  #stepbarShow{padding:0 9px} #stepbarC{min-width:42px}
-  #stepbarOpen{gap:7px;padding-left:10px} #stepbar .dialbox{flex-basis:42px;height:42px} #stepbarN{font-size:13.5px}
+  #stepbarShow{padding:0 8px} #stepbarC{min-width:42px}
+  #stepbarOpen{gap:6px;padding-right:2px} #stepbar .dialbox{flex-basis:36px;height:36px} #stepbarN{font-size:12.5px}
+}
+
+/* A short phone: the card close, so its buttons are in sight. */
+@media (max-width:560px) and (max-height:640px){
+  #rail{height:78vh}
+  .railhead{min-height:64px} .railhead h2{font-size:17px;line-height:1.1} #stepcount{margin-top:1px;line-height:1.2} #progwrap{width:50px;height:50px}
+  .step.now{margin:0 0 6px;padding:9px 20px 12px}
+  .step.now .what,.step.now.astray .back{font-size:18px}
+  .step.now .note,.step.now .how:not(:empty),.step.now .keys{margin-top:4px;line-height:1.38}
+  .step.now .wait:not(:empty){margin-top:6px;padding:5px 12px}
+  #nowacts{margin-top:9px}
+  #railfoot{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
 }
 
 /* On its side: every line of height goes to the photo. */
@@ -747,8 +772,20 @@ background:var(--panel);
   #rail{height:92vh}
   #stepbar{min-height:48px}
   #stepbarT{-webkit-line-clamp:1}
-  .railhead{padding-bottom:8px}
-  #stepbar .dialbox{flex-basis:40px;height:40px} #stepbarN{font-size:13px}
+  /* the name of the jet keeps its place, and the tabs run under the end of the bar */
+  #brand{flex:0 0 auto;max-width:128px;padding-right:12px}
+  /* the head of the list on one line, and the card close, so its buttons are in sight */
+  .railhead{grid-template-columns:36px minmax(0,1fr) auto auto;min-height:41px;padding:0 20px 5px}
+  #progwrap{grid-area:1/1;width:36px;height:36px}
+  .railhead h2{align-self:center}
+  #stepcount{grid-area:1/3;align-self:center;margin:0}
+  #btnNext{grid-area:1/4}
+  .step.now{margin:0 0 6px;padding:8px 20px 10px}
+  .step.now .what{font-size:17px}
+  .step.now .note,.step.now .how:not(:empty),.step.now .keys{margin-top:4px}
+  .step.now .wait:not(:empty){margin-top:5px;padding:5px 12px}
+  #nowacts{margin-top:8px}
+  #railfoot{padding-top:4px}
   #railgrab{min-height:36px}
   body:not(.docked) .tgroups{flex-wrap:nowrap;overflow-x:auto}
   body:not(.docked) #tray.shut{left:8px;bottom:60px}      /* beside the photo, not on it */
@@ -765,8 +802,8 @@ background:var(--panel);
   #btnMenu,#brand span,.chip,#speed>span,#speed button,#zoompad #zfit{font-size:16px}
   #brand b{font-size:23px} .tab{font-size:16px;padding:0 18px} .tab::before{left:18px;right:18px}
   #rail{flex-basis:430px}
-  .railhead{grid-template-columns:70px minmax(0,1fr) auto} #progwrap{width:70px;height:70px}
-  .railhead h2{font-size:25px} #stepcount,.grp .gcount{font-size:15px}
+  .railhead{grid-template-columns:70px minmax(0,1fr) auto;min-height:97px} #progwrap{width:70px;height:70px}
+  .railhead h2{font-size:21px} #stepcount,.grp .gcount{font-size:15px}
   .grp{min-height:42px;font-size:16px} .step{font-size:16px} .step .n{font-size:15px;line-height:22px;flex-basis:22px}
   .step.now .do,.step.now .where:not(:empty){font-size:15px} .step.now .what,.step.now.astray .back{font-size:23px} .step.now.astray .what{font-size:16px}
   .step.now .note,.step.now .keys,.step.now .how:not(:empty),.step.now .wait:not(:empty){font-size:16px}
