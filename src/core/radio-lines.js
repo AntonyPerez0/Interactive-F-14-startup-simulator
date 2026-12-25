@@ -65,6 +65,13 @@ export const LINES = {
   "pilot|ready to taxi.": "assets/voice/3cdb3774f8.mp3",
   "pilot|starting the right one first.": "assets/voice/96057c1ca5.mp3"
  },
+ "jf17": {
+  "ground|Tower. Runway two five, cleared for takeoff.": "assets/voice/8dbb42731c.mp3",
+  "ground|Tower. Runway two five, cleared to land.": "assets/voice/b4699530e5.mp3",
+  "ground|chocks are in.": "assets/voice/9fafd6c2a5.mp3",
+  "ground|chocks are out.": "assets/voice/08d934b3fe.mp3",
+  "ground|your cartridge is up to date.": "assets/voice/f79e88b38f.mp3"
+ },
  "m2000": {
   "ground|Tower. Runway two five, cleared for takeoff.": "assets/voice/8dbb42731c.mp3",
   "ground|Tower. Runway two five, cleared to land.": "assets/voice/b4699530e5.mp3",

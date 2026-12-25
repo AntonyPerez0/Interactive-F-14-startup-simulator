@@ -1,0 +1,1 @@
+{"controls": {"battSw": {"box": [868, 681, 90, 122]}, "acGenSw": {"box": [976, 615, 88, 120]}, "dcGenSw": {"box": [1078, 552, 90, 118]}, "warnBrt": {"box": [968, 243, 108, 94], "angles": [-128, -40, 18]}, "oxyBrt": {"box": [1134, 338, 80, 60], "angles": [-114, -28, 26.7]}}, "gauges": ["warnP", "oxyG"]}

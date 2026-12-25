@@ -31,7 +31,7 @@ const still = (S, n2, more = {}) => ({ run: 1, clock: 1, power: true, avionics: 
   eng: Object.fromEntries(keysOf(S).map(k => [k, { n2, lit: n2 > 40, ab: !!more.ab }])) });
 
 /* First-stage whine at idle on the wheels, Hz: the engine's own fan speed times its blades. Where the figures are from: engine-profile.js and each jet's sound */
-const WHINE = { f14b: 1660, fa18c: 2432, f16c: 1735, f4e: 1697, a10c2: 952, mig21: 1367, av8b: 1405, m2000: 2217 };
+const WHINE = { f14b: 1660, fa18c: 2432, f16c: 1735, f4e: 1697, a10c2: 952, mig21: 1367, av8b: 1405, m2000: 2217, jf17: 2621 };
 const shape = {}, idles = {};
 
 for (const ac of aircraft) {

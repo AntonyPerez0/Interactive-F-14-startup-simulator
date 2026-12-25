@@ -1,0 +1,31 @@
+{
+ "photo": "hud-1", "quality": 80,
+ "faces": {
+
+ },
+ "sprites": {
+  "high": {"photo": "hud-far", "mask": {"rect": [2, 2, 1848, 750]}, "feather": 0, "matte": [0, 754], "pivot": [925.8, 356.0]},
+  "land": {"photo": "hud-land", "mask": {"rect": [2, 2, 1848, 484]}, "feather": 0, "matte": [0, 488], "pivot": [925.8, 34.0]},
+  "low": {"photo": "hud-low", "mask": {"rect": [2, 2, 2110, 214]}, "feather": 0, "matte": [0, 218], "pivot": [1057.2, 122.8]},
+  "trees": {"photo": "hud-low", "mask": {"rect": [2116, 2, 1222, 108]}, "feather": 0, "matte": [0, 218], "pivot": [2727.0, 100.5]},
+  "turf": {"photo": "hud-ground", "mask": {"rect": [1054, 2, 568, 488]}, "feather": 0, "matte": [0, 812], "pivot": [1058, 6]},
+  "blade": {"photo": "hud-ground", "mask": {"rect": [1626, 2, 428, 328]}, "feather": 0, "matte": [0, 812], "pivot": [1630, 6]},
+  "tile": {"photo": "hud-ground", "mask": {"rect": [2058, 2, 414, 208]}, "feather": 0, "matte": [0, 812], "pivot": [2062, 6]},
+  "slab": {"photo": "hud-ground", "mask": {"rect": [2476, 2, 338, 808]}, "feather": 0, "matte": [0, 812], "pivot": [2480, 6]},
+  "lane": {"photo": "hud-ground", "mask": {"rect": [2818, 2, 260, 95]}, "feather": 0, "matte": [0, 812], "pivot": [2822, 6]},
+  "paint": {"photo": "hud-ground", "mask": {"rect": [3082, 2, 314, 706]}, "feather": 0, "matte": [0, 812], "pivot": [3086, 6]},
+  "marks": {"photo": "hud-ground", "mask": {"rect": [3400, 2, 118, 434]}, "feather": 0, "matte": [0, 812], "pivot": [3404, 6]},
+  "dash": {"photo": "hud-ground", "mask": {"rect": [3522, 2, 25, 208]}, "feather": 0, "matte": [0, 812], "pivot": [3526, 6]},
+  "bowL": {"photo": "hud-frame", "mask": {"rect": [0, 0, 372, 268]}, "feather": 0, "matte": [0, 1080], "pivot": [0, 0]},
+  "bowR": {"photo": "hud-frame", "mask": {"rect": [1584, 0, 336, 232]}, "feather": 0, "matte": [0, 1080], "pivot": [0, 0]},
+  "glassF": {"photo": "hud-frame", "mask": {"rect": [548, 18, 842, 758]}, "feather": 0, "matte": [0, 1080], "pivot": [0, 0]},
+  "dashL": {"photo": "hud-frame", "mask": {"rect": [0, 716, 548, 176]}, "feather": 0, "matte": [0, 1080], "pivot": [0, 0]},
+  "dashR": {"photo": "hud-frame", "mask": {"rect": [1390, 716, 530, 176]}, "feather": 0, "matte": [0, 1080], "pivot": [0, 0]},
+  "bogey": {"photo": "tools/photos/av8b/hud-ship.jpg", "mask": {"rect": [8, 4964, 194, 78]}, "feather": 0, "matte": [0, 94], "pivot": [105, 5010]},
+  "boom": {"photo": "tools/photos/av8b/hud-ship.jpg", "mask": {"rect": [8, 5152, 120, 160]}, "feather": 0, "matte": [0, 176], "pivot": [68, 5254]},
+  "smoke": {"photo": "tools/photos/av8b/hud-ship.jpg", "fill": [214, 213, 212], "mask": {"rect": [8, 5504, 75, 273]}, "feather": 0, "matte": [0, 289], "pivot": [47, 5560]},
+  "grit": {"photo": "hud-ground", "mask": {"rect": [490, 2, 348, 208]}, "feather": 0, "matte": [0, 812], "pivot": [494, 6]},
+  "mottle": {"photo": "hud-ground", "mask": {"rect": [842, 2, 208, 208]}, "feather": 0, "matte": [0, 812], "pivot": [846, 6]},
+  "field": {"photo": "hud-ground", "mask": {"rect": [2, 2, 484, 797]}, "feather": 0, "matte": [0, 812], "pivot": [6, 6]}
+ }
+}
