@@ -1,6 +1,6 @@
 /* Written by tools/build-instruments.py. Do not edit. */
 export const art = {
-  src:'assets/jf17/inst-lquart-f0f2b229.webp',
+  src:'assets/jf17/inst-lquart-22361fe6.webp',
   faces:{
     open: [0, 0, 659, 502, 166, 211],
     slot: [154, 1615, 127, 123, 1320, 34],

@@ -32,10 +32,26 @@ const lever = { id: 'gearLever_front', view, kind: 'inst', name: 'LANDING GEAR L
 const gearLts = { id: 'gearLts_front', view, kind: 'inst', name: 'GEAR PANEL LIGHTS', deco: true, art, x: 8, y: 950, w: 170, h: 116, data: own.gearPicture,
   draw(c, d, A) { if (d.dn) A.put('gearLit'); if (d.way) A.put('gearWay'); for (const k of ['sb', 'dch', 'tef']) if (d[k]) A.put(k); }, read: own.gearSays };
 
+/* Where the glass ends: at the upper corners it goes on behind the UFCP, and so do the words on it. The photo was taken with all three
+   alight and in the sun; without power the glass behind the reflections is black (page 82). `rim`: the edge of the UFCP without the green
+   of a word that ran behind it */
+const GLASS = {
+  l: [[230, 233.5], [618.4, 233.5], [630.6, 296], [637, 332], [643.8, 416], [651.2, 512], [659.4, 608], [664.8, 703], [315, 703]],
+  c: [[756, 532], [1126.6, 532.6], [1113.6, 963.6], [773.6, 963.6]],
+  r: [[1262.8, 233.5], [1231, 416], [1225.4, 512], [1218.6, 608], [1214.8, 703], [1567, 703.4], [1645, 234]],
+};
+const display = g => { const lit = mfcd({ ...g, face: undefined, clean: true }); return { ...lit, draw(c, d, A) {
+  if (g.side === 'r') A.face('rim');
+  A.face(g.face);
+  c.save(); c.beginPath(); GLASS[g.side].forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
+  if (d.on) { c.clip(); lit.draw(c, d, A); } else { c.fillStyle = 'rgba(6,6,14,.6)'; c.fill(); }
+  c.restore();
+} }; };
+
 export const gauges = [
-  mfcd({ id: 'mfcdL', view, name: 'LEFT DISPLAY', side: 'l', art, face: 'left' }),
-  mfcd({ id: 'mfcdC', view, name: 'CENTER DISPLAY', side: 'c', art, face: 'center' }),
-  mfcd({ id: 'mfcdR', view, name: 'RIGHT DISPLAY', side: 'r', art, face: 'right' }),
+  display({ id: 'mfcdL', view, name: 'LEFT DISPLAY', side: 'l', art, face: 'left' }),
+  display({ id: 'mfcdC', view, name: 'CENTER DISPLAY', side: 'c', art, face: 'center' }),
+  display({ id: 'mfcdR', view, name: 'RIGHT DISPLAY', side: 'r', art, face: 'right' }),
   ufcp({ id: 'ufcpG', view, name: 'UFCP', art, face: 'ufcp' }),
   status({ id: 'statG', view, name: 'STATUS LIGHTS', art, face: 'status' }),
   clock({ id: 'clockG', view, name: 'CLOCK', art, face: 'clock' }),

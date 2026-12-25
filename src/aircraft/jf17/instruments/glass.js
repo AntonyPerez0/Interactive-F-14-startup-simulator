@@ -9,8 +9,8 @@
    Most of the photos were taken with a good deal alight. What is burned in is painted over in the color its
    dark window has in that photo, lit or not, so nothing shows through. Every function also takes a `face`,
    the name of a clean cut-out in `art`: that is laid down first, nothing is painted over it, and only what
-   is lit is added. The HUD, with a landscape behind it, needs one. `clean: true` says that the photo's own
-   window is dark already.
+   is lit is added. In a `deco` it may reach as far as it likes, over the glow round a lamp for one: the instrument
+   grows with it. `clean: true` says that the photo's own window is dark already.
 
    Corners are top left, top right, bottom left, bottom right, in photo pixels, read off each photo at three
    to ten times its size; where a photo shows only a part of a thing they lie outside it, and `clip` is the
@@ -20,7 +20,8 @@
 import * as own from '../systems.js';
 
 const RAD = Math.PI / 180, W = 1920, H = 1080;
-const GREEN = '#22d43e', WHITE = '#dcdce6', AMBER = '#e6dc2c', HOT = '#f08a2c', YOU = '#dcd41c';
+let GREEN = '#28d04a';                                                      // of the display being drawn: the darker the photo, the deeper it is
+const WHITE = '#d6d6e0', AMBER = '#e6dc2c', HOT = '#f08a2c', YOU = '#dcd41c';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rgb = a => `rgb(${a.join()})`;
 
 /* ---------------- laying a flat sheet into a photo ----------------
@@ -36,9 +37,9 @@ const path = (c, pts) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineT
 function lay(c, q, w, h, paint) { c.save(); c.transform(...homography(q, w, h).lie(w / 2, h / 2)); paint(c); c.restore(); }
 /* one thing on a long sheet, with the lie of its own place */
 const put = (c, m, x, y, paint) => { c.save(); c.transform(...m.lie(x, y)); paint(c); c.restore(); };
-/* a finished picture in n by n pieces. They overlap, and what lies over the edge of one is the same picture, so no seam shows */
-function spread(c, q, w, h, img, n = 9) {
-  const m = homography(q, w, h), k = img.width / w, over = w / 400;
+/* a finished picture in n by n pieces. They overlap by a dot, and what lies over the edge of one is the same picture, so no seam shows */
+function spread(c, q, w, h, img, n = 12) {
+  const m = homography(q, w, h), k = img.width / w, over = w / 560;
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     const x = Math.max(0, w / n * i - over), y = Math.max(0, h / n * j - over), X = Math.min(w, w / n * (i + 1) + over), Y = Math.min(h, h / n * (j + 1) + over), P = [[x, y], [X, y], [X, Y], [x, Y]].map(p => m.at(...p)), U = P.map(p => p[0]), V = P.map(p => p[1]);
     if (Math.max(...U) < 0 || Math.max(...V) < 0 || Math.min(...U) > W || Math.min(...V) > H) continue;
@@ -54,8 +55,12 @@ const line = (c, ...p) => { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo
 const ring = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); };
 const spot = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 const box = (x, y, w, h) => [[x, y], [x + w, y], [x, y + h], [x + w, y + h]];
-const record = (g, name, edge, rest, by) => ({ id: g.id, view: g.view, kind: 'inst', name: g.name || name, deco: g.deco, art: g.art, ...frame(edge, by), ...rest });
-const glow = (k, on, by) => { k.shadowColor = on || 'transparent'; k.shadowBlur = on ? by : 0; };
+const record = (g, name, edge, rest, by) => {
+  const f = g.deco && g.face && g.art && g.art.faces && g.art.faces[g.face], all = frame(edge, by), reach = f ? frame([[all.x, all.y], [all.x + all.w, all.y + all.h], [f[4], f[5]], [f[4] + f[2], f[5] + f[3]]], 0) : all;
+  return { id: g.id, view: g.view, kind: 'inst', name: g.name || name, deco: g.deco, art: g.art, ...reach, ...rest };
+};
+/* as wide on every screen: a canvas counts the blur in its own dots, however far it is drawn enlarged */
+const glow = (k, on, by) => { const m = on && k.getTransform ? k.getTransform() : null; k.shadowColor = on || 'transparent'; k.shadowBlur = on ? by * (m ? Math.hypot(m.a, m.b) : 1) : 0; };
 /* the color of a dark window, laid over what is burned in, its edge soft */
 const grow = (q, by) => q.map(([u, v], i) => { const a = q[i ^ 1], b = q[i ^ 2], la = Math.hypot(u - a[0], v - a[1]), lb = Math.hypot(u - b[0], v - b[1]); return [u + (u - a[0]) / la * by + (u - b[0]) / lb * by, v + (v - a[1]) / la * by + (v - b[1]) / lb * by]; });
 function pane(c, q, ink, soft = 1.2) { c.save(); c.fillStyle = ink; c.globalAlpha *= .4; path(c, four(grow(q, soft * 1.9))); c.fill(); c.globalAlpha /= .4; path(c, four(grow(q, soft * .8))); c.fill(); c.restore(); }
@@ -67,14 +72,17 @@ const STROKES = {
   J: '4045361605', K: '0006 400346', L: '000646', M: '0600224046', N: '06004640', O: '103041453616050110', P: '06003041423303', Q: '103041453616050110 2446', R: '06003041423303 2346', S: '413010010213334445361605', T: '0040 2026',
   U: '000516364540', V: '002640', W: '0006244640', X: '0046 4006', Y: '002340 2326', Z: '00400646',
   0: '103041453616050110', 1: '112026 1636', 2: '01103041420646', 3: '01103041423313 334445361605', 4: '300444 3236', 5: '400003334445361605', 6: '4130100105163645443303', 7: '004016', 8: '103041423313020110 1304051636454433', 9: '4313020110304145361605',
-  '-': '1333', '+': '0343 2125', '/': '0640', ',': '2516', '*': '2125 0244 0442', '\u03b1': '4125150402112145', a: '4125150402112145', '\u0394': '06204606', '>': '014305', '<': '410345', '[': '30101636', ']': '10303616', '#': '1016 3036 0242 0444', '=': '0242 0444',
+  '-': '0343', '+': '0343 2125', '/': '0640', ',': '2516', '*': '2125 0244 0442', '\u03b1': '4125150402112145', a: '31110205162643 4146', '\u201a': '444526', '\u0394': '06204606', '>': '014305', '<': '410345', '[': '30101636', ']': '10303616', '#': '1016 3036 0242 0444', '=': '0242 0444',
 };
-const RINGS = { '.': [[2, 5.6]], ':': [[2, 1.8], [2, 4.4]], '\u00b0': [[1.4, .9]] };
+const RINGS = { '.': [[2, 5.6]], '\u00b7': [[2, 4.9]], ':': [[2, 1.8], [2, 4.4]], '\u00b0': [[1.4, .9]] };
+/* On a small screen the canvas is as big as the photo and shown at half that size, and lines as thin as these would fade: there they are drawn a little bolder */
+let bold = 1;
+const fit = (c, by) => { const m = c.getTransform ? c.getTransform() : null; bold = m && Math.hypot(m.a, m.b) < 1.5 ? by : 1; };
 /* x, y is the middle of the word, or of its first or last letter; w and h of a letter and p from one to the next. With `stand` they stand one under the other, that far apart */
 function words(c, s, x, y, { w, h, p, thick, align = 'center', slash = true, stand } = {}) {
   s = String(s);
   const back = p * (s.length - 1), x0 = align === 'left' ? x : align === 'right' ? x - back : x - back / 2;
-  c.lineWidth = thick; c.lineCap = c.lineJoin = 'round'; c.beginPath();
+  c.lineWidth = thick * bold; c.lineCap = c.lineJoin = 'round'; c.beginPath();
   [...s].forEach((ch, i) => {
     const X = (stand ? x : x0 + i * p) - w / 2, Y = y + (stand ? i * stand : 0) - h / 2;
     for (const [u, v] of RINGS[ch] || []) { const r = ch === '\u00b0' ? w * .22 : thick * .32; c.moveTo(X + u * w / 4 + r, Y + v * h / 6); c.arc(X + u * w / 4, Y + v * h / 6, r, 0, 7); }
@@ -101,9 +109,9 @@ function print(c, s, x, y, { w, h, gap = w * .36, thick = h * .13, most }) {
 
 /* ---------------- letters made of dots ---------------- five by seven, a row to two figures */
 const GRID = {
-  A: '0E11111F111111', B: '1E11111E11111E', C: '0E11101010110E', D: '1E11111111111E', E: '1F10101E10101F', F: '1F10101E101010', G: '0E11101711110E', H: '1111111F111111', I: '0E04040404040E', J: '0702020202120C', K: '11121418141211', L: '1010101010101F', M: '111B1511111111', N: '11191513111111', O: '0E11111111110E', P: '1E11111E101010', Q: '0E11111115120D',
+  A: '0E1111111F1111', B: '1E11111E11111E', C: '0E11101010110E', D: '1E11111111111E', E: '1F10101E10101F', F: '1F10101E101010', G: '0E11101711110E', H: '1111111F111111', I: '0E04040404040E', J: '0702020202120C', K: '11121418141211', L: '1010101010101F', M: '111B1511111111', N: '11191513111111', O: '0E11111111110E', P: '1E11111E101010', Q: '0E11111115120D',
   R: '1E11111E141211', S: '0E11100E01110E', T: '1F040404040404', U: '1111111111110E', V: '11111111110A04', W: '11111115151B11', X: '11110A040A1111', Y: '11110A04040404', Z: '1F01020408101F', 0: '0E11131519110E', 1: '040C040404040E', 2: '0E11010E10101F', 3: '0E11010601110E', 4: '02060A121F0202', 5: '1F101E0101110E', 6: '0608101E11110E', 7: '1F010204080808', 8: '0E11110E11110E', 9: '0E11110F01020C',
-  '-': '0000001F000000', '+': '0004041F040400', '.': '0000000E0E0000', ':': '000C0C000C0C00', '\u2588': '1F1F1F1F1F1F1F', m: '00001E15151515', '\u2191': '040E1504040404',
+  '-': '0000001F000000', '+': '0004041F040400', '.': '000000000C0C00', ':': '000C0C000C0C00', '\u2588': '1F1F1F1F1F1F1F', m: '00001E15151515', '\u2191': '040E1504040404',
 };
 function dotted(k, s, x, y, p, w, h, fat = 13) {                              // x, y the middle of the first letter
   const r = h / fat;
@@ -125,14 +133,14 @@ export const DISPLAYS = {
   front: { l: { q: [[230.3, 234.3], [631, 234.3], [315, 703.3], [666.7, 701.7]], clip: [[230, 234], [621.5, 234], [636, 293], [667, 702], [315, 703.6]], glass: [[58, 64, 88], [66, 66, 102], [45, 46, 69]] },
     c: { q: [[755.7, 530.7], [1126.7, 532.7], [773.3, 963.3], [1113.3, 963.3]], glass: [[62, 64, 92], [53, 52, 84], [54, 54, 80]] },
     r: { q: [[1248, 234.3], [1644.3, 235], [1211.7, 701.7], [1565, 703]], clip: [[1263, 234], [1232.5, 412], [1211.7, 702], [1565, 703.3], [1644.6, 235]], glass: [[72, 77, 112], [64, 66, 102], [47, 48, 75]] } },
-  pit: { l: { q: [[558, 487], [780.6, 487], [577, 766], [790, 766]], glass: [[42, 43, 53], [34, 34, 40], [32, 32, 35]], small: 1 },
-    c: { q: [[846.6, 658.6], [1062.4, 658.6], [849, 935], [1060, 935]], clip: [[846.6, 658.6], [1062.4, 658.6], [1060, 932], [1026, 932], [1024, 918], [1037, 913], [1038, 900], [1027, 899], [1026, 881], [980, 880], [948, 874.4], [904, 882.4], [887, 896], [874, 930], [849, 935]], glass: [[38, 40, 50], [31, 32, 35], [32, 32, 34]], small: 1 },
-    r: { q: [[1125.6, 487], [1348, 487], [1117, 767], [1329, 767]], glass: [[42, 43, 53], [34, 34, 41], [32, 32, 35]], small: 1 } },
-  hud: { l: { q: [[117.5, 990], [592, 992], [152, 1720], [620, 1725]], clip: [[118, 993], [553, 993], [549, 1080], [122, 1080]], glass: [[18, 18, 21], [17, 17, 19], [17, 17, 19]] },
-    r: { q: [[1324, 990], [1811.5, 996], [1300, 1722], [1780, 1728]], clip: [[1388, 998], [1812, 999], [1808, 1080], [1378, 1080]], glass: [[20, 20, 24], [19, 19, 21], [19, 19, 21]] } },
+  pit: { l: { q: [[558, 487], [780.6, 487], [577, 766], [790, 766]], glass: [[42, 43, 53], [34, 34, 40], [32, 32, 35]], small: 1, green: '#1ec640' },
+    c: { q: [[846.6, 658.6], [1062.4, 658.6], [849, 935], [1060, 935]], clip: [[846.6, 658.6], [1062.4, 658.6], [1060, 932], [1026, 932], [1024, 918], [1037, 913], [1038, 900], [1027, 899], [1026, 881], [980, 880], [948, 874.4], [904, 882.4], [887, 896], [874, 930], [849, 935]], glass: [[38, 40, 50], [31, 32, 35], [32, 32, 34]], small: 1, green: '#1ec640' },
+    r: { q: [[1125.6, 487], [1348, 487], [1117, 767], [1329, 767]], glass: [[42, 43, 53], [34, 34, 41], [32, 32, 35]], small: 1, green: '#1ec640' } },
+  hud: { l: { q: [[117.5, 990], [592, 992], [152, 1720], [620, 1725]], clip: [[118, 993], [553, 993], [557.5, 1012], [562, 1080], [122, 1080]], glass: [[18, 18, 21], [17, 17, 19], [17, 17, 19]], green: '#26c23c' },
+    r: { q: [[1324, 990], [1811.5, 996], [1300, 1722], [1780, 1728]], clip: [[1381, 998], [1812, 999], [1808, 1080], [1371, 1080]], glass: [[20, 20, 24], [19, 19, 21], [19, 19, 21]], green: '#26c23c' } },
   gear: { l: { q: [[1547, -978.4], [2220.5, -799.9], [1259, -34.4], [1932.5, 144.2]], clip: [[1398, 0], [1920, 0], [1920, 138], [1605, 54.5]], glass: [[35, 34, 32], [35, 34, 32], [35, 34, 32]] } },
 };
-const F = { w: 7.2, h: 11.4, p: 8.75, thick: 2.1 }, SM = { w: 5, h: 7.6, p: 6.1, thick: 1.5 }, BIG = { w: 18, h: 24, p: 22, thick: 4 }, MIDDLING = { w: 14, h: 20, p: 17, thick: 3.3 };
+const F = { w: 6, h: 9.8, p: 8.7, thick: 1.85 }, SM = { w: 4.5, h: 6.8, p: 6.1, thick: 1.45 }, TINY = { w: 3.6, h: 5.4, p: 4.8, thick: 1.25 }, BIG = { w: 16.5, h: 25, p: 22, thick: 3.9 }, MIDDLING = { w: 11.5, h: 18.6, p: 16.6, thick: 2.9 };
 const ink = (k, v) => { k.strokeStyle = k.fillStyle = v; };
 const say = (k, s, x, y, o) => words(k, s, x, y, { ...F, ...o });
 const upright = (k, s, x, y) => words(k, s, x, y, { ...F, align: 'left', stand: 14 });
@@ -189,9 +197,9 @@ const UPPER = {
 const ready = (k, d) => { ink(k, GREEN); say(k, d.word, 194, 406.5); if (d.not) { k.lineWidth = 1.5; line(k, [183, 400], [206, 413]); line(k, [183, 413], [206, 400]); } };
 /* the jet from the front with what hangs under it; `whole` with the words, as on the page of its own */
 function wings(k, d, y, whole) {
-  k.lineWidth = 2; ring(k, 240, y, 21); say(k, '180', 240, y - 2, { w: 7.6 }); line(k, [240, y - 38], [240, y - 21]); line(k, [198, y - 20.5], [282, y - 20.5]);
+  k.lineWidth = 2; ring(k, 240, y, 21); say(k, '180', 240, y - 2); line(k, [240, y - 38], [240, y - 21]); line(k, [198, y - 20.5], [282, y - 20.5]);
   line(k, [92, y], [219, y]); line(k, [92, y], [219, y + 6]); line(k, [261, y], [388, y]); line(k, [388, y], [261, y + 6]);
-  [[1, 91, 6], [2, 125, 9], [3, 181, 14], [4, 240, 29], [5, 297, 14], [6, 354, 9], [7, 385, 6]].forEach(([n, x, v]) => words(k, n, x, y + v, SM));
+  [[1, 91, 6], [2, 125, 9], [3, 181, 14], [4, 240, 29], [5, 297, 14], [6, 354, 9], [7, 385, 6]].forEach(([n, x, v]) => words(k, n, x, y + v, TINY));
   if (!d.on) return;
   const missile = (x, v) => { spot(k, x, v, 4.6); k.lineWidth = 1.5; line(k, [x - 7.5, v - 7.5], [x + 7.5, v + 7.5]); line(k, [x - 7.5, v + 7.5], [x + 7.5, v - 7.5]); }, tag = (s, x, v) => words(k, s, x, v, SM), next = (x, v) => { k.lineWidth = 1.8; k.strokeRect(x - 10, v - 10, 20, 20); };
   const state = t => d.wpn === t || d.wpn && t === 'SD10' ? d.arm ? 'ARM' : 'ON' : 'OFF';
@@ -200,30 +208,31 @@ function wings(k, d, y, whole) {
   tag('SD10', 125, y + 56); tag('SD10', 354, y + 56);
   if (whole) { tag(state('PL5'), 75, y + 27); tag(state('PL5'), 405, y + 27); tag(state('SD10'), 125, y + 67.5); tag(state('SD10'), 354, y + 67.5); if (d.wpn === 'PL5') next(d.pl5 > 1 ? 75 : 405, y); else if (d.wpn) next(d.sd10 > 3 ? 133 : d.sd10 > 2 ? 117 : 346, y + 33); }
 }
-/* the horizon: 3.9 pixels to a degree, a ball cut off at the sides */
+/* the horizon: 3.9 pixels to a degree, a ball cut off at the sides (page 88) */
+const PITCH = { ...F, w: 5.6, h: 8.6, p: 7.9, thick: 1.6 };
 function efis(k, d) {
   const X = 213, Y = 201.5, edge = () => { k.beginPath(); k.arc(X, Y, 119.5, Math.PI + .546, -.546); k.lineTo(X + 102, Y + 58); k.arc(X, Y, 119.5, .546, Math.PI - .546); k.closePath(); };
   k.save(); edge(); k.clip(); k.translate(X, Y); k.rotate(-d.bank * RAD); const h = d.pitch * 3.9;
-  k.fillStyle = '#63b3dc'; k.fillRect(-190, -420, 380, 420 + h); k.fillStyle = '#6d2430'; k.fillRect(-190, h, 380, 420); ink(k, '#f2f2f6'); k.lineWidth = 1.8; line(k, [-190, h], [190, h]);
-  if (d.ok) for (let a = -60; a <= 60; a += 5) { const y = h - a * 3.9; if (!a || Math.abs(y) > 130) continue; const w = a % 10 ? 24 : 52; k.lineWidth = 1.6; line(k, [-w, y], [w, y]); if (!(a % 10)) { words(k, Math.abs(a), -72, y, { ...F, w: 6.2, h: 9.4, p: 7.6, thick: 1.5 }); words(k, Math.abs(a), 72, y, { ...F, w: 6.2, h: 9.4, p: 7.6, thick: 1.5 }); } }
-  k.restore(); ink(k, GREEN); k.lineWidth = 2; edge(); k.stroke();
+  k.fillStyle = '#69b0d8'; k.fillRect(-190, -420, 380, 420 + h); k.fillStyle = '#6a2733'; k.fillRect(-190, h, 380, 420); ink(k, '#e8e8ec'); k.lineWidth = 2; line(k, [-190, h], [190, h]);
+  if (d.ok) for (let a = -90; a <= 90; a += 5) { const y = h - a * 3.9; if (!a || Math.abs(y) > 130) continue; const w = a % 10 ? 24 : 52; k.lineWidth = 2; line(k, [-w, y], [w, y]); if (!(a % 10)) { words(k, Math.abs(a), -72, y, PITCH); words(k, Math.abs(a), 72, y, PITCH); } }
+  k.restore(); ink(k, GREEN); k.lineWidth = 2; edge(); k.stroke(); k.lineWidth = 2.3;
   for (const a of [0, 10, 20, 30, 45, 60]) for (const s of a ? [-1, 1] : [1]) { const n = a % 30 ? 8 : 14, t = (90 + s * a) * RAD; line(k, [X + Math.cos(t) * 119, Y + Math.sin(t) * 119], [X + Math.cos(t) * (119 + n), Y + Math.sin(t) * (119 + n)]); }
-  k.fillStyle = WHITE; path(k, [[X - 6, Y + 120], [X + 6, Y + 120], [X, Y + 130]]); k.fill();
-  if (d.ok) { k.save(); k.translate(X, Y); k.rotate(-d.bank * RAD); k.lineWidth = 1.8; path(k, [[-6.5, 142], [6.5, 142], [0, 131]]); k.stroke(); k.restore(); }
+  k.fillStyle = WHITE; path(k, [[X - 8, Y + 118], [X + 8, Y + 118], [X, Y + 131]]); k.fill();
+  if (d.ok) { k.save(); k.translate(X, Y); k.rotate(-d.bank * RAD); k.lineWidth = 2; path(k, [[-7.5, 143], [7.5, 143], [0, 131.5]]); k.stroke(); k.restore(); }
   ink(k, d.ok ? '#3fe0b4' : GREEN); k.lineWidth = 2; if (d.ok) { line(k, [X - 74, Y - .5], [X - 25, Y - .5]); line(k, [X + 25, Y - .5], [X + 74, Y - .5]); } line(k, [X - 25, Y], [X - 13, Y + 21], [X, Y], [X + 13, Y + 21], [X + 25, Y]);
   ink(k, GREEN);
-  /* heading, 4.8 pixels to a degree */
-  k.save(); k.beginPath(); k.rect(108, 14, 210, 42); k.clip(); k.lineWidth = 1.8;
-  for (let a = Math.ceil((d.hdg - 24) / 5) * 5; a <= d.hdg + 24; a += 5) { const x = X + (a - d.hdg) * 4.8, ten = !(a % 10); line(k, [x, ten ? 38 : 41], [x, ten ? 52 : 50]); if (ten && Math.abs(x - X) > 33) say(k, String(((a % 360) + 360) % 360 / 10).padStart(2, '0'), x, 27.5); }
-  k.restore(); k.lineWidth = 2; k.strokeRect(X - 25, 15, 50, 20.5); say(k, String(Math.round(d.hdg) % 360).padStart(3, '0'), X, 25.5); line(k, [X, 36], [X, 60]);
-  for (const x of [-48, -24, 0, 24, 48]) ring(k, X + x, 74.8, 1.5); for (const y of [-48, -24, 0, 24, 48]) ring(k, 96 + y * .02, Y + y, 1.5);
+  /* heading, 4.8 pixels to a degree. The marks are thick and short, and a figure too near the box is not there */
+  k.save(); k.beginPath(); k.rect(108, 14, 210, 42); k.clip(); k.lineWidth = 2.6; k.lineCap = 'butt';
+  for (let a = Math.ceil((d.hdg - 24) / 5) * 5; a <= d.hdg + 24; a += 5) { const x = X + (a - d.hdg) * 4.8, ten = !(a % 10); line(k, [x, ten ? 38 : 42.5], [x, 52]); if (ten && Math.abs(x - X) > 35) say(k, String(((a % 360) + 360) % 360 / 10).padStart(2, '0'), x, 27.5); k.lineWidth = 2.6; k.lineCap = 'butt'; }
+  k.restore(); k.lineWidth = 2; k.strokeRect(X - 25, 15, 50, 20.5); say(k, String(Math.round(d.hdg) % 360).padStart(3, '0'), X, 25.5); k.lineCap = 'butt'; k.lineWidth = 2.6; line(k, [X, 54], [X, 67]); k.lineCap = 'round';
+  k.lineWidth = 1.5; for (const x of [-48, -24, 0, 24, 48]) ring(k, X + x, 76, 1.6); for (const y of [-48, -24, 0, 24, 48]) ring(k, 98 + y * .02, Y + y, 1.6);
   /* speed and height go by behind their boxes */
-  const tape = (v, step, big, per, x, from, to, label) => { k.save(); k.beginPath(); k.rect(24, 112, 400, 180); k.clip(); k.lineWidth = 1.8; for (let a = Math.ceil((v - 88 / per) / step) * step; a <= v + 88 / per; a += step) { const y = Y + (v - a) * per, m = !(a % big); if (Math.abs(y - Y) < 11) continue; line(k, [from, y], [m ? to : from + (to - from) * .55, y]); if (m && Math.abs(y - Y) > 16) label(a, y); } k.restore(); };
-  tape(d.ias, 5, 10, 3.83, 0, 85, 74, (a, y) => a >= 0 && say(k, a / 10, 69, y, { align: 'right' })); k.strokeRect(36.5, Y - 10, 49, 20); say(k, d.ias, 80, Y, { align: 'right' });
-  tape(d.alt, 50, 100, .386, 0, 344, 358, (a, y) => say(k, a ? (a / 1000).toFixed(1).replace('.', ',') : '0', 366, y, { align: 'left' })); k.strokeRect(344.5, Y - 10, 66, 20); say(k, Math.abs(d.alt) < 1000 ? d.alt : (d.alt / 1000).toFixed(3).replace('.', ','), 404, Y, { align: 'right' });
-  k.lineWidth = 1.8; for (const v of [-40, -30, -20, -10, 0, 10, 20, 30, 40]) { const y = Y - v * 1.2; line(k, [434, y], [v % 20 ? 439 : 443, y]); if (!(v % 20)) say(k, Math.abs(v), 451, y, { align: 'left' }); }
-  const vy = Y - clamp(d.vs, -60, 60) * 1.2; path(k, [[415, vy - 7], [415, vy + 7], [428, vy]]); k.stroke();
-  say(k, '\u03b1 ' + d.aoa, 48, 97, { align: 'left' }); say(k, 'M ' + d.mach, 42, 301.5, { align: 'left' }); say(k, d.qnh + ' IN', 336, 302, { align: 'left' });
+  const tape = (v, step, big, per, from, to, label) => { k.save(); k.beginPath(); k.rect(24, 112, 400, 78.5); k.rect(24, 212.5, 400, 79.5); k.clip(); for (let a = Math.ceil((v - 88 / per) / step) * step; a <= v + 88 / per; a += step) { const y = Y + (v - a) * per, m = !(a % big); k.lineWidth = 2.5; k.lineCap = 'butt'; line(k, [from, y], [m ? to : from + (to - from) * .64, y]); if (m && Math.abs(y - Y) > 16) label(a, y); } k.restore(); };
+  tape(d.ias, 5, 10, 3.83, 85.5, 71.5, (a, y) => a >= 0 && say(k, a / 10, 63.5, y, { align: 'right' })); k.lineWidth = 2; k.strokeRect(36.5, Y - 10, 49, 20); say(k, d.ias, 80, Y, { align: 'right' });
+  tape(d.alt, 50, 100, .386, 344.5, 358.5, (a, y) => say(k, a ? (a / 1000).toFixed(1).replace('.', ',') : '0', a ? 367 : 375.7, y, { align: 'left' })); k.lineWidth = 2; k.strokeRect(344.5, Y - 10, 66, 20); say(k, Math.abs(d.alt) < 1000 ? d.alt : (d.alt / 1000).toFixed(3).replace('.', ','), 404, Y, { align: 'right' });
+  for (const v of [-40, -30, -20, -10, 0, 10, 20, 30, 40]) { const y = Y - v * 1.2; k.lineCap = 'butt'; k.lineWidth = 2.5; line(k, [432.5, y], [v % 20 ? 439.5 : 442.5, y]); k.lineCap = 'round'; if (!(v % 20)) say(k, Math.abs(v), 450.5, y, { align: 'left' }); }
+  const vy = Y - clamp(d.vs, -60, 60) * 1.2; k.lineWidth = 2; path(k, [[415.5, vy - 7.5], [415.5, vy + 7.5], [428.5, vy]]); k.stroke();
+  say(k, 'a ' + d.aoa, 48, 97, { align: 'left' }); say(k, 'M ' + d.mach, 42, 301.5, { align: 'left' }); say(k, d.qnh + ' IN', 336, 302, { align: 'left' });
   say(k, d.src, 11.5, 356, { align: 'left' }); if (d.src === 'NORM') say(k, 'ILS', 470, 357, { align: 'right' }); if (d.align) say(k, 'SHARS ALIGN', 215, 377);
 }
 /* the radar page: left and right are degrees, up is miles */
@@ -235,7 +244,7 @@ function radar(k, d) {
   if (d.tx) { crossed(k, DX[2], 13, 17); crossed(k, DX[3], 13, 13); } else { crossed(k, 287, 13, 13); k.lineWidth = 1.8; k.strokeRect(DX[2] - 21, 4, 42, 18); k.strokeRect(DX[3] - 17, 4, 34, 18); } say(k, 'CNTL', DX[4], 13);
   k.lineWidth = 1.8; tri(k, 470, DY[0], 1); say(k, '40', 474, 90, { align: 'right' }); tri(k, 470, DY[1] - 1, -1); say(k, d.wide, 9, 206, { align: 'left' }); upright(k, 'NOR', 13, 269.5); upright(k, d.wide === 25 ? '3BR' : '2BR', 13, 346); say(k, 'HI', 473, 359, { align: 'right' });
   say(k, String(d.ias).padStart(3, '0'), 66, 395, { align: 'left' }); say(k, String(d.hdg).padStart(3, '0') + '\u00b0', 240, 395); say(k, String(d.alt).padStart(5, '0'), 414, 395, { align: 'right' }); if (d.tx) say(k, (d.wide === 25 ? '3' : '2') + ' HI', 77, 374, { align: 'left' });
-  ink(k, WHITE); k.lineWidth = 2.6; k.strokeRect(61, 26, 358, 357); k.lineWidth = 2;
+  ink(k, WHITE); k.lineWidth = 2.9; k.strokeRect(61, 26, 358, 357); k.lineWidth = 2.2;
   for (const a of [-40, -20, 0, 20, 40]) { line(k, [RX(a), 26], [RX(a), a ? 36 : 41]); line(k, [RX(a), 383], [RX(a), a ? 372 : 367]); }
   for (let i = 0; i < 7; i++) line(k, [61, 116 + i * 29.7], [i % 3 ? 71 : 77, 116 + i * 29.7]); for (const y of [116, 205, 294]) line(k, [403, y], [419, y]);
   k.save(); k.translate(240, 205 + clamp(d.pitch, -20, 20) * 4); k.rotate(-d.bank * RAD); line(k, [-88, 6], [-88, 0], [-14, 0]); line(k, [14, 0], [88, 0], [88, 6]); k.restore();
@@ -244,29 +253,30 @@ function radar(k, d) {
   if (d.wide === 25 && !d.lock) { k.setLineDash([8, 5]); line(k, [RX(-25), 28], [RX(-25), 381]); line(k, [RX(25), 28], [RX(25), 381]); k.setLineDash([]); }
   line(k, [RX(d.sweep) - 7, 372.5], [RX(d.sweep) + 7, 372.5]); line(k, [RX(d.sweep), 372.5], [RX(d.sweep), 383]);
   k.fillRect(61, 208, 7, 14); line(k, [68, 215], [76, 215]); line(k, [76, 209], [76, 221]); words(k, '0', 84, 215, SM);
-  const mx = RX(d.mx), my = RY(d.mr); if (!d.lock) { k.lineWidth = 1.6; line(k, [mx - 12, my - 13], [mx - 12, my + 13]); line(k, [mx + 12, my - 13], [mx + 12, my + 13]); words(k, '34', mx + 16, my - 15, { ...SM, align: 'left' }); words(k, '19', mx + 16, my + 16, { ...SM, align: 'left' }); }
+  const mx = RX(d.mx), my = RY(d.mr); k.lineWidth = 1.7; line(k, [mx - 12, my - 13], [mx - 12, my + 13]); line(k, [mx + 12, my - 13], [mx + 12, my + 13]); words(k, '34', mx + 16, my - 15, { ...SM, align: 'left' }); words(k, '19', mx + 16, my + 16, { ...SM, align: 'left' });
   if (!d.seen) return;
   const x = RX(d.x), y = RY(d.rng);
   if (d.bug) {
-    ink(k, YOU); k.lineWidth = 2.2; line(k, [x, 26], [x, 383]); ink(k, WHITE); k.lineWidth = 2; ring(k, 240, 205, 47); spot(k, 240 + d.dotX * 3, 205, 3.4);
+    ink(k, YOU); k.lineWidth = 2.2; line(k, [x, 26], [x, 383]); ink(k, WHITE); k.lineWidth = 2.2; ring(k, 240, 204.5, d.lock && d.rng <= d.sure ? 177 : 47); spot(k, 240 + d.dotX * 3, 205, 3.6);      // it opens when he cannot get out of the way any more (page 370)
     ink(k, GREEN); k.lineWidth = 1.8; const br = (r, s) => line(k, [x - 9, RY(r) + s * 4], [x - 9, RY(r)], [x + 9, RY(r)], [x + 9, RY(r) + s * 4]); br(d.far, 1); line(k, [x - 9, RY(d.sure)], [x + 9, RY(d.sure)]); br(d.near, -1);
     ink(k, WHITE); [[d.rng.toFixed(1) + 'NM', 328], [d.tti, 342], ['+' + d.vr + ' KTS', 356], [d.asp, 370]].forEach(([s, v]) => say(k, s, 410, v, { align: 'right' }));
   }
-  ink(k, YOU); k.lineWidth = 2;
-  if (d.bug) { ring(k, x, y, 9); path(k, [[x - 6, y + 4.5], [x + 6, y + 4.5], [x, y - 6]]); if (d.lock) k.fill(); else k.stroke(); line(k, [x, y - 6], [x, y - 17]); } else { path(k, [[x - 5, y - 3.5], [x + 4, y - 5], [x + 5, y + 3.5], [x - 4, y + 5]]); k.fill(); }
-  words(k, d.ft, x + 13, y + 8, SM);
+  ink(k, YOU); k.lineWidth = 2.4;
+  if (d.bug) { ring(k, x, y, 9); path(k, [[x - 6, y + 4.5], [x + 6, y + 4.5], [x, y - 6]]); if (d.lock) k.fill(); else k.stroke(); line(k, [x, y - 6], [x, y - 17]); } else { k.fillRect(x - 4.5, y - 4.5, 9, 9); }
+  if (d.bug || d.mx === d.x) words(k, d.ft, x + 17, y + 1, { ...SM, align: 'left' }); else words(k, d.ft, x + 13, y + 8, SM);
 }
 /* the horizontal situation: a compass round the jet */
 function hsd(k, d) {
   const X = 240, Y = 282, at = (a, r) => [X + Math.sin(a * RAD) * r, Y - Math.cos(a * RAD) * r];
+  k.save(); k.beginPath(); k.rect(0, 0, 480, SPLIT - 1); k.clip();              // a line to the next point ends where the page does
   say(k, 'TRU', DX[4], 11); k.lineWidth = 1.8; tri(k, 470, DY[0] - 2, 1); say(k, '30', 474, 91, { align: 'right' }); tri(k, 470, DY[1] - 2, -1); upright(k, 'MAP', 470, 267); if (d.tcn) upright(k, 'TCN', 470, 344); upright(k, d.nav ? 'OPEN' : 'OFF', 11, 107);
-  if (d.nav) { const n = { align: 'left', w: 6.4, h: 9.6, p: 8.4, thick: 1.8 }; say(k, d.dist + ' NM', 47, 32.5, n); say(k, String(d.brg).padStart(3, '0') + '\u00b0', 47, 47, n); } else say(k, 'NM', 80, 33);
+  if (d.nav) { const n = { align: 'left' }; say(k, d.dist + ' NM', 47, 32.5, n); say(k, String(d.brg).padStart(3, '0') + '\u00b0', 47, 47, n); } else say(k, 'NM', 80, 33);
   k.lineWidth = 2; k.beginPath(); k.arc(X, Y, 232, (-90 - 55.5) * RAD, (-90 + 55.5) * RAD); k.stroke(); k.beginPath(); k.arc(X, Y, 153, 135.6 * RAD, 404.4 * RAD); k.stroke(); ring(k, X, Y, 76.5);
-  for (let a = Math.ceil((d.hdg - 54) / 10) * 10; a <= d.hdg + 54; a += 10) { const b = a - d.hdg; line(k, at(b, 232), at(b, 241)); if (!(a % 30) && Math.abs(b) > 7) say(k, String(((a % 360) + 360) % 360), ...at(b, 252)); }
+  for (let a = Math.ceil((d.hdg - 54) / 10) * 10; a <= d.hdg + 54; a += 10) { const b = a - d.hdg; line(k, at(b, 232), at(b, 241)); if (!(a % 30) && Math.abs(b) > 7) say(k, String(((a % 360) + 360) % 360), ...at(b, 255)); }
   k.strokeRect(X - 18.5, 13.5, 37, 22); say(k, String(Math.round(d.hdg) % 360).padStart(3, '0'), X, 24.5); line(k, [X, 50], [X, 69]);
   [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([s, a]) => { line(k, at(a - d.hdg, 69), at(a - d.hdg, 83)); say(k, s, ...at(a - d.hdg, 100)); });
   if (d.nav) { const b = d.brg - d.hdg, [x, y] = at(b, 76.5), r = b * RAD, t = (u, v) => [x + u * Math.cos(r) - v * Math.sin(r), y + u * Math.sin(r) + v * Math.cos(r)]; path(k, [t(-6, 0), t(6, 0), t(0, -9)]); k.stroke(); k.lineWidth = 1.2; line(k, [X, Y], at(b, 226)); k.lineWidth = 2; }
-  line(k, [X, Y - 9], [X, Y + 9]); line(k, [X - 9, Y - 1], [X + 9, Y - 1]); line(k, [X - 5, Y + 6], [X + 5, Y + 6]);
+  line(k, [X, Y - 9], [X, Y + 9]); line(k, [X - 9, Y - 1], [X + 9, Y - 1]); line(k, [X - 5, Y + 6], [X + 5, Y + 6]); k.restore();
 }
 /* ---- lower halves ---- */
 const left4 = v => v < 25 ? '#f0281e' : v < 50 ? AMBER : GREEN;                // a tank under half is yellow, under a quarter red (page 85)
@@ -279,10 +289,10 @@ const LOWER = {
       ink(k, GREEN); k.lineWidth = 1.4; k.beginPath(); k.arc(x, y, 56.5, 0, Math.PI); k.stroke(); k.beginPath(); k.arc(x, y, 50, 0, Math.PI); k.stroke(); line(k, [x - 56.5, y], [x - 50, y]); line(k, [x + 50, y], [x + 56.5, y]);
       ink(k, color); if (t > .01) { k.lineWidth = 6.5; k.lineCap = 'butt'; k.beginPath(); k.arc(x, y, 53.2, 0, t); k.stroke(); k.lineCap = 'round'; }
       k.save(); k.translate(x, y); k.rotate(t); k.beginPath(); k.moveTo(50, 0); k.lineTo(34, -5); k.arc(33, 0, 5, -Math.PI / 2, Math.PI / 2, true); k.lineTo(50, 0); k.fill(); k.restore();
-      ink(k, GREEN); words(k, high, x - 53, y - 5, { ...SM, w: 4.2, h: 6, p: 5 }); words(k, low, x + 62, y + 2, { ...SM, w: 4.2, h: 6, p: 5 });
+      ink(k, GREEN); words(k, high, x - 53, y - 5.5, { ...TINY, h: 5.8 }); words(k, low, x + 60.5, y + 1, { ...TINY, h: 5.8, align: 'left' });
     };
     dial(100, 470.5, 'N2', e.n2.toFixed(1), 0, 110, e.n2 >= 99 ? AMBER : GREEN, 0, 110); dial(242, 471.5, 'T4', e.t4, -60, 1000, e.t4 >= 760 ? HOT : e.t4 >= 650 ? AMBER : GREEN, -60, 1000);
-    [[339.5, 'TOTAL', e.t, e.total], [402.3, 'FEED', e.f, e.feed]].forEach(([x, s, v, n]) => { say(k, s, x + 16.5, 458, { w: 6.6, p: 7.8 }); ink(k, left4(v)); k.fillRect(x, 549.5 - 81 * v / 100, 34, 81 * v / 100); say(k, n, x + 15.5, 559.5); ink(k, GREEN); k.lineWidth = 2; k.strokeRect(x, 468.5, 34, 81); });
+    [[339.5, 'TOTAL', e.t, e.total], [402.3, 'FEED', e.f, e.feed]].forEach(([x, s, v, n]) => { say(k, s, x + 16.5, 458, { p: 8.2 }); ink(k, left4(v)); k.fillRect(x, 549.5 - 81 * v / 100, 34, 81 * v / 100); say(k, n, x + 15.5, 559.5); ink(k, GREEN); k.lineWidth = 2; k.strokeRect(x, 468.5, 34, 81); });
     [[65, 'TANK 1', e.t1], [207, 'TANK 3', e.t3]].forEach(([x, s, v]) => { say(k, s, x + 34.5, 557); ink(k, left4(v)); k.fillRect(x, 566, 69.5 * v / 100, 14.7); ink(k, GREEN); k.lineWidth = 2; k.strokeRect(x, 566, 69.5, 14.7); });
   },
   sms(k, { sms: d }) { if (d.on) wings(k, d, 479); else words(k, 'SMS OFF', 238, 508, MIDDLING); },
@@ -292,10 +302,11 @@ const LOWER = {
     right(k, ['NEXT', 'BACK'], 5);
   },
 };
-function page(k, d, side) {
+function page(k, d, side, green = '#28d04a') {
+  GREEN = green;
   ink(k, GREEN); (UPPER[d.up] || UPPER.menu)(k, d); ink(k, GREEN); (LOWER[d.low] || LOWER.menu)(k, d); ink(k, GREEN);
   if (d.low !== 'none') say(k, 'RTN', 470, DY[7], { align: 'right' }); FOOT[side].forEach((s, i) => s && say(k, s, DX[i], 628.5)); if (d.soi) say(k, '*', DX[2], 628);
-  ink(k, '#c8c8d0'); k.lineWidth = 2; line(k, [1, SPLIT], [479, SPLIT]);
+  ink(k, '#b9b9c6'); k.lineWidth = 2.2; line(k, [1, SPLIT], [479, SPLIT]);
 }
 const PICTURE = { l: own.leftPicture, c: own.centerPicture, r: own.rightPicture }, SAYS = { l: own.leftSays, c: own.centerSays, r: own.rightSays };
 export const mfcd = g => { const s = DISPLAYS[g.view][g.side], K = s.small ? 1.6 : 2.4, round = s.clip || four(s.q); let sheet = null; return record(g, { l: 'LEFT DISPLAY', c: 'CENTER DISPLAY', r: 'RIGHT DISPLAY' }[g.side], round.map(([x, y]) => [clamp(x, 0, W), clamp(y, 0, H)]), {
@@ -305,9 +316,9 @@ export const mfcd = g => { const s = DISPLAYS[g.view][g.side], K = s.small ? 1.6
     c.save(); path(c, round); c.clip();
     if (!g.face && !g.clean) { const [a, b] = [s.q[0][1], s.q[2][1]], f = c.createLinearGradient(0, a, 0, b); s.glass.forEach((v, i) => f.addColorStop([0, .55, 1][i], rgb(v))); c.fillStyle = f; path(c, round); c.fill(); }
     if (d.on) {
-      sheet ||= canvas(480 * K, 640 * K); const k = sheet && sheet.getContext('2d');
-      if (k) { k.setTransform(K, 0, 0, K, 0, 0); k.clearRect(0, 0, 480, 640); page(k, d, g.side); c.save(); glow(c, 'rgba(0,150,40,.35)', 1.5); spread(c, s.q, 480, 640, sheet); glow(c); c.globalAlpha *= s.small ? .8 : .45; spread(c, s.q, 480, 640, sheet); c.restore(); }      // the second time makes the thin lines as full as they are in the photos
-      else lay(c, s.q, 480, 640, m => page(m, d, g.side));
+      fit(c, 1.2); sheet ||= canvas(480 * K, 640 * K); const k = sheet && sheet.getContext('2d');
+      if (k) { k.setTransform(K, 0, 0, K, 0, 0); k.clearRect(0, 0, 480, 640); page(k, d, g.side, s.green); c.save(); c.save(); c.globalAlpha *= bold > 1 ? 1 : s.small ? .8 : .45; glow(c, 'rgba(0,150,40,.6)', 1.5); spread(c, s.q, 480, 640, sheet); c.restore(); spread(c, s.q, 480, 640, sheet); c.restore(); }      // the first time, with its glow, makes the thin lines as full as they are in the photos; the second lies over the glow
+      else lay(c, s.q, 480, 640, m => page(m, d, g.side, s.green));
     }
     c.restore();
   },
@@ -316,18 +327,19 @@ export const mfcd = g => { const s = DISPLAYS[g.view][g.side], K = s.small ? 1.6
 
 /* ============================================================
    THE FOUR LINES OF THE UFCP      ufcp({ id, view, name, deco, face, art })      and the dots of its keys, ufcpDots
-   A line is a sheet of 170 by 28, eight letters 20.4 apart. Unlit, faint green bars show in every place.
+   A line is a sheet of 170 by 28, eight letters 20.4 apart; `y` and `h` say where the seven rows of dots lie on it, which depends on how
+   far down one looks into the window. Unlit, faint green bars show in every place.
    ============================================================ */
 export const UFCPS = {
-  front: { ink: '#c8e61a', glass: [24, 62, 30], bar: 'rgba(58,118,62,.55)', l: [[[883.5, 172.5], [1053.5, 172.5], [885.5, 201.5], [1052.5, 201.5]], [[885, 226.7], [1051.3, 226.7], [887.5, 254.6], [1050.5, 254.6]], [[887.7, 278], [1048.7, 278], [890, 305.3], [1046.7, 305.3]], [[889.7, 327.3], [1045.7, 327.3], [891.7, 351.7], [1044, 351.7]]],
+  front: { ink: '#cbe632', y: 12.7, h: 17.4, glass: [24, 62, 30], bar: 'rgba(58,118,62,.55)', l: [[[883.5, 172.5], [1053.5, 172.5], [885.5, 201.5], [1052.5, 201.5]], [[885, 226.7], [1051.3, 226.7], [887.5, 254.6], [1050.5, 254.6]], [[887.7, 278], [1048.7, 278], [890, 305.3], [1046.7, 305.3]], [[889.7, 327.3], [1045.7, 327.3], [891.7, 351.7], [1044, 351.7]]],
     dots: [[1153, 186.7, 0], [1208, 186.7, 0], [1147, 240, 0], [1201.3, 240, 1], [1142, 291, 0], [1194.5, 291, 0], [1136.7, 340, 0], [1187.5, 340, 0]], r: 5, burnt: [3] },
-  pit: { ink: '#c4d83a', glass: [40, 44, 27], bar: 'rgba(64,84,40,.4)', small: 1, l: [[[928, 437.5], [1015.5, 437.5], [928, 455], [1015.5, 455]], [[928, 465], [1015, 465], [928, 483], [1015, 483]], [[928, 494], [1015, 494], [928, 510.5], [1015, 510.5]], [[928.5, 520.5], [1014, 520.5], [929, 537], [1013.5, 537]]], dots: [[1092.3, 472.7, 1]], r: 2.4, burnt: [] },
-  hud: { ink: '#c4dc28', glass: [29, 30, 27], bar: 'rgba(48,50,42,.5)', l: [[[895, 990], [1107, 990], [896, 1029], [1105.5, 1029]], [[896.5, 1055], [1105, 1055], [898, 1093], [1103.5, 1093]]], dots: [[1231.2, 1007.7, 0], [1293.6, 1072, 1]], r: 6, burnt: [0, 1], dead: ['#5e5e5b', '#4c4c49', '#363634'], clip: [[894, 988], [1108, 988], [1106, 1080], [894, 1080]] },
+  pit: { ink: '#cde045', y: 12.3, h: 14.4, glass: [40, 44, 27], bar: 'rgba(64,84,40,.4)', small: 1, l: [[[928, 437.5], [1015.5, 437.5], [928, 455], [1015.5, 455]], [[928, 465], [1015, 465], [928, 483], [1015, 483]], [[928, 494], [1015, 494], [928, 510.5], [1015, 510.5]], [[928.5, 520.5], [1014, 520.5], [929, 537], [1013.5, 537]]], dots: [[1092.3, 472.7, 1]], r: 2.4, burnt: [] },
+  hud: { ink: '#c8e02e', y: 10.4, h: 14.8, glass: [29, 30, 27], bar: 'rgba(44,47,41,.6)', l: [[[895, 990], [1107, 990], [896, 1029], [1105.5, 1029]], [[896.5, 1055], [1105, 1055], [898, 1093], [1103.5, 1093]]], dots: [[1231.2, 1007.7, 0], [1293.6, 1072, 1]], r: 6.2, burnt: [0, 1], dead: ['#58585a', '#454547', '#2c2c2d'], key: '#0d0d0c', clip: [[894, 988], [1108, 988], [1106, 1080], [894, 1080]] },
 };
 const NARROW = 20.4, FIRST = 14.5;
 function windowGlass(c, q, s) {
   pane(c, q, rgb(s.glass), .8);
-  lay(c, q, 170, 28, k => { k.fillStyle = s.bar; for (let i = 0; i < 8; i++) for (let j = 0; j < 7; j++) k.fillRect(FIRST + i * NARROW - 7.5, 3.4 + j * 3.1, 15, 1.7); });
+  lay(c, q, 170, 28, k => { k.fillStyle = s.bar; for (let i = 0; i < 8; i++) for (let j = 0; j < 7; j++) k.fillRect(FIRST + i * NARROW - 7.5, s.y + (j / 6 - .5) * s.h - .8, 15, 1.6); });
 }
 export const ufcp = g => { const s = UFCPS[g.view], edge = s.clip || s.l.flat(); return record(g, 'UFCP', edge, {
   data: own.ufcpPicture,
@@ -337,7 +349,7 @@ export const ufcp = g => { const s = UFCPS[g.view], edge = s.clip || s.l.flat();
       if (!g.face && !g.clean) windowGlass(c, q, s);
       const t = d.on ? d.l[i] : ''; if (!t) return; const m = homography(q, 170, 28);
       c.save(); c.fillStyle = s.ink; if (!s.small) glow(c, 'rgba(150,200,0,.45)', 3);
-      [...t].forEach((ch, n) => ch !== ' ' && put(c, m, FIRST + n * NARROW, 13, k => dotted(k, ch, FIRST + n * NARROW, 13, 0, 13, 19, s.small ? 12 : 13.5))); c.restore();
+      [...t].forEach((ch, n) => ch !== ' ' && put(c, m, FIRST + n * NARROW, s.y, k => dotted(k, ch, FIRST + n * NARROW, s.y, 0, 13, s.h, s.small ? 9 : 11))); c.restore();
     });
     c.restore();
   },
@@ -345,15 +357,16 @@ export const ufcp = g => { const s = UFCPS[g.view], edge = s.clip || s.l.flat();
 }, 3); };
 export const ufcpDots = g => { const s = UFCPS[g.view]; return record(g, 'UFCP KEY LIGHTS', s.dots.flatMap(([x, y]) => [[x - 9, y - 9], [x + 9, y + 9]]), {
   data: S => ({ hns: own.ufcpPicture(S).hns }),
-  draw(c, d, A) { if (g.face) A.face(g.face); s.dots.forEach(([x, y, hns], i) => { if (!g.face && s.burnt.includes(i)) bead(c, x, y, s.r, 0, s.dead); if (hns && d.hns) bead(c, x, y, s.r, 1); }); },
+  draw(c, d, A) { if (g.face) A.face(g.face); s.dots.forEach(([x, y, hns], i) => { const mine = !g.face && s.burnt.includes(i), lit = hns && d.hns; if (mine && !lit) bead(c, x, y, s.r, 0, s.dead, s.key); if (lit && !mine) bead(c, x, y, s.r, 1); }); },
   read: S => own.ufcpPicture(S).hns ? 'HNS lit' : 'dark',
 }); };
-/* a little round light: a gray bead, or a green one that glows */
-function bead(c, x, y, r, on, dead = ['#d6d4cc', '#bcb9b0', '#8e8b84']) {
+/* a little round light: a gray bead on a `key`, wiping the glow of the one that was photographed, or a green one, hot in the middle */
+function bead(c, x, y, r, on, dead = ['#d6d4cc', '#bcb9b0', '#8e8b84'], key = '#2c2c29') {
   c.save(); c.translate(x, y); c.scale(1, .86);
-  const f = c.createRadialGradient(-r * .2, -r * .2, r * .1, 0, 0, r); (on ? ['#c8ff70', '#4cf024', '#18b414'] : dead).forEach((v, i) => f.addColorStop([0, .6, 1][i], v));
-  c.fillStyle = '#2c2c29'; if (!on) { c.save(); c.globalAlpha *= .4; spot(c, 0, 0, r * 2.1); spot(c, 0, 0, r * 1.7); spot(c, 0, 0, r * 1.35); c.restore(); }
-  glow(c, on && 'rgba(40,220,30,.8)', r * 1.1); c.fillStyle = f; spot(c, 0, 0, r); c.restore();
+  if (on) { glow(c, 'rgba(60,220,40,.75)', r * .8); c.fillStyle = '#2fc226'; spot(c, 0, 0, r * 1.04); glow(c); }
+  else { const w = c.createRadialGradient(0, 0, r * .9, 0, 0, r * 2); w.addColorStop(0, key); w.addColorStop(.45, key); w.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = w; spot(c, 0, 0, r * 2); }
+  const f = on ? c.createRadialGradient(0, -r * .08, 0, 0, 0, r) : c.createRadialGradient(-r * .2, -r * .2, r * .1, 0, 0, r); (on ? ['#e2ff8a', '#a4f73c', '#66ef3a', '#2fc226'] : dead).forEach((v, i) => f.addColorStop(on ? [0, .42, .78, 1][i] : [0, .6, 1][i], v));
+  c.fillStyle = f; spot(c, 0, 0, r); c.restore();
 }
 
 /* ============================================================
@@ -366,7 +379,7 @@ export const WARNS = {
   warn: { q: [[556.7, 311], [897.3, 146.7], [729.3, 704], [1047.7, 518.3]] },
   rcon: { q: [[698.7, -216], [1031, -346], [820, 147.5], [1151, 1.2]], clip: [[730, 0], [1155, 0], [1155, 4], [820, 160], [780, 60]] },
   front: { q: [[1628.6, 1000.4], [1851, 1000.4], [1632, 1226.8], [1860, 1226.8]] },
-  pit: { q: [[1379.7, 957], [1516.7, 956.3], [1400.3, 1110], [1532, 1110]], glass: [38, 28, 29], small: 1, burnt: [14, 22, 23, 24, 25, 26, 27, 18, 33] },
+  pit: { q: [[1379.3, 956.6], [1516.7, 956], [1397.2, 1103], [1531.2, 1103]], glass: [38, 28, 29], small: 1, burnt: [14, 22, 23, 24, 25, 26, 27, 18, 33] },
 };
 export const warnings = g => { const s = WARNS[g.view], m = homography(s.q, PW, PH), flat = own.PANEL.flat(), place = i => [Math.floor(i / 11) * (CW + GX), i % 11 * (CH + GY)], quad = i => { const [x, y] = place(i); return box(x, y, CW, CH).map(p => m.at(...p)); };
   const seen = flat.map(([, w], i) => i).filter(i => flat[i][1] && Math.min(...quad(i).map(p => p[1])) < H - 4 && Math.max(...quad(i).map(p => p[1])) > 4);
@@ -383,9 +396,9 @@ export const warnings = g => { const s = WARNS[g.view], m = homography(s.q, PW, 
 function caption(k, w, red, small) {
   if (red) {
     const f = k.createRadialGradient(CW / 2, CH / 2, 3, CW / 2, CH / 2, CW * .54); ['#ffbe3c', '#ff7a24', '#ee1c0c'].forEach((v, i) => f.addColorStop(i / 2, v));          // yellow hot in the middle, red at the ends (page 83)
-    k.save(); glow(k, 'rgba(255,40,16,.9)', small ? 5 : 14); k.fillStyle = f; k.fillRect(1.5, 1.5, CW - 3, CH - 3); k.restore(); k.strokeStyle = '#2a0503'; print(k, w, CW / 2, CH / 2, { w: 8.6, h: 15.5, thick: small ? 2.6 : 2.3, most: 78 }); return;
+    k.save(); glow(k, small ? 'rgba(255,30,12,.75)' : 'rgba(255,40,16,.9)', small ? 24 : 21); k.fillStyle = f; k.fillRect(1.5, 1.5, CW - 3, CH - 3); k.restore(); k.strokeStyle = small ? '#48100a' : '#2a0503'; print(k, w, CW / 2, CH / 2, { w: 8.2, h: small ? 14 : 15.5, thick: 2.3, most: 76 }); return;
   }
-  k.save(); k.fillStyle = '#17150f'; k.fillRect(2, 2, CW - 4, CH - 4); glow(k, 'rgba(255,170,0,.85)', small ? 2 : 6); k.strokeStyle = '#ffd21f'; print(k, w, CW / 2, CH / 2, { w: 8.6, h: 15.5, thick: small ? 2.6 : 2.2, most: 78 }); k.restore();
+  k.save(); if (!small) { k.fillStyle = '#17150f'; k.fillRect(2, 2, CW - 4, CH - 4); } glow(k, 'rgba(255,170,0,.85)', small ? 5 : 9); k.strokeStyle = small ? '#ffe24a' : '#ffd21f'; print(k, w, CW / 2, CH / 2, { w: 8.6, h: 15.5, thick: small ? 2.6 : 2.2, most: 78 }); k.restore();
 }
 
 /* ============================================================
@@ -395,7 +408,7 @@ function caption(k, w, red, small) {
 export const STATS = {
   front: { o: [1325.6, 68.4], c: [52.9, .1], r: [-2.2, 27.4], k: 1, dark: [21, 21, 21], burnt: [0, 1, 2, 3] },
   pit: { o: [1165.7, 399], c: [28.4, 0], r: [-.8, 14.4], k: .55, dark: [22, 20, 23], burnt: [0, 1, 2, 3], small: 1 },
-  hud: { o: [1407.5, 808.7], c: [60.4, .1], r: [.2, 31], k: 1.12, dark: [22, 24, 23], burnt: [0, 3, 13], first: [[1383, 801], [1399, 801], [1413, 813], [1416, 820], [1383, 820]] },
+  hud: { o: [1407.5, 808.7], c: [60.4, .1], r: [.2, 31], k: 1.12, dark: [18, 20, 19], ghost: 'rgba(74,82,76,.17)', burnt: [0, 3, 13], first: [[1383, 801], [1399, 801], [1413, 813], [1416, 820], [1383, 820]] },
 };
 export const status = g => { const s = STATS[g.view], P = own.STATUS.flatMap((row, v) => row.map(([k, w], u) => ({ k, w, x: s.o[0] + s.c[0] * u + s.r[0] * v, y: s.o[1] + s.c[1] * u + s.r[1] * v, row: v }))).filter((p, i) => !(g.view === 'hud' && (i === 1 || i === 2))), all = own.STATUS.flat(), at = P.map(p => all.findIndex(([, w]) => w === p.w));
   return record(g, 'STATUS LIGHTS', P.flatMap(p => [[p.x - 24 * s.k, p.y - 12 * s.k], [p.x + 24 * s.k, p.y + 12 * s.k]]), {
@@ -403,10 +416,10 @@ export const status = g => { const s = STATS[g.view], P = own.STATUS.flatMap((ro
     draw(c, d, A) {
       if (g.face) A.face(g.face);
       P.forEach((p, i) => {
-        const n = at[i], lit = d.on[n] === '1', burnt = s.burnt.includes(n); if (!lit && (g.face || !burnt)) return;
+        const n = at[i], lit = d.on[n] === '1', burnt = s.burnt.includes(n); if (g.face ? !lit : lit === burnt) return;                      // what is lit in the photo as well is best left as it is
         c.save(); if (n === 0 && s.first) { path(c, s.first); c.clip(); } c.translate(p.x, p.y); c.scale(s.k, s.k); c.transform(1, 0, -.06, 1, 0, 0);
-        if (!g.face) { c.fillStyle = rgb(s.dark); c.save(); c.globalAlpha *= .5; c.fillRect(-23.5, -10.5, 47, 21); c.restore(); c.fillRect(-21.5, -8.8, 43, 17.6); }
-        if (lit) { glow(c, 'rgba(20,220,20,.8)', s.small ? 1.5 : 4); c.strokeStyle = '#4dfa3a'; print(c, p.w, 0, 0, { w: 5.2, h: s.small ? 10 : 10.4, thick: s.small ? 1.7 : 1.45, gap: 1.7, most: 38 }); }
+        if (!g.face) { c.fillStyle = rgb(s.dark); c.save(); c.globalAlpha *= .5; c.fillRect(-23.5, -10.5, 47, 21); c.restore(); c.fillRect(-21.5, -8.8, 43, 17.6); if (!lit && s.ghost) { c.strokeStyle = s.ghost; print(c, p.w, 0, 0, { w: 3.65, h: 9.4, thick: 1.4, gap: .95, most: 40 }); } }
+        if (lit) { glow(c, 'rgba(20,220,20,.8)', s.small ? 2.6 : 3.6); c.strokeStyle = '#46f036'; print(c, p.w, 0, 0, { w: 3.65, h: s.small ? 9.8 : 9.4, thick: s.small ? 1.6 : 1.4, gap: .95, most: 40 }); }
         c.restore();
       });
     },
@@ -426,7 +439,7 @@ export const master = g => { const s = MASTERS[g.view]; return record(g, 'MASTER
   draw(c, d, A) {
     if (g.face) A.face(g.face); else if (s.around) { pane(c, s.around, rgb(s.back), 2); pane(c, s.q, rgb(s.glass), .6); }
     if (!d.on) return; c.save(); if (s.clip) { path(c, s.clip); c.clip(); }
-    lay(c, s.q, 44, 44, k => { const f = k.createRadialGradient(22, 22, 3, 22, 22, 30); ['#fff0a0', '#ff9a50', '#ee2c10'].forEach((v, i) => f.addColorStop(i / 2, v)); k.save(); glow(k, 'rgba(255,40,10,.9)', s.small ? 6 : 12); k.fillStyle = f; k.fillRect(1, 1, 42, 42); k.restore(); k.strokeStyle = '#4a0b02'; print(k, 'MASTER', 22, 13.5, { w: 5.6, h: 11, thick: 1.7, gap: 1.6, most: 36 }); print(k, 'WARNING', 22, 30.5, { w: 5.6, h: 11, thick: 1.7, gap: 1.4, most: 37 }); });
+    lay(c, s.q, 44, 44, k => { const f = k.createRadialGradient(22, 22, 3, 22, 22, 30); ['#fff8c0', '#ffae5c', '#f03414'].forEach((v, i) => f.addColorStop(i / 2, v)); k.save(); glow(k, 'rgba(255,40,10,.85)', s.small ? 24 : 13); k.fillStyle = f; k.fillRect(1, 1, 42, 42); k.restore(); k.strokeStyle = '#5c1606'; print(k, 'MASTER', 22, 13.5, { w: 5, h: 10.4, thick: 1.5, gap: 1.2, most: 33 }); print(k, 'WARNING', 22, 30.5, { w: 5, h: 10.4, thick: 1.5, gap: 1, most: 35 }); });
     c.restore();
   },
   read: S => S.caution.masterCaution ? 'lit' : 'dark',
@@ -439,10 +452,16 @@ export const master = g => { const s = MASTERS[g.view]; return record(g, 'MASTER
    ============================================================ */
 export const GEARS = {
   gear: { way: [831, 371, 863, 384.5, 9.6], caps: [[831.6, 426.4, 817, 465.6, 11.2], [782, 453, 768, 494, 11], [852.4, 480, 837.4, 522, 11.2]], words: [['S/B', 703.2, 336.6, 21, 26, 14.5], ['D/CH', 683.4, 394, 23, 36, 15], ['TEF', 665.4, 450.4, 19, 30, 15]], dead: ['#7c848c', '#59616a'], rim: '#1c1e20', dark: [31, 33, 31], burnt: true, at: { x: 640, y: 312 } },
-  pit: { way: [448.5, 937.2, 461, 937.2, 4.2], caps: [[452.8, 955.5, 449.7, 969.2, 4.6], [436.3, 971.3, 433.8, 985.8, 4.7], [466.7, 971.3, 463.7, 985.8, 4.7]], words: [['S/B', 396.5, 938.5, 3, 11, 6], ['D/CH', 395.5, 961.5, 3, 16, 6], ['TEF', 394, 984, 3, 12, 6]], dead: ['#6a7074', '#484e52'], rim: '', dark: [18, 22, 20], burnt: true, small: 1 },
+  pit: { way: [448.5, 937.2, 461, 937.2, 4.2], caps: [[452.8, 955.5, 449.7, 969.2, 4.6], [436.3, 971.3, 433.8, 985.8, 4.7], [466.7, 971.3, 463.7, 985.8, 4.7]], words: [['S/B', 396.5, 938.5, 3, 11, 6], ['D/CH', 395.5, 961.5, 3, 16, 6], ['TEF', 394, 984, 3, 12, 6]], wash: [450, 966, 64, 'rgba(6,130,54,.42)'], lit: ['#86ffd6', '#4cf8ae', '#22ee88', 'rgba(10,210,80,.9)'], dead: ['#6a7074', '#484e52'], rim: '', dark: [18, 22, 20], burnt: true, small: 1 },
   lquart: { way: [1307, -2.3, 1326, 8.4, 9.6], caps: [[1296, 38, 1284.5, 60.5, 10.5], [1257, 51.5, 1246.5, 75.5, 10.3], [1306, 82, 1293.5, 106.5, 10.3]], words: [['TEF', 1172, 33, 29, 27, 14]], burnt: false },
 };
 function capsule(c, [x, y, X, Y, r], fill, rim) { c.lineCap = 'round'; if (rim) { c.strokeStyle = rim; c.lineWidth = 2 * r + 3; line(c, [x, y], [X, Y]); } c.strokeStyle = fill; c.lineWidth = 2 * r; line(c, [x, y], [X, Y]); }
+/* alight: hot in the middle, along it and across it */
+function lamp(c, [x, y, X, Y, r], [core, mid, edge, halo]) {
+  const long = Math.hypot(X - x, Y - y) / 2; c.save(); glow(c, halo, r * 1.1); capsule(c, [x, y, X, Y, r], edge); glow(c);
+  c.translate((x + X) / 2, (y + Y) / 2); c.rotate(Math.atan2(Y - y, X - x)); c.beginPath(); c.arc(-long, 0, r, Math.PI / 2, -Math.PI / 2); c.arc(long, 0, r, -Math.PI / 2, Math.PI / 2); c.closePath(); c.clip();
+  c.scale((long + r) / r, 1); const f = c.createRadialGradient(0, 0, 0, 0, 0, r); f.addColorStop(0, core); f.addColorStop(.42, mid); f.addColorStop(.95, edge); c.fillStyle = f; c.fillRect(-r, -r, 2 * r, 2 * r); c.restore();
+}
 export const gearLights = g => { const s = GEARS[g.view], edge = [...[...s.caps, ...s.way ? [s.way] : []].flatMap(([x, y, X, Y, r]) => [[Math.min(x, X) - r - 6, Math.min(y, Y) - r - 6], [Math.max(x, X) + r + 6, Math.max(y, Y) + r + 6]]), ...s.words.flatMap(([, x, y, , w, h]) => [[x - w * .7, y - w * .5 - 2], [x + w * .7, y + w * .5 + 2]])]; return record(g, 'GEAR PANEL LIGHTS', edge, {
   data: own.gearPicture,
   draw(c, d, A) {
@@ -451,9 +470,10 @@ export const gearLights = g => { const s = GEARS[g.view], edge = [...[...s.caps,
       s.caps.forEach(p => { const [x, y, X, Y, r] = p, f = c.createLinearGradient(x - r, y, x + r, Y); c.save(); s.dead.forEach((v, i) => f.addColorStop(i, v)); capsule(c, p, f, s.rim); c.restore(); });
       if (!s.small) s.words.forEach(([, x, y, a, w, h]) => { c.save(); c.translate(x, y); c.rotate(a * RAD); c.fillStyle = rgb(s.dark); c.globalAlpha *= .45; c.fillRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8); c.globalAlpha /= .45; c.fillRect(-w / 2 - 2, -h / 2 - 2, w + 4, h + 4); c.restore(); });
     }
-    if (d.way && s.way) { c.save(); glow(c, 'rgba(255,40,20,.9)', s.way[4] * .9); capsule(c, s.way, '#f0301c'); c.restore(); for (const [by, on] of [[.75, .3], [.45, .5]]) { c.save(); c.globalAlpha *= on; capsule(c, [...s.way.slice(0, 4), s.way[4] * by], '#ff9a5a'); c.restore(); } }
-    if (d.dn) s.caps.forEach(p => { c.save(); glow(c, 'rgba(30,255,60,.9)', p[4] * .9); capsule(c, p, '#14ee24'); c.restore(); for (const [by, on] of [[.8, .25], [.62, .35], [.42, .6]]) { c.save(); c.globalAlpha *= on; capsule(c, [p[0], p[1], p[2], p[3], p[4] * by], '#b4ff30'); c.restore(); } });
-    s.words.forEach(([w, x, y, a, wide, h]) => { const lit = { 'S/B': d.sb, 'D/CH': d.dch, TEF: d.tef }[w]; if (!lit) return; const red = w === 'D/CH'; c.save(); c.translate(x, y); c.rotate(a * RAD); glow(c, red ? 'rgba(255,40,20,.8)' : 'rgba(30,230,30,.8)', s.small ? 1.5 : 5); c.strokeStyle = red ? '#ff5a44' : '#5cf83c'; print(c, w, 0, 0, { w: h * .52, h, thick: h * .16, most: wide }); c.restore(); });
+    if (d.way && s.way) lamp(c, s.way, ['#ffa05e', '#fb6a3a', '#ee2c1a', 'rgba(255,40,20,.8)']);
+    if (d.dn && s.wash) { const [x, y, r, v] = s.wash, f = c.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, v); f.addColorStop(1, v.replace(/[^,]+\)$/, '0)')); c.fillStyle = f; spot(c, x, y, r); }      // what they throw on the panel
+    if (d.dn) s.caps.forEach(p => lamp(c, p, s.lit || ['#a8ff1e', '#7cfe22', '#1cf42c', 'rgba(30,255,60,.7)']));
+    s.words.forEach(([w, x, y, a, wide, h]) => { const lit = { 'S/B': d.sb, 'D/CH': d.dch, TEF: d.tef }[w]; if (!lit) return; const red = w === 'D/CH'; c.save(); c.translate(x, y); c.rotate(a * RAD); glow(c, red ? 'rgba(255,40,20,.8)' : 'rgba(30,230,30,.8)', s.small ? 1.5 : 5); c.strokeStyle = red ? '#f0523e' : '#56ee40'; print(c, w, 0, 0, { w: h * .47, h, thick: h * .135, most: wide }); c.restore(); });
   },
   read: own.gearSays,
 }, 4); };
@@ -478,13 +498,13 @@ export const aapDots = g => { const s = AAPS[g.view], list = Object.entries(s.at
    ============================================================ */
 export const OXYS = {
   warn: { q: [[1114.5, 281], [1156, 257.5], [1129, 332], [1172, 310]], glass: [38, 40, 38] },
-  rwall: { q: [[-40, 835], [4, 802], [-22, 884], [22, 850]], glass: [16, 26, 18] },
+  rwall: { q: [[-17.9, 825.6], [-1.1, 800.6], [.4, 859.1], [17.2, 834.1]], glass: [16, 24, 17], wipe: [[-4, 803], [12, 812], [22, 820.5], [21, 838], [13, 852], [-4, 865]] },
 };
-export const oxyBlink = g => { const s = OXYS[g.view]; return record(g, 'OXY BLINK', s.q.map(([x, y]) => [Math.max(0, x), y]), {
+export const oxyBlink = g => { const s = OXYS[g.view]; return record(g, 'OXY BLINK', (s.wipe || s.q).map(([x, y]) => [Math.max(0, x), y]), {
   data: own.oxyPicture,
   draw(c, d, A) {
-    if (g.face) A.face(g.face); else pane(c, s.q, rgb(s.glass), 2.5);
-    if (d.on) lay(c, s.q, 50, 52, k => { if (d.dim) k.globalAlpha *= .45; glow(k, 'rgba(30,220,30,.85)', 5); k.strokeStyle = '#5cf640'; print(k, 'OXY', 23, 15, { w: 8, h: 16, thick: 2.3, gap: 2.4 }); print(k, 'BLINK', 26, 38, { w: 8, h: 15.5, thick: 2.3, gap: 2.2, most: 44 }); });
+    if (g.face) A.face(g.face); else if (s.wipe) { c.save(); c.fillStyle = c.strokeStyle = rgb(s.glass); c.lineJoin = 'round'; for (const by of [6, 3.5, 1.5]) { c.save(); c.globalAlpha *= .35; c.lineWidth = by; path(c, s.wipe); c.stroke(); c.restore(); } path(c, s.wipe); c.fill(); c.restore(); } else pane(c, s.q, rgb(s.glass), 2.5);
+    if (d.on) lay(c, s.q, 50, 52, k => { if (d.dim) k.globalAlpha *= .45; glow(k, 'rgba(30,220,30,.85)', 8); k.strokeStyle = '#5cf640'; print(k, 'OXY', 23, 15, { w: 8, h: 16, thick: 2.3, gap: 2.4 }); print(k, 'BLINK', 26, 38, { w: 8, h: 15.5, thick: 2.3, gap: 2.2, most: 44 }); });
   },
   read: own.oxySays,
 }, 5); };
@@ -493,14 +513,14 @@ export const oxyBlink = g => { const s = OXYS[g.view]; return record(g, 'OXY BLI
    THE CLOCK      clock({ id, view, name, deco, face, art })      two green lines: local time, and UTC
    ============================================================ */
 export const CLOCKS = {
-  front: { glass: [44, 58, 42], l: [{ q: [[1652.5, 706.2], [1729, 706.2], [1652, 723.2], [1727, 723.2]], x: [1658.3, 1668.6, 1676.8, 1684.2, 1694.6, 1702.2, 1709.3, 1720.4], y: 715 }, { q: [[1647.2, 739.8], [1722.3, 739.8], [1646.5, 756.4], [1720, 756.4]], x: [1652.2, 1663, 1670.6, 1676.8, 1687, 1694.8, 1702.2, 1713.5], y: 748 }], w: 7.6, h: 12.6, thick: 1.8 },
+  front: { glass: [44, 58, 42], l: [{ q: [[1652.5, 706.2], [1729, 706.2], [1652, 723.2], [1727, 723.2]], x: [1658.3, 1668.6, 1676.8, 1684.2, 1694.6, 1702.2, 1709.3, 1720.4], y: 715 }, { q: [[1647.2, 739.8], [1722.3, 739.8], [1646.5, 756.4], [1720, 756.4]], x: [1652.2, 1663, 1670.6, 1676.8, 1687, 1694.8, 1702.2, 1713.5], y: 748 }], w: 7.4, h: 12.2, thick: 1.6 },
   pit: { clean: true, glass: [40, 41, 33], l: [{ q: [[1379.5, 767.5], [1423, 767.5], [1379.5, 777.5], [1423, 777.5]], x: [1383, 1388.7, 1393, 1397.3, 1403, 1407.3, 1411.6, 1417.3], y: 772.4 }, { q: [[1377, 788.5], [1421, 788.5], [1377, 798], [1421, 798]], x: [1380.6, 1386.3, 1390.6, 1395, 1400.6, 1405, 1409.2, 1415], y: 793.2 }], w: 4, h: 7, thick: 1 },
 };
 export const clock = g => { const s = CLOCKS[g.view]; return record(g, 'CLOCK', s.l.flatMap(l => l.q), {
   data: own.clockPicture,
   draw(c, d, A) {
     if (g.face) A.face(g.face); else if (!g.clean && !s.clean) for (const l of s.l) pane(c, l.q, rgb(s.glass), .4);
-    if (!d.on) return; c.save(); c.strokeStyle = c.fillStyle = '#4bea66'; glow(c, 'rgba(20,200,60,.7)', s.w * .35);
+    if (!d.on) return; c.save(); c.strokeStyle = c.fillStyle = '#5fe87a'; glow(c, 'rgba(10,170,40,.9)', s.w * .55);
     s.l.forEach((l, i) => [...(i ? d.b : d.a)].forEach((ch, n) => { if (ch === ':') { spot(c, l.x[n] + .4, l.y - s.h * .22, s.thick * .55); spot(c, l.x[n] - .4, l.y + s.h * .22, s.thick * .55); } else bars(c, ch, l.x[n], l.y, s.w, s.h, s.thick, .14); })); c.restore();
   },
   read: own.clockSays,
@@ -515,7 +535,7 @@ export const radio = g => { const s = RADIOS[g.view]; return record(g, 'V/UHF WI
   draw(c, d, A) {
     if (g.face) A.face(g.face); else pane(c, s.q, rgb(s.glass), .2);
     if (!d.on) return; const m = homography(s.q, 130, 79);
-    c.save(); c.fillStyle = '#d2e43a'; glow(c, 'rgba(170,200,0,.5)', 2.5); [...d.a].forEach((ch, i) => put(c, m, 9 + i * 15.6, 19, k => dotted(k, ch, 9 + i * 15.6, 19, 0, 9.5, 17.5, 14))); [...d.b].forEach((ch, i) => put(c, m, 9 + i * 15.6, 47, k => dotted(k, ch, 9 + i * 15.6, 47, 0, 9.5, 17.5, 14)));
+    c.save(); c.fillStyle = '#d2e43a'; glow(c, 'rgba(170,200,0,.5)', 2.5); [...d.a].forEach((ch, i) => put(c, m, 14 + i * 15.7, 22.5, k => dotted(k, ch, 14 + i * 15.7, 22.5, 0, 9.5, 16.4, 12))); [...d.b].forEach((ch, i) => put(c, m, 30 + i * 15.7, 54, k => dotted(k, ch, 30 + i * 15.7, 54, 0, 9.5, 16.4, 12)));
     c.fillStyle = '#ee2a22'; glow(c, 'rgba(255,30,20,.7)', 4); path(c, [[531, 589], [536.5, 586.5], [543, 595.5], [538.5, 599]]); c.fill(); c.fillStyle = '#e2de12'; glow(c, 'rgba(220,210,0,.5)', 3); path(c, [[584, 648], [589, 644.5], [597.3, 652.5], [592.3, 656.5]]); c.fill(); c.restore();
   },
   read: own.radioSays,
@@ -526,14 +546,19 @@ export const radio = g => { const s = RADIOS[g.view]; return record(g, 'V/UHF WI
    Drawn where it stands in the photo `hud`; the other one is the same, smaller, round the same cross. The cross is where the nose points,
    and `HUD.deg` pixels are a degree. noseAt(view) gives the cross to whoever paints what is outside: the horizon lies at
    y = cross + pitch * deg, turned by the bank round the marker. Speed and height are instruments of their own, so a step can point at them.
+   It is light on the glass and not paint: it turns what is behind it green and leaves its blue, so the words are teal before the sky, green over
+   grass and pure green over the dark frame (pages 101, 113 and 370). The page lays it on that way; INK is what it looks like by itself.
    ============================================================ */
 export const HUD = { x: 981, y: 322, deg: 29.2 };
 export const HUDS = {
-  hud: { at: [981, 322], k: [1, 1], thick: 2.05, ink: 'rgba(132,255,196,.96)', low: 'rgba(116,255,150,.96)', clip: [[700, 100], [773, 69], [1166, 69], [1262, 105], [1244, 330], [1236, 600], [1226, 706], [728, 706], [712, 600], [697, 330]] },
-  pit: { at: [959.5, 180], k: [.65, .69], thick: 2.4, ink: 'rgba(132,255,170,.96)', low: 'rgba(120,255,110,.96)', clip: [[812, 30], [1106, 30], [1101, 95], [1105, 200], [1105, 226], [1087, 262], [1078, 343], [840, 343], [831, 262], [816, 226], [818, 95]] },
+  hud: { at: [981, 322], k: [1, 1], thick: 1.85, clip: [[700, 100], [773, 69], [1166, 69], [1262, 105], [1244, 330], [1236, 600], [1226, 706], [728, 706], [712, 600], [697, 330]] },
+  pit: { at: [959.5, 180], k: [.65, .69], thick: 2.35, clip: [[812, 30], [1106, 30], [1101, 95], [1105, 200], [1105, 226], [1087, 262], [1078, 343], [840, 343], [831, 262], [816, 226], [818, 95]] },
 };
 export const noseAt = view => { const s = HUDS[view]; return { x: s.at[0], y: s.at[1], degX: HUD.deg * s.k[0], degY: HUD.deg * s.k[1] }; };
-const T = { w: 8.4, h: 14, p: 11.7, slash: false }, onGlass = (c, s, paint) => { c.save(); path(c, s.clip); c.clip(); c.translate(...s.at); c.scale(...s.k); c.translate(-HUD.x, -HUD.y); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = s.ink; c.lineWidth = s.thick; glow(c, 'rgba(40,200,110,.5)', 2.5); paint(c, (t, x, y, o) => { const w = c.lineWidth; words(c, t, x, y, { ...T, thick: s.thick, align: 'left', ...o }); c.lineWidth = w; }); c.restore(); };
+const INK = 'rgb(112,230,130)', T = { w: 8.2, h: 11, p: 11.7, slash: false };
+const HUDDED = { '.': '\u00b7', ',': '\u201a' };                              // its points sit higher, its commas hang at the next figure
+const lights = c => { const s = c.canvas && c.canvas.style; if (s && s.mixBlendMode !== 'hard-light') s.mixBlendMode = 'hard-light'; };
+const onGlass = (c, s, paint) => { lights(c); fit(c, 1.3); c.save(); path(c, s.clip); c.clip(); c.translate(...s.at); c.scale(...s.k); c.translate(-HUD.x, -HUD.y); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = bold > 1 ? 'rgb(118,248,146)' : INK; c.lineWidth = s.thick * bold; glow(c, 'rgba(78,112,92,.55)', 3); paint(c, (t, x, y, o) => { const w = c.lineWidth; words(c, String(t).replace(/[.,]/g, v => HUDDED[v]), x, y, { ...T, thick: s.thick, align: 'left', ...o }); c.lineWidth = w; }); c.restore(); };
 export const hud = g => { const s = HUDS[g.view]; return record(g, 'HUD', s.clip, {
   data: own.hudPicture,
   draw(c, d, A) {
@@ -543,9 +568,9 @@ export const hud = g => { const s = HUDS[g.view]; return record(g, 'HUD', s.clip
       const X = HUD.x, Y = HUD.y, D = HUD.deg;
       line(k, [X - 8, Y], [X + 8, Y]); line(k, [X, Y - 8], [X, Y + 8]);
       /* heading, 5.85 pixels to a degree */
-      k.save(); k.beginPath(); k.rect(X - 98, 208, 196, 60); k.clip();
-      for (let a = Math.ceil((d.hdg - 17) / 5) * 5; a <= d.hdg + 17; a += 5) { const x = X + (a - d.hdg) * 5.85, ten = !(a % 10); line(k, [x, ten ? 239 : 241], [x, ten ? 249 : 246]); if (ten && Math.abs(x - X) > 34) t(String(((a % 360) + 360) % 360 / 10).padStart(2, '0'), x, 227, { align: 'center' }); }
-      k.restore(); k.strokeRect(X - 21, 215, 42, 22); t(String(Math.round(d.hdg) % 360).padStart(3, '0'), X, 226, { align: 'center' }); line(k, [X, 238], [X, 262]);
+      k.save(); k.beginPath(); k.rect(X - 98, 208, 76, 60); k.rect(X + 22, 208, 76, 60); k.rect(X - 22, 238, 44, 30); k.clip();      // the box hides what goes by behind it
+      for (let a = Math.ceil((d.hdg - 17) / 5) * 5; a <= d.hdg + 17; a += 5) { const x = X + (a - d.hdg) * 5.85, ten = !(a % 10); line(k, [x, ten ? 239.5 : 241.5], [x, ten ? 248 : 247]); if (ten) t(String(((a % 360) + 360) % 360 / 10).padStart(2, '0'), x, 227, { align: 'center' }); }
+      k.restore(); k.strokeRect(X - 21, 215, 42, 22); t(String(Math.round(d.hdg) % 360).padStart(3, '0'), X, 226, { align: 'center' }); line(k, [X, 249], [X, 264]);
       /* the lines for up and down. Those under the horizon are broken, and all point to it */
       if (d.ok) {
         k.save(); k.translate(X, Y + d.path * -D); k.rotate(-d.bank * RAD); k.translate(-X, -(Y + d.path * -D));
@@ -559,22 +584,23 @@ export const hud = g => { const s = HUDS[g.view]; return record(g, 'HUD', s.clip
         const my = Y - d.path * D; ring(k, X - 2, my, 9); line(k, [X - 11, my], [X - 24, my]); line(k, [X + 7, my], [X + 20, my]); line(k, [X - 2, my - 9], [X - 2, my - 21]);
         if (d.e !== undefined) { const ey = my + d.e * D, ex = X - 45; line(k, [ex + 9, ey - 24], [ex, ey - 24], [ex, ey + 24], [ex + 9, ey + 24]); line(k, [ex, ey], [ex + 6, ey]); }
         if (d.wx !== undefined) { const wx = X + d.wx * D * .55; k.strokeRect(wx - 9, Y + d.pitch * D * .5 + 10, 18, 18); }
-        /* bank */
-        for (const a of [0, 10, 20, 30, 45, 60]) for (const e of a ? [-1, 1] : [1]) { const r = (90 + e * a) * RAD, n = a % 30 ? 6 : 11; line(k, [X + Math.cos(r) * 115, 457 + Math.sin(r) * 115], [X + Math.cos(r) * (115 - n), 457 + Math.sin(r) * (115 - n)]); }
-        k.save(); k.translate(X, 457); k.rotate(clamp(d.bank, -62, 62) * RAD * -1); path(k, [[-7, 131], [7, 131], [0, 119]]); k.stroke(); k.restore();
+        /* bank, not while he hunts (pages 366 to 372). The little triangle stands still, the foot under it goes round */
+        if (d.mode === 'NAV') {
+          for (const a of [0, 10, 20, 30, 45, 60]) for (const e of a ? [-1, 1] : [1]) { const r = (90 + e * a) * RAD, n = a % 30 ? 6 : 11; line(k, [X + Math.cos(r) * 115, 462.5 + Math.sin(r) * 115], [X + Math.cos(r) * (115 - n), 462.5 + Math.sin(r) * (115 - n)]); }
+          path(k, [[X - 4.3, 584], [X + 4.3, 584], [X, 577]]); k.stroke();
+          k.save(); k.translate(X, 462.5); k.rotate(clamp(d.bank, -62, 62) * RAD * -1); path(k, [[-4.3, 121.5], [4.3, 121.5], [8.6, 128.5], [-8.6, 128.5]]); k.stroke(); k.restore();
+        }
       }
       t('\u03b1', 783, 241); t(d.aoa, 843, 241, { align: 'right' }); t('G', 783, 257); t(d.g, 843, 257, { align: 'right' }); t('+' + d.fuel, 1119, 257);
-      k.strokeStyle = k.fillStyle = s.low;
       t('M ' + d.mach, 753, 487); t(d.arm, d.arm === 'SAFE' ? 790 : 775, 502); t(d.mode, 753, 518); if (d.sub) t(d.sub, 823, 518); t('GM ' + d.gm, 754, 565); if (d.soi) t('*', 789, 541);
-      if (d.td) { t(`RNG ${d.rng} NM`, 1116, 503); t(`+${d.vr} KTS`, 1116, 518); t(d.asp, 1116, 533); if (d.word) t(`${d.word} 00:${String(d.sec).padStart(2, '0')}`, 1116, 550); t(`A${d.wp} ${d.wpd}`, 1116, 566); t(d.time, 1116, 581); } else { if (d.dt) t('\u0394T ' + d.dt, 1116, 534); t(`A${d.wp} ${d.wpd}`, 1116, 550); t(d.time, 1116, 565); }
-      if (d.warn) words(k, 'WARN', X, 452, { w: 12, h: 19, p: 16, thick: s.thick * 1.25 }); if (d.shoot) words(k, 'SHOOT', X, 440, { w: 12.5, h: 20, p: 17, thick: s.thick * 1.25 });
-      k.strokeStyle = k.fillStyle = s.ink;
+      if (d.td) { t(`RNG ${d.rng} NM`, 1116, 503); t(`+${d.vr} KTS`, 1116, 518); t(d.asp, 1116, 533); if (d.word) t(`${d.word} 00:${String(d.sec).padStart(2, '0')}`, 1116, 550); t(`A${d.wp} ${d.wpd}`, 1116, 566); t(d.time, 1116, 581); } else { const y = d.mode === 'NAV' ? 0 : 14; if (d.dt) t('\u0394T ' + d.dt, 1116, 534 + y); t(`A${d.wp} ${d.wpd}`, 1116, 550 + y); t(d.time, 1116, 565 + y); }
+      if (d.warn) words(k, 'WARN', X, 452, { w: 12, h: 19, p: 16, thick: s.thick * 1.25 }); if (d.shoot) words(k, 'SHOOT', X, 455, { w: 12.5, h: 20, p: 17, thick: s.thick * 1.25 });
       const P = (x, y) => [X + x * D, Y - y * D];
       if (d.ring) { ring(k, ...P(0, d.ry), d.ring * D); spot(k, ...P(d.dx, d.dy), 3.4); }
       if (d.td) {
-        const [x, y] = P(d.tx, d.ty), r = 13, e = 5; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) line(k, [x + u * r, y + v * (r - e)], [x + u * r, y + v * r], [x + u * (r - e), y + v * r]); words(k, d.sec, x, y, { w: 7, h: 11.5, p: 9, thick: s.thick * .9, slash: false });
+        const [x, y] = P(d.tx, d.ty), r = 14, e = 5; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) line(k, [x + u * r, y + v * (r - e)], [x + u * r, y + v * r], [x + u * (r - e), y + v * r]); words(k, d.sec, x, y, { w: 7, h: 11.5, p: 9, thick: s.thick * .9, slash: false });
         if (d.away) { const a = Math.atan2(y - Y, x - X); line(k, [X + Math.cos(a) * 20, Y + Math.sin(a) * 20], [X + Math.cos(a) * 62, Y + Math.sin(a) * 62]); line(k, [X + Math.cos(a - .16) * 52, Y + Math.sin(a - .16) * 52], [X + Math.cos(a) * 62, Y + Math.sin(a) * 62], [X + Math.cos(a + .16) * 52, Y + Math.sin(a + .16) * 52]); }
-        if (d.in === 1) line(k, [x - r - 11, y - 5], [x - r - 5, y], [x - r - 11, y + 5]); if (d.in === 2) line(k, [x - 5, y + r + 11], [x, y + r + 5], [x + 5, y + r + 11]);
+        if (d.in === 1) line(k, [x - r - 9.5, y - 4], [x - r - 5, y], [x - r - 9.5, y + 4]); if (d.in === 2) line(k, [x - 4, y + r + 9.5], [x, y + r + 5], [x + 4, y + r + 9.5]);
       }
       if (d.eye) { ring(k, ...P(d.ex, d.ey), 11.5); if (d.eye === 2) spot(k, ...P(d.ex, d.ey), 1.6); }
     });
@@ -582,15 +608,15 @@ export const hud = g => { const s = HUDS[g.view]; return record(g, 'HUD', s.clip
   },
   read: own.hudSays,
 }, 0); };
-const tapeRecord = (g, name, pts, data, read, paint) => { const s = HUDS[g.view], to = ([x, y]) => [s.at[0] + (x - HUD.x) * s.k[0], s.at[1] + (y - HUD.y) * s.k[1]]; return record(g, name, pts.map(to), { data, read, draw(c, d) { if (d.on) onGlass(c, s, (k, t) => paint(k, t, d, s)); } }, 0); };
+const tapeRecord = (g, name, pts, data, read, paint) => { const s = HUDS[g.view], to = ([x, y]) => [s.at[0] + (x - HUD.x) * s.k[0], s.at[1] + (y - HUD.y) * s.k[1]]; return record(g, name, pts.map(to), { data, read, draw(c, d) { if (d.on) onGlass(c, s, (k, t) => paint(k, t, d)); } }, 0); };
 export const speedTape = g => tapeRecord(g, 'HUD, AIRSPEED', [[755, 292], [836, 446]], own.speedPicture, own.speedSays, (k, t, d) => {
   k.save(); k.beginPath(); k.rect(755, 297, 64, 60); k.rect(755, 381, 64, 63); k.clip();
   for (let a = Math.ceil((d.ias - 15.5) / 2) * 2; a <= d.ias + 14.5; a += 2) { const y = 369 + (d.ias - a) * 5, ten = !(a % 10); line(k, [815, y], [ten ? 804 : 808, y]); if (ten) t(a / 10, 797, y, { align: 'right' }); }
   k.restore(); k.strokeRect(764, 358, 52, 22); t(Math.round(d.ias), 807, 369, { align: 'right' }); t('C', 824, 364, { w: 7, h: 11.5 });
 });
-export const altTape = g => tapeRecord(g, 'HUD, ALTITUDE', [[1082, 292], [1212, 502]], own.altPicture, own.altSays, (k, t, d, s) => {
+export const altTape = g => tapeRecord(g, 'HUD, ALTITUDE', [[1082, 292], [1212, 502]], own.altPicture, own.altSays, (k, t, d) => {
   k.save(); k.beginPath(); k.rect(1124, 297, 90, 60); k.rect(1124, 381, 90, 63); k.clip();
   for (let a = Math.ceil((d.alt - 152) / 20) * 20; a <= d.alt + 142; a += 20) { const y = 369 + (d.alt - a) * .51, m = !(a % 100); line(k, [1127, y], [m ? 1137 : 1133, y]); if (m) t(a ? (a / 1000).toFixed(1).replace('.', ',') : '0', 1145, y); }
   k.restore(); k.strokeRect(1126, 358, 79, 22); t(Math.abs(d.alt) < 1000 ? d.alt : own.feet(d.alt), 1197, 369, { align: 'right' }); t((d.vs < 0 ? '' : '+') + d.vs, 1117, 317, { align: 'right' });
-  k.strokeStyle = k.fillStyle = s.low; if (d.ra) { t('RA', 1116, 487); t(d.ra, 1200, 487, { align: 'right' }); }
+  if (d.ra) { t('RA', 1116, 487); t(d.ra, 1200, 487, { align: 'right' }); }
 });

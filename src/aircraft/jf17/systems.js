@@ -173,6 +173,8 @@ export function startNeeds(S) {
 export const startWait = (S, to) => n2(S) >= to || !(S.on.start || E(S).lit) ? '' : n2(S) < 1 ? 'The turbo starter spins up first.' : `N2 ${n2(S).toFixed(0)}\u00a0%.`;
 /* for a caption that waits for the engine and its generators */
 export const lineNeeds = S => startNeeds(S) || (!on(S, 'acGenSw') ? 'acGenSw' : !on(S, 'dcGenSw') ? 'dcGenSw' : '');
+/* what keeps a caption of the warning panel lit before a takeoff */
+export const darkNeeds = S => { const L = S.sw; return L.parkBrake === 'park' ? 'parkBrake' : L.toeBrakes !== 'held' ? 'toeBrakes' : L.engCtrl !== 'on' ? 'engCtrl' : L.caging !== 'released' ? 'caging' : L.canopyHandle !== 'lock' ? 'canopyHandle' : L.canopySeal !== 'seal' ? 'canopySeal' : L.seatArm !== 'armed' ? 'seatArm' : L.efcs !== 'auto' ? 'efcs' : L.aaAg !== 'aa' ? 'aaAg' : L.ecsKnob !== 'norm' ? 'ecsKnob' : ['battSw', 'acGenSw', 'dcGenSw', 'startPump'].find(k => L[k] !== 'on') || ''; };
 export const canopyNeeds = S => dead(S) ? 'battSw' : '';
 export const dtcNeeds = S => S.dtcDone ? '' : picturesNeed(S) || (S.sw.dtc !== 'in' ? 'dtc' : !S.dtcAll ? 'osbLeftU5' : S.copy ? '' : 'osbLeftR5');
 export const leftNeeds = S => S.pg.l === 'efis' ? picturesNeed(S) : picturesNeed(S) || (upperLeft(S) === 'menu' ? 'osbLeftL2' : 'osbLeftD3');
@@ -252,12 +254,16 @@ const transmits = S => radarOn(S) && S.tx, contact = S => transmits(S) && !!S.bo
 export const seen = S => contact(S) && S.tm.sweep.ok;
 const flight = r => along([[4, 9], [9, 20], [12.3, 28], [19, 29], [28, 42]], r);           // seconds in the air (pages 369 and 370)
 export const tof = S => S.fly ? Math.max(0, S.tof * (1 - S.tm.hit.t / S.tm.hit.need)) : S.bogey ? flight(S.bogey.rng) : 0;
+/* the seconds until it hits are yours, however fast the jet's clock runs. And a hit is worth looking at */
+export const down = S => S.gone && S.rt - S.goneAt > 3;
+export const onWay = S => S.fly ? `On its way: ${Math.max(1, Math.ceil(tof(S)))} s to go.` : S.gone && !down(S) ? 'A hit.' : '';
 export const toa = S => S.fly && !S.tm.act.ok ? Math.max(0, Math.ceil(S.toa * (1 - S.tm.act.t / S.tm.act.need))) : 0;
 /* the circle hangs under the cross. It is small while he is far away, and opens wide once he cannot get out of the way any more */
-const RING = -2;
+const RING = -1.65;
 export const sure = S => S.bogey && S.bogey.rng <= SURE;
-const wide = S => !S.bogey ? 1.9 : S.lock && sure(S) ? 6.4 : 1.9;
-export const inRing = S => S.lock && !!S.bogey && Math.hypot(az(S), el(S) - S.air.pitch - RING) < 1.75;
+const NARROW = 1.3, OPEN = 6.3;                                               // both, and how far under, are measured on pages 369 and 370
+const wide = S => S.bogey && S.lock && sure(S) ? OPEN : NARROW;
+export const inRing = S => S.lock && !!S.bogey && Math.hypot(az(S), el(S) - S.air.pitch - RING) < NARROW - .1;
 export const inReach = S => !!S.bogey && S.bogey.rng <= REACH;
 export const shoot = S => S.lock && sure(S) && Math.hypot(az(S), el(S) - S.air.pitch - RING) < wide(S) && S.sw.masterArm === 'arm' && S.wpn === 'sd10' && S.tm.warm.ok && !S.fly && !S.gone;
 function radar(S) {
@@ -353,8 +359,8 @@ export function hudPicture(S) {
     if (Math.abs(x) < 8.5 && Math.abs(y) < 9) Object.assign(d, { bx: r1(x), by: r1(y), big: r1(clamp(4 / b.rng, .2, 4)) });       // the jet itself, a speck
     if (S.lock || S.bug && seen(S)) {
       const s = Math.max(Math.abs(x) / 8, Math.abs(y) / 8.5, 1);
-      Object.assign(d, { td: 1, tx: r1(x / s), ty: r1(y / s), away: s > 1 ? 1 : 0, sec: Math.round(S.fly ? S.tm.act.ok ? tof(S) : toa(S) : flight(b.rng)), rng: b.rng.toFixed(1), vr: S.closing, asp: '18R', word: S.fly ? 'TOA' : 'TOF', in: S.lock && !S.fly ? sure(S) ? 2 : inReach(S) ? 1 : 0 : 0 });
-      if (S.wpn === 'sd10') { const w = wide(S), e = Math.max(1, Math.hypot(x, y - RING) / 3.6); Object.assign(d, { ring: S.fly ? 6.4 : w, ry: RING, dx: r1(x / e), dy: r1(RING + (y - RING) * .6 / e), shoot: shoot(S) ? 1 : 0 }); }
+      Object.assign(d, { td: 1, tx: r1(x / s), ty: r1(y / s), away: s > 1 ? 1 : 0, sec: Math.round(S.fly ? toa(S) : flight(b.rng)), rng: b.rng.toFixed(1), vr: S.closing, asp: '18R', word: S.fly ? 'TOA' : 'TOF', in: S.lock && !S.fly ? sure(S) ? 2 : inReach(S) ? 1 : 0 : 0 });
+      if (S.wpn === 'sd10') { const w = wide(S), e = Math.max(1, Math.hypot(x, y - RING) / 3.6); Object.assign(d, { ring: S.fly ? OPEN : w, ry: RING, dx: r1(x / e), dy: r1(RING + (y - RING) * .6 / e), shoot: shoot(S) ? 1 : 0 }); }
     }
   }
   if (S.fly && S.wpn === 'sd10' && !d.td) d.word = '';
@@ -372,7 +378,7 @@ export function hudSays(S) {
   if (!d.on) return 'dark';
   const all = `${d.mode}${d.sub ? ' ' + d.sub : ''}: ` + (d.ok ? `${leans(S)}, heading ${three(Math.round(d.hdg) % 360)}\u00b0` : 'no pitch lines') + `, \u03b1 ${d.aoa}, ${d.arm}`;
   if (d.hit) return all + ', a hit';
-  if (S.fly) return all + (S.wpn === 'sd10' && !S.tm.act.ok ? `, TOA ${toa(S)} s` : `, ${Math.ceil(tof(S))} s to the hit`);
+  if (S.fly) return all + (S.wpn === 'sd10' && S.lock ? `, TOA ${toa(S)} s` : `, ${Math.ceil(tof(S))} s to the hit`);
   if (d.eye) return all + (d.eye === 2 ? ', the small circle is on him' : inEye(S) ? ', he is in the small circle' : ', the small circle waits');
   if (d.td) return all + `, box ${d.away ? 'at the edge' : Math.hypot(d.tx, d.ty - RING) < d.ring ? 'in the circle' : 'beside the circle'}, ${d.rng} nm` + (d.shoot ? ', SHOOT' : '');
   return all + (d.e !== undefined && airborne(S) ? `, marker ${Math.abs(d.e) < .5 ? 'inside the E' : d.e > 0 ? 'over the E' : 'under the E'}` : '') + (d.warn ? ', WARN' : '');
@@ -435,10 +441,10 @@ export const sys = makeSystems({
   warn: LIVE,
   master: { on: RED, reset: 'masterWarn' },
   state: () => ({
-    rt: 0, go: false, letGo: false, thr: 'off', canopy: 1, sb: 0, chute: 'in', nws: false, hot: 0, v0: 0, gm: 1, breath: 0,
+    rt: 0, go: false, letGo: false, thr: 'off', canopy: 1, sb: 0, chute: 'in', nws: false, hot: 0, v0: 0, d0: 0, dr: 0, gm: 1, breath: 0,
     pg: { l: 'menu', c: 'menu', r: 'menu', ll: 'menu', cl: 'menu', rl: 'menu' }, uf: 'main', edit: '', typed: '', ch: '001', pos: { lat: false, lon: false, alt: false }, hns: false, mast: false, net: false, iff: { int: false, trs: false },
     thEdit: false, thTyped: '', thdg: false, early: 40, tested: false, dtcNew: false, dtcAll: false, copy: false, dtcDone: false, trim: { p: 0, r: 0, y: 0 }, wp: 0, wpd: 26, wpb: 262,
-    wpn: 'pl5', fresh: false, tx: false, soi: 'c', marker: false, bug: false, lock: false, free: false, held5: false, used: { pl5: 0, sd10: 0 }, bogey: null, closing: 0, fly: false, tof: 0, toa: 0, gone: false, cleared: '', turned: false, knob: 0, away: 99,
+    wpn: 'pl5', fresh: false, tx: false, soi: 'c', marker: false, bug: false, lock: false, free: false, held5: false, used: { pl5: 0, sd10: 0 }, bogey: null, closing: 0, fly: false, tof: 0, toa: 0, gone: false, goneAt: 0, cleared: '', turned: false, knob: 0, away: 99,
   }),
 
   on: {
@@ -457,7 +463,7 @@ export const sys = makeSystems({
       if (to === 'released') { if (S.sw.throttle === 'off') S.sw.throttle = S.thr = 'idle'; return; }
       if (airborne(S)) { S.sw.caging = 'released'; return sim.emit('Not in the air: that would shut the engine off.', 'warn'); }
       if (S.sw.throttle !== 'idle') { S.sw.caging = 'released'; return sim.emit('The throttle has to be at IDLE first.', 'warn'); }
-      if (E(S).lit && S.air.scene !== 'shut') sim.emit('The throttle drops to STOP, and the engine goes out.', 'warn');
+      if (E(S).lit && (S.air.scene !== 'shut' || on(S, 'emgHyd') || S.flaps > 0)) sim.emit('The throttle drops to STOP, and the engine goes out.', 'warn');
       S.sw.throttle = S.thr = 'off';
     },
     speedBrake(sim, to) { if (to === 'out' && sim.S.power && sim.S.hyd.a < 1000) sim.emit('The speed brakes do not move: no hydraulic pressure.', 'warn'); },
@@ -609,26 +615,28 @@ export const sys = makeSystems({
     S.fresh = false;
     if (L.yawTrim === 'right' && S.trim.y < 0) S.trim.y = Math.min(0, S.trim.y + real * 1.2);
     /* ---------- flying ---------- */
-    if (onWheels(S) && a.ias > S.v0) a.ias = Math.min(a.ias, S.v0 + push(S) * dt);                    // it does not run away from its brakes, nor from a throttle pulled back
-    S.v0 = a.ias; S.gm = Math.max(S.gm, a.g);
+    /* It does not run away from its brakes, nor from a throttle pulled back. What it gained, it gained in the time of the frame before: `d0`. Taxiing goes by your clock,
+       `dr`, however fast the jet's runs: you want to see where you roll */
+    if (onWheels(S) && a.ias > S.v0) a.ias = Math.min(a.ias, S.v0 + push(S) * (L.throttle === 'idle' && a.ias < 20 ? S.dr : S.d0));
+    S.v0 = a.ias; S.d0 = dt; S.dr = real || dt; S.gm = Math.max(S.gm, a.g);
     if (airborne(S)) S.nws = false;
-    if (onWheels(S) && L.pedals !== 'centre' && a.ias > 2 && a.ias < 45) { const to = L.pedals === 'right' ? RUNWAY : STAND; if (Math.abs(a.hdg - to) <= 95) a.hdg = toward(a.hdg, to, (S.nws ? 7 : .6) * dt); }                         // without the nosewheel only the brakes pull it round
+    if (onWheels(S) && L.pedals !== 'centre' && a.ias > 2 && a.ias < 45) { const to = L.pedals === 'right' ? RUNWAY : STAND; if (Math.abs(a.hdg - to) <= 95) a.hdg = toward(a.hdg, to, (S.nws ? 7 : .6) * (real || dt)); }                         // without the nosewheel only the brakes pull it round
     const land = a.scene === 'lnd', out = Math.abs(off180(a.hdg - RUNWAY)) > 90, near = !land ? 3 : onWheels(S) ? .1 : out ? 2.2 : S.turned ? Math.max(.2, height(S) / 318) : .2;
     if (land && out) S.turned = true;
     if (navOk(S) && a.ias > 30) { S.wpd = toward(S.wpd, near, a.tas / 3600 * dt); if (land) S.wpb = a.hdg + toward(off180(S.wpb - a.hdg), out ? -90 : 0, 14 * dt); }
     /* ---------- somebody to shoot at ---------- */
-    if (!S.bogey && airborne(S)) S.bogey = a.scene === 'pl5' ? { rng: 4.6, brg: a.hdg + 14, alt: a.alt - 250, hdg: a.hdg + 14 } : a.scene === 'sd10' ? { rng: 38.5, brg: a.hdg + 13, alt: a.alt + 2000, hdg: a.hdg + 193 } : null;
+    if (!S.bogey && airborne(S)) S.bogey = a.scene === 'pl5' ? { rng: 4.6, brg: a.hdg + 14, alt: a.alt - 250, hdg: a.hdg + 14 } : a.scene === 'sd10' ? { rng: 38.5, brg: a.hdg + 13, alt: a.alt + 3700, hdg: a.hdg + 193 } : null;
     const b = S.bogey;
     if (b) {
       /* no nearer than this until you are ready for him: reading takes as long as it takes */
-      const far = a.scene === 'pl5' ? S.fly ? 1.4 : inEye(S) ? 2.2 : 3.6 : S.fly ? 5 : !S.lock ? 32 : inRing(S) ? 12 : 29, v = a.scene === 'pl5' ? .05 : .3;
-      if (!S.gone) b.rng = Math.max(Math.min(b.rng, far), b.rng - v * clamp((b.rng - far) / 1.5, 0, 1) * dt);
+      const far = a.scene === 'pl5' ? S.fly ? 1.4 : inEye(S) ? 2.2 : 3.6 : S.fly ? 5 : !S.lock ? 32 : inRing(S) ? 12 : 29, v = a.scene === 'pl5' ? .05 : .3, pace = S.fly || S.gone ? real || dt : dt;           // the shot goes by your clock, and so does he
+      if (!S.gone) b.rng = Math.max(Math.min(b.rng, far), b.rng - v * clamp((b.rng - far) / 1.5, 0, 1) * pace);
       S.closing = a.scene === 'pl5' ? 120 : 1080;
-      if (S.gone) b.alt = Math.max(0, b.alt - 180 * dt);
+      if (S.gone) b.alt = Math.max(0, b.alt - 180 * pace);
     }
     if (S.lock && !transmits(S)) { S.lock = S.bug = S.marker = false; lost(sim); }
     S.held5 = has(S);
-    if (S.tm.hit.ok && S.fly) { S.fly = false; S.gone = true; S.lock = S.bug = S.marker = false; sim.emit('Hit. He goes down burning.', 'good'); }
+    if (S.tm.hit.ok && S.fly) { S.fly = false; S.gone = true; S.goneAt = S.rt; S.lock = S.bug = S.marker = false; sim.emit('Hit. He goes down burning.', 'good'); }
   },
 
   radio: {

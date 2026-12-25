@@ -27,7 +27,8 @@ const DIP = 34, LOWFROM = 130;                                               // 
 /* ---------------- the ground ---------------- seen from above: X metres right of the middle of the runway, Z on from its beginning. Each picture: its size, its pixels to a metre
    across and along, the Z of its upper edge, and whether it goes on for ever */
 const EYE = 3.4, AIM = 300, END = 1890, WIDE = 2800, DEEP = 1100;
-const MAP = { field: [476, 789, .7, .3, 2300, 0], grit: [340, 200, 130, 70, 0, 1], mottle: [200, 200, 1, 1, 0, 1], turf: [560, 480, 5, 3, 0, 1], blade: [420, 320, 30, 16, 0, 1], tile: [406, 200, 7, 4, 100, 1], slab: [660, 800, 42.6, 16, 100, 1], dash: [17, 200, 7, 4, 100, 1], paint: [306, 698, 9, 4.5, 155, 0], marks: [110, 426, 5, 3, 0, 0], lane: [252, 87, 6, 6, 14.5, 0] };
+const MAP = { field: [476, 789, .7, .3, 2300, 0], grit: [1360, 200, 130, 70, 0, 1], mottle: [200, 200, 1, 1, 0, 1], turf: [560, 480, 5, 3, 0, 1], blade: [1680, 320, 30, 16, 0, 1], tile: [406, 200, 7, 4, 100, 1], slab: [1320, 800, 42.6, 16, 100, 1], dash: [17, 200, 7, 4, 100, 1], paint: [306, 698, 9, 4.5, 155, 0], marks: [110, 426, 5, 3, 0, 0], lane: [252, 87, 6, 6, 14.5, 0] };
+const TIMES = { grit: 4, blade: 4, slab: 4 };                               // so often side by side already: fewer pieces to lay
 const SOLID = ['turf', 'blade', 'slab', 'grit', 'mottle'];                     // nothing shows through these, not even in the outermost pixel, where the cut-out is soft
 let maps = null; const floors = {}, small = new Map(), sheetOf = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; };
 /* taken off the sheet once, by way of the canvas that is about to be painted */
@@ -38,8 +39,9 @@ function unpack(c, A) {
     for (let y = 0; y < h; y += high) for (let x = 0; x < w; x += wide) { const n = Math.min(wide, w - x), m = Math.min(high, h - y); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, m); c.beginPath(); c.rect(0, 0, n, m); c.clip(); for (let i = SOLID.includes(id) ? 4 : 1; i--;) A.put(id, { dx: -x0 - x, dy: -y0 - y }); for (const t of twice ? [0, h] : [0]) k.drawImage(c.canvas, 0, 0, n, m, x, y + t, n, m); c.clearRect(0, 0, n, m); c.restore(); }
     return maps[id] = v;
   };
-  for (const id in MAP) { const p = art.sprites[id], [w, h, , , , on] = MAP[id]; if (p) take(id, id === 'slab' ? w / 2 : w, h, p[6], p[7], on); }
-  { const a = maps.slab, v = sheetOf(660, 1600), k = v.getContext('2d'); k.drawImage(a, 0, 0); for (const y of [-341, 459, 1259]) k.drawImage(a, 0, 0, 330, 800, 330, y, 330, 800); maps.slab = v; }       // its neighbour is the same three slabs further on
+  for (const id in MAP) { const p = art.sprites[id], [w, h, , , , on] = MAP[id]; if (p) take(id, w / (TIMES[id] || 1), h, p[6], p[7], on); }
+  { const a = maps.slab, v = sheetOf(1320, 1600), k = v.getContext('2d'); for (const x of [0, 660]) { k.drawImage(a, x, 0); for (const y of [-341, 459, 1259]) k.drawImage(a, 0, 0, 330, 800, x + 330, y, 330, 800); } maps.slab = v; }       // its neighbour is the same three slabs further on
+  for (const id of ['grit', 'blade']) { const a = maps[id], v = sheetOf(a.width * 4, a.height), k = v.getContext('2d'); for (let n = 0; n < 4; n++) k.drawImage(a, n * a.width, 0); maps[id] = v; }
   for (const id in PER) { const p = art.sprites[id]; if (p) take(id, p[2], p[3], p[4], p[5]); }
   { const p = art.sprites.high, v = maps.near = sheetOf(p[2], p[3]), k = v.getContext('2d'), y = p[7] - p[5], g = k.createLinearGradient(0, y + 158, 0, y + 186); k.drawImage(maps.high, 0, 0); k.globalCompositeOperation = 'destination-in'; g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); k.fillStyle = g; k.fillRect(0, 0, p[2], p[3]); }      // the lower part of the plain once more, twice as big, for right under you
   return maps;
@@ -62,52 +64,60 @@ function wide(id, i, j) {
   for (let q = 0; q < n; q++) k.drawImage(from, q * from.width, 0); small.set(key, v); return v;
 }
 /* one row of the screen, s pixels high at y: the ground from Z on for `len` metres, w pixels wide from x. u, U: only that part of its width */
+let dots = 1;                                                                  // how many pixels go to one of the photo's on the sheet that is being painted
 function row(k, id, y, s, x, w, Z, len, alpha, top = MAP[id][4], u = 0, U = 1, i = -1) {
   const [W, H, , kz, , on] = MAP[id], n = len * kz; if (alpha < .01 || w * (U - u) < .4) return;
-  const j = clamp(Math.floor(Math.log2(n / s) - .1), 0, 6), m = i < 0 ? less(id, clamp(Math.floor(Math.log2(W / w) + .3), 0, 6), j) : wide(id, i, j), q = m.height / (on ? 2 * H : H); let high = Math.max(n * q, 1.4), at = (top - Z - len / 2) * kz * q;
+  const j = clamp(Math.floor(Math.log2(n / s / dots) + (id === 'slab' ? .95 : .3)), 0, 6), m = i < 0 ? less(id, clamp(Math.floor(Math.log2(W / w / dots) + .3), 0, 6), j) : wide(id, i, j), q = m.height / (on ? 2 * H : H); let high = Math.max(n * q, 1.4), at = (top - Z - len / 2) * kz * q;
   if (on) { high = Math.min(high, H * q); at = mod(at - high / 2, H * q); if (at + high > m.height) at -= H * q; } else { at -= high / 2; if (at + high < 0 || at > m.height) return; at = clamp(at, 0, m.height - 1); high = Math.min(high, m.height - at); }
   k.globalAlpha = alpha; k.drawImage(m, m.width * u, at, m.width * (U - u), high, x + w * u, y, w * (U - u), s);
 }
 /* what is under you, from H metres up at Z: the runway X pixels to the side, or with `yard` the concrete where it parks. `grass` how much of it there is far to the sides, `blur` how far you go in
-   a picture; `half` and `deep` how much of it can be seen, `from` and `to` if it is not all of its width */
-const FINE = 260;                                                             // so many rows of it are drawn a pixel high or half a pixel, the others two
-function floor(kind, H, Z, X, grass, blur, half, deep, from = -half, to = half) {
-  const f = floors[kind] ||= { v: sheetOf(WIDE, DEEP), hi: sheetOf(WIDE, FINE * 2), key: '' }, key = [H, Z, X, grass, blur, from, to, deep].join(), yard = kind === 'yard', lawn = kind === 'lawn'; if (key === f.key) return f.v; f.key = key;
-  const mid = WIDE / 2 + X, L = from - X, R = to - X; let k;
-  const open = (v, high, q) => { k = v.getContext('2d'); k.setTransform(1, 0, 0, q, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; k.clearRect(0, 0, WIDE, DEEP); k.save(); k.beginPath(); k.rect(WIDE / 2 + from, 0, to - from, high); k.clip(); k.imageSmoothingQuality = 'low'; };
-  const over = (id, y, s, w, z, len, alpha, top = MAP[id][4], l = L, r = R) => { const i = clamp(Math.floor(Math.log2(MAP[id][0] / w) + .3), 0, 6), W = w * (1 << i); if (alpha > .01) for (let n = Math.floor(l / W); n * W < r; n++) row(k, id, y, s, mid + n * W, W + .4, z, len, alpha, top, 0, 1, i); };
+   a picture; `half` and `deep` how much of it can be seen, `hole` from which row on the frame hides its middle, and how much; `Q` how many pixels go to one of the HUD's photo; `wipe` where, as you turn, the one ground goes over into the other */
+const FINE = 130;                                                             // so many rows of it are drawn half a pixel high: with whole ones the joints of the concrete break up into dots
+function floor(kind, H, Z, X, grass, blur, { half, down: deep, hole, Q }, wipe, under = 0) {
+  const f = floors[kind + Q] ||= { v: sheetOf(WIDE * Q, DEEP * Q), hi: null, key: '' }, yard = kind === 'yard', lawn = kind === 'lawn', from = wipe === undefined || yard ? -half : Math.max(-half, Math.round(wipe - 150)), to = wipe === undefined || !yard ? half : Math.min(half, Math.round(wipe + 150)), key = [H, Z, X, grass, blur, half, deep, wipe, hole, under].join(); if (key === f.key) return f.v; f.key = key; dots = Q;
+  const mid = WIDE / 2 + X; let k, L, R;
+  const open = (v, q) => { k = v.getContext('2d'); k.setTransform(Q, 0, 0, q, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; k.clearRect(WIDE / 2 - half - 4, 0, 2 * half + 8, deep + 8); k.imageSmoothingQuality = 'low'; };
+  /* its rows from y0 to y1, s high each, between a and b */
+  const rows = (y0, y1, s, a = from, b = to) => { if (b - a < 1 || y1 <= y0) return; L = a - X; R = b - X; k.save(); k.beginPath(); k.rect(WIDE / 2 + a, 0, b - a, y1); k.clip(); for (let y = y0; y < y1; y += s) line(y, s); k.restore(); };
+  const over = (id, y, s, w, z, len, alpha, top = MAP[id][4], l = L, r = R) => { const i = clamp(Math.floor(Math.log2(MAP[id][0] / w / Q) + .3), 0, 6), W = w * (1 << i); if (alpha > .01) for (let n = Math.floor(l / W); n * W < r; n++) row(k, id, y, s, mid + n * W, W + .4, z, len, alpha, top, 0, 1, i); };
   /* right before the wheels one sees the grain of the concrete */
-  const gritty = (y, s, z, len, px, D, side) => { const alpha = .75 * (1 - ramp(D, 12, 26)); if (alpha < .02) return; k.globalCompositeOperation = 'overlay'; over('grit', y, s, 2.6154 * px, z, len, alpha, 0, Math.max(L, side ? -side * px : -1e9), Math.min(R, side ? side * px : 1e9)); k.globalCompositeOperation = 'source-over'; };
+  const gritty = (y, s, z, len, px, D, side) => { const alpha = .75 * (1 - ramp(D, 12, 26)); if (alpha < .02) return; k.globalCompositeOperation = 'overlay'; over('grit', y, s, 10.4616 * px, z, len, alpha, 0, Math.max(L, side ? -side * px : -1e9), Math.min(R, side ? side * px : 1e9)); k.globalCompositeOperation = 'source-over'; };
   const line = (y, s) => {
     const D0 = FAR * H / y, D1 = FAR * H / (y + s), D = FAR * H / (y + s / 2), px = (y + s / 2) / H, len = Math.max(D0 - D1, blur), z = Z + D1, far = lawn || yard ? 1 - ramp(D, 5000, 9000) : 1; if (far < .01 || !yard && !lawn && grass < .01 && (z < -340 || z > END + 600)) return;
-    /* grass: all over the land while you are low, and from higher up only round the airfield */
-    const w = 112 * px, near = yard || lawn ? 0 : ramp(z, -420, -160) * (1 - ramp(z, END + 150, END + 380)) * (1 - ramp(D, 600, 1000)), calm = 1 / (1 + len / 30), wob = 50 * Math.sin(z / 170) * calm + 25 * Math.sin(z / 61 + 2) * calm, much = Math.max(grass, near);
-    if (grass > .01) over('turf', y, s, w, z, len, far * grass); else if (near > .01) { let e0 = 0; for (const [e1, a] of [[180, 1], [205, .84], [230, .67], [255, .5], [280, .34], [305, .17]]) { const e = e1 + wob; k.save(); k.beginPath(); if (e0) { k.rect(mid - e * px, y, (e - e0) * px, s); k.rect(mid + e0 * px, y, (e - e0) * px, s); } else k.rect(mid - e * px, y, 2 * e * px, s); k.clip(); over('turf', y, s, w, z, len, near * a); k.restore(); e0 = e; } }
-    if (much > .01) { k.globalCompositeOperation = grass > .01 ? 'overlay' : 'source-atop'; if (grass > .01) over('mottle', y, s, 360 * px, z / 1.8, len / 1.8, .42 * far); k.globalCompositeOperation = 'source-over'; }
-    const seen = yard || H < 6 ? 0 : ramp(D, 350, 900) * (lawn ? 0 : 1); if (seen > .01) row(k, 'field', y, s, mid - 340 * px, 680 * px, z, len, seen);      // from further off, the airfield as one picture
-    if (D < 90 && !lawn) over('blade', y, s, 14 * px, z, len, (1 - ramp(D, 35, 90)) * much);
+    /* grass: all over the land while you are low, and from higher up only round the airfield. Not where all one sees is concrete */
+    const w = 112 * px, bare = !lawn && !yard && z > .6 && z < END && L > -28 * px && R < 28 * px, e = yard ? z - Math.max(0, Z - 38) : 0;      // the grass before the stand never comes nearer than 35 m: however long you wait with the turn, you do not roll off the concrete
+    if (!bare && !(yard && e < 72.4)) {
+      const near = yard || lawn || under < .01 ? 0 : under * ramp(z, -420, -160) * (1 - ramp(z, END + 150, END + 380)) * (1 - ramp(D, 600, 1000)), calm = 1 / (1 + len / 30), wob = 50 * Math.sin(z / 170) * calm + 25 * Math.sin(z / 61 + 2) * calm, much = Math.max(grass, near);
+      if (grass > .01) over('turf', y, s, w, z, len, far * grass); else if (near > .01) { let e0 = 0; for (const [e1, a] of [[180, 1], [205, .84], [230, .67], [255, .5], [280, .34], [305, .17]]) { const e = e1 + wob; k.save(); k.beginPath(); if (e0) { k.rect(mid - e * px, y, (e - e0) * px, s); k.rect(mid + e0 * px, y, (e - e0) * px, s); } else k.rect(mid - e * px, y, 2 * e * px, s); k.clip(); over('turf', y, s, w, z, len, near * a); k.restore(); e0 = e; } }
+      if (grass > .01) { k.globalCompositeOperation = 'overlay'; over('mottle', y, s, 360 * px, z / 1.8, len / 1.8, .42 * far); k.globalCompositeOperation = 'source-over'; }
+      const seen = yard || H < 6 ? 0 : ramp(D, 350, 900) * (lawn ? 0 : 1); if (seen > .01) row(k, 'field', y, s, mid - 340 * px, 680 * px, z, len, seen);      // from further off, the airfield as one picture
+      if (D < 90 && !lawn) over('blade', y, s, 56 * px, z, len, (1 - ramp(D, 35, 90)) * much);
+    }
     if (yard) {
-      const e = z - Math.max(0, Z - 38);                                     // the grass before it never comes nearer than 35 m: however long you wait with the turn, you do not roll off the concrete
-      if (e < 73) { over('slab', y, s, 15.48 * px, z, len, ramp(73 - e, -.4, .5)); gritty(y, s, z, len, px, D); }
+      if (e < 73) { over('slab', y, s, 30.96 * px, z, len, ramp(73 - e, -.4, .5)); gritty(y, s, z, len, px, D); }
       if (e + len > 118 && e < 132.6) over('lane', y, s, 42 * px, e, len, 1, 132.6);
     } else if (!lawn) {
-      if (z + len > 9.7 && z < 24.3) for (const e of [0, 1]) for (let n = 0; n < 12; n++) row(k, 'lane', y, s, e ? mid + (26 + n * 42) * px : mid - (68 + n * 42) * px, 42 * px + .4, z, len, grass > .01 ? 1 : 1 - ramp(n, 6, 12), 24.3);
+      if (z + len > 9.7 && z < 24.3) for (const e of [0, 1]) for (let n = 0; n < 12; n++) row(k, 'lane', y, s, e ? mid + (26 + n * 42) * px : mid - (68 + n * 42) * px, 42 * px + .4, z, len, grass > .01 ? 1 : 1 - ramp(n, 3, 8), 24.3);
       if (z + len > 0 && z < END) {
-        const cut = ramp(z + len, 0, .5); row(k, 'tile', y, s, mid - 29 * px, 58 * px, z, len, cut);
-        const close = (1 - ramp(D, 34, 70)) * cut; if (close > .01) for (let n = -2; n < 2; n++) { const u = n === -2 ? .56 : 0, U = n === 1 ? .44 : 1; row(k, 'slab', y, s, mid + n * 15.48 * px, 15.48 * px + .4, z, len, close, 100, u, U); }
-        gritty(y, s, z, len, px, D, 27);
+        const cut = ramp(z + len, 0, .5), close = (1 - ramp(D, 34, 70)) * cut; if (close < .99 || L < -22 * px || R > 22 * px) row(k, 'tile', y, s, mid - 29 * px, 58 * px, z, len, cut);
+        if (close > .01) { row(k, 'slab', y, s, mid - 30.96 * px, 30.96 * px + .4, z, len, close, 100, .28, 1); row(k, 'slab', y, s, mid, 30.96 * px, z, len, close, 100, 0, .72); }
         if (z + len > 200 && z < 340) row(k, 'marks', y, s, mid - 11 * px, 22 * px, z, len, cut * .85, 341);
         if (z > 330 && z < 472) row(k, 'marks', y, s, mid - 9.5 * px, 22 * px, z, len, cut * .6, 472);
         if (z < 155) row(k, 'paint', y, s, mid - 17 * px, 34 * px, z, len, cut * .96); if (z + len > 155) row(k, 'dash', y, s, mid - 1.4 * px, 2.8 * px, z, len, cut * .96 * ramp(z, 150, 158));
+        gritty(y, s, z, len, px, D, 27);
       }
     }
-    const air = .45 * ramp(D, 300, 4500); if (air > .01) { k.globalAlpha = air; k.globalCompositeOperation = 'source-atop'; k.fillStyle = 'rgb(140,158,168)'; k.fillRect(WIDE / 2 + from, y, to - from, s); k.globalCompositeOperation = 'source-over'; }      // it gets bluer with the distance
   };
-  const fine = H < 30 && !lawn && blur < 2.5 && to - from >= 2 * half;                                              // or the joints of the concrete would break up into dots
-  if (fine) { open(f.hi, FINE, 2); for (let y = .5; y < Math.min(FINE, deep); y += .5) line(y, .5); k.restore(); }
-  open(f.v, deep, 1); if (fine) k.drawImage(f.hi, 0, 0, WIDE, FINE * 2, 0, 0, WIDE, FINE); else for (let y = 1; y < Math.min(FINE, deep); y++) line(y, 1); for (let y = FINE, s = fine ? 1 : 2; y < deep; y += s) line(y, s);
-  k.globalAlpha = .5; if (deep > FINE + 8) k.drawImage(f.v, 0, FINE + 4, WIDE, deep - FINE - 5, 0, FINE + 5, WIDE, deep - FINE - 5);      // no steps where two rows meet
-  k.restore(); return f.v;
+  /* it gets bluer with the distance */
+  const air = () => { const near = Math.min(deep, FAR * H / 700), g = k.createLinearGradient(0, 0, 0, near); for (let i = 0; i <= 12; i++) g.addColorStop(i / 12, `rgba(140,158,168,${r2(.45 * ramp(i ? FAR * H * 12 / i / near : 1e6, 700, 4500))})`); k.globalAlpha = 1; k.globalCompositeOperation = 'source-atop'; k.fillStyle = g; k.fillRect(WIDE / 2 + from, 0, to - from, near); k.globalCompositeOperation = 'source-over'; };
+  const step = 1 / Q, fine = Q === 1 && H < 30 && !lawn && blur < 2.5 && wipe === undefined, turn = Math.ceil(FINE * Q) * step, last = hole ? clamp(Math.ceil(hole[0] * Q) * step, turn, deep) : deep;
+  if (fine) { open(f.hi ||= sheetOf(WIDE, FINE * 2), 2); rows(.5, Math.min(FINE, deep), .5); }
+  open(f.v, Q); if (fine) k.drawImage(f.hi, 0, 0, WIDE, FINE * 2, 0, 0, WIDE, FINE); else rows(step, Math.min(turn, deep), step);
+  rows(turn, last, (H < 30 && !lawn && blur < 2.5 ? 1 : 2) * step); if (last < deep) { rows(last, deep, 2 * step, from, Math.min(to, -hole[1])); rows(last, deep, 2 * step, Math.max(from, hole[1]), to); }
+  if (!fine && !lawn && Q === 1 && last > turn + 8) { const h = Math.floor(last - turn) - 5; k.globalAlpha = .5; k.drawImage(f.v, 0, turn + 4, WIDE, h, 0, turn + 5, WIDE, h); }      // no steps where two rows meet
+  air(); if (wipe !== undefined && !yard) { const x = WIDE / 2 + wipe, g = k.createLinearGradient(x - 150, 0, x + 150, 0); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); k.globalCompositeOperation = 'destination-out'; k.fillStyle = g; k.fillRect(x - 160, 0, 310, DEEP); k.globalCompositeOperation = 'source-over'; }
+  return f.v;
 }
 /* How far along the runway you are. On the approach the marker leads to a spot 300 m on from the bars. On the ground it is what you have rolled since you got there */
 const gone = { t: -1, z: 0, way: 0, on: '' };
@@ -119,97 +129,115 @@ function along(S, h) {
 }
 
 /* all of it as it is straight ahead and level, k's middle on the horizon: `half` to either side, `down` under it. Other photos look out on this one too */
-function world(k, d, half, down) {
+function world(k, d, how) {
+  const { half, down, Q } = how;
   const pan = d.turn * HUD.deg, at = (id, more = 0) => { const P = 2 * WIDTH[id], x = mod(-pan - (PHASE[id] || 0) + more, P); return x > P / 2 ? x - P : x; }, clip = (y0, y1, f) => { k.save(); k.beginPath(); k.rect(-half - 9, y0, 2 * half + 18, y1 - y0); k.clip(); f(); k.restore(); };
   k.fillStyle = 'rgb(92,142,180)'; if (d.on === 'high') { const s = d.zoom; k.fillRect(-half, -1500, 2 * half, 1300); band(k, 'high', -pan, 0, half, s, s, -1e4, 545); if (down > 440 * s) band(k, 'near', -pan * 1.3 + 900, 0, half, 2.04 * s, 2.04 * s, 215); return; }
   const h = d.h, H = r2(h + EYE), n = r2(ramp(h, 205, 300)), side = off180(d.turn), sky = mod(-pan - PHASE.sky + WIDTH.high, 2 * WIDTH.high) - WIDTH.high;
   k.fillRect(-half, -1800, 2 * half, 1500); clip(-1800, 30, () => band(k, 'high', sky, -DIP, half));
   const X = r1(-side * HUD.deg), run = d.strip, yard = d.yard, lift = clamp(H / LOWFROM, .1, 2.6), high = h > 12;
   band(k, 'low', at('low'), 0, half, 1, 1, -1e4, 6); 
-  if (high) { if (n < .99) k.drawImage(floor('lawn', H, d.z, X, 1, r2(d.v * .1), half, down), -WIDE / 2, 0); band(k, 'low', at('low'), 6 - 6 * lift, half, 1, lift, 6); }
+  const lay = (v, alpha = 1) => { k.globalAlpha = alpha; const q = v.width / WIDE, w = Math.min(half, WIDE / 2), h = Math.min(down + 2, DEEP); k.drawImage(v, (WIDE / 2 - w) * q, 0, 2 * w * q, h * q, -w, 0, 2 * w, h); k.globalAlpha = 1; }, blur = r2(d.v * .1);
+  if (high) { if (n < .99) lay(floor('lawn', H, d.z, X, 1, blur, { ...how, Q: H > 74 ? Math.min(Q, .6) : Q })); band(k, 'low', at('low'), 6 - 6 * lift, half, 1, lift, 6); }
   if (n > .01) { const s = mix(1, .7, ramp(h, 500, 1300)); k.globalAlpha = n; if (down > 560 * s) band(k, 'land', at('land', 700) * s, 0, half, 1.9 * s, 1.9 * s, 250); band(k, 'land', at('land') * s, 0, half, s, s); k.globalAlpha = 1; }
   if (!high || run > .01) {
-    const wipe = yard > .99 ? 1e4 : yard < .01 ? -1e4 : mix(-half - 300, half + 300, yard);                       // as you turn out of the stand, the runway comes in from the right
-    if (wipe > -half - 200) k.drawImage(floor('yard', H, r2(d.way), r1(-(d.turn - own.STAND + own.RUNWAY) * HUD.deg), 1, r2(d.v * .1), half, down, -half, Math.min(half, Math.round(wipe + 150))), -WIDE / 2, 0);
-    if (wipe < half + 200) {
-      const v = floor('run', H, d.z, X, high ? 0 : 1, r2(d.v * .1), half, down, Math.max(-half, Math.round(wipe - 150)));
-      if (wipe < -half - 200) { k.globalAlpha = high ? run : 1; k.drawImage(v, -WIDE / 2, 0); k.globalAlpha = 1; } else { const m = floors.mix ||= { v: sheetOf(WIDE, DEEP) }, q = m.v.getContext('2d'), g = q.createLinearGradient(WIDE / 2 + wipe - 150, 0, WIDE / 2 + wipe + 150, 0); q.globalCompositeOperation = 'copy'; q.drawImage(v, 0, 0); q.globalCompositeOperation = 'destination-in'; g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); q.fillStyle = g; q.fillRect(0, 0, WIDE, DEEP); k.drawImage(m.v, -WIDE / 2, 0); }
-    }
+    const wipe = yard > .99 ? 1e4 : yard < .01 ? -1e4 : mix(-half - 150, half + 150, yard);                       // as you turn out of the stand, the runway comes in from the right
+    if (wipe > -half - 140) lay(floor('yard', H, r2(d.way), r1(-(d.turn - own.STAND + own.RUNWAY) * HUD.deg), 1, blur, how, wipe > half + 140 ? undefined : wipe));
+    if (wipe < half + 140) lay(floor('run', H, d.z, X, high ? 0 : 1, blur, how, wipe < -half - 140 ? undefined : wipe, high ? n : 0), high ? run : 1);
   }
   const t = 1 - ramp(h, 62, 84), s = mix(1, .36, ramp(h, 6, 66)); if (t > .01) { k.globalAlpha = t; band(k, 'trees', at('trees') * s, 2 + FAR * h / 2900, half, s, s); k.globalAlpha = 1; }      // the woods round the field: the higher up, the smaller they look before the ones behind them
 }
+/* How far over the horizon the cross is, along the way that is down. In a turn the wing pulls the nose round and not up, so it is less than the pitch: the horizon goes through the flight path marker
+   when the jet neither climbs nor sinks, and there the HUD draws it too */
+const over = a => { const up = a.ias < 30 ? a.pitch : Math.atan2(a.vs, a.ias * 101) / RAD; return up + (a.pitch - up) * Math.cos(a.bank * RAD); };
 const looks = S => {
-  const a = S.air, h = own.height(S) * .3048, d = { on: a.alt > 9000 ? 'high' : 'land', pitch: Math.round(a.pitch * 20) / 20, bank: r1(a.bank) };
+  const a = S.air, h = own.height(S) * .3048, d = { on: a.alt > 9000 ? 'high' : 'land', pitch: r2(over(a)), bank: r1(a.bank) };
   if (d.on === 'high') return { ...d, turn: r2(off180(a.hdg - (a.scene === 'sd10' ? 306 : 27))), zoom: a.alt > 20000 ? .9 : 1 };      // in the turn the land goes by
   const land = a.scene === 'lnd', to = a.scene === 'to', turn = r2(a.hdg - own.RUNWAY), side = Math.abs(off180(turn)), low = h < .3, z = along(S, h);
   return { ...d, turn, h: h < 20 ? r2(h) : h < 90 ? r1(h) : Math.round(h), z: r1(z), way: low ? r1(gone.way) : 0, v: Math.round(a.ias / 10), yard: low && !land ? to ? r2(ramp(side, 3, 22)) : 1 : 0, strip: low ? 1 : land && !S.turned ? z < 3500 ? 1 : 0 : side < 75 ? 1 : 0 };
 };
 const EASE = { pitch: 7, bank: 7, turn: 7, strip: 1.5 }, SAYS = S => S.air.alt > 9000 ? 'the plain, far below' : own.airborne(S) ? 'fields and villages' : 'the airfield';
+/* The one the missiles are for: a jet far off, and then the hit and the smoke. What the HUD draws goes round the same place, so he does not turn with the horizon. c's middle is the cross */
+const FOE = { hit: 9, bx: 6, by: 6 };
+const foe = S => { const b = S.bogey, a = S.air; return a.alt > 9000 && b ? { bx: r2(off180(b.brg - a.hdg)), by: r2(Math.atan2(b.alt - a.alt, b.rng * 6076) / RAD - a.pitch), big: r2(clamp(4 / b.rng, .2, 4)), shot: S.gone ? 1 : S.fly ? Math.max(.01, r2(S.tm.hit.t / S.tm.hit.need)) : 0, hit: S.gone ? 1 : 0, gone: S.gone ? r2(clamp((S.rt - S.goneAt) / 5, 0, 1)) : 0 } : {}; };
+/* your missile: a glare low at the left (page 370), and then the thin trail it leaves on the way to him */
+function trail(c, d, x, y) {
+  const X0 = -190, Y0 = 330, u = 1 - (1 - d.shot) ** 4, X = X0 + (x - X0) * u, Y = Y0 + (y - Y0) * u, R = Math.max(9, 110 * (1 - u)), a = Math.max(.7, 1 - d.shot * 1.5) * (1 - ramp(d.gone, .05, .6)); if (a < .01) return;
+  const t = c.createLinearGradient(X0, Y0, X, Y); t.addColorStop(0, 'rgba(238,238,242,0)'); t.addColorStop(1, `rgba(244,244,248,${r2(.8 * a)})`); c.strokeStyle = t; c.lineCap = 'round'; c.lineWidth = Math.max(2.4, 14 * (1 - u)); c.beginPath(); c.moveTo(X0, Y0); c.lineTo(X, Y); c.stroke();
+  if (d.hit > .5) return; const g = c.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(255,248,226,${r2(.95 * Math.max(a, .5))})`); g.addColorStop(.3, `rgba(255,214,150,${r2(.6 * a)})`); g.addColorStop(1, 'rgba(255,200,140,0)'); c.fillStyle = g; c.fillRect(X - R, Y - R, 2 * R, 2 * R);
+}
+function him(c, d, A) {
+  if (d.bx === undefined || Math.abs(d.bx) > 40) return;
+  const x = d.bx * HUD.deg, y = -d.by * HUD.deg, put = (id, s, alpha) => { const p = art.sprites[id]; if (p && alpha > .01) A.put(id, { dx: x - p[6], dy: y - p[7], sx: s, sy: s, alpha }); };
+  if (d.shot > .005) trail(c, d, x, y);
+  const burst = Math.min(1, d.gone * 5), k = clamp(d.big / 1.3, .45, 1);
+  put('smoke', .5 * k, d.hit * (1 - ramp(d.gone, .55, 1))); if (d.hit < .9) put('bogey', clamp(d.big * .05, .016, .2), .9 * (1 - d.hit)); put('boom', (.1 + burst * .3) * k, d.hit * (1 - ramp(d.gone, .4, .9)));
+}
+
 /* standing where it parks, and not on the runway */
 export const parkedAt = S => !own.airborne(S) && S.air.ias <= 1.5 && Math.abs(off180(S.air.hdg - own.RUNWAY)) > 15;
 /* The same through the windows of a photo that looks down into the cockpit. `cam`: the middle of its picture, its focal length, how many degrees it looks down. A row of the one is a row of
-   the other, so it is bent into place row by row. With `parked` something else covers it while the jet stands; `over` is what lies on it */
-export function lookout({ id, view, cam: [cx, cy, f, down], windows, box: [x, y, w, h], parked, over }) {
-  const UP = 560, LOW = 1090, HALF = 1390, mine = { v: null, key: '' };
-  return { id, view, kind: 'inst', name: 'OUTSIDE', deco: true, art, x, y, w, h, data: S => ({ ...looks(S), stand: parked && parkedAt(S) ? 1 : 0, ...(over ? over.data(S) : {}) }), smooth: { ...EASE, stand: 2.2 }, read: SAYS,
+   the other, so it is bent into place row by row. With `parked` something else covers it while the jet stands; `over` is what lies on it; `hole`: from which row of the photo on there are only windows so far and further
+   from its middle */
+export function lookout({ id, view, cam: [cx, cy, f, down], windows, hole, box: [x, y, w, h], parked, over }) {
+  const UP = 560, LOW = 1090, HALF = 1390, Q = Math.min(1, Math.round(f / FAR * 11) / 10), mine = { v: null, key: '' };      // no finer than this photo shows it
+  return { id, view, kind: 'inst', name: 'OUTSIDE', deco: true, art, x, y, w, h, data: S => ({ ...looks(S), ...foe(S), stand: parked && parkedAt(S) ? 1 : 0, ...(over ? over.data(S) : {}) }), smooth: { ...EASE, ...FOE, stand: 2.2 }, read: SAYS,
     draw(c, d, A) {
       if (!(d.stand > .995) && unpack(c, A)) {
         /* which way is down, as the camera has it: how far it looks down on the land, how far that leans, and how far aside of the nose it looks */
         const p = d.pitch * RAD, b = d.bank * RAD, t0 = down * RAD, n = [Math.sin(b) * Math.cos(p), Math.cos(b) * Math.cos(p), -Math.sin(p)], F = [0, Math.sin(t0), Math.cos(t0)], dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2], flat = u => u.map((q, i) => q - n[i] * dot(n, u));
         const tilt = Math.asin(clamp(dot(n, F), -1, 1)), lean = Math.atan2(n[0], n[1] * Math.cos(t0) - n[2] * Math.sin(t0)), a = flat([0, 0, 1]), q = flat(F), aside = Math.atan2(n[0] * (a[1] * q[2] - a[2] * q[1]) + n[1] * (a[2] * q[0] - a[0] * q[2]) + n[2] * (a[0] * q[1] - a[1] * q[0]), dot(a, q)) / RAD;
         const e = { ...d, turn: d.turn + aside, stand: 0 }, key = JSON.stringify(e), level = Math.abs(lean) < .01;
-        if (!mine.v) mine.v = sheetOf(2 * HALF, UP + LOW);
-        if (key !== mine.key) { mine.key = key; const k = mine.v.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, 2 * HALF, UP + LOW); k.translate(HALF, UP); k.imageSmoothingQuality = 'low'; world(k, e, HALF, LOW); }
         /* which rows and columns of its picture the windows need */
-        const C = Math.cos(lean), Q = Math.sin(lean); let top = 1e9, foot = -1e9, l = 1e9, r = -1e9; for (const [u, v] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) { const X = (u - cx) * C - (v - cy) * Q, Y = (u - cx) * Q + (v - cy) * C; top = Math.min(top, Y); foot = Math.max(foot, Y); l = Math.min(l, X); r = Math.max(r, X); }
+        const C = Math.cos(lean), I = Math.sin(lean); let top = 1e9, foot = -1e9, l = 1e9, r = -1e9; for (const [u, v] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) { const X = (u - cx) * C - (v - cy) * I, Y = (u - cx) * I + (v - cy) * C; top = Math.min(top, Y); foot = Math.max(foot, Y); l = Math.min(l, X); r = Math.max(r, X); }
+        const q1 = level ? Q : Math.min(Q, .5); if (!mine.v) mine.v = sheetOf(2 * HALF * Q, (UP + LOW) * Q);
+        if (key !== mine.key) { mine.key = key; const k = mine.v.getContext('2d'); k.setTransform(q1, 0, 0, q1, 0, 0); k.clearRect(0, 0, 2 * HALF, UP + LOW); k.translate(HALF, UP); k.imageSmoothingQuality = 'low'; const at = u => FAR * Math.tan(tilt + Math.atan(u / f)), deep = clamp(Math.ceil(at(Math.min(foot, f * 1.2))) + 3, 2, LOW), v = hole && at(hole[0] - cy); world(k, e, { half: HALF, down: deep, hole: level && hole ? [Math.round(v), Math.floor(Math.min(hole[1] * (FAR * Math.cos(tilt) + v * Math.sin(tilt)) / f, hole[1] / (w / 2) * HALF)) - 8] : undefined, Q: q1 }); }
         /* leaning, the rows go on a sheet of their own first, half as fine, and that is turned: a turn is quick, and so has the drawing to be */
         const s = 2, cs = Math.cos(tilt), sn = Math.sin(tilt), q2 = level ? 1 : .5; let k2 = c, x2 = 0, y2 = 0; c.save(); c.beginPath(); windows.forEach(P => trace(c, P)); c.clip('evenodd');
         if (level) c.translate(cx, cy); else { const wide = Math.ceil((r - l) * q2) + 2, high = Math.ceil((foot - top) * q2) + 4; if (!mine.r) mine.r = sheetOf(8, 8); if (mine.r.width < wide || mine.r.height < high) { mine.r.width = Math.max(mine.r.width, wide); mine.r.height = Math.max(mine.r.height, high); } k2 = mine.r.getContext('2d'); x2 = l; y2 = Math.floor(top); }
         k2.imageSmoothingQuality = 'low';
         for (let Y = Math.floor(top); Y < foot; Y += s) {
           const at = u => FAR * Math.tan(clamp(tilt + Math.atan(u / f), -.6, 1.4)), v0 = at(Y), v1 = at(Y + s), k = f / (FAR * (cs + (v0 + v1) / 2 / FAR * sn)), from = (v0 > LOW - 4 ? Math.max(0, 2 * (LOW - 4) - v0) : Math.max(v0, 4 - UP)) + UP;      // over its upper edge the sky is of one colour, under its lower one the ground goes back as in a mirror
-         
           const L = l / k, R = r / k, big = Math.max(1, (R - L) / (2 * HALF)), half = (R - L) / 2 / big, X0 = clamp(HALF + (L + R) / 2 - half, 0, 2 * HALF - 2 * half);
-          k2.drawImage(mine.v, X0, from, 2 * half, Math.max(1, Math.min(v1 - v0, UP + LOW - from)), level ? l : 0, (Y - y2) * q2, (r - l) * q2, s * q2);
+          k2.drawImage(mine.v, X0 * q1, from * q1, 2 * half * q1, Math.max(1, Math.min(v1 - v0, UP + LOW - from) * q1), level ? l : 0, (Y - y2) * q2, (r - l) * q2, s * q2);
         }
         if (!level) { c.translate(cx, cy); c.rotate(-lean); c.imageSmoothingQuality = 'low'; c.drawImage(mine.r, 0, 0, (r - l) * q2, (foot - y2) * q2, x2, y2, r - l, foot - y2); }
         c.restore();
+        if (d.on === 'high') { const N = noseAt(view); c.save(); c.beginPath(); windows.forEach(P => trace(c, P)); c.clip('evenodd'); c.translate(N.x, N.y); c.scale(N.degX / HUD.deg, N.degY / HUD.deg); him(c, d, A); c.restore(); }
       }
       if (over) over.draw(c, d, A);
     } };
 }
 /* the two sheets of glass, and what they leave of the light: bluer at their sides than in the middle */
 const NEAR = [[569, 100], [729, 35], [1206, 35], [1367, 100], [1346, 225], [1270, 330], [1254, 380], [1244, 600], [1238, 660], [1214, 716], [728, 716], [704, 660], [698, 600], [684, 380], [670, 330], [598, 225]], FARTHER = [[640, 119], [773, 66], [1165, 66], [1301, 119], [1291, 175], [1256, 376], [686, 376], [650, 175]];
+let turned = null;
 const outside = { id: 'outside_hud', view, kind: 'inst', name: 'OUTSIDE', deco, art, x: 0, y: 0, w: 1920, h: 1080,
   data(S) {
-    const d = looks(S); if (d.on !== 'high') return d; const p = own.hudPicture(S), b = S.bogey;                                    // and he with them
-    if (b) { const x = off180(b.brg - S.air.hdg), y = Math.atan2(b.alt - S.air.alt, b.rng * 6076) / RAD; Object.assign(d, { bx: r2(x), by: r2(y), big: r2(clamp(4 / b.rng, .2, 4)) }); }
-    return Object.assign(d, { shot: S.fly ? 1 : 0, hit: S.gone ? 1 : 0, gone: S.gone ? 1 : 0 });
+    return { ...looks(S), ...foe(S) };
   },
-  smooth: { ...EASE, shot: 3, hit: 9, gone: .65, bx: 6, by: 6 },
+  smooth: { ...EASE, ...FOE },
   draw(c, d, A) {
     const at = noseAt(view);
     if (unpack(c, A)) {
-      const level = Math.abs(d.bank) < .5; c.save(); c.beginPath(); VIEW.forEach(P => trace(c, P)); c.clip(); if (!level) c.imageSmoothingQuality = 'low';
-      c.translate(at.x, at.y); c.rotate(-d.bank * RAD); c.translate(0, d.pitch * at.degY); world(c, d, level ? 985 : 1240, level ? clamp(Math.ceil(890 - at.y - d.pitch * at.degY), 2, DEEP) : DEEP); if (d.on === 'high') him(c, d, A); c.restore();
+      const level = Math.abs(d.bank) < .5; c.save(); c.beginPath(); VIEW.forEach(P => trace(c, P)); c.clip(); c.translate(at.x, at.y);
+      if (level) { c.translate(0, d.pitch * at.degY); const y = at.y + d.pitch * at.degY; world(c, d, { half: 985, down: clamp(Math.ceil(890 - y), 2, DEEP), hole: [Math.round(758 - y), 645], Q: 1 }); }
+      else {                                                                 // leaning, it goes on a sheet of its own first, a little less fine, and that is turned: a turn is quick, and so has the drawing to be
+        const Q = .7, HALF = 1240, up = 1000, y = d.pitch * at.degY, C = Math.cos(d.bank * RAD), I = Math.sin(d.bank * RAD); let half = 0, foot = 0; for (const [u, v] of [[0, 0], [1920, 0], [0, 880], [1920, 880]]) { half = Math.max(half, Math.abs((u - at.x) * C - (v - at.y) * I) + 4); foot = Math.max(foot, (u - at.x) * I + (v - at.y) * C); }
+        const v = turned ||= sheetOf(2 * HALF * Q, (up + DEEP) * Q), k = v.getContext('2d'); half = Math.min(HALF, Math.ceil(half)); k.setTransform(Q, 0, 0, Q, 0, 0); k.clearRect(0, 0, 2 * HALF, up + DEEP); k.translate(HALF, up); k.imageSmoothingQuality = 'low'; world(k, d, { half, down: clamp(Math.ceil(foot - y) + 4, 2, DEEP), Q });
+        c.rotate(-d.bank * RAD); c.imageSmoothingQuality = 'low'; c.drawImage(v, -HALF, y - up, 2 * HALF, up + DEEP);
+      }
+      c.restore();
+      if (d.on === 'high') { c.save(); c.beginPath(); VIEW.forEach(P => trace(c, P)); c.clip(); c.translate(at.x, at.y); him(c, d, A); c.restore(); }
     }
     c.save(); c.beginPath(); VIEW.forEach(P => trace(c, P)); c.clip(); c.globalCompositeOperation = 'multiply';
-    const tint = (side, middle, P) => { const g = c.createLinearGradient(690, 0, 1250, 0); g.addColorStop(0, side); g.addColorStop(.32, middle); g.addColorStop(.68, middle); g.addColorStop(1, side); c.beginPath(); trace(c, P); c.fillStyle = g; c.fill(); };
-    tint('rgb(203,209,232)', 'rgb(198,215,226)', NEAR); tint('rgb(222,229,248)', 'rgb(220,232,246)', FARTHER); c.restore();
+    const tint = (P, g, ...stops) => { stops.forEach(([at, ink]) => g.addColorStop(at, ink)); c.beginPath(); trace(c, P); c.fillStyle = g; c.fill(); };
+    tint(NEAR, c.createLinearGradient(690, 0, 1250, 0), [0, 'rgb(203,209,232)'], [.32, 'rgb(198,215,226)'], [.68, 'rgb(198,215,226)'], [1, 'rgb(203,209,232)']); tint(FARTHER, c.createLinearGradient(0, 66, 0, 376), [0, 'rgb(221,231,247)'], [.45, 'rgb(221,231,247)'], [1, 'rgb(240,244,250)']); c.restore();
     for (const id of ['bowL', 'bowR', 'glassF', 'dashL', 'dashR']) A.put(id);
-    /* the ends of two words of the displays, just outside what glass.js covers */
-    c.fillStyle = 'rgb(17,17,19)'; c.fillRect(551.6, 999, 6, 15); c.fillStyle = 'rgb(16,16,18)'; c.fillRect(1371, 1021, 16, 34);
+    /* the end of a word of the right display, just outside what glass.js covers */
+    c.fillStyle = 'rgb(16,16,18)'; c.fillRect(1371, 1021, 16, 34);
   },
   read: SAYS };
-/* The one the missiles are for: a jet far off, and then the hit and the smoke. What the HUD draws goes round the same place, so he does not turn with the horizon */
-function him(c, d, A) {
-  if (d.bx === undefined || Math.abs(d.bx) > 40) return;
-  c.translate(0, -d.pitch * HUD.deg); c.rotate(d.bank * RAD); const x = d.bx * HUD.deg, y = (d.pitch - d.by) * HUD.deg, put = (id, s, alpha) => { const p = art.sprites[id]; if (p && alpha > .01) A.put(id, { dx: x - p[6], dy: y - p[7], sx: s, sy: s, alpha }); };
-  const burst = Math.min(1, d.gone * 2.4), k = clamp(d.big / 1.3, .22, 1);
-  put('smoke', .5 * k, d.hit * (1 - ramp(d.gone, .55, 1))); if (d.hit < .9) put('bogey', clamp(d.big * .05, .016, .2), .9 * (1 - d.hit)); put('boom', (.1 + burst * .3) * k, d.hit * (1 - ramp(d.gone, .3, .8)));
-}
-
 export const gauges = [
-  outside, hud({ id: 'hud', view, name: 'HUD' }), speedTape({ id: 'asi', view, name: 'HUD, AIRSPEED' }), altTape({ id: 'alt', view, name: 'HUD, ALTITUDE' }),
+  outside, hud({ id: 'hud', view, name: 'HUD' }), speedTape({ id: 'asi', view, name: 'AIRSPEED' }), altTape({ id: 'alt', view, name: 'ALTITUDE' }),
   ufcp({ id: 'ufcpG_hud', view, deco }), ufcpDots({ id: 'hnsG_hud', view, deco }), mfcd({ id: 'mfcdL_hud', view, deco, side: 'l' }), mfcd({ id: 'mfcdR_hud', view, deco, side: 'r' }), status({ id: 'statG_hud', view, deco }), master({ id: 'masterW_hud', view, deco }),
 ];

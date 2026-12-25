@@ -23,8 +23,12 @@ const airTemp = deco('airTemp', 'AIR TEMPERATURE', [1515, 926, 206, 154], 'airTe
    short of where it would be, or it would hide the MSL knob, which is worked while the canopy is open */
 const canopy = deco('canopyHandle', 'CANOPY HANDLE', [1430, 0, 490, 664], 'canopyHandle', (c, d, A) => { if (d.at === 'lock' || !d.at) return; A.face('vent'); A.put('hand_' + d.at); });
 
+/* the yellow captions of the lowest rows, those of the lamp test of page 22 as they look from here */
+const rows = { ...warnings({ id: 'warnP_rcon', view, deco: true }), art,
+  draw(c, d, A) { [...d.on].forEach((v, i) => { if (v === '1' && art.sprites['w' + i]) A.put('w' + i, { alpha: d.dim ? .62 : 1 }); }); } };
+
 export const gauges = [
-  warnings({ id: 'warnP_rcon', view, deco: true, art }),
+  rows,
   elec('battSw', 'BATT', [920, 150, 134, 118]),
   elec('acGenSw', 'AC GEN', [1034, 98, 134, 118]),
   elec('dcGenSw', 'DC GEN', [1144, 48, 134, 118]),

@@ -1,6 +1,6 @@
 /* Written by tools/build-instruments.py. Do not edit. */
 export const art = {
-  src:'assets/jf17/inst-lcon-0e6a73cf.webp',
+  src:'assets/jf17/inst-lcon-cdd5ab85.webp',
   faces:{
     glass: [175, 0, 159, 149, 522, 538],
     lampOff: [828, 0, 71, 66, 432, 638],

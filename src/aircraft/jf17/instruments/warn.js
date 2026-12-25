@@ -1,7 +1,7 @@
 /* ============================================================
    JF-17 THUNDER · INSTRUMENTS · WARNING PANEL
    The warning panel and OXY BLINK. To look right only: the oxygen gauge over them, the green beads of the
-   AAP under them and its INS knob, which is worked in `rcon`.
+   AAP under them and its INS knob, which is worked in `rcon`, and the canopy handle.
    Nothing here is drawn. The photo has the captions out, OXY BLINK and eleven beads lit, the knob at NAV and
    the needle at 21; every other state is another of the guide's pictures, taken from the same seat, turned
    to lie on this one: the lamp test of page 22, the dark button and the knob of pages 83 and 92.
@@ -16,9 +16,9 @@ const view = 'warn', RAD = Math.PI / 180;
 const panel = { ...warnings({ id: 'warnP', view, name: 'WARNING PANEL' }), art,
   draw(c, d, A) { [...d.on].forEach((v, i) => { if (v === '1') A.put('w' + i, { alpha: d.dim ? .62 : 1 }); }); } };
 
-/* ---------------- OXY BLINK ---------------- with it goes the green light on the plug over it */
-const blink = { ...oxyBlink({ id: 'oxyG', view, name: 'OXY BLINK' }), art, x: 1102, y: 124, w: 112, h: 224,
-  draw(c, d, A) { if (d.on && !d.dim) return; A.face('oxy'); if (d.on) A.put('oxyLit', { alpha: .6 }); } };
+/* ---------------- OXY BLINK ---------------- with it goes the green light on the plug over it: the lamp itself is what a step points at, the plug only looks right */
+const wink = (o, y, h) => ({ ...oxyBlink({ view, ...o }), art, x: 1102, y, w: 112, h, draw(c, d, A) { if (d.on && !d.dim) return; A.face('oxy'); if (d.on) A.put('oxyLit', { alpha: .6 }); } });
+const blink = wink({ id: 'oxyG', name: 'OXY BLINK' }, 236, 112), plug = wink({ id: 'oxyPlug_warn', name: 'PLUG OVER OXY BLINK', deco: true }, 124, 112);
 
 /* ---------------- the beads of the AAP ---------------- dark ones are laid over those that are lit in the photo */
 const LIT = Object.keys(art.sprites).filter(k => k.startsWith('d_'));
@@ -47,4 +47,15 @@ const oxygen = { id: 'oxyP_warn', view, kind: 'inst', deco: true, art, name: 'OX
 const ins = { id: 'insKnob_warn', view, kind: 'inst', deco: true, art, name: 'INS KNOB', x: 1094, y: 774, w: 130, h: 122,
   data: S => ({ at: S.sw.insKnob }), draw(c, d, A) { if (d.at !== 'nav') { A.face('ins'); A.put('ins_' + d.at); } }, read: S => S.sw.insKnob };
 
-export const gauges = [panel, blink, beads, oxygen, ins];
+/* ---------------- the canopy handle ---------------- worked in `rwall`, locked in the photo. The wall behind it is made up of what can be
+   seen of it; the handle in its other places is laid out from its measures, in the light of this photo, as far back as it is in `rcon` */
+const canopy = { id: 'canopyHandle_warn', view, kind: 'inst', deco: true, art, name: 'CANOPY HANDLE', x: 1480, y: 240, w: 440, h: 780,
+  data: S => ({ at: S.sw.canopyHandle }), draw(c, d, A) { if (d.at === 'lock' || !d.at) return; A.face('vent'); A.put('hand_' + d.at); }, read: S => S.sw.canopyHandle };
+/* OXY BLINK is mirrored in the air vent, a green point: gone while it is dark */
+const spark = { ...oxyBlink({ id: 'oxyG_vent', view, deco: true }), art, name: 'OXY BLINK IN THE VENT', x: 1482, y: 512, w: 30, h: 30, draw(c, d, A) { if (!d.on) A.face('spark'); } };
+
+/* the MSL volume knob just looks in at the lower edge: of its pointer nothing is to be seen but at MIDDLE */
+const msl = { id: 'volMsl_warn', view, kind: 'inst', deco: true, art, name: 'MSL VOLUME', x: 1806, y: 1056, w: 60, h: 24,
+  data: S => ({ at: S.sw.volMsl }), draw(c, d, A) { if (d.at !== 'mid') A.face('msl'); }, read: S => S.sw.volMsl };
+
+export const gauges = [panel, blink, plug, beads, oxygen, ins, spark, msl, canopy];
