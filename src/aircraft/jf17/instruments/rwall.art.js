@@ -1,6 +1,6 @@
 /* Written by tools/build-instruments.py. Do not edit. */
 export const art = {
-  src:'assets/jf17/inst-rwall-b7549a44.webp',
+  src:'assets/jf17/inst-rwall-6228ea51.webp',
   faces:{
     open: [0, 0, 1920, 412, 0, 0],
     oxyOff: [550, 737, 47, 101, 0, 796],

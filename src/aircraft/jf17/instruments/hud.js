@@ -80,7 +80,7 @@ function floor(kind, H, Z, X, grass, blur, { half, down: deep, hole, Q }, wipe, 
   const open = (v, q) => { k = v.getContext('2d'); k.setTransform(Q, 0, 0, q, 0, 0); k.globalAlpha = 1; k.globalCompositeOperation = 'source-over'; k.clearRect(WIDE / 2 - half - 4, 0, 2 * half + 8, deep + 8); k.imageSmoothingQuality = 'low'; };
   /* its rows from y0 to y1, s high each, between a and b */
   const rows = (y0, y1, s, a = from, b = to) => { if (b - a < 1 || y1 <= y0) return; L = a - X; R = b - X; k.save(); k.beginPath(); k.rect(WIDE / 2 + a, 0, b - a, y1); k.clip(); for (let y = y0; y < y1; y += s) line(y, s); k.restore(); };
-  const over = (id, y, s, w, z, len, alpha, top = MAP[id][4], l = L, r = R) => { const i = clamp(Math.floor(Math.log2(MAP[id][0] / w / Q) + .3), 0, 6), W = w * (1 << i); if (alpha > .01) for (let n = Math.floor(l / W); n * W < r; n++) row(k, id, y, s, mid + n * W, W + .4, z, len, alpha, top, 0, 1, i); };
+  const over = (id, y, s, w, z, len, alpha, top = MAP[id][4], l = L, r = R, off = 0) => { const i = clamp(Math.floor(Math.log2(MAP[id][0] / w / Q) + .3), 0, 6), W = w * (1 << i); if (alpha > .01) for (let n = Math.floor((l - off) / W); n * W + off < r; n++) row(k, id, y, s, mid + off + n * W, W + .4, z, len, alpha, top, 0, 1, i); };
   /* right before the wheels one sees the grain of the concrete */
   const gritty = (y, s, z, len, px, D, side) => { const alpha = .75 * (1 - ramp(D, 12, 26)); if (alpha < .02) return; k.globalCompositeOperation = 'overlay'; over('grit', y, s, 10.4616 * px, z, len, alpha, 0, Math.max(L, side ? -side * px : -1e9), Math.min(R, side ? side * px : 1e9)); k.globalCompositeOperation = 'source-over'; };
   const line = (y, s) => {
@@ -95,7 +95,7 @@ function floor(kind, H, Z, X, grass, blur, { half, down: deep, hole, Q }, wipe, 
       if (D < 90 && !lawn) over('blade', y, s, 56 * px, z, len, (1 - ramp(D, 35, 90)) * much);
     }
     if (yard) {
-      if (e < 73) { over('slab', y, s, 30.96 * px, z, len, ramp(73 - e, -.4, .5)); gritty(y, s, z, len, px, D); }
+      if (e < 73) { over('slab', y, s, 30.96 * px, z, len, ramp(73 - e, -.4, .5), MAP.slab[4], L, R, 3.87 * px); gritty(y, s, z, len, px, D); }
       if (e + len > 118 && e < 132.6) over('lane', y, s, 42 * px, e, len, 1, 132.6);
     } else if (!lawn) {
       if (z + len > 9.7 && z < 24.3) for (const e of [0, 1]) for (let n = 0; n < 12; n++) row(k, 'lane', y, s, e ? mid + (26 + n * 42) * px : mid - (68 + n * 42) * px, 42 * px + .4, z, len, grass > .01 ? 1 : 1 - ramp(n, 3, 8), 24.3);
@@ -104,13 +104,13 @@ function floor(kind, H, Z, X, grass, blur, { half, down: deep, hole, Q }, wipe, 
         if (close > .01) { row(k, 'slab', y, s, mid - 30.96 * px, 30.96 * px + .4, z, len, close, 100, .28, 1); row(k, 'slab', y, s, mid, 30.96 * px, z, len, close, 100, 0, .72); }
         if (z + len > 200 && z < 340) row(k, 'marks', y, s, mid - 11 * px, 22 * px, z, len, cut * .85, 341);
         if (z > 330 && z < 472) row(k, 'marks', y, s, mid - 9.5 * px, 22 * px, z, len, cut * .6, 472);
-        if (z < 155) row(k, 'paint', y, s, mid - 17 * px, 34 * px, z, len, cut * .96); if (z + len > 155) row(k, 'dash', y, s, mid - 1.4 * px, 2.8 * px, z, len, cut * .96 * ramp(z, 150, 158));
+        if (z < 155) row(k, 'paint', y, s, mid - (z > 60 && z < 100 ? 17.3 : 17) * px, 34 * px, z, len, cut * .96); if (z + len > 155) row(k, 'dash', y, s, mid - 1.4 * px, 2.8 * px, z, len, cut * .96 * ramp(z, 150, 158));
         gritty(y, s, z, len, px, D, 27);
       }
     }
   };
   /* it gets bluer with the distance */
-  const air = () => { const near = Math.min(deep, FAR * H / 700), g = k.createLinearGradient(0, 0, 0, near); for (let i = 0; i <= 12; i++) g.addColorStop(i / 12, `rgba(140,158,168,${r2(.45 * ramp(i ? FAR * H * 12 / i / near : 1e6, 700, 4500))})`); k.globalAlpha = 1; k.globalCompositeOperation = 'source-atop'; k.fillStyle = g; k.fillRect(WIDE / 2 + from, 0, to - from, near); k.globalCompositeOperation = 'source-over'; };
+  const air = () => { const near = Math.min(deep, FAR * H / 700), g = k.createLinearGradient(0, 0, 0, near); for (let i = 0; i <= 12; i++) g.addColorStop(i / 12, `rgba(140,158,168,${r2((.45 + .3 * under) * ramp(i ? FAR * H * 12 / i / near : 1e6, 700, 4500))})`); k.globalAlpha = 1; k.globalCompositeOperation = 'source-atop'; k.fillStyle = g; k.fillRect(WIDE / 2 + from, 0, to - from, near); k.globalCompositeOperation = 'source-over'; };
   const step = 1 / Q, fine = Q === 1 && H < 30 && !lawn && blur < 2.5 && wipe === undefined, turn = Math.ceil(FINE * Q) * step, last = hole ? clamp(Math.ceil(hole[0] * Q) * step, turn, deep) : deep;
   if (fine) { open(f.hi ||= sheetOf(WIDE, FINE * 2), 2); rows(.5, Math.min(FINE, deep), .5); }
   open(f.v, Q); if (fine) k.drawImage(f.hi, 0, 0, WIDE, FINE * 2, 0, 0, WIDE, FINE); else rows(step, Math.min(turn, deep), step);
@@ -164,7 +164,7 @@ const foe = S => { const b = S.bogey, a = S.air; return a.alt > 9000 && b ? { bx
 function trail(c, d, x, y) {
   const X0 = -190, Y0 = 330, u = 1 - (1 - d.shot) ** 4, X = X0 + (x - X0) * u, Y = Y0 + (y - Y0) * u, R = Math.max(9, 110 * (1 - u)), a = Math.max(.7, 1 - d.shot * 1.5) * (1 - ramp(d.gone, .05, .6)); if (a < .01) return;
   const t = c.createLinearGradient(X0, Y0, X, Y); t.addColorStop(0, 'rgba(238,238,242,0)'); t.addColorStop(1, `rgba(244,244,248,${r2(.8 * a)})`); c.strokeStyle = t; c.lineCap = 'round'; c.lineWidth = Math.max(2.4, 14 * (1 - u)); c.beginPath(); c.moveTo(X0, Y0); c.lineTo(X, Y); c.stroke();
-  if (d.hit > .5) return; const g = c.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(255,248,226,${r2(.95 * Math.max(a, .5))})`); g.addColorStop(.3, `rgba(255,214,150,${r2(.6 * a)})`); g.addColorStop(1, 'rgba(255,200,140,0)'); c.fillStyle = g; c.fillRect(X - R, Y - R, 2 * R, 2 * R);
+  if (d.hit > .5) return; const g = c.createRadialGradient(X, Y, 0, X, Y, R); g.addColorStop(0, `rgba(255,252,244,${r2(Math.max(a, .5))})`); g.addColorStop(.1, `rgba(255,246,232,${r2(.95 * a)})`); g.addColorStop(.3, `rgba(255,220,190,${r2(.5 * a)})`); g.addColorStop(.6, `rgba(255,206,176,${r2(.16 * a)})`); g.addColorStop(1, 'rgba(255,200,170,0)'); c.globalCompositeOperation = 'screen'; c.fillStyle = g; c.fillRect(X - R, Y - R, 2 * R, 2 * R); c.globalCompositeOperation = 'source-over';      // light is added to the sky, not laid over it
 }
 function him(c, d, A) {
   if (d.bx === undefined || Math.abs(d.bx) > 40) return;

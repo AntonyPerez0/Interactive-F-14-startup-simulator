@@ -102,7 +102,7 @@ export const parts = {
    aapCmbt: {"base":[766,139,77,69,1368,316],"home":"on","move":[{"box":[844,139,77,69,1368,316],"press":1},{"box":[979,233,14,14,1389,348],"lit":true}]},
   } },
  'rwall': {
-  src:'assets/jf17/parts-rwall-1-7a02215b.webp', w:1024, h:1486,
+  src:'assets/jf17/parts-rwall-1-8c9a7e62.webp', w:1024, h:1486,
   parts:{
    canopyHandle: {"home":"lock","move":[{"box":[0,495,814,473,336,396],"show":["close"]},{"box":[0,0,873,494,336,394],"show":["hold"]},{"box":[0,969,938,435,336,396],"show":["open"]}]},
    canopySeal: {"home":"seal","move":[{"box":[0,1405,239,81,586,804],"show":["off"],"under":1}]},

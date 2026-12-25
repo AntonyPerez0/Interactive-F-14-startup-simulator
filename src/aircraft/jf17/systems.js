@@ -235,7 +235,7 @@ export function leftSays(S) {
 export function centerSays(S) {
   if (!wmmc(S)) return 'dark';
   const up = upperCenter(S);
-  if (up === 'ins') return `INS ${S.sw.insKnob === 'fast' && aligned(S) ? 'FAST blinks' : insMode(S)}, ` + (aligned(S) && S.sw.insKnob === 'nav' ? 'aligned' : `REMAIN ${remain(S)}`) + (S.thEdit ? `, THDG ${S.thTyped.padEnd(3, '-')}` : S.thdg ? ', THDG 229' : ', THDG 000');
+  if (up === 'ins') return `INS ${S.sw.insKnob === 'fast' && aligned(S) ? 'FAST blinks' : insMode(S)}, ` + (aligned(S) && S.sw.insKnob === 'nav' ? 'aligned' : `REMAIN ${remain(S)}`) + (S.thEdit ? `, THDG ${S.thTyped.padEnd(3, '-')}` : S.thdg ? ', THDG 229' : ', THDG 000') + (S.pg.cl === 'sms' && smsOn(S) ? `. ${stores(S).pl5} PL-5E II, ${stores(S).sd10} SD-10` : '');
   if (up !== 'rdr') return 'MENU';
   const d = radar(S);
   if (d.off) return 'RDR OFF';
@@ -441,7 +441,7 @@ export const sys = makeSystems({
   warn: LIVE,
   master: { on: RED, reset: 'masterWarn' },
   state: () => ({
-    rt: 0, go: false, letGo: false, thr: 'off', canopy: 1, sb: 0, chute: 'in', nws: false, hot: 0, v0: 0, d0: 0, dr: 0, gm: 1, breath: 0,
+    rt: 0, go: false, letGo: false, thr: 'off', canopy: 1, sb: 0, chute: 'in', nws: false, hot: 0, v0: 0, d0: 0, p0: 0, a0: 0, dr: 0, gm: 1, breath: 0,
     pg: { l: 'menu', c: 'menu', r: 'menu', ll: 'menu', cl: 'menu', rl: 'menu' }, uf: 'main', edit: '', typed: '', ch: '001', pos: { lat: false, lon: false, alt: false }, hns: false, mast: false, net: false, iff: { int: false, trs: false },
     thEdit: false, thTyped: '', thdg: false, early: 40, tested: false, dtcNew: false, dtcAll: false, copy: false, dtcDone: false, trim: { p: 0, r: 0, y: 0 }, wp: 0, wpd: 26, wpb: 262,
     wpn: 'pl5', fresh: false, tx: false, soi: 'c', marker: false, bug: false, lock: false, free: false, held5: false, used: { pl5: 0, sd10: 0 }, bogey: null, closing: 0, fly: false, tof: 0, toa: 0, gone: false, goneAt: 0, cleared: '', turned: false, knob: 0, away: 99,
@@ -618,6 +618,8 @@ export const sys = makeSystems({
     /* It does not run away from its brakes, nor from a throttle pulled back. What it gained, it gained in the time of the frame before: `d0`. Taxiing goes by your clock,
        `dr`, however fast the jet's runs: you want to see where you roll */
     if (onWheels(S) && a.ias > S.v0) a.ias = Math.min(a.ias, S.v0 + push(S) * (L.throttle === 'idle' && a.ias < 20 ? S.dr : S.d0));
+    /* the nose comes up, and down again, no faster than you would let it */
+    for (const [k, was] of [['pitch', 'p0'], ['aoa', 'a0']]) { if (onWheels(S)) a[k] = toward(S[was], a[k], 4 * S.d0); S[was] = a[k]; }
     S.v0 = a.ias; S.d0 = dt; S.dr = real || dt; S.gm = Math.max(S.gm, a.g);
     if (airborne(S)) S.nws = false;
     if (onWheels(S) && L.pedals !== 'centre' && a.ias > 2 && a.ias < 45) { const to = L.pedals === 'right' ? RUNWAY : STAND; if (Math.abs(a.hdg - to) <= 95) a.hdg = toward(a.hdg, to, (S.nws ? 7 : .6) * (real || dt)); }                         // without the nosewheel only the brakes pull it round
@@ -625,7 +627,7 @@ export const sys = makeSystems({
     if (land && out) S.turned = true;
     if (navOk(S) && a.ias > 30) { S.wpd = toward(S.wpd, near, a.tas / 3600 * dt); if (land) S.wpb = a.hdg + toward(off180(S.wpb - a.hdg), out ? -90 : 0, 14 * dt); }
     /* ---------- somebody to shoot at ---------- */
-    if (!S.bogey && airborne(S)) S.bogey = a.scene === 'pl5' ? { rng: 4.6, brg: a.hdg + 14, alt: a.alt - 250, hdg: a.hdg + 14 } : a.scene === 'sd10' ? { rng: 38.5, brg: a.hdg + 13, alt: a.alt + 3700, hdg: a.hdg + 193 } : null;
+    if (!S.bogey && airborne(S)) S.bogey = a.scene === 'pl5' ? { rng: 4.6, brg: a.hdg + 14, alt: a.alt - 250, hdg: a.hdg + 14 } : a.scene === 'sd10' ? { rng: 38.5, brg: a.hdg + 13, alt: a.alt + 3000, hdg: a.hdg + 193 } : null;
     const b = S.bogey;
     if (b) {
       /* no nearer than this until you are ready for him: reading takes as long as it takes */

@@ -121,10 +121,10 @@ From Chuck's DCS Mirage 2000C guide, Parts 3 to 9 and 13.
 
 | phase | crew | procedure | steps |
 |---|---|---|---|
-| startup | Pilot | Cold start | 66 |
+| startup | Pilot | Cold start | 68 |
 | takeoff | Pilot | Taxi and takeoff | 29 |
 | landing | Pilot | Landing · overhead | 28 |
-| combat | Pilot | PL-5E II | 12 |
+| combat | Pilot | PL-5E II | 13 |
 | combat | Pilot | SD-10 | 21 |
 | shutdown | Pilot | Shutdown | 18 |
 
