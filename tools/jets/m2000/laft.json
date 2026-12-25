@@ -1,1 +1,1 @@
-{"controls": {}, "gauges": ["testLts"]}
+{"controls": {"paTest": {"box": [308, 278, 130, 176]}, "cdveTest": {"box": [536, 336, 150, 160]}}, "gauges": ["testLts"]}

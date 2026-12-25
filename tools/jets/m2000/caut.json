@@ -1,1 +1,1 @@
-{"controls": {}, "gauges": ["cautP", "lox"]}
+{"controls": {"battSw": {"box": [696, 556, 60, 60]}, "trSw": {"box": [757, 545, 50, 48]}, "alt1": {"box": [812, 529, 50, 48]}, "alt2": {"box": [867, 513, 52, 48]}}, "gauges": ["cautP", "lox"]}

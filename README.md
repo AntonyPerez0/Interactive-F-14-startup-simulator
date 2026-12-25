@@ -104,6 +104,19 @@ From Chuck's DCS F-15E guide, Parts 4-6, 10 and 11.
 
 From Chuck's DCS AV-8B guide, Parts 3 to 7 and 10.
 
+### Mirage 2000C
+
+| phase | crew | procedure | steps |
+|---|---|---|---|
+| startup | Pilot | Cold start | 60 |
+| takeoff | Pilot | Taxi and takeoff | 21 |
+| landing | Pilot | Landing · overhead | 28 |
+| combat | Pilot | Magic II | 12 |
+| combat | Pilot | Super 530D | 23 |
+| shutdown | Pilot | Shutdown | 17 |
+
+From Chuck's DCS Mirage 2000C guide, Parts 3 to 9 and 13.
+
 ### F-4E Phantom II
 
 | phase | crew | procedure | steps |
