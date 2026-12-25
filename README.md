@@ -117,6 +117,19 @@ From Chuck's DCS AV-8B guide, Parts 3 to 7 and 10.
 
 From Chuck's DCS Mirage 2000C guide, Parts 3 to 9 and 13.
 
+### JF-17 Thunder
+
+| phase | crew | procedure | steps |
+|---|---|---|---|
+| startup | Pilot | Cold start | 66 |
+| takeoff | Pilot | Taxi and takeoff | 28 |
+| landing | Pilot | Landing · overhead | 28 |
+| combat | Pilot | PL-5E II | 12 |
+| combat | Pilot | SD-10 | 19 |
+| shutdown | Pilot | Shutdown | 18 |
+
+From Chuck's DCS JF-17 Thunder guide, Parts 3 to 8, 11 and 12.
+
 ### F-4E Phantom II
 
 | phase | crew | procedure | steps |

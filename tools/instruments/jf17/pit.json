@@ -1,0 +1,40 @@
+{
+  "photo": "pit-1",
+  "quality": 87,
+  "faces": {
+    "stand": { "photo": "pit-clean", "whole": { "poly": [[814, 76], [868, 25], [1046, 25], [1100, 76], [1101, 205], [1086, 345], [838, 345], [816, 224], [815, 204]] }, "feather": 0.6 },
+    "mfcdL": { "photo": "pit-clean", "whole": { "poly": [[557, 486], [781.6, 486], [791, 767], [576, 767]] } },
+    "mfcdC": { "photo": "pit-clean", "whole": { "poly": [[845.6, 657.6], [1063.4, 657.6], [1061, 933], [1025, 933], [1023, 918], [1036, 913], [1037, 901], [1026, 900], [1025, 882], [980, 881], [948, 875.4], [904, 883.4], [888, 897], [875, 931], [848, 936]] } },
+    "mfcdR": { "photo": "pit-clean", "whole": { "poly": [[1124.6, 486], [1349, 486], [1330, 768], [1116, 768]] } },
+    "ufcp": { "photo": "pit-clean", "whole": { "rect": [924, 460, 95, 27, 2] } },
+    "stat": { "photo": "pit-clean", "whole": { "rect": [1148, 390, 94, 32, 3] }, "feather": 1.2 },
+    "master": { "photo": "pit-clean", "whole": { "poly": [[642, 382], [745, 382], [790, 390], [790, 456], [650, 456]] }, "feather": 3 },
+    "warnP": { "photo": "pit-clean", "whole": { "poly": [[1352, 922], [1590, 918], [1582, 962], [1556, 1010], [1558, 1074], [1368, 1074]] }, "feather": 4 },
+    "gearP": { "photo": "pit-clean", "whole": { "poly": [[346, 896], [566, 896], [562, 1072], [346, 1072]] }, "feather": 3 },
+    "gearUp": { "photo": "pit-moved", "whole": { "poly": [[504, 913], [564, 912], [561, 1028], [535, 1069], [478, 1069], [476, 1000], [480, 930]] }, "feather": 1 },
+    "contK": { "photo": "pit-moved", "whole": { "rect": [834, 617, 29, 16, 3] } },
+    "brtK": { "photo": "pit-moved", "whole": { "rect": [890, 617, 30, 16, 3] } },
+    "ufK": { "photo": "pit-moved", "whole": { "rect": [1061, 617, 30, 16, 3] } },
+    "card": { "photo": "pit-moved", "whole": { "poly": [[1504, 508], [1566, 508], [1563, 537], [1503, 537]] } },
+    "dch": { "photo": "pit-moved", "whole": { "rect": [500, 664, 22, 24, 4] } }
+  },
+  "sprites": {
+    "rim": { "photo": "pit-frame", "mask": { "rect": [0, 0, 1920, 944] }, "feather": 0, "matte": [0, 945] },
+    "win": { "photo": "pit-frame", "mask": { "rect": [0, 1890, 1920, 944] }, "feather": 0, "matte": [0, 0] },
+    "bowL": { "photo": "pit-bow", "mask": { "rect": [0, 0, 700, 978] }, "feather": 0, "matte": [0, 980] },
+    "bowR": { "photo": "pit-bow", "mask": { "rect": [1220, 0, 700, 978] }, "feather": 0, "matte": [0, 980] },
+    "edges": { "photo": "pit-clean", "alpha": 0.86, "feather": 0.4, "mask": [{ "line": [791.6, 97, 782.4, 43, 2.6, 2.8] }, { "line": [782.4, 42.6, 853.5, 12.8, 3.2, 3.4] }, { "line": [853.5, 12.8, 1061, 12.8, 3.6, 3.6] }, { "line": [1061, 12.8, 1132.8, 42.4, 3.2, 3.4] }, { "line": [1132.8, 42.4, 1124, 97, 3, 2.6] },
+      { "line": [805.4, 67, 803.8, 50.2, 2, 2] }, { "line": [803.8, 50.2, 865.5, 24, 1.9, 1.9] }, { "line": [865.5, 24, 1049, 24, 1.9, 1.9] }, { "line": [1049, 24, 1111.8, 49.6, 1.9, 1.9] }, { "line": [1111.8, 49.6, 1109.4, 67, 2, 2] }] },
+    "fields": { "photo": "pit-land", "mask": { "rect": [0, 0, 1024, 1024] }, "feather": 0 },
+    "runway": { "photo": "pit-land", "mask": { "rect": [1032, 0, 512, 512] }, "feather": 0 },
+    "slabs": { "photo": "pit-land", "mask": { "rect": [1032, 520, 256, 512] }, "feather": 0 },
+    "grass": { "photo": "pit-land", "mask": { "rect": [1296, 520, 256, 256] }, "feather": 0 },
+    "hills": { "photo": "pit-land", "mask": { "rect": [0, 1032, 1555, 151] }, "feather": 0 },
+    "trees": { "photo": "pit-land", "mask": { "rect": [0, 1192, 1536, 42] }, "feather": 0, "matte": [0, 48] },
+    "mirL": { "photo": "pit-land", "mask": { "rect": [1560, 0, 140, 400] }, "feather": 0 },
+    "mirR": { "photo": "pit-land", "mask": { "rect": [1710, 0, 140, 400] }, "feather": 0 },
+    "cloudL": { "photo": "pit-land", "mask": { "rect": [1560, 410, 140, 400] }, "feather": 0 },
+    "cloudR": { "photo": "pit-land", "mask": { "rect": [1710, 410, 140, 400] }, "feather": 0 },
+    "sky": { "photo": "pit-sky", "mask": { "rect": [0, 0, 1920, 1200] }, "feather": 0 }
+  }
+}

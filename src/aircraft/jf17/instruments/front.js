@@ -1,12 +1,46 @@
-/* A PLACEHOLDER, for the logic tests only: written by sheet/jf17_contract.py. The real ones get the clean faces of the photo. */
-import { clock, mfcd, status, ufcp } from './glass.js';
+/* ============================================================
+   JF-17 THUNDER · INSTRUMENTS · THE FRONT PANEL
+   The three displays, the UFCP, the status lights and the clock: what they show is glass.js, what they lie
+   on is this photo's own glass. The pages, the words and the figures that were burned in when it was taken
+   were wiped off it, and the clouds that are mirrored in it go on underneath (tools/photos/jf17/front-clean).
+   Only to look right: the dot of HNS, MASTER WARNING, the top of the warning panel, the needle of the oxygen
+   gauge, and at the lower left the gear lever, which is up in the photo, with the lights beside it. The lever
+   down is that of the guide's pages 84 and 115, the lights are cut from there too.
+   ============================================================ */
+import { art } from './front.art.js';
+import { clock, master, mfcd, status, ufcp, warnings } from './glass.js';
+import { needle } from '../../kit/needles.js';
 import * as own from '../systems.js';
 
+const view = 'front';
+
+/* the dot of HNS as it was photographed, with its glow; dark, the key is a cut-out of its own. It goes in with the key */
+const hns = { id: 'hnsG_front', view, kind: 'inst', name: 'KEY LIGHTS OF THE UFCP', deco: true, art, x: 1172, y: 214, w: 60, h: 60,
+  data: S => ({ on: own.ufcpPicture(S).hns, in: S.sw.ufcpHns === 'in' ? 1 : 0 }),
+  draw(c, d, A) { if (d.on) A.put('hns', d.in ? { dy: .6, sx: .93, sy: .93 } : {}); },
+  read: S => own.ufcpPicture(S).hns ? 'HNS lit' : 'dark' };
+
+/* hundreds of psi. The angles are those of the printed marks, seen from the middle of the needle */
+const PSI = [[0, -133.5], [5, -96.7], [10, -62.9], [15, -27.6], [20, 7.4], [25, 44.5], [30, 82.2], [35, 119.9]], HOME = 13.7;
+const oxygen = needle({ id: 'oxyP_front', view, name: 'OXYGEN PRESSURE', deco: true, art, x: 1606, y: 826, w: 124, h: 124, face: 'oxy',
+  hands: [{ put: 'oxyT', home: HOME, scale: PSI, value: own.oxyPsi }, { put: 'oxyN', home: HOME, scale: PSI, value: own.oxyPsi }],
+  read: S => (own.oxyPsi(S) * 100).toFixed(0) + ' psi' });
+
+/* the lever at DN is almost out of the picture */
+const lever = { id: 'gearLever_front', view, kind: 'inst', name: 'LANDING GEAR LEVER', deco: true, art, x: 150, y: 940, w: 162, h: 140,
+  data: S => ({ dn: S.sw.gearLever === 'dn' ? 1 : 0 }), draw(c, d, A) { if (d.dn) A.face('gearDn'); }, read: S => S.sw.gearLever === 'dn' ? 'DN' : 'UP' };
+const gearLts = { id: 'gearLts_front', view, kind: 'inst', name: 'GEAR PANEL LIGHTS', deco: true, art, x: 8, y: 950, w: 170, h: 116, data: own.gearPicture,
+  draw(c, d, A) { if (d.dn) A.put('gearLit'); if (d.way) A.put('gearWay'); for (const k of ['sb', 'dch', 'tef']) if (d[k]) A.put(k); }, read: own.gearSays };
+
 export const gauges = [
-  mfcd({ id:'mfcdL', view:'front', name:'LEFT DISPLAY', side:'l' }),
-  mfcd({ id:'mfcdC', view:'front', name:'CENTER DISPLAY', side:'c' }),
-  mfcd({ id:'mfcdR', view:'front', name:'RIGHT DISPLAY', side:'r' }),
-  ufcp({ id:'ufcpG', view:'front', name:'UFCP' }),
-  status({ id:'statG', view:'front', name:'STATUS LIGHTS' }),
-  clock({ id:'clockG', view:'front', name:'CLOCK' }),
+  mfcd({ id: 'mfcdL', view, name: 'LEFT DISPLAY', side: 'l', art, face: 'left' }),
+  mfcd({ id: 'mfcdC', view, name: 'CENTER DISPLAY', side: 'c', art, face: 'center' }),
+  mfcd({ id: 'mfcdR', view, name: 'RIGHT DISPLAY', side: 'r', art, face: 'right' }),
+  ufcp({ id: 'ufcpG', view, name: 'UFCP', art, face: 'ufcp' }),
+  status({ id: 'statG', view, name: 'STATUS LIGHTS', art, face: 'status' }),
+  clock({ id: 'clockG', view, name: 'CLOCK', art, face: 'clock' }),
+  hns,
+  master({ id: 'masterW_front', view, deco: true, art }),
+  warnings({ id: 'warnP_front', view, deco: true, art }),
+  oxygen, lever, gearLts,
 ];
