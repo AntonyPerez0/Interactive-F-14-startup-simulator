@@ -1,5 +1,5 @@
 {
- "photo": "hud-1",
+ "photo": "hud-1", "quality": 74,
  "faces": {
   "chans": {"clean": [{"op": "clone", "mask": [{"rect": [670, 1016, 81, 41]}, {"rect": [1030, 1012, 79, 40]}], "from": [0, 0], "photo": "hud-dark", "feather": 0.6}]},
   "engW": {"clean": [{"op": "clone", "mask": [{"rect": [1246, 767, 35, 23]}, {"rect": [1320, 767, 47, 23]}, {"rect": [1246, 815, 34, 22]}, {"rect": [1318, 815, 32, 22]}], "from": [0, 0], "photo": "hud-dark", "feather": 0.6}]},
@@ -1738,7 +1738,26 @@
   }
  },
  "sprites": {
-  "land": {"photo": "hud-out", "mask": {"rect": [3, 3, 1394, 514]}, "feather": 0, "pivot": [700, 200]},
-  "sea": {"photo": "hud-out", "mask": {"rect": [3, 523, 1394, 514]}, "feather": 0, "pivot": [700, 720]}
+  "low": {"photo": "hud-low", "mask": {"rect": [8, 8, 1466, 881]}, "feather": 0, "matte": [0, 897], "pivot": [679.02, 150.31]},
+  "sky": {"photo": "hud-low", "mask": {"rect": [8, 1802, 100, 29]}, "feather": 0, "pivot": [54.63, 1829.66]},
+  "plain": {"photo": "hud-plain", "mask": {"rect": [8, 8, 1448, 759]}, "feather": 0, "matte": [0, 775], "pivot": [671.0, 178.0]},
+  "run": {"photo": "hud-run", "mask": {"rect": [8, 8, 1382, 780]}, "feather": 0, "matte": [0, 796], "pivot": [639.44, 144.8]},
+  "mid": {"photo": "hud-mid", "mask": {"rect": [8, 8, 1290, 594]}, "feather": 0, "matte": [0, 610], "pivot": [598.7, 37.04]},
+  "high": {"photo": "hud-high", "mask": {"rect": [8, 8, 1832, 361]}, "feather": 0, "matte": [0, 377], "pivot": [924.0, 92.0]},
+  "highSky": {"photo": "hud-high", "mask": {"rect": [8, 762, 738, 160]}, "feather": 0, "pivot": [377.15, 947.78]},
+  "highLow": {"photo": "hud-high", "mask": {"rect": [8, 938, 1193, 391]}, "feather": 0, "pivot": [604.32, 770.04]},
+  "sea": {"photo": "hud-sea", "mask": {"rect": [8, 8, 1873, 381]}, "feather": 0, "matte": [0, 397], "pivot": [8.0, 123.19]},
+  "seaSky": {"photo": "hud-sea", "mask": {"rect": [8, 802, 608, 202]}, "feather": 0, "pivot": [8.0, 1033.0]},
+  "seaLow": {"photo": "hud-sea", "mask": {"rect": [8, 1020, 1094, 420]}, "feather": 0, "pivot": [8.0, 880.41]},
+  "seaHi": {"photo": "hud-high-sea", "mask": {"rect": [8, 8, 973, 366]}, "feather": 0, "pivot": [8.0, 8.0]},
+  "ship": {"photo": "hud-ship", "mask": {"rect": [8, 8, 560, 720]}, "feather": 0, "matte": [0, 736], "pivot": [88.0, 148.8]},
+  "beside": {"photo": "hud-ship", "mask": {"rect": [8, 1480, 944, 432]}, "feather": 0, "matte": [0, 448], "pivot": [-184.0, 1448.0]},
+  "isle": {"photo": "hud-ship", "mask": {"rect": [8, 2376, 408, 309]}, "feather": 0, "matte": [0, 325], "pivot": [-396.0, 2548.0]},
+  "wall": {"photo": "hud-ship", "mask": {"rect": [8, 3026, 502, 953]}, "feather": 0, "matte": [0, 969], "pivot": [-217.79, 3286.35]},
+  "bogey": {"photo": "hud-ship", "mask": {"rect": [8, 4964, 194, 78]}, "feather": 0, "matte": [0, 94], "pivot": [105, 5010]},
+  "boom": {"photo": "hud-ship", "mask": {"rect": [8, 5152, 120, 160]}, "feather": 0, "matte": [0, 176], "pivot": [68, 5254]},
+  "smoke": {"photo": "hud-ship", "mask": {"rect": [8, 5504, 75, 273]}, "feather": 0, "matte": [0, 289], "pivot": [47.0, 5560.0]},
+  "deckhi": {"photo": "hud-deck", "mask": {"rect": [8, 8, 1334, 639]}, "feather": 0, "matte": [0, 655], "pivot": [656.0, -108.64]},
+  "decklo": {"photo": "hud-deck", "mask": {"rect": [8, 1318, 1215, 546]}, "feather": 0, "matte": [0, 562], "pivot": [569.1, 1303.12]}
  }
 }

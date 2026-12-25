@@ -409,7 +409,7 @@ export function createViews(sim, ac) {
       const waiting = sets.some(a => a.ready === null) || this.insts.some(it => !it.shown);
       world.classList.toggle('waiting', waiting);
       /* A photo just opened stays dark until its lights and needles are over it, or it would
-         flash every lamp that was lit the day it was taken. Not for long, on a slow line. */
+         show every lamp that was lit the day it was taken. Not for long, on a slow line. */
       if (this.opening && !this.building && (!blank && !waiting || performance.now() - this.openedAt > SLOW)) this.opening = false;
       world.classList.toggle('opening', !!this.opening);
       const lost = sets.some(a => a.ready === false);
