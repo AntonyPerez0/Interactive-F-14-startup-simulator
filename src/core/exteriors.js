@@ -28,4 +28,6 @@ export const EXTERIORS = {                       // whole paths: tools/bundle.py
            tall:'assets/ext/f4e-tall.jpg', band:'assets/ext/f4e-band.jpg' },
   mig21: { sky:'assets/ext/mig21-sky.jpg', near:'assets/ext/mig21-near.jpg',
            tall:'assets/ext/mig21-tall.jpg', band:'assets/ext/mig21-band.jpg' },
+  av8b:  { sky:'assets/ext/av8b-sky.jpg', near:'assets/ext/av8b-near.jpg',
+           tall:'assets/ext/av8b-tall.jpg', band:'assets/ext/av8b-band.jpg' },
 };

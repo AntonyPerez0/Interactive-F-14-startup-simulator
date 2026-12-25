@@ -124,13 +124,15 @@ export function mountInstrument(g, settled = () => {}) {
   const x0 = g.x, y0 = g.y;                 // where it was drawn for, whatever Calibrate does
 
   let key = null, scale = 0, at = 0, eased = null, words = null, saidAt = -Infinity, hitKey = null;
-  let broken = false, told = false;
+  let broken = false, told = false, shown = false;
   const sheet = sheetOf(g.art, () => { key = null; settled(); });
 
   const it = {
     node, g,
     get ready() { return sheet.ready; },
     get lost() { return broken || sheet.ready === false; },
+    /* been through a frame since its cut-outs came, or did not: what the photo shows is covered */
+    get shown() { return shown; },
     /* `seen` is the part of the photo on the screen, or nothing for all of it.
        With `wait` it leaves a picture it already has for a later frame. Returns
        how much it painted, in photo pixels. */
@@ -147,6 +149,7 @@ export function mountInstrument(g, settled = () => {}) {
         if (!told) { told = true; console.error('instrument ' + g.id + ':', e); }
       }
       node.classList.toggle('lost', it.lost);
+      shown = sheet.ready !== null;
       return done;
     },
     /* Give the canvas memory back. It is painted afresh if it is wanted again. */

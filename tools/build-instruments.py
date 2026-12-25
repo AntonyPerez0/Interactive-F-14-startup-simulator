@@ -17,6 +17,8 @@ Input   tools/instruments/<aircraft>/<area>.json
         "photo" can be given on any one of them instead. A sprite also takes
         cut, feather, gain, fill, alpha, text, from and flip, as a layer does in
         build-parts.py. A face takes "whole":S to bring a region along as it is.
+        "matte":[dx,dy] on a sprite: how solid it is lies in the same picture, in
+        grey, that far from it. "quality" for the area: that of the WebP, or 90.
         strip: {"s":"0123456789","cell":[w,h],"size":px,"color":[..],"bg":[..],
                 "wide":1,"bold":0,"lead":..}  one cell per character
 Output  assets/<aircraft>/inst-<area>-<hash>.webp
@@ -79,7 +81,9 @@ def area(ac, f):
         if 'strip' in e:
             sprites[name] = (strip(e['strip']), 0, 0), (0, 0)
         else:
-            p = cut(*P.pixels(e, get(e), ph))
+            rgb, a = P.pixels(e, get(e), ph)
+            if e.get('matte'): dx, dy = e['matte']; a = a * np.roll(get(e)[..., 1], (-dy, -dx), (0, 1)) / 255
+            p = cut(rgb, a)
             sprites[name] = p, e.get('pivot') or (p[1] + p[0].shape[1] / 2, p[2] + p[0].shape[0] / 2)
     return faces, sprites
 
@@ -100,7 +104,7 @@ def build(job):
         js, img, data = "export const art = { src:'', faces:{}, sprites:{} };\n", None, b''
     else:
         sheet, pos = P.pack(pieces)
-        buf = io.BytesIO(); Image.fromarray(sheet).save(buf, 'WEBP', quality=90, method=6, alpha_quality=95, exact=True)
+        buf = io.BytesIO(); Image.fromarray(sheet).save(buf, 'WEBP', quality=json.loads(f.read_text()).get('quality', 90), method=6, alpha_quality=95, exact=True)
         data = buf.getvalue()
         img = f'assets/{ac}/inst-{name}-{hashlib.sha256(sheet.tobytes()).hexdigest()[:8]}.webp'
         size = lambda i: [*pos[i], pieces[i].shape[1], pieces[i].shape[0]]

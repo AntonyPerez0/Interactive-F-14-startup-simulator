@@ -30,12 +30,15 @@ python3 tools/build-instruments.py --only f14b/engine                         # 
 python3 tools/build-instruments.py --check                                    # is anything stale?
 ```
 
-Two areas start from pictures that a script beside them draws, so run that first if you
+Three areas start from pictures that a script beside them draws, so run that first if you
 change it or the photo:
 
 - `f14b/flight-plates.py` makes `flight-*.png`: the compass card, Mach ring and attitude
   ball turn whole under fixed reflections, so their lettering is kept apart from the glass.
 - `f14b/labels-plates.py` makes `labels-*.png`: the photos without the red page buttons.
+- `av8b/hud-plates.py` makes `hud-low`, `-plain`, `-run`, `-mid`, `-high`, `-sea`, `-high-sea`, `-ship`, `-deck`: what is outside in
+  flight, cut from the pictures of Chuck's guide, whose pdf it is given. It writes the sprites of `av8b/hud.json` too.
+  Their `"matte":[dx,dy]` is where, in the same picture, a grey one says how solid they are; `"quality"` is the WebP's.
 
 The output, `assets/<aircraft>/inst-<area>-<hash>.webp` and `<area>.art.js`, is
 committed. Do not edit it. Run `python3 tools/build-sw.py` afterwards.
