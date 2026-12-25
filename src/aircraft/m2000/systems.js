@@ -35,6 +35,8 @@ const SCENE = { to: { kb: 2, fuel: 4010, wpd: 34, wpb: 262 }, lnd: { kb: 3, fuel
 export const height = S => Math.max(0, S.air.alt - S.air.ground);
 export const airborne = S => height(S) > 1;
 const onWheels = S => !airborne(S), standing = S => onWheels(S) && S.air.ias < 3;
+/* kt a second at most, on the wheels: at idle it only rolls to the runway */
+const push = S => S.sw.toeBrakes === 'held' || S.sw.parkBrake === 'up' ? 0 : S.sw.throttle === 'ab' ? 99 : S.sw.throttle === 'mil' ? 6 : S.air.ias < 20 ? 2 : 0;
 /* the wide wing holds the nose up long after the main wheels are down */
 export const noseUp = S => onWheels(S) && S.air.ias >= 60 && S.air.pitch > 3;
 export const adiSays = S => `${Math.abs(S.air.pitch).toFixed(0)}\u00b0 nose ${S.air.pitch < 0 ? 'down' : 'up'}, ` + (Math.abs(S.air.bank) < 1 ? 'wings level' : `${Math.abs(S.air.bank).toFixed(0)}\u00b0 ${S.air.bank < 0 ? 'left' : 'right'} bank`);
@@ -308,7 +310,7 @@ const LEVER = { off: 0, idle: 0, app: .6, cruise: .81, mil: 1, ab: 1 };
 export const sys = makeSystems({
   power: S => on(S, 'battSw') || E(S).gen,
   fuel: INSIDE + OUTSIDE,
-  air: { hdg: STAND, taxi: true },
+  air: { hdg: STAND, taxi: true, fuel: 'kg' },
   engines: [{
     key: 'E',
     crank: S => S.on.start,
@@ -507,7 +509,7 @@ export const sys = makeSystems({
     S.cooled = radarOn(S) ? 0 : Math.min(99, S.cooled + dt);
     S.reserve = toward(S.reserve, Math.max(epRuns(S) ? 210 : 0, S.hyd.b), 90 * dt);
     if (L.canopyLock === 'aft') S.canopy = toward(S.canopy, L.canopy === 'closed' ? 0 : 1, dt / 4);
-    S.ab = S.hyd.a > 100 ? toward(S.ab, L.airbrake === 'out' ? 1 : 0, dt / 2) : S.ab;
+    S.ab = S.hyd.a > 100 ? toward(S.ab, L.airbrake === 'out' ? 1 : 0, dt / 4) : S.ab;
     if (L.affDetot !== 'rest' && S.power) S.detot = clamp(S.detot + (L.affDetot === 'plus' ? 1 : -1) * 260 * real, 0, L.affDetot === 'plus' ? Math.max(S.detot, sheet(S)) : 9990);
     if (S.tm.cold.ok && !S.told) { S.told = true; sim.emit(pressure(S) ? 'The red light stays: the oil is still cold. Take the stick all the way round first.' : 'The red light stays: there is no hydraulic pressure.', 'warn'); }
     if (!S.tm.cold.t) S.told = false;
@@ -518,6 +520,7 @@ export const sys = makeSystems({
       if (say) sim.emit(say, 'warn');
     }
     /* ---------- flying ---------- */
+    if (onWheels(S) && a.ias > S.v0) a.ias = Math.min(a.ias, S.v0 + push(S) * dt);                    // it does not run away from its brakes, nor from a throttle pulled back
     if (dt > 0) { S.jx += ((a.ias - S.v0) / dt / 19.3 - S.jx) * Math.min(1, 2.5 * dt); S.v0 = a.ias; if (Math.abs(S.jx) < .004) S.jx = 0; }
     if (airborne(S) && S.gear === 1 && a.aoa > 11) S.trim = 2;                // you trimmed it to 14 degrees
     if (airborne(S) && S.gear < 1) S.trim = 0;
@@ -530,7 +533,7 @@ export const sys = makeSystems({
     if (!S.bogey && airborne(S)) S.bogey = a.scene === 'mag' ? { rng: 3.5, brg: a.hdg + 13, alt: a.alt + 340, hdg: a.hdg + 13, mach: .6 } : a.scene === 's530' ? { rng: 53, brg: a.hdg - 6, alt: 22100, hdg: 297, mach: .9 } : null;
     const b = S.bogey;
     if (b) {
-      const far = a.scene === 'mag' ? sees(S) || S.fly ? 1.6 : 2.4 : S.fly ? 5 : !S.lock ? 41 : !S.iff.done ? 29 : !inRing(S) ? 18 : 9.5;      // no nearer than this until you are ready for him
+      const far = a.scene === 'mag' ? sees(S) || S.fly ? 1.6 : 2.4 : S.fly ? 5 : !S.lock ? 41 : inRing(S) ? 9.5 : S.iff.done ? 18 : 29;      // no nearer than this until you are ready for him
       const v = a.scene === 'mag' ? .05 : .318;
       if (!S.gone) b.rng = Math.max(Math.min(b.rng, far), b.rng - v * clamp((b.rng - far) / 1.5, 0, 1) * dt);
       if (a.scene === 's530') S.closing = 1145;

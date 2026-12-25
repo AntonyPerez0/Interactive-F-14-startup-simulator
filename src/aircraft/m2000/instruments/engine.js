@@ -43,7 +43,10 @@ const n1 = { ...dialN, data: S => ({ ...dialN.data(S), n: r1(clamp(own.n1(S), 0,
   draw(c, d, A) {
     A.face('n1');
     const one = d.n % 10, ten = Math.floor(d.n / 10) + clamp(one - 9, 0, 1);
-    wheel(c, ten, 877.7, 358.8, k => k < 0 ? '9' : String(k), [860.5, 341.6, 26.4, 36.2]); wheel(c, one, 898.2, 358.6, k => String((k + 10) % 10), [888.6, 338.4, 26, 41.6], true);
+    wheel(c, ten, 877.7, 358.8, k => String((k + 11) % 11), [860.5, 341.6, 26.4, 36.2]); wheel(c, one, 898.2, 358.6, k => String((k + 10) % 10), [888.6, 338.4, 26, 41.6], true);
+    /* its tail, as black as the dial, with a small ring at the end */
+    c.save(); c.translate(...NC); c.rotate((d.a0 + 180) * RAD); c.lineCap = 'round'; c.strokeStyle = 'rgba(30,30,29,.6)'; c.lineWidth = 2.8; path(c, [[0, -6], [0, -21]]); c.stroke(); c.strokeStyle = 'rgba(120,119,114,.5)'; c.lineWidth = .8; path(c, [[1.2, -6], [1.5, -20]]); c.stroke();
+    c.beginPath(); c.arc(0, -25, 3.6, 0, 7); c.fillStyle = 'rgba(32,32,31,.7)'; c.fill(); c.strokeStyle = 'rgba(104,103,99,.55)'; c.stroke(); c.restore();
     A.put('n1', { rot: d.a0 - angle([838.6, 264.2], NC) });
   },
   read: S => own.n1(S).toFixed(0) + ' %' };
@@ -66,25 +69,25 @@ const bars = { id: 'bars_engine', view, kind: 'inst', deco: true, name: 'FEEDER 
   read: () => '' };
 
 /* ---------------- the HSI ----------------
-   The card is flat and a little askew in this photo: DIAL lays a circle of radius 1 into it. The thin needle keeps to north on the card in
+   The card is flat and a little askew in this photo: DIAL lays a circle of radius 1 into it, and the needles and the cup of the mode knob are measured on page 33 in that circle. The thin needle keeps to north on the card in
    every picture of the guide, and lies across while the INS has nothing to say (as in `main`); the wide one shows the way to the next point. The top of the dial lies in shadow, and that is laid on last */
 const DIAL = [134.31, -1.73, -1.73, 128.75, 575.12, 617.14], NORTH = 5, turn = v => ({ x: r3(Math.cos(v * RAD)), y: r3(Math.sin(v * RAD)) }), back = (x, y) => Math.atan2(y, x) / RAD;
-const MODES = { cvnav: [507.7, 670.4], nav: [533, 688], tac: [560.5, 697], vad: [592, 695], rho: [616.5, 685], theta: [640.7, 664.8], tel: [656, 639.6] }, MID = [575.4, 617.4];
-const hsi = { id: 'hsi_engine', view, kind: 'inst', deco: true, name: 'HSI', x: 434, y: 480, w: 284, h: 272, art,
-  data: S => { const { card, brg, dist, flag } = own.hsiPicture(S), a = turn(card), b = turn(brg - card), t = turn(own.navOk(S) ? -card : 90); return { cx: a.x, cy: a.y, bx: b.x, by: b.y, tx: t.x, ty: t.y, dist, flag, mode: S.sw.hsiMode }; }, smooth: { cx: 6, cy: 6, bx: 5, by: 5, tx: 6, ty: 6 },
+const MODES = { cvnav: 230.7, nav: 209.4, tac: 189.2, vad: 167.6, rho: 149.4, theta: 127.4, tel: 106.8 };                                   // from the top, to the marks
+const hsi = { id: 'hsi_engine', view, kind: 'inst', deco: true, name: 'HSI', x: 434, y: 480, w: 312, h: 306, art,
+  data: S => { const { card, brg, dist, flag } = own.hsiPicture(S), a = turn(card), b = turn(brg - card), t = turn(own.navOk(S) ? -card : 90); return { cx: a.x, cy: a.y, bx: b.x, by: b.y, tx: t.x, ty: t.y, dist, flag, m: MODES[S.sw.hsiMode] ?? MODES.nav }; }, smooth: { cx: 6, cy: 6, bx: 5, by: 5, tx: 6, ty: 6, m: 12 },
   draw(c, d, A) {
     A.face('hsi');
-    /* which source is chosen: a cup that turns inside the dial */
-    c.save(); c.translate(...MID); c.rotate((angle(MODES[d.mode], MID) - angle(MODES.nav, MID)) * RAD); c.translate(-MID[0], -MID[1]); c.strokeStyle = INK; c.lineCap = 'butt'; c.lineJoin = 'round';
-    c.lineWidth = 2.7; c.beginPath(); c.moveTo(531.5, 667.4); c.bezierCurveTo(532, 677, 538, 683, 546, 682.6); c.bezierCurveTo(552, 682.2, 555, 678.6, 561.4, 677.6); c.stroke(); c.lineWidth = 4.4; path(c, [[538.6, 680.6], [530.6, 693.2]]); c.stroke(); c.restore();
     if (d.flag) for (const P of [[[601.6, 614.4], [630.2, 613.4], [630.4, 629.2], [601.8, 630.2]], [[559.4, 641.4], [591.2, 640.4], [591.2, 656.2], [559.4, 657.2]]]) { area(c, 'rgb(206,72,42)', P); area(c, 'rgba(70,14,6,.5)', [P[0], P[1], [P[1][0], P[1][1] + 1.1], [P[0][0], P[0][1] + 1.1]]); }
     const lie = f => { c.save(); c.translate(DIAL[4], DIAL[5]); c.transform(DIAL[0], DIAL[1], DIAL[2], DIAL[3], 0, 0); f(); c.restore(); }, hdg = back(d.cx, d.cy);
     lie(() => { c.scale(1 / 268, 1 / 268); A.put('card', { rot: -hdg - NORTH, dx: -300, dy: -300 }); });
-    [...d.dist].forEach((t, i) => counter(c, t, [523.4 + i * 34, 565.2 - i * 1.1], [523.4 + i * 34, 565.2 - i * 1.1], 13.6, 24.2, { ink: INK, thick: 3.2 }));
+    /* which source is chosen: a cup round its name, open to the middle, and a stroke from it to the mark */
+    lie(() => { c.rotate(d.m * RAD); c.strokeStyle = INK; c.lineCap = 'butt'; c.lineWidth = .021; c.beginPath(); c.arc(0, -.499, .081, Math.PI, Math.PI * 2); c.stroke(); c.lineWidth = .031; path(c, [[0, -.575], [0, -.682]]); c.stroke(); });
+    [...d.dist].forEach((t, i) => counter(c, t, [522.4 + i * 34.1, 566 - i * 1], [522.4 + i * 34.1, 566 - i * 1], 13.4, 24.6, { ink: INK, thick: 3.4 }));
     c.lineCap = 'butt'; c.lineJoin = 'miter'; c.strokeStyle = c.fillStyle = INK;
-    lie(() => { c.rotate(back(d.tx, d.ty) * RAD); c.lineWidth = .026; path(c, [[0, .885], [0, -.72]]); c.stroke(); area(c, INK, [[-.037, -.705], [.037, -.705], [0, -.84]]); });
-    lie(() => { c.rotate(back(d.bx, d.by) * RAD); c.lineWidth = .0185; c.beginPath(); c.moveTo(-.066, .67); c.lineTo(-.066, -.6); c.bezierCurveTo(-.062, -.68, .062, -.68, .066, -.6); c.lineTo(.066, .67); c.stroke(); path(c, [[-.112, -.69], [.112, -.69], [0, -.84]]); c.closePath(); c.stroke(); });
+    lie(() => { c.rotate(back(d.tx, d.ty) * RAD); c.lineWidth = .024; path(c, [[0, .89], [0, -.72]]); c.stroke(); area(c, INK, [[-.038, -.712], [.038, -.712], [0, -.866]]); });
+    lie(() => { c.rotate(back(d.bx, d.by) * RAD); c.lineWidth = .0155; c.beginPath(); c.moveTo(-.077, .682); c.lineTo(-.077, -.68); c.quadraticCurveTo(-.07, -.727, -.03, -.727); c.lineTo(.03, -.727); c.quadraticCurveTo(.07, -.727, .077, -.68); c.lineTo(.077, .682); c.stroke(); path(c, [[-.12, -.727], [.12, -.727], [0, -.871]]); c.closePath(); c.stroke(); c.lineWidth = .0165; path(c, [[0, .691], [0, .884]]); c.stroke(); });
     A.put('hub'); A.put('shade'); A.put('lubber');
+    if (Math.abs(d.m - MODES.nav) > .2) A.put('modeK', { rot: MODES.nav - d.m });          // the knob itself, photographed at NAV
   },
   read: () => '' };
 
@@ -96,7 +99,12 @@ const switches = { id: 'sw_engine', view, kind: 'inst', deco: true, name: 'SWITC
 const missile = { id: 'missileSel_engine', view, kind: 'inst', deco: true, name: 'MISSILE SWITCH', x: 438, y: 818, w: 54, h: 54, art,
   data: ({ sw }) => ({ m: sw.missileSel }), draw(c, d, A) { if (d.m !== 'auto') A.face(d.m === 'g' ? 'misG' : 'misD'); }, read: () => '' };
 
+/* ---------------- what is outside ---------------- the photo is over fields and a lake. On its wheels the jet stands on concrete: that of page 73, laid out flat and seen from here */
+const apron = { id: 'apron_engine', view, kind: 'inst', deco: true, name: 'OUTSIDE', x: 964, y: 0, w: 956, h: 930, art,
+  data: S => ({ on: own.airborne(S) ? 0 : 1 }), draw(c, d, A) { if (d.on) A.face('apron'); }, read: S => own.airborne(S) ? 'fields and a lake' : 'concrete' };
+
 export const gauges = [
+  apron,
   rwr({ id: 'rwr', view, name: 'RADAR WARNING', art, face: 'rwr' }),
   engLts({ id: 'engLts', view, name: 'PC AND DEMAR', art, face: 'pc' }),
   n1, tt7,

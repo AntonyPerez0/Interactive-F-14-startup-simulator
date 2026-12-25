@@ -17,9 +17,12 @@ const as = (id, name, [x, y, w, h], put) => ({ id: id + '_ins', view, kind: 'ins
   data: S => ({ at: S.sw[id] }), draw(c, d, A) { if (put[d.at]) A.put(put[d.at]); } });
 const lamps = { id: 'lamps_ins', view, kind: 'inst', deco: true, name: 'C AND F LAMPS', x: 900, y: 578, w: 142, h: 136, art,
   data: S => ({ on: S.power ? 1 : 0 }), draw(c, d, A) { if (!d.on) A.put('lampsOff'); } };
+/* the lower corner of the keypad's VAL is all that shows of it here, at the upper edge */
+const val = { id: 'val_ins', view, kind: 'inst', deco: true, name: 'VAL KEY', x: 316, y: 0, w: 30, h: 12, art,
+  data: S => ({ on: S.power ? 1 : 0 }), draw(c, d, A) { if (!d.on) A.put('valOff'); } };
 
 export const gauges = [
-  lamps,
+  lamps, val,
   set('ewMode', 'MODES KNOB', 'normal', [390, 122, 124, 120]),
   set('jammerSw', 'BR SWITCH', 'on', [482, 109, 78, 82]), set('rwrSw', 'DA SWITCH', 'on', [515, 84, 80, 80]),
   set('mlwsSw', 'D2M SWITCH', 'on', [551, 52, 82, 86]), set('decoyMode', 'LL SWITCH', 'sa', [586, 29, 80, 84]),

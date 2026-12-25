@@ -1,28 +1,6 @@
 {
  "photo": "ftop-1",
  "faces": {
-  "vth": {
-   "clean": [
-    {
-     "op": "clone",
-     "mask": {
-      "rect": [
-       858,
-       62,
-       122,
-       32,
-       6
-      ]
-     },
-     "from": [
-      0,
-      0
-     ],
-     "photo": "ftop-clean",
-     "feather": 2
-    }
-   ]
-  },
   "n": {
    "clean": [
     {

@@ -34,7 +34,7 @@ sim.on((m, k) => toast(m, k));
 /* ---------------- chrome built from the aircraft ---------------- */
 let crew = ac.views[0].crew;
 
-document.querySelector('[data-brand]').textContent = /\d/.test(ac.name.split(' ')[0]) ? ac.name.split(' ')[0] : ac.name;
+document.querySelector('[data-brand]').textContent = ac.short || (/\d/.test(ac.name.split(' ')[0]) ? ac.name.split(' ')[0] : ac.name);
 
 /* A new photo starts framed whole. The pan and zoom left over from the last one
    mean nothing on it. */

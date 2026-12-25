@@ -1,6 +1,6 @@
 /* Written by tools/build-instruments.py. Do not edit. */
 export const art = {
-  src:'assets/m2000/inst-ins-d2fe00a3.webp',
+  src:'assets/m2000/inst-ins-3a552448.webp',
   faces:{
   },
   sprites:{
@@ -32,5 +32,6 @@ export const art = {
     decoyProg_9: [0, 189, 99, 77, 650, 0, 699.5, 38.5],
     decoyProg_10: [100, 189, 95, 77, 648, 0, 695.5, 38.5],
     decoyProg_a: [909, 189, 114, 67, 635, 0, 692.0, 33.5],
+    valOff: [516, 267, 27, 11, 318, 0, 331.5, 5.5],
   },
 };

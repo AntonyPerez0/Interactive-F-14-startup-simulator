@@ -2,13 +2,14 @@
    MIRAGE 2000C · HUD PANEL (the photo `ftop`)
    The attitude ball, and round it only for show the climb, N, Tt7, the tops of airspeed, altimeter,
    standby horizon and HSI, and what glows: radio, radar warning, PC, fuel flow. The photo was taken
-   in a left turn at 19,600 ft. Its faces were made clean with other pictures of the same panel
+   in a right bank at 19,600 ft. Its faces were made clean with other pictures of the same panel
    (guide pages 38, 72, 74 and 84), brought into line with this one: tools/photos/m2000/ftop-*.jpg.
    ============================================================ */
 import { art } from './ftop.art.js';
 import { aoaStrip, panneLts, repeater, rwr, engLts, fuelFlow, fuelPanel, counter } from './glass.js';
 import { angleOf } from '../../kit/dials.js';
 import * as own from '../systems.js';
+import { lookout } from './hud.js';
 
 const RAD = Math.PI / 180, WHITE = '#dcdcd4', r1 = v => Math.round(v * 10) / 10 || 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -63,7 +64,7 @@ function sphere(pitch, bank, hdg) {
   const B = BALL;
   return (lat, lon) => {
     const f = lat * .9 * RAD, l = (lon - hdg) * RAD; let x = Math.cos(f) * Math.sin(l), y = Math.sin(f), z = Math.cos(f) * Math.cos(l);
-    [y, z] = turn(y, z, pitch * .9); [x, y] = turn(x, y, -bank); [z, x] = turn(z, x, B.side); [y, z] = turn(y, z, B.from);
+    [y, z] = turn(y, z, pitch * .9); [x, y] = turn(x, y, bank); [z, x] = turn(z, x, B.side); [y, z] = turn(y, z, B.from);
     const k = B.r * (1 - 1 / B.far) / (1 - z / B.far); return [B.x + x * k, B.y - y * k, z];
   };
 }
@@ -121,7 +122,7 @@ const adi = g => inst({ ...g, x: 552, y: 748, w: 226, h: 210,
       area(k, 'rgb(172,175,175)', [616.2, 840.7], [646.4, 841.9], [646.4, 847.4], [616.2, 846.2]); area(k, 'rgb(152,155,158)', [682.4, 841.6], [714.8, 839.6], [714.8, 845], [682.4, 847]);
       k.fillStyle = 'rgb(180,184,186)'; k.beginPath(); k.arc(664.3, 844.2, 2.7, 0, 7); k.fill();
       /* the triangle on the roll ring, over its scale */
-      k.save(); k.translate(664, 840); k.scale(1, .92); k.rotate((d.b + 6.9) * RAD); k.scale(1, 1 / .92); k.translate(-664, -840);
+      k.save(); k.translate(664, 840); k.scale(1, .92); k.rotate((6.9 - d.b) * RAD); k.scale(1, 1 / .92); k.translate(-664, -840);
       area(k, 'rgb(176,178,176)', [664.6, 899.6], [679, 898], [675, 914.4], [674.8, 918.2], [673.2, 918.4], [672.4, 914.6]); k.restore();
     });
   },
@@ -160,13 +161,14 @@ const asi = inst({ id: 'asi_ftop', name: 'AIRSPEED', deco: true, x: 236, y: 990,
   data: S => ({ a: angleOf(KT, clamp(S.air.ias, 0, 800)) }), smooth: { a: 5 },
   draw(c, d, A) { A.face('asi'); soften(c, 236, 990, 162, 90, k => spear(k, 316.5, 1069, .945, d.a, [[-9.5, 2.3], [35.5, 2.3], [37.5, 0]], [[45, 1.6], [49, 3.3], [59, 3], [66, 1.2], [73, .5]])); } });
 const alt = inst({ id: 'alt_ftop', name: 'ALTIMETER', deco: true, x: 434, y: 990, w: 158, h: 90,
-  data: S => { const f = Math.max(0, S.air.alt); return { h: Math.floor(f / 100) % 10, k: Math.floor(f / 1000) % 10, t: Math.floor(f / 10000), s: Math.round(Math.sin(f * .36 * RAD) * 500) / 500, c: Math.round(Math.cos(f * .36 * RAD) * 500) / 500 }; }, smooth: { s: 8, c: 8 },
+  data: S => { const f = Math.max(0, S.air.alt); return { h: Math.round(f % 1000 / 8) / 25, k: Math.floor(f / 1000) % 10, t: Math.floor(f / 10000), s: Math.round(Math.sin(f * .36 * RAD) * 500) / 500, c: Math.round(Math.cos(f * .36 * RAD) * 500) / 500 }; }, smooth: { s: 8, c: 8 },
   draw(c, d, A) {
     A.face('alt');
     const o = { ink: WHITE, thick: 2.05 };
     soften(c, 464, 1032, 70, 34, c => { if (d.t) counter(c, String(d.t), [474.6, 1045.8], [474.6, 1045.8], 9, 15, o);
     else { c.save(); c.beginPath(); c.rect(470, 1038, 10.4, 17.6); c.clip(); for (let i = -1; i < 4; i++) line(c, WHITE, 3, [467, 1048 + i * 7.6], [484, 1031 + i * 7.6]); c.restore(); }
-    counter(c, String(d.k), [495, 1047.4], [495, 1047.4], 10.6, 15.6, o); counter(c, String(d.h), [523, 1045.9], [523, 1045.9], 8.8, 15, { ink: WHITE, thick: 1.8 }); });
+    counter(c, String(d.k), [495, 1047.4], [495, 1047.4], 10.6, 15.6, o); 
+    c.save(); c.beginPath(); c.rect(516.8, 1034.4, 12.6, 27.6); c.clip(); for (let i = Math.floor(d.h) - 1; i <= Math.floor(d.h) + 2; i++) counter(c, String((i + 5) % 5 * 2), [523, 1045.9 + (d.h - i) * 21.4], [523, 1045.9 + (d.h - i) * 21.4], 8.8, 15, { ink: WHITE, thick: 1.8 }); c.restore(); });      // the hundreds: only the even ones, the higher above
     let a = Math.atan2(d.s, d.c) / RAD; if (a < 0) a += 360; const v = angleOf(FT, a / .36);
     soften(c, 434, 990, 158, 90, k => spear(k, 509.8, 1064.2, .95, v, [[35.5, 1.4], [37, 2.6], [50, 2.9], [57, 1.5], [64, .4]]));
   } });
@@ -177,7 +179,7 @@ const sadi = inst({ id: 'sadi_ftop', name: 'STANDBY HORIZON', deco: true, x: 620
     A.face('sadi');
     soften(c, 620, 988, 160, 92, k => {
       const X = 698.6, Y = 1060.6, U = 1.76;
-      k.save(); k.beginPath(); k.ellipse(698.5, 1064, 65, 68, 0, 0, 7); k.clip(); k.translate(X, Y); k.rotate((d.b - .9) * RAD);
+      k.save(); k.beginPath(); k.ellipse(698.5, 1064, 65, 68, 0, 0, 7); k.clip(); k.translate(X, Y); k.rotate((-d.b - .9) * RAD);
       const sky = k.createLinearGradient(0, -65, 0, -36); sky.addColorStop(0, 'rgb(94,113,122)'); sky.addColorStop(1, 'rgb(101,119,127)'); k.fillStyle = sky; k.fillRect(-49, -90, 98, 91);
       k.beginPath(); k.rect(-49, -42.5, 98, 90); k.clip();
       const h = d.p * U, g = k.createLinearGradient(0, -42.5, 0, 6); [[0, 'rgb(136,148,152)'], [.3, 'rgb(121,136,143)'], [1, 'rgb(94,113,124)']].forEach(([p, i]) => g.addColorStop(p, i)); k.fillStyle = g; k.fillRect(-49, -42.5, 98, 90);
@@ -195,9 +197,9 @@ const sadi = inst({ id: 'sadi_ftop', name: 'STANDBY HORIZON', deco: true, x: 620
       }
     });
   } });
-/* the HSI, its upper half: a card with the heading, a wide needle and a thin one, four wheels, and red flags */
+/* the HSI, its upper half: a card with the heading, a wide needle to the next point and a thin one that keeps to north (across, while the INS has nothing to say), four wheels, and red flags */
 const hsi = inst({ id: 'hsi_ftop', name: 'HSI', deco: true, x: 1318, y: 950, w: 218, h: 130,
-  data: S => { const h = own.hsiPicture(S), v = a => [Math.round(Math.sin(a * RAD) * 2e3) / 2e3, Math.round(Math.cos(a * RAD) * 2e3) / 2e3], [cs, cc] = v(h.card), [bs, bc] = v(h.brg - h.card); return { cs, cc, bs, bc, t: h.dist, f: h.flag }; }, smooth: { cs: 6, cc: 6, bs: 6, bc: 6 },
+  data: S => { const h = own.hsiPicture(S), v = a => [Math.round(Math.sin(a * RAD) * 2e3) / 2e3, Math.round(Math.cos(a * RAD) * 2e3) / 2e3], [cs, cc] = v(h.card), [bs, bc] = v(h.brg - h.card), [ns, nc] = v(own.navOk(S) ? -h.card : 90); return { cs, cc, bs, bc, ns, nc, t: h.dist, f: h.flag }; }, smooth: { cs: 6, cc: 6, bs: 6, bc: 6, ns: 6, nc: 6 },
   draw(c, d, A) {
     const X = 1426.4, Y = 1058.6, card = Math.atan2(d.cs, d.cc) / RAD, brg = Math.atan2(d.bs, d.bc) / RAD, ink = 'rgb(205,206,198)';
     A.face('hsi');
@@ -207,23 +209,27 @@ const hsi = inst({ id: 'hsi_ftop', name: 'HSI', deco: true, x: 1318, y: 950, w: 
       line(k, ink, 1.7, [1367.6, 1038.2], [1439, 1037.2]); k.fillStyle = ink; k.beginPath(); k.arc(1442.6, 1034, 1.9, 0, 7); k.fill();
       k.save(); k.translate(X, Y); k.scale(1, .985); k.lineCap = 'butt'; k.lineJoin = 'round';
       for (let a = 0; a < 360; a += 5) { const t = (a - card) * RAD, s = Math.sin(t), q = -Math.cos(t), n = a % 10 ? 86.4 : 80.8; if (q > .32) continue; line(k, ink, a % 10 ? 1.3 : 1.65, [s * n, q * n], [s * 96.6, q * 96.6]);
-        if (a % 30 === 0) { k.save(); k.rotate(t); k.translate(0, -71.6); k.lineCap = 'round'; k.lineWidth = 1.9; k.strokeStyle = ink; for (const T of strokes(NAME(a / 10), 7.4, 11, 3)) { path(k, T, false); k.stroke(); } k.restore(); } }
-      k.rotate(brg * RAD); k.lineJoin = 'miter';
-      line(k, '#e2e2da', 2.6, [0, -7.5], [0, -84]); line(k, '#e2e2da', 2.6, [0, 7.5], [0, 84]); area(k, '#e2e2da', [-3.4, -72], [0, -86], [3.4, -72]);
+        if (a % 30 === 0) { k.save(); k.rotate(t); k.translate(0, -71.6); k.lineCap = 'round'; k.lineWidth = 1.9; k.strokeStyle = ink; for (const T of strokes(a ? String(a / 10) : 'N', 7.4, 11, 3)) { path(k, T, false); k.stroke(); } k.restore(); } }
+      k.lineJoin = 'miter'; k.save(); k.rotate(Math.atan2(d.ns, d.nc));
+      line(k, '#e2e2da', 2.6, [0, -7.5], [0, -84]); line(k, '#e2e2da', 2.6, [0, 7.5], [0, 84]); area(k, '#e2e2da', [-3.4, -72], [0, -86], [3.4, -72]); k.restore(); k.rotate(brg * RAD);
       line(k, '#d6d6ce', 1.5, [-8, 90], [-8, -66]); line(k, '#d6d6ce', 1.5, [8, 90], [8, -66]); path(k, [[-10.4, -66.6], [0, -81], [10.4, -66.6]]); k.lineWidth = 1.7; k.stroke();
       k.restore();
     });
   } });
-/* the foot of the HUD, over the box: its glass is empty down here */
-const vth = inst({ id: 'vth_ftop', name: 'HUD', deco: true, x: 856, y: 60, w: 126, h: 36, data: () => ({}), draw(c, d, A) { A.face('vth'); } });
 /* the two BINGO drums, turned in the engine photo; here they stand at 28 */
 const bingo = inst({ id: 'bingo_ftop', name: 'BINGO', deco: true, x: 1758, y: 930, w: 58, h: 34, data: S => ({ b: S.sw.bingoSel }), draw(c, d, A) { if (d.b === '28') return; A.face('d1'); A.face(d.b === '10' ? 'd0' : 'd2'); } });
 
 const deco = { view: 'ftop', deco: true, art };
+/* what is outside, over the coaming, past the bracket and through the glass of the HUD: what that looks out on (hud.js), from where this photo was taken. The outlines are those of the frame in the photo */
+const PANES = [[[821,0], [821,99], [822,100], [828,100], [829,101], [832,100], [974,100], [976,102], [983,102], [984,101], [987,101], [988,102], [1039,102], [1040,101], [1063,102], [1064,101], [1067,101], [1069,98], [1069,72], [1072,65], [1072,48], [1080,36], [1080,34], [1083,31], [1085,25], [1091,20], [1091,16], [1093,11], [1098,8], [1102,8], [1103,9], [1109,9], [1110,8], [1119,8], [1120,9], [1150,9], [1151,10], [1175,10], [1176,9], [1197,10], [1199,12], [1199,15], [1202,17], [1202,49], [1203,50], [1203,71], [1204,72], [1204,95], [1205,96], [1205,99], [1208,101], [1239,102], [1245,98], [1253,96], [1256,94], [1259,94], [1268,91], [1284,91], [1285,90], [1284,0]], [[300,551], [297,550], [288,556], [286,559], [282,561], [278,565], [277,569], [278,570], [284,569], [286,566], [300,553]], [[457,447], [454,444], [441,444], [437,440], [434,440], [367,506], [366,508], [366,517], [369,521], [371,521], [375,525], [379,525], [392,512], [402,511], [413,501], [420,500], [429,503], [436,501], [440,498], [447,490], [449,484], [449,474], [447,470], [447,467], [451,463], [451,461], [449,459], [449,456], [457,449]], [[492,363], [489,362], [476,371], [462,386], [462,388], [463,389], [469,388], [472,384], [492,365]], [[1365,0], [1365,7], [1366,8], [1366,48], [1367,49], [1368,100], [1369,101], [1388,101], [1389,102], [1392,101], [1460,101], [1467,103], [1470,102], [1481,102], [1483,105], [1482,111], [1483,112], [1483,138], [1484,139], [1512,139], [1514,141], [1517,141], [1519,139], [1541,139], [1543,141], [1550,141], [1553,146], [1553,213], [1549,219], [1547,219], [1543,222], [1541,222], [1535,225], [1532,228], [1529,228], [1527,230], [1521,232], [1517,236], [1515,236], [1513,238], [1510,238], [1499,244], [1499,247], [1595,341], [1623,370], [1649,394], [1696,442], [1710,454], [1741,486], [1779,522], [1834,578], [1920,660], [1920,0]], [[786,0], [0,0], [0,941], [49,894], [50,892], [54,889], [54,887], [57,886], [63,878], [65,878], [157,787], [156,781], [183,753], [182,749], [165,731], [166,725], [173,718], [178,715], [181,715], [201,733], [204,733], [324,615], [324,612], [318,605], [320,598], [324,594], [328,595], [333,600], [338,601], [349,591], [350,585], [333,567], [329,564], [327,564], [292,598], [280,600], [276,602], [272,602], [268,604], [255,606], [254,607], [251,607], [242,610], [238,610], [233,612], [231,612], [224,605], [224,602], [230,591], [232,590], [239,582], [246,577], [257,565], [304,519], [338,516], [431,424], [431,422], [418,409], [418,407], [421,404], [423,404], [428,398], [431,397], [432,394], [436,390], [438,390], [444,384], [451,379], [454,375], [458,373], [459,371], [467,364], [467,362], [472,357], [475,352], [495,333], [499,331], [506,325], [511,325], [541,336], [550,344], [550,345], [536,358], [487,408], [487,414], [488,416], [506,434], [508,434], [516,426], [516,424], [508,415], [508,413], [512,410], [514,407], [519,407], [525,413], [530,412], [582,362], [600,343], [607,338], [613,338], [757,196], [760,201], [760,204], [765,218], [766,225], [768,229], [768,232], [770,236], [770,239], [772,243], [772,246], [774,250], [778,267], [784,283], [784,286], [786,289], [789,288], [789,262], [787,256], [785,238], [783,235], [780,235], [779,234], [779,231], [777,226], [778,223], [778,193], [777,192], [778,179], [779,178], [783,178], [785,175], [785,157], [786,156], [786,150], [788,148], [788,144], [786,142], [786,65], [788,63], [788,56], [787,55], [787,32], [786,31]], [[999,125], [1002,122], [1008,120], [1018,121], [1026,127], [1026,134], [1021,139], [1013,140.5], [1005,139], [1000,134]]];
+const land = lookout({ id: 'outside_ftop', view: 'ftop', cam: [960, 540, 1833, 10.4], windows: PANES, box: [0, 0, 1920, 944],
+  over: { data: () => ({}), draw(c) { c.save(); c.globalCompositeOperation = 'multiply'; path(c, PANES[0]); c.fillStyle = 'rgb(201,208,221)'; c.fill(); c.restore(); } } });
+
 export const gauges = [
+  land,
   aoaStrip({ id: 'aoaG', view: 'ftop', name: 'ANGLE OF ATTACK' }),
   adi({ id: 'adi', name: 'MAIN HORIZON' }),
   panneLts({ ...deco, id: 'panne_ftop' }), repeater({ ...deco, id: 'repeater_ftop', face: 'radio' }), rwr({ ...deco, id: 'rwr_ftop', face: 'rwr' }),
   engLts({ ...deco, id: 'engLts_ftop', face: 'pc' }), fuelFlow({ ...deco, id: 'ff_ftop', face: 'ff' }), fuelPanel({ ...deco, id: 'fuelQ_ftop', face: 'fuel' }),
-  n1, tt7, vsi, asi, alt, sadi, hsi, bingo, vth,
+  n1, tt7, vsi, asi, alt, sadi, hsi, bingo,
 ];

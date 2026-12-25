@@ -110,9 +110,9 @@ From Chuck's DCS AV-8B guide, Parts 3 to 7 and 10.
 |---|---|---|---|
 | startup | Pilot | Cold start | 60 |
 | takeoff | Pilot | Taxi and takeoff | 21 |
-| landing | Pilot | Landing · overhead | 28 |
+| landing | Pilot | Landing · overhead | 29 |
 | combat | Pilot | Magic II | 12 |
-| combat | Pilot | Super 530D | 23 |
+| combat | Pilot | Super 530D | 24 |
 | shutdown | Pilot | Shutdown | 17 |
 
 From Chuck's DCS Mirage 2000C guide, Parts 3 to 9 and 13.

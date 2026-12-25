@@ -54,12 +54,12 @@ const hsi = deco({ id: 'hsi_caut', name: 'HSI', x: 0, y: 0, w: 188, h: 184, smoo
 const pad = pcn({ id: 'pcn_caut', view, deco: true, art, face: 'pcn' });
 const keypad = { ...pad, draw(c, d, A) { if (!d.keys) A.put('keysDark'); pad.draw(c, d, A); } };
 
-/* ---------------- worked in other pictures ---------------- `home` is what this photo has */
-const as = (id, name, home, [x, y, w, h]) => deco({ id: id + '_caut', name, x, y, w, h, data: S => ({ at: S.sw[id] }), draw(c, d, A) { if (d.at !== home) A.put(id + '_' + d.at); } });
+/* ---------------- worked in other pictures ---------------- `home` is what this photo has, `also` what its pointer covers there */
+const as = (id, name, home, [x, y, w, h], also) => deco({ id: id + '_caut', name, x, y, w, h, data: S => ({ at: S.sw[id] }), draw(c, d, A) { if (d.at !== home) { A.put(id + '_' + d.at); if (also) A.put(also); } } });
 
 export const gauges = [
   cautPanel({ id: 'cautP', view, name: 'CAUTION PANEL' }), lox,
   bars, hsi, ppa({ id: 'ppa_caut', view, deco: true, art, face: 'ppa' }), keypad,
   as('epSw', 'EP SWITCH', 'on', [1290, 868, 90, 84]), as('avSon', 'AV SON SWITCH', 'on', [1356, 922, 100, 92]), as('pitotHeat', 'ANEMO SWITCH', 'on', [1424, 972, 164, 108]),
-  as('iffPower', 'INTRG KNOB', 'off', [1268, 990, 132, 90]), as('pcnParam', 'PCN KNOB', 'drlt', [898, 1006, 156, 74]),
+  as('iffPower', 'INTRG KNOB', 'off', [1268, 990, 132, 90]), as('pcnParam', 'PCN KNOB', 'drlt', [898, 996, 156, 84], 'pcnTop'),
 ];

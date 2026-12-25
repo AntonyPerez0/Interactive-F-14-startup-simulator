@@ -41,21 +41,25 @@ const gearKnob = { id: 'gearKnob_lfwd', view, kind: 'inst', name: 'GEAR LEVER', 
     A.put(name, { dx, dy });
   } };
 
-/* ---------------- the throttle and the slats ----------------
-   Page 51 shows the grip at the other end of its slot, 560 px to the left and 500 down from here:
-   out of the picture. In between it goes in a straight line, by the thrust it stands for. */
-const BACK = [-563, 500], STAND = { off: 1, idle: 1, app: .4, cruise: .17, mil: 0, ab: 0 };
-const BECS = { sortis: { rot: 13, sy: 1.24, sx: 1.03 }, rentres: { rot: -21, sy: .84, sx: .98 }, auto: {} };
-const levers = { id: 'throttle_lfwd', view, kind: 'inst', name: 'THROTTLE', deco, art, ...frame(0, 500, 470, 1080),
-  data: S => ({ t: STAND[S.sw.throttle] ?? 1, s: S.sw.becs }), smooth: { t: 5 },
+/* ---------------- the throttle and the switches it hides ----------------
+   How far along its slot the throttle stands at each stop is what lcon.js shows, 1 at IDLE. It was
+   .13 in this photo, FULL DRY, and from here all of it goes in a straight line, near enough: the
+   grip turns half a degree on the way. At IDLE and STOP it is out of the picture. At PC it is further
+   forward than in the photo, so more of the arm is seen than the photo has: lfwd-pc.
+   PELLES, SOURIS and BECS off AUTO are those of lcon, which was taken like page 51. */
+const HERE = .13, PLACE = { off: 1.07, idle: 1, app: .45, cruise: .22, mil: HERE, ab: .05 }, WAY = [-618, 539], PC = [49, -43];
+const levers = { id: 'throttle_lfwd', view, kind: 'inst', name: 'THROTTLE', deco, art, ...frame(0, 480, 530, 1080),
+  data: S => ({ s: PLACE[S.sw.throttle] ?? 1, p: S.sw.pelles, c: S.sw.souris, b: S.sw.becs }), smooth: { s: 5 },
   draw(c, d, A) {
-    const away = d.t > .004, slats = d.s !== 'auto';
+    const t = d.s - HERE, away = Math.abs(t) > .002, at = { dx: WAY[0] * t, dy: WAY[1] * t };
     if (away) A.face('open');
-    if (slats) { A.face(away ? 'becsOpen' : 'becs'); A.put('becsBat', BECS[d.s]); }
-    if (d.t > .9 || !away && !slats) return;
-    const at = { dx: BACK[0] * d.t, dy: BACK[1] * d.t };
-    if (away) A.put('shade', at);
-    A.put('grip', at);
+    if (away && d.p !== 'auto') A.put('pelles_r');
+    if (away && d.c !== 'auto') A.put('souris_r');
+    if (d.b !== 'auto') A.put('becs_' + d.b);
+    if (d.s > .95 || !away && d.b === 'auto') return;
+    if (!away) return A.put('grip');
+    const past = t < 0 ? 'Pc' : '', to = past ? { dx: at.dx - PC[0], dy: at.dy - PC[1] } : at;
+    A.put('shade' + past, to); A.put('grip' + past, to);
   } };
 
 export const gauges = [

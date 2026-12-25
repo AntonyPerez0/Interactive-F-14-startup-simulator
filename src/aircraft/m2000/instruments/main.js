@@ -140,7 +140,7 @@ const hsi = inst({ id: 'hsi', name: 'HSI', x: 1350, y: 228, w: 260, h: 250,
     lay(c, HS, () => {
       if (d.flag) for (const [x, y, w, h] of [[20.2, -1, 25, 11], [-14.4, 22, 26, 12.4]]) { c.fillStyle = 'rgb(218,80,48)'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(70,14,6,.55)'; c.fillRect(x, y, w, 1); c.fillStyle = 'rgba(255,190,160,.18)'; c.fillRect(x, y + h - 1.2, w, 1.2); }
       hand(A, 'card', 320 - d.card);
-      counter(c, d.dist, [-44.4, -46.7], [41.4, -46.7], 10, 20.6, { ink: WHITE, thick: 2.8 });
+      counter(c, d.dist, [-45.5, -45.1], [40.4, -45.1], 10, 21, { ink: WHITE, thick: 2.9 }); stroke(c, [[-62.7, -22.7], [21.4, -24.1]], 1.7, WHITE);      // the line under them lay in the shade in the pictures the face is made of
       hand(A, 'mode', d.m);
     });
     A.put('index');
@@ -200,23 +200,31 @@ const n1 = inst({ id: 'n1_main', name: 'N', deco: true, x: 1720, y: 4, w: 148, h
     wheel(c, T, 1780.5, 130.2, tens, 11, 16.8, { ...o, say: i => i % 10 }); wheel(c, T, 1770.8, 130.2, tens, 11, 16.8, { ...o, say: i => i === 10 ? 1 : ' ' });
     const U = [[1792.6, 110.4], [1819.4, 110.6], [1815.6, 151], [1788.8, 150.4]], u = roll(d.n % 10, .5); wheel(c, U, 1799.6, 130.4, u, 10, 16.4, o);
     c.save(); path(c, U); c.closePath(); c.clip(); c.lineCap = 'butt'; for (let i = -2; i <= 2; i++) { const y = 130.4 + (u % 1 + i) * 16.4, x = 1810.4 - (y - 130.4) * .13; stroke(c, [[x - 3.6, y], [x + 4, y + .2]], 1.1, WHITE); } c.restore();
-    lay(c, N_, () => hand(A, 'n1N', angleOf(RPM, d.n)));
+    lay(c, N_, () => { const t = angleOf(RPM, d.n); c.lineCap = 'round'; stroke(c, [at(t + 180, 5), at(t + 180, 18.6)], 2.4, 'rgba(38,38,36,.6)'); stroke(c, [at(t + 183, 5), at(t + 184, 18)], .7, 'rgba(128,127,121,.55)'); c.beginPath(); c.arc(...at(t + 180, 21.8), 3.2, 0, 7); c.fillStyle = 'rgba(40,40,38,.7)'; c.fill(); c.strokeStyle = 'rgba(112,111,106,.6)'; c.lineWidth = .7; c.stroke(); hand(A, 'n1N', t); });
   },
   read: S => own.n1(S).toFixed(0) + ' %' });
 const tt7 = inst({ id: 'tt7_main', name: 'Tt7', deco: true, x: 1710, y: 186, w: 132, h: 84, data: S => ({ t: r2(clamp(own.tt7(S) / 100, 0, 10)) }), smooth: { t: 5 },
   draw(c, d, A) { A.face('tt7'); lay(c, TT, () => hand(A, 'tt7N', angleOf(HOT, d.t))); }, read: S => own.tt7(S).toFixed(0) + '\u00b0' });
 
-/* ---------------- the white bars in the tanks ---------------- 0 to 6 hundred kilograms, both alike */
-const bars = inst({ id: 'bars_main', name: 'TANKS', deco: true, x: 1684, y: 480, w: 198, h: 174, data: S => ({ b: own.fuelPicture(S).bar }),
-  draw(c, d, A) { A.face('bars'); c.save(); c.beginPath(); for (const [x, foot, top] of [[1680, 644, 487.4], [1840, 647.4, 490]]) { const y = foot - (foot - top) * d.b / 6; c.rect(x, y - .8, 45, foot - y + 4); } c.clip(); A.put('bars'); c.restore(); }, read: S => own.fuelPicture(S).bar + ' x 100 kg' });
+/* ---------------- the white bars in the tanks ---------------- 0 to 6 hundred kilograms, both alike. Between them the window that says which tanks are empty, lit on page 119 */
+const bars = inst({ id: 'bars_main', name: 'TANKS', deco: true, x: 1684, y: 480, w: 198, h: 174, data: S => { const { bar: b, v, av, rl } = own.fuelPicture(S); return { b, v, av, rl }; },
+  draw(c, d, A) { A.face('bars'); c.save(); c.beginPath(); for (const [x, foot, top] of [[1680, 644, 487.4], [1840, 647.4, 490]]) { const y = foot - (foot - top) * d.b / 6; c.rect(x, y - .8, 45, foot - y + 4); } c.clip(); A.put('bars'); c.restore(); if (d.rl) A.put('rl'); if (d.av) A.put('av'); if (d.v) A.put('v'); }, read: S => own.fuelPicture(S).bar + ' x 100 kg' });
 
 /* ---------------- the autopilot's lamp, and what is worked in other pictures ---------------- */
 const pa = inst({ id: 'pa_main', name: 'AUTOPILOT', deco: true, x: 60, y: 0, w: 140, h: 74, data: () => ({}), draw(c, d, A) { A.face('pa'); }, read: () => 'dark' });
 const gLim = inst({ id: 'gLimiter_main', name: 'G LIMITER', deco: true, x: 48, y: 928, w: 98, h: 84, data: S => ({ on: S.sw.gLimiter === 'aa' ? 1 : 0 }), draw(c, d, A) { if (d.on) A.face('aa'); }, read: S => S.sw.gLimiter === 'aa' ? 'A/A' : 'CHARGES' });
 const hudSw = inst({ id: 'hudPower_main', name: 'VTH', deco: true, x: 858, y: 8, w: 38, h: 72, data: S => ({ k: { off: 1.14, on: 1, test: .72 }[S.sw.hudPower] || 1 }), smooth: { k: 14 },
   draw(c, d, A) { if (Math.abs(d.k - 1) < .005) return; if (d.k < 1) A.face('hudLow'); A.put('hudL', { sy: d.k, sx: d.k > 1 ? .98 : 1.02 }); }, read: S => S.sw.hudPower });
-const spin = inst({ id: 'spinSw_main', name: 'NORM / VRILLE', deco: true, x: 290, y: 0, w: 46, h: 40, data: S => ({ a: S.sw.spinSw === 'norm' ? 0 : -72 }), smooth: { a: 14 },
-  draw(c, d, A) { if (d.a > -.5) return; A.face('spin'); A.put('spinL', { rot: d.a }); }, read: S => S.sw.spinSw.toUpperCase() });
+/* the photo cuts this one off at its tip, so down it is drawn: a dark stem that leans to us, and its round end with a white dot */
+const spin = inst({ id: 'spinSw_main', name: 'NORM / VRILLE', deco: true, x: 286, y: 0, w: 50, h: 40, data: S => ({ k: S.sw.spinSw === 'norm' ? 0 : 1 }), smooth: { k: 14 },
+  draw(c, d, A) {
+    if (d.k < .02) return; A.face('spin');
+    const x = 301, y = 2 + 24.6 * d.k, a = Math.atan2(y - 13, x - 319), n = [-sin(a), cos(a)], g = c.createLinearGradient(x - n[0] * 7, y - n[1] * 7, x + n[0] * 7, y + n[1] * 7);
+    g.addColorStop(0, 'rgb(38,39,36)'); g.addColorStop(.7, 'rgb(74,75,70)'); g.addColorStop(1, 'rgb(98,99,92)');
+    c.fillStyle = 'rgba(12,12,10,.3)'; c.beginPath(); c.ellipse(x + 5, y + 5, 9, 6, a, 0, 7); c.fill();
+    fill(c, [[319 - n[0] * 4, 13 - n[1] * 4], [x - n[0] * 6.4, y - n[1] * 6.4], [x + n[0] * 6.4, y + n[1] * 6.4], [319 + n[0] * 4, 13 + n[1] * 4]], g); c.beginPath(); c.arc(319, 13, 4, 0, 7); c.fill();
+    c.fillStyle = 'rgb(99,100,93)'; c.beginPath(); c.arc(x, y, 6.4, 0, 7); c.fill(); c.fillStyle = 'rgb(226,226,217)'; c.beginPath(); c.arc(x - .3, y, 2.7, 0, 7); c.fill();
+  }, read: S => S.sw.spinSw.toUpperCase() });
 
 export const gauges = [asi, alt, vsi, sadi, hsi,
   vtb({ id: 'vtb', view, name: 'RADAR SCREEN', art, face: 'vtb' }), pca({ id: 'pca', view, name: 'WEAPON PANEL', art, face: 'pca' }), ppa({ id: 'ppa', view, name: 'MISSILE PANEL', art, face: 'ppa' }),

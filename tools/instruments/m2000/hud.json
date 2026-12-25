@@ -3,25 +3,24 @@
  "faces": {
   "asi": {"photo": "hud-clean", "whole": {"rect": [470, 985, 58, 76]}, "feather": 0.5},
   "alt": {"photo": "hud-clean", "whole": {"rect": [596, 985, 56, 74]}, "feather": 0.5},
-  "vsi": {"photo": "hud-clean", "whole": {"rect": [590, 914, 17, 24]}, "feather": 0.5},
+  "vsi": {"photo": "hud-clean", "whole": {"rect": [590, 905, 22.6, 33]}, "feather": 0.5},
   "n": {"photo": "hud-clean", "whole": {"rect": [1360, 872, 52, 44]}, "feather": 0.5},
   "tt7": {"photo": "hud-clean", "whole": {"rect": [1360, 940, 38, 40]}, "feather": 0.5},
   "eo": {"photo": "hud-clean", "whole": {"rect": [1298, 628, 28, 28]}, "feather": 0.5},
   "hsi": {"photo": "hud-clean", "whole": {"rect": [1152, 960, 139, 120]}, "feather": 0.5},
-  "adiF": {"photo": "hud-clean", "whole": {"rect": [713, 920, 16, 16]}, "feather": 0.5}
+  "adiF": {"photo": "hud-clean", "whole": {"rect": [713, 920, 16, 16]}, "feather": 0.5},
+  "rwr": {"photo": "hud-clean", "whole": {"ellipse": [1232.3, 824.5, 40, 39.2]}, "feather": 0.8}
  },
  "sprites": {
-  "run": {"photo": "hud-run", "mask": {"rect": [6, 6, 1603, 1044]}, "feather": 0, "matte": [0, 1056], "pivot": [744.72, 380.4]},
-  "apron": {"photo": "hud-apron", "mask": {"rect": [6, 6, 1465, 1044]}, "feather": 0, "matte": [0, 1056], "pivot": [646.8, 380.4]},
-  "plain": {"photo": "hud-plain", "mask": {"rect": [6, 6, 1479, 1224]}, "feather": 0, "matte": [0, 1236], "pivot": [747.17, 294.0]},
-  "rwy": {"photo": "hud-land", "mask": {"rect": [6, 6, 300, 270]}, "feather": 0, "matte": [0, 282], "pivot": [156, 6]},
+  "apron": {"photo": "hud-apron", "mask": {"rect": [6, 6, 1465, 238]}, "feather": 0, "matte": [0, 250], "pivot": [646.8, 172]},
+  "plain": {"photo": "hud-plain", "mask": {"rect": [6, 6, 1467, 1224]}, "feather": 0, "matte": [0, 1236], "pivot": [741.41, 294.0]},
   "high": {"photo": "hud-high", "mask": {"rect": [6, 6, 2327, 1403]}, "feather": 0, "matte": [0, 1415], "pivot": [1171.08, 407.52]},
   "canL": {"photo": "hud-frame", "mask": {"rect": [0, 0, 680, 470]}, "feather": 0, "matte": [0, 1080], "pivot": [0, 0]},
   "canR": {"photo": "hud-frame", "mask": {"rect": [1205, 0, 715, 445]}, "feather": 0, "matte": [0, 1080], "pivot": [0, 0]},
   "glassF": {"photo": "hud-frame", "mask": {"rect": [735, 50, 505, 525]}, "feather": 0, "matte": [0, 1080], "pivot": [0, 0]},
   "dashL": {"photo": "hud-frame", "mask": {"rect": [225, 545, 510, 535]}, "feather": 0, "matte": [0, 1080], "pivot": [0, 0]},
   "dashR": {"photo": "hud-frame", "mask": {"rect": [1240, 545, 495, 535]}, "feather": 0, "matte": [0, 1080], "pivot": [0, 0]},
-  "puffs": {"photo": "hud-plain", "mask": {"rect": [1497, 6, 1479, 180]}, "feather": 0, "matte": [0, 1236], "pivot": [2238.17, 96.0]},
+  "puffs": {"photo": "hud-plain", "mask": {"rect": [1485, 6, 1467, 180]}, "feather": 0, "matte": [0, 1236], "pivot": [2220.41, 96.0]},
   "hudAlt_zb": {"photo": "hud-clean", "mask": [{"circle": [1063.3, 1932.6, 14.4]}, {"line": [1063.3, 1932.6, 1069.5, 1920.0, 10, 9]}], "feather": 0.7, "pivot": [1063.3, 1932.6]},
   "hudAlt_selh": {"photo": "hud-clean", "mask": [{"circle": [1113.3, 1932.6, 14.4]}, {"line": [1113.3, 1932.6, 1116.7, 1951.6, 10, 9]}], "feather": 0.7, "pivot": [1113.3, 1932.6]},
   "radAltPower_test": {"photo": "hud-clean", "mask": [{"circle": [1162.6, 2010, 14.4]}, {"line": [1162.6, 2010, 1169.0, 1999, 10, 9]}], "feather": 0.7, "pivot": [1162.6, 2010]},
@@ -32,6 +31,13 @@
   "vN": {"mask": {"poly": [[596.2, 921.4], [600.8, 921.4], [600.6, 932], [599.4, 937.4], [598.2, 937.4], [596.6, 932]]}, "pivot": [598.6, 918], "feather": 0.5},
   "bogey": {"photo": "tools/photos/av8b/hud-ship.jpg", "mask": {"rect": [8, 4964, 194, 78]}, "feather": 0, "matte": [0, 94], "pivot": [105, 5010]},
   "boom": {"photo": "tools/photos/av8b/hud-ship.jpg", "mask": {"rect": [8, 5152, 120, 160]}, "feather": 0, "matte": [0, 176], "pivot": [68, 5254]},
-  "smoke": {"photo": "tools/photos/av8b/hud-ship.jpg", "fill": [214, 213, 212], "mask": {"rect": [8, 5504, 75, 273]}, "feather": 0, "matte": [0, 289], "pivot": [47, 5560]}
+  "smoke": {"photo": "tools/photos/av8b/hud-ship.jpg", "fill": [214, 213, 212], "mask": {"rect": [8, 5504, 75, 273]}, "feather": 0, "matte": [0, 289], "pivot": [47, 5560]},
+  "core": {"photo": "hud-ground", "mask": {"rect": [6, 6, 688, 800]}, "feather": 0, "matte": [0, 1833], "pivot": [6, 6]},
+  "tile": {"photo": "hud-ground", "mask": {"rect": [706, 6, 920, 300]}, "feather": 0, "matte": [0, 1833], "pivot": [706, 6]},
+  "begin": {"photo": "hud-ground", "mask": {"rect": [1638, 6, 736, 1821]}, "feather": 0, "matte": [0, 1833], "pivot": [1638, 6]},
+  "taxi": {"photo": "hud-ground", "mask": {"rect": [2386, 6, 432, 460]}, "feather": 0, "matte": [0, 1833], "pivot": [2386, 6]},
+  "field": {"photo": "hud-ground", "mask": {"rect": [2830, 6, 500, 750]}, "feather": 0, "matte": [0, 1833], "pivot": [2830, 6]},
+  "slabs": {"photo": "hud-ground", "mask": {"rect": [3342, 6, 412, 600]}, "feather": 0, "matte": [0, 1833], "pivot": [3342, 6]},
+  "vT": {"mask": {"poly": [[605, 907], [611.4, 907], [611.4, 932.4], [605, 932.4]]}, "pivot": [598.6, 918], "feather": 0.6}
  }
 }
