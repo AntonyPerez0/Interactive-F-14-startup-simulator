@@ -251,7 +251,7 @@ ${procs.join('\n')}
 sys.know(controls);
 
 export default {
-  id:${q(id)}, name:${q(J.name)}, source:${q(J.source)}, pictures:${q(J.pictures || '')}, ${J.photo ? 'kit:true' : 'kit:true, drawn:true'},
+  id:${q(id)}, name:${q(J.name)},${J.short ? ` short:${q(J.short)},` : ''} source:${q(J.source)}, pictures:${q(J.pictures || '')}, ${J.photo ? 'kit:true' : 'kit:true, drawn:true'},
   views:${q(J.views.map(v => ({ id: v.id, crew: v.crew || 'pilot', label: v.label, src: `assets/${id}/${v.id}-${v.rev || 1}.jpg` })))},
   sharedViews:{},
   controls, gauges, parts, procedures,

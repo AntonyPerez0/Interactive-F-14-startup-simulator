@@ -26,7 +26,7 @@ site raise the view's `rev`: `/assets` is cached for good. `tools/build-parts.py
   "start":{…}, "scramble":{…}, "strip":[…], "cautions":[…], "sound":{…} }
 ```
 
-The first view is the one on the jet's card. Tab names are short: there may be a dozen.
+The first view is the one on the jet's card. Tab names are short: there may be a dozen. A name too long for the bar on a phone gets a `short` one too: `"short":"M-2000C"`.
 
 **controls** — `{ "id", "kind", "name", "states", "view", … }`, kind `sw`, `knob`, `push`, `lever` or `lamp`. States run **bottom to top**, or left to right
 or clockwise, so that a left click always goes up or right. Ids and states match `\w+`; the code says `s.sw.<id>`.
