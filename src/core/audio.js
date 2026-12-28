@@ -203,8 +203,24 @@ export function createAudio(profile, lines = {}) {
      the seeker looks, half a minute at times, so it is under the engines' own level
      and steps back once it has been noticed. */
   const SEEKER = { growl: 0.90, lock: 0.036 };       // narrow noise needs far more than a tone to be as loud
+  /* And a radar warning receiver, for a jet whose guide says how it beeps: twice for somebody new, on and on
+     when he tracks you, faster when he guides a missile. Beeps a second; the pitch is ours. */
+  const WARNS = { heard: 0, tracks: 2.5, guides: 7 };
+  function startWarning(kind) {
+    const g = ctx.createGain(), from = [];
+    if (!WARNS[kind]) [0, .22].forEach(delay => blip({ freq: 1180, type: 'triangle', dur: .13, peak: .1, delay }));
+    else {
+      const o = ctx.createOscillator(), { lfo, gate } = chopper(WARNS[kind]);
+      o.type = 'triangle'; o.frequency.value = 1180; g.gain.value = 0;
+      o.connect(gate).connect(g).connect(master);
+      from.push(o, lfo); from.forEach(n => n.start());
+      ramp(g.gain, .05, .1);
+    }
+    growl = { kind, from, g };
+  }
   let growl = null;
   function startGrowl(kind) {
+    if (kind in WARNS) return startWarning(kind);
     const t = now(), lock = kind === 'lock', g = ctx.createGain(), ease = ctx.createGain(), waver = ctx.createGain(), lp = ctx.createBiquadFilter();
     const tone = (type, freq) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq; return o; };
     lp.type = 'lowpass';
@@ -442,7 +458,7 @@ export function createAudio(profile, lines = {}) {
     engines(state) { if (on && ctx) jet.set(state); },
 
     play(name) { if (on && ctx && voices[name]) voices[name](); },
-    /* 'growl', 'lock' or null, as often as you like: what it is now, not what has changed. So it
+    /* 'growl', 'lock', a warning ('heard', 'tracks', 'guides') or null, as often as you like: what it is now, not what has changed. So it
        comes back with the sound, and it can never be left on. */
     growl(kind) {
       if (!on || !ctx || (growl ? growl.kind : null) === (kind || null)) return;

@@ -253,6 +253,7 @@ console.log('-----------');
     ok('  and when the page is put away', singing().length === before);
     A.growl('lock'); watch(); A.enable(false); ok('  and when the sound is switched off', singing().length === before);
     A.enable(true); A.growl('lock'); watch(); ok('  it is back with the sound', singing().length > before); A.growl(null);
+    A.growl('guides'); watch(); ok('the warning of a missile goes on while it comes', singing().length > before); A.growl(null); ok('  and stops with it', singing().length === before);
     A.gun(100); watch(); const rounds = singing().length - before; A.gun(100); watch(); ok('the gun is heard for as long as it fires, once', rounds > 0 && singing().length - before === rounds);
     A.gun(0); ok('  and not after', singing().length === before);
     A.gun(100); watch(); A.enable(false); ok('  nor when the sound is switched off', singing().length === before); A.enable(true); A.gun(0);

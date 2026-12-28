@@ -892,6 +892,7 @@ const hint = keys => {
     if (!row) return;
     V.shutTray(false);
     row.parentNode.scrollIntoView({ block:'nearest' });
+    besideLevers(step);
     KB.clear(row);
     const l = V.levers.find(x => x.handle === row), to = K.wants();
     const spot = l && to ? l.spots[c.states.indexOf(to.to)] : null;
@@ -1281,6 +1282,20 @@ function cueMoved(tgt) {
   if (!V.nodes['tray:' + c.id]) V.buildTray(K.touches().add(c.id));
   V.shutTray(false);
   V.nodes['tray:' + c.id]?.scrollIntoView({ block:'center', inline:'center' });
+  besideLevers(K.current());
+}
+/* A lever is worked by what it does on a display: that has to be in the picture with it. */
+function besideLevers(st) {
+  if (K.astray() || !V.tray) return;
+  const all = lookIds(st).map(id => gaugeOf(id)).filter(r => viewsOf(r).length);
+  if (!all.length) return;
+  if (!all.some(r => viewsOf(r).includes(V.view))) V.setView(viewsOf(all[0])[0]);
+  let rects = all.filter(r => viewsOf(r).includes(V.view));
+  if (rects.every(r => V.onScreen(r) && (!smallScreen() || readable(r, V.zoom)))) return;
+  /* the first ones first, as many as can be read there without the photo having to make way */
+  const fits = l => { const at = V.clearOf(l, closeTo(l), EDGE); return !at.bare && l.every(r => readable(r, at.zoom)); };
+  while (rects.length > 1 && !fits(rects)) rects = rects.slice(0, -1);
+  V.frameClear(rects, closeTo(rects), EDGE);
 }
 /* A new step. What it is read from comes into view by itself, and again once you
    have worked its switch, if it has one: the result is what there is to see. While

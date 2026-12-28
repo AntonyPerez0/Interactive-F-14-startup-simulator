@@ -16,6 +16,8 @@ import { parked } from '../../core/flight.js';
 import { scale } from '../../core/glyphs.js';
 import { pressButton, KNOB, POWER_UP, onLine, toAlign } from './pushbuttons.js';
 import { ufc } from './ufc.js';
+import { TWINS } from './controls.js';
+import * as combat from './combat.js';
 
 /* ---------------- engine constants ---------------- */
 const MOTOR_N2   = 25;    // what the ATS can motor to on APU air
@@ -118,8 +120,14 @@ export function initState(S, sw) {
       alr67On: false, fireL: false, fireR: false, fireApu: false, bleedL: false, bleedR: false,
       launchBar: false, ecmStby: false, ecmXmit: false,
     },
+    ...combat.arms(),
   });
 }
+
+/* ---------------- a switch that is in two pictures ----------------
+   The one on the front photo is the switch; the one in the HUD view follows it, and
+   a hand on that one moves the first. */
+const follow = S => { for (const id in TWINS) if (S.sw[id] !== S.sw[TWINS[id]]) S.sw[id] = S.sw[TWINS[id]]; };
 
 /* ---------------- a jet that is already running ---------------- */
 
@@ -139,7 +147,10 @@ export function setRunning(sim, sw = {}, air = {}, more = {}) {
     ampcdBright: 'brt', hudBright: 'on', gearHandle: 'down', attSw: 'auto',
     stbyAdiCage: 'uncaged', radAltKnob: '200', stabTrim: '12',
     flapSw: 'auto', hookBypass: 'field', strobeLt: 'off',
+    aoaIndexer: 'brt', hudDayNight: 'day',
   }, sw);
+  for (const id in TWINS) if (id in sw) S.sw[TWINS[id]] = sw[id];     // set up by its name in either picture
+  follow(S);
   S.power = true;
   for (const k of ['L', 'R']) {
     const n2 = setTo(S, S.sw['throttle' + k]);            // already at the power it is set to
@@ -153,6 +164,7 @@ export function setRunning(sim, sw = {}, air = {}, more = {}) {
   S.fcsOk = true;
   S.fcsBit.go = true;
   S.ddiPage = { ...POWER_UP, l: 'hud', r: 'fcs' };         // how the guide has you taxi and fly
+  combat.scene(sim);
 }
 
 /* What an engine that is running settles at, by where its throttle is. */
@@ -268,6 +280,11 @@ function leftFirst(sim) {
 }
 
 export function onChange(sim, id, to) {
+  if (TWINS[id]) return sim.set(TWINS[id], to);
+  changed(sim, id, to);
+  follow(sim.S);
+}
+function changed(sim, id, to) {
   const S = sim.S;
 
   if (id === 'battSw') {
@@ -333,13 +350,18 @@ export function onChange(sim, id, to) {
 
   if (id === 'engCrank') leftFirst(sim);
 
+  if (id === 'trigger' && to === 'in') combat.squeeze(sim);
+  if (id === 'undesig' && to === 'in') combat.undesignate(sim);
+  if (id === 'tdc' && to === 'in') combat.tdc(sim, 'slew');
+  if (id === 'tdcPress' && to === 'in') combat.tdc(sim, 'press');
+
   /* A throttle out of the OFF detent is the fuel valve opening. Whether that
      lights the engine depends on how fast it is already turning. */
   if (id === 'throttleL' || id === 'throttleR') {
     const side = id === 'throttleL' ? 'L' : 'R';
     const e = S.eng[side];
     if (to !== 'off' && !e.lit) {
-      if (e.n2 >= LIGHT_MIN && !e.hung) e.lit = true;
+      if ((e.n2 >= LIGHT_MIN || S.air.ias > 200) && !e.hung) e.lit = true;      // in the air the wind turns it
       else if (e.hung) sim.emit('It is still full of fuel from the last try and will not light. Throttle OFF, crank it out, then IDLE.', 'warn');
       else {
         e.hung = true; sim.fault('hung start — throttle to IDLE below 25% N2');
@@ -355,6 +377,7 @@ export const atMax = S => S.sw.throttleL === 'max' && S.sw.throttleR === 'max';
 
 export function tick(sim, dt, real) {
   const S = sim.S, sw = S.sw;
+  follow(S);
   ufc(S);
   for (const d in S.ddiPage) {
     S.ddiSeen[d] = S.ddiWas[d] === S.ddiPage[d] ? S.ddiSeen[d] + real : 0;
@@ -538,6 +561,8 @@ export function tick(sim, dt, real) {
   C.launchBar = test || (P && sw.launchBar === 'extend' && onWheels(S));
   C.ecmStby = test || (P && sw.ecmKnob === 'stby');
   C.ecmXmit = test || (P && sw.ecmKnob === 'xmit');
+
+  combat.fight(sim, dt, real);
 }
 const ease = (v, to, by) => v + clamp(to - v, -by, by);
 

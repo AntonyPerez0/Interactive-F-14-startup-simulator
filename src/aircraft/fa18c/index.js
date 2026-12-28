@@ -11,12 +11,19 @@
 import { controls } from './controls.js';
 import { gauges } from './gauges.js';
 import * as systems from './systems.js';
+import { marks, tone, warning } from './combat.js';
 import { parts } from './parts.js';
 import { sound } from './sound.js';
 
 import * as coldStart     from './procedures/cold-start.js';
 import * as carrierLaunch from './procedures/carrier-launch.js';
 import * as case1Landing  from './procedures/case1-landing.js';
+import { gun, gunRadar }      from './procedures/air-gun.js';
+import { aim9m, aim9mRadar }  from './procedures/air-aim9m.js';
+import { aim9x }              from './procedures/air-aim9x.js';
+import { aim7 }               from './procedures/air-aim7.js';
+import { aim120, aim120tws }  from './procedures/air-aim120.js';
+import { defend }             from './procedures/air-defend.js';
 import * as combat        from './procedures/combat.js';
 import * as shutdown      from './procedures/shutdown.js';
 
@@ -25,8 +32,8 @@ export default {
   name: 'F/A-18C Hornet',
   source: "Chuck's DCS F/A-18C guide, Parts 4-6 and 9-11",
 
-  /* THREE VIEWS, each one straight photograph — the forward panel and the two
-      consoles, shot in DCS. Nothing is moved, rotated or rearranged to fill a
+  /* FOUR VIEWS, each one straight photograph — the forward panel, the way out over
+      it through the HUD, and the two consoles, shot in DCS. Nothing is moved, rotated or rearranged to fill a
       frame — relative positions inside a view are the aeroplane's, because
       they are literally the same pixels in the same places.
 
@@ -37,13 +44,15 @@ export default {
       see the header of controls.js. */
   views: [
     { id:'front', crew:'pilot', label:'Front Panel',   src:'assets/fa18c/front.jpg' },
+    { id:'hud',   crew:'pilot', label:'HUD',           src:'assets/fa18c/hud-1.jpg' },
     { id:'lcon',  crew:'pilot', label:'Left Console',  src:'assets/fa18c/lcon.jpg',
       altSrc:'assets/fa18c/lconAlt.jpg',
       altNote:'Throttle swung aft — the fire & bleed air test switch is clear.' },
     { id:'rcon',  crew:'pilot', label:'Right Console', src:'assets/fa18c/rcon.jpg' },
   ],
-  /* No switch is worked from two photos. The radar altimeter, HYD PRESS and the
-     battery gauge do show in two, and are drawn on both. */
+  /* Every switch of the HUD view is on the front photo too, in another place: it is a second
+     control there, kept in step with the first (`twin`, controls.js and systems.js). The radar
+     altimeter, HYD PRESS and the battery gauge show in two photos as well, and are drawn on both. */
   sharedViews: {},
 
   controls,
@@ -56,11 +65,14 @@ export default {
   onChange:     systems.onChange,
   tick:         systems.tick,
   hear:         systems.hear,
+  /* where the HUD has its marks, and what the Sidewinder says, or else the warning receiver: combat.js */
+  marks,
+  seeker: S => S.fight.foes.length ? tone(S) || warning(S) : null,
 
   insPct: systems.insPct,
   radio:  systems.radio,
 
-  procedures: [coldStart, carrierLaunch, case1Landing, combat, shutdown]
+  procedures: [coldStart, carrierLaunch, case1Landing, gun, gunRadar, aim9m, aim9mRadar, aim9x, aim7, aim120, aim120tws, defend, combat, shutdown]
     .map(p => ({ ...p, steps: p.steps.map((s, i) => ({ n: i + 1, ...s })) })),
 
   menus: {
@@ -124,6 +136,29 @@ export default {
         foot: 'ANTI SKID is OFF at the boat, which is backwards from what you '
             + 'would guess: you want the wheels locked when the hook grabs, not '
             + 'modulated. The six landing items are printed by your right knee.',
+      },
+      {
+        id:'fight', title:'AIR TO AIR',
+        table: {
+          head: ['WEAPON SELECT', 'WEAPON', 'KEY'],
+          rows: [
+            ['AFT',   'Gun, radar in GACQ', 'LSHIFT + X'],
+            ['DOWN',  'Sidewinder',         'LSHIFT + S'],
+            ['FWD',   'Sparrow',            'LSHIFT + W'],
+            ['RIGHT', 'AMRAAM',             'LSHIFT + D'],
+          ],
+        },
+        rows: [
+          ['TRIGGER',       'SPACE, for the gun and every missile'],
+          ['CAGE / UNCAGE', 'C, held'],
+          ['UNDESIGNATE',   'S, lets go of a lock. In TWS it swaps L&S and DT2'],
+          ['TDC PRESS',     'ENTER, locks him under the TDC'],
+          ['DISPENSE',      'D, program 1. ARM, DISPENSER ON, ALE-47 in MAN 1'],
+          ['BORESIGHT',     'HMD OFF, then Sensor Control FWD'],
+          ['DIAMOND',       'hostile. A square is a friend'],
+        ],
+        foot: 'Any of the four brings up A/A by itself, with STORES on the left and RDR ATTK on the right. '
+            + 'Nothing fires with MASTER ARM at SAFE.',
       },
     ],
   },

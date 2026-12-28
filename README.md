@@ -28,13 +28,22 @@ the switches cut out of them. So are the other jets, on screenshots from
 | shutdown | pilot | Shutdown · pilot | 21 |
 | shutdown | RIO | Shutdown · RIO | 14 |
 
-## F/A-18C Hornet — five procedures, single seat
+## F/A-18C Hornet — fourteen procedures, single seat
 
 | phase | procedure | steps |
 |---|---|---|
 | start-up | Cold start | 58 |
 | takeoff | Carrier launch | 28 |
 | landing | CASE I recovery | 30 |
+| combat | Gun · without radar | 11 |
+| combat | Gun · with radar lock | 10 |
+| combat | AIM-9M · without radar | 11 |
+| combat | AIM-9M · with radar lock | 12 |
+| combat | AIM-9X · with the helmet | 10 |
+| combat | AIM-7M · hold the lock | 17 |
+| combat | AIM-120C · one target | 14 |
+| combat | AIM-120C · two targets | 17 |
+| combat | Defend · beat a radar missile | 16 |
 | combat | Combat systems | 14 |
 | shutdown | Shutdown | 27 |
 

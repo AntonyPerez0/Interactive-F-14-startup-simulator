@@ -13,8 +13,9 @@ import { pen } from './ddi-pen.js';
 import * as pages from './ddi-pages.js';
 import { KNOB, on as powered } from '../pushbuttons.js';
 import { weight, height } from '../systems.js';
+import { storesPage, radarPage, ewPage, threats, weaponWords } from '../combat.js';
 
-const GREEN = 'rgb(80,212,18)', YELLOW = 'rgb(226,214,66)';
+const GREEN = 'rgb(80,212,18)', YELLOW = 'rgb(226,214,66)', RED = 'rgb(236,38,34)';
 const WARM = 4;                             // seconds from the knob to a picture
 
 const n0 = v => Math.round(v) || 0;
@@ -46,7 +47,7 @@ const running = S => S.eng.L.gen && S.eng.R.gen;
 const level = S => S.ins.complete || (!!S.ins.mode && S.ins.t > 12);
 
 const PAGES = { tac: 'TAC menu', supt: 'SUPT menu', fcs: 'FCS page', bit: 'BIT page', fcsmc: 'FCS-MC BIT page', chklst: 'CHKLST page',
-                hud: 'HUD page', stores: 'STORES page', radar: 'RDR ATTK page', map: 'RDR ATTK page, ground map', hsi: 'HSI page' };
+                hud: 'HUD page', stores: 'STORES page', radar: 'RDR ATTK page', map: 'RDR ATTK page, ground map', ew: 'EW page', hsi: 'HSI page' };
 
 /* the radar page is the ground map in the air to ground mode */
 const shown = (S, side) => { const p = S.ddiPage[side]; return p === 'radar' && S.sw.masterModeAG === 'ag' ? 'map' : p; };
@@ -95,9 +96,10 @@ const menu = S => (flying(S) ? minutes(Math.floor(S.t)) : 'MENU');    // a clock
 const clock = t => { t = Math.floor(t); return `${pad((8 + Math.floor(t / 3600)) % 24)}:${pad(Math.floor(t / 60) % 60)}:${pad(t % 60)}`; };
 const speed = S => Math.max(48, n0(S.air.ias));                       // the air data computer does not read below that
 const aoa = S => (flying(S) ? S.air.aoa : -3.3);                      // the vanes hang down when nothing blows on them
-const heading = S => (level(S) ? n0(around(S.air.hdg)) % 360 : 0);
+export const heading = S => (level(S) ? n0(around(S.air.hdg)) % 360 : 0);
 
-const CONTENT = {
+/* What the HUD shows, on its glass (hud.js) and on the HUD page, comes from CONTENT.hud alike. */
+export const CONTENT = {
   tac: S => ({ flir: S.sw.flirSw !== 'off' }),
   supt: () => ({}),
   fcs: S => ({ ...surfaces(S), stab: stab(S), x: !S.fcsOk, glim: gLimit(S), aoaL: r1(aoa(S)), aoaR: r1(aoa(S) - .2),
@@ -124,16 +126,17 @@ const CONTENT = {
              ias: speed(S), alt: Math.max(0, Math.round((rdr && !lost ? h : a.alt) / 10) * 10), vs: Math.round(a.vs / 10) * 10 || 0, from,
              mach: a.mach.toFixed(2), g: r1(a.g), nws: !up && running(S) && S.sw.launchBar !== 'extend' };
   },
-  stores: S => ({ aa: S.sw.masterModeAA === 'aa', ag: S.sw.masterModeAG === 'ag', arm: S.sw.masterArm === 'arm' }),
+  stores: S => ({ aa: S.sw.masterModeAA === 'aa', ag: S.sw.masterModeAG === 'ag', arm: S.sw.masterArm === 'arm', ...storesPage(S) }),
   radar: S => {
-    const k = S.sw.radarKnob, look = k === 'opr' || k === 'emerg', a = S.air;
-    /* the antenna goes across and back: 140 degrees in a little over two seconds */
-    const u = (Math.floor(S.t * 15) / 15 / 2.3) % 2, x = u < 1 ? u : 2 - u;
-    return { mode: look ? 'OPR' : k === 'stby' ? 'STBY' : 'OFF', look, sweep: look ? n0(-80 + 160 * x) : 0, aa: S.sw.masterModeAA === 'aa',
+    const k = S.sw.radarKnob, look = k === 'opr' || k === 'emerg', a = S.air, d = radarPage(S), R = S.r;
+    /* the antenna goes across and back in a little over two seconds; on a lock it stands on him, and in ACM the line is in the middle */
+    const u = (Math.floor(S.t * 15) / 15 / 2.3) % 2, x = u < 1 ? u : 2 - u, wide = d.az * 1.18;
+    return { ...d, power: look ? 'OPR' : k === 'stby' ? 'STBY' : 'OFF', look, bar: look ? 1 + Math.floor(S.t / 2.3) % (d.acm ? 5 : d.bars) : 1, sweep: !look || d.acm ? 0 : d.stt && d.at ? n0(d.at.x * 1.18) : n0(wide * (x - .5)),
              hdg: pad(heading(S), 3) + '\u00b0', ias: speed(S), mach: 'M ' + a.mach.toFixed(2), alt: Math.round(a.alt / 10) * 10,
-             bra: '102\u00b0/31.4', floor: Math.max(0, n0(a.alt / 1000 - 13)) };
+             bra: `${pad(around(heading(S) + R.tdc.x), 3)}\u00b0/${r1(Math.min(R.tdc.r, d.scale * .92))}` };
   },
-  map: S => ({ ...CONTENT.radar(S), sweep: 0 }),
+  ew: S => ewPage(S),
+  map: S => ({ ...CONTENT.radar(S), sweep: 0, mode: CONTENT.radar(S).power }),
   hsi: S => ({ ...hsiData(S), map: false }),          // only the AMPCD has the map
 };
 
@@ -145,7 +148,7 @@ function advisories(S) {
 }
 
 const DRAW = { tac: pages.tac, supt: pages.supt, fcs: pages.fcs, bit: pages.bit, fcsmc: pages.fcsmc, chklst: pages.chklst, hud: pages.hud,
-               stores: pages.stores, radar: pages.radar, map: pages.groundMap, hsi: pages.hsi };
+               stores: pages.stores, radar: pages.radar, ew: pages.ew, map: pages.groundMap, hsi: pages.hsi };
 
 /* ---------------- a DDI ---------------- */
 /* one page, its middle at ox, oy */
@@ -156,7 +159,7 @@ function picture(c, d, ox, oy) {
   DRAW[d.page](p, d);
   p.ink(GREEN, ink);
   if (d.page === 'radar' && d.look) {
-    pages.radarHits(p); p.ink(GREEN, ink);
+    pages.radarTracks(p, d); p.ink(RED, ink);
     pages.radarTdc(p, d); p.ink(YELLOW, ink);
   }
   if (d.page === 'map' && d.look) { pages.mapTdc(p); p.ink(YELLOW, ink); }
@@ -173,8 +176,19 @@ function tube(c, d, A, face, ox, oy) {
   c.restore();
   pages.cautions(pen(c, ox, oy), d).ink(GREEN, { alpha: d.up, mode: 'screen' });
 }
+/* The same in the HUD view, whose photo has bare glass already: T puts the middle of the page, its scale and its
+   lean there. What the cautions blank shows the photo again. */
+function over(c, d, T) {
+  if (!d.up) return;
+  c.save(); c.transform(...T);
+  picture(c, d, 0, 0);
+  if (d.cautions) { c.clearRect(...pages.cautionStrip(d)); pages.cautions(pen(c, 0, 0), d).ink(GREEN, { alpha: d.up, mode: 'screen' }); }
+  c.restore();
+}
 const FACES = { l: ['glassL', 630, 345], r: ['glassR', 1253, 345] };
 
+/* who the warning receiver hears, by the clock */
+export const heardWords = S => threats(S).map(e => `${e.s} (${e.is}) ${{ search: 'searching', track: 'tracking you', launch: 'guiding a missile' }[e.radar]} at ${Math.round(e.rel / 30) % 12 || 12} o'clock`).join(', ');
 /* the page in words */
 function words(S, n, cautions) {
   const d = CONTENT[n](S);
@@ -183,17 +197,18 @@ function words(S, n, cautions) {
     bit: () => 'FCS-MC ' + d.groups[0] + ', NAV ' + d.groups[4] + ', EW ' + d.groups[7], fcsmc: () => 'FCSA and FCSB ' + d.fcsBit,
     chklst: () => `A/C WT ${d.wt}, STAB POS ${d.stab} NU`,
     hud: () => `${d.ias} kt, ${d.alt} ft${d.from === 'R' ? ' radar' : d.from ? ' barometric, B flashing' : ''}, heading ${pad(heading(S), 3)}, AOA ${d.alpha}`,
-    stores: () => (d.arm ? 'ARM' : 'SAFE') + (d.aa ? ', A/A' : d.ag ? ', A/G' : ''),
-    radar: () => d.mode, map: () => d.mode, hsi: () => hsiWords(S),
+    stores: () => (d.arm ? 'ARM' : 'SAFE') + (d.sel === 'G' ? `, gun, ${d.rounds} rounds, ${{ m50: 'M50', pgu: 'PGU' }[d.shot]}, ${d.rate.toUpperCase()}` : d.aa ? ', A/A, ' + weaponWords(S) : d.ag ? ', A/G' : ''),
+    radar: () => [d.power, d.stt ? 'locked' : d.acm ? 'ACM ' + d.acm.toUpperCase() : d.mode, d.at ? `at ${d.at.r.toFixed(1)} nm` : d.hits.length + d.track.length ? 'contacts: ' + (d.hits.length + d.track.length) : '', d.shoot ? 'SHOOT' : ''].filter(Boolean).join(', '), map: () => d.power,
+    ew: () => [`ALE-47 ${d.ale}${d.box ? `, chaff ${d.chaff}, flares ${d.flare}` : ''}`, d.rwr ? '' : 'ALR-67 off', heardWords(S), d.hudOn ? 'HUD boxed' : ''].filter(Boolean).join(', '), hsi: () => hsiWords(S),
   }[n];
   const c = cautions ? cautionList(S) : [];
   return PAGES[n] + (more ? ', ' + more() : '') + (c.length ? '. Cautions: ' + c.slice(-4).join(', ') + (c.length > 4 ? ` and ${c.length - 4} more` : '') : '');
 }
 
-function ddi(id, x, y, w, h, name, side) {
+function ddi(id, x, y, w, h, name, side, T = null) {
   const knob = KNOB[side];
   return {
-    id, view: 'front', kind: 'inst', x, y, w, h, name, art,
+    id, view: T ? 'hud' : 'front', kind: 'inst', x, y, w, h, name, art: T ? null : art,
     smooth: { lef: 1.4, tef: 1.4, ail: 1.4, rud: 2, stab: 2 },
     data(S) {
       const up = lit(S, side) * dimmer(S.sw[knob]);
@@ -201,7 +216,7 @@ function ddi(id, x, y, w, h, name, side) {
       const d = { up, ...content(S, shown(S, side)) };
       return side === 'l' ? { ...d, cautions: cautionList(S), adv: advisories(S) } : d;
     },
-    draw(c, d, A) { tube(c, round(d), A, ...FACES[side]); },
+    draw(c, d, A) { T ? over(c, round(d), T) : tube(c, round(d), A, ...FACES[side]); },
     read(S) {
       if (!powered(S, side)) return S.sw[knob] === 'off' ? 'OFF' : 'dark, no generator on the line';
       return words(S, shown(S, side), side === 'l');
@@ -317,4 +332,6 @@ export const gauges = [
   ddi('scDdiL', 516, 233, 225, 225, 'LEFT DDI', 'l'),
   ddi('scDdiR', 1142, 233, 223, 224, 'RIGHT DDI', 'r'),
   ampcd,
+  ddi('hudDdiL', 309, 700, 317, 309, 'LEFT DDI', 'l', [1.425, -.012, .025, 1.396, 466, 854.5]),
+  ddi('hudDdiR', 1186, 698, 293, 300, 'RIGHT DDI', 'r', [1.348, -.012, -.012, 1.345, 1332.8, 844]),
 ];

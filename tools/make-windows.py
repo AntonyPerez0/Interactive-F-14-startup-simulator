@@ -8,6 +8,7 @@ Reads tools/instruments/<aircraft>/win-<view>.src.json:
       "sky":   [ [[x,y],…], … ],              rough outlines, a few pixels INSIDE or OUTSIDE of the real edge does not matter
       "solid": [ [[x,y],…], … ],              what stands in front of it all the same: the HUD's frame, a mirror, a post
       "sure":  [ [[x,y],…], … ],              window whatever it looks like (lit symbols, a missile that was in the picture)
+      "firm":  [ [[x,y],…], … ],              never window: a grey sill in front of grey houses, where the look of it does not tell
       "band": 9,                              how far, in pixels, the real edge may be from the outlines: it is looked for in there
       "soft": 0.8 }
 and writes win-<view>.png beside it, white where there is window. Name it in the spec of the cut-outs:
@@ -35,6 +36,7 @@ if b:
     m = np.where((g == cv2.GC_FGD) | (g == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
     m = cv2.medianBlur(m, 5)
 m[fill(J.get('sure', [])) > 0] = 255
+m[fill(J.get('firm', [])) > 0] = 0
 s = J.get('soft', .8); out = cv2.GaussianBlur(m, (0, 0), s) if s else m
 cv2.imwrite(str(src.with_name(f'win-{view}.png')), out)
 if '--sheet' in sys.argv:
