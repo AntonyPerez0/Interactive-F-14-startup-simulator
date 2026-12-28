@@ -19,6 +19,10 @@ The seat between the two consoles in the F-14B **Consoles** view is not a screen
 It is a picture of a 3D model made for this trainer (`tools/f14b-seat.py`), and stands
 where the photo had a second copy of the front panel.
 
+The F-14B **HUD** view is joined from DCS screenshots in **Chuck's** F-14B guide (pages 47, 48
+and 407, [Chuck's Guides](https://chucksguides.com)) and the front panel's picture:
+`tools/instruments/f14b/hud-photo.py`.
+
 ### F/A-18C cockpit views
 
 The three Hornet views (front panel, left console, right console) are
@@ -113,6 +117,10 @@ and each jet's `sound` say so.
 
 Procedures follow **Chuck's DCS F-14B Guide**, with corrections from serving and
 former aircrew who reviewed the trainer directly.
+Its air-to-air drills follow
+the radar pages of Part 9 (266-300), Part 10 for the gun and the missiles (400-423)
+and Part 11 for the warning receiver and the dispenser (427-437), with Jester's menus
+from pages 12, 300 and 437, and their HUD and display marks are measured on its pictures.
 
 The F/A-18C procedures follow **Chuck's DCS F/A-18C Guide** — Part 4 (start-up),
 Part 5 (takeoff, shore and carrier), Part 6 (landing and CASE I recovery) and

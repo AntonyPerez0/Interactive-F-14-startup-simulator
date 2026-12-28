@@ -10,7 +10,7 @@
    ============================================================ */
 import { scale } from '../../../core/glyphs.js';
 import { art } from './engine.art.js';
-import { hotTrigger, seamLock } from '../systems.js';
+import { flag as stateOf, hotTrigger, roundsLeft, seamLock } from '../systems.js';
 import { bar, counter, ghost, clamp, to } from './engine-bits.js';
 
 const pair = (l, r, u = '') => Math.round(l) + ' / ' + Math.round(r) + u;
@@ -145,15 +145,12 @@ const fuel = { id: 'dgFuel', view: 'front', kind: 'inst', x: 1264, y: 756, w: 16
   } };
 
 /* ---------------- counters ---------------- */
-/* The rounds counter works in tens, so a full drum of 676 shows as 680. A pull of
-   the trigger is a second of fire at the high rate. */
-const bursts = B => !B || !B.gunFired ? 0 :
-  Math.max(1, B.fired - (B.spent || []).length - (B.swFired ? 1 : 0) - (B.spFired ? 1 : 0));
-const rounds = S => Math.max(0, 680 - 100 * bursts(S.bvr));
+/* The rounds counter works in tens, so a full drum of 676 shows as 680. */
+const rounds = S => Math.ceil(roundsLeft(S) / 10) * 10;
 
 const counters = [
   { id: 'dgRounds', view: 'front', kind: 'inst', x: 1726, y: 677, w: 43, h: 23, name: 'GUN ROUNDS', art,
-    data: S => ({ n: rounds(S) }), smooth: { n: 3 },
+    data: S => ({ n: rounds(S) }), smooth: { n: 9 },
     draw(c, d, A) {
       A.face('rounds');
       counter(c, [1727.6, 678.4, 40.6, 19.8], [1735.2, 1748, 1761], 688.7, d.n, { still: 1, h: 10.2, pitch: 14.6 });
@@ -226,20 +223,6 @@ const surface = { id: 'dgSurf', view: 'front', kind: 'inst', x: 41, y: 971, w: 1
    White is loaded and ready, black is not, and the chequered one is the weapon the
    trigger will send. Sidewinders on the outer rails want SW COOL; the six radar
    missiles, fuselage and inner glove, want MSL PREP. */
-const SHOT = { sw: ['1A', '8A'], radar: ['3', '6', '4', '5', '1B', '8B'] };
-function flags(S) {
-  const out = {}, B = S.bvr;
-  if (!B || !S.power) return out;
-  const gone = { sw: B.swFired ? Math.max(1, B.fired - (B.spent || []).length - (B.spFired ? 1 : 0) - (B.gunFired ? 1 : 0)) : 0,
-                 radar: (B.spent || []).length + (B.spFired ? 1 : 0) };
-  for (const [kind, ready, sel] of [['sw', B.cooled, S.sw.weaponSel === 'sw'],
-                                    ['radar', B.prepped, S.sw.weaponSel === 'sp' || S.sw.weaponSel === 'ph']])
-    SHOT[kind].forEach((n, i) => {
-      if (!ready || i < gone[kind]) return;
-      out[n] = sel && i === gone[kind] && S.sw.masterArm !== 'off' ? 2 : 1;
-    });
-  return out;
-}
 /* station, its window, the face that empties it, and which photographed flag to put there */
 const STATIONS = [
   ['1A', 689, 195, 'w1', 'fl1A', 0, 0], ['1B', 739, 195, 'w2', 'fl1B', 0, 0],
@@ -248,12 +231,12 @@ const STATIONS = [
   ['8B', 1150, 193, 'w8', 'fl8B', 0, 0], ['8A', 1200, 193, 'w9', 'fl8A', 0, 0]];
 const station = ([n, x, y, face, flag, dx, dy]) => ({
   id: 'flSta' + n, view: 'front', kind: 'inst', x, y, w: 32, h: 23, name: 'STATION ' + n, art,
-  data: S => ({ f: flags(S)[n] || 0 }),
+  data: S => ({ f: stateOf(S, n) }),
   draw(c, d, A) {
     if (face) A.face(face);
     if (d.f === 2) A.face('ck' + n); else if (d.f) A.put(flag, { dx, dy });
   },
-  read: S => ['not ready', 'ready', 'selected, ready to fire'][flags(S)[n] || 0],
+  read: S => ['not ready', 'ready', 'selected, ready to fire'][stateOf(S, n)],
 });
 
 /* The three lights beside MASTER CAUTION. SEAM LOCK is the Sidewinder looking, and

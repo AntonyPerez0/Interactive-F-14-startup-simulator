@@ -10,7 +10,7 @@
    at the foot of the scope and the tracks where they are, as seen
    from above.
    ============================================================ */
-import { insCaret, insWeaponsReady, shotRange } from '../systems.js';
+import { insCaret, insWeaponsReady, shotRange, picture, inbound, active, left, isStt, tee, circle, SEES } from '../systems.js';
 
 const round1 = v => Math.round(v * 10) / 10 || 0;
 const RAD = Math.PI / 180;
@@ -19,8 +19,11 @@ const RAD = Math.PI / 180;
 
 /* tracks reach the scope in these; the two search modes draw on the DDD alone */
 export const PICTURE = ['rws', 'twsman', 'twsauto', 'pdstt', 'pulsestt'];
-export const isStt = S => S.sw.radarMode === 'pdstt' || S.sw.radarMode === 'pulsestt';
+export { isStt };
 const isTws = S => S.sw.radarMode === 'twsman' || S.sw.radarMode === 'twsauto';
+
+/* the best shot, as a part of the longest: from the bars on page 421 */
+const BEST = .55;
 
 /* bars to degrees of elevation covered, from the manual */
 const BARS = { 1: 2.3, 2: 3.6, 4: 6.3, 8: 11.5 };
@@ -29,7 +32,8 @@ const BARS = { 1: 2.3, 2: 3.6, 4: 6.3, 8: 11.5 };
 export function subject(S) {
   const B = S.bvr;
   if (!B) return null;
-  return B.contacts.find(c => c.id === B.sttLock) || B.contacts.find(c => c.id === B.hooked && c.tracked) || null;
+  const all = picture(S);
+  return all.find(c => c.id === B.sttLock) || all.find(c => c.id === B.hooked && c.tracked) || null;
 }
 
 /* Up or down to a contact, in degrees. Its height is in thousands of feet. */
@@ -40,7 +44,7 @@ const lookAt = (S, c) => Math.atan2(c.alt * 1000 - (S.air ? S.air.alt : 0), c.rn
    standby, nothing is transmitted and it sits still. */
 export function antenna(S) {
   const B = S.bvr, lock = isStt(S) && subject(S);
-  const seen = B ? B.contacts.filter(c => c.rng < 72) : [];
+  const seen = picture(S).filter(c => c.rng < SEES);
   const centre = seen.length ? seen.reduce((a, c) => a + lookAt(S, c), 0) / seen.length : 0;
   if (lock) return { az: lock.az, el: lookAt(S, lock), centre: lookAt(S, lock), half: 0, dir: 0 };
   if (S.sw.wcsMode !== 'xmt' || !B) return { az: 0, el: 0, centre, half: (BARS[S.sw.elBars] || 3.6) / 2, dir: 0 };
@@ -50,8 +54,7 @@ export function antenna(S) {
   return { az: dir * (2 * at - 1) * w, el: centre + (bars > 1 ? -step : 0), centre, half: cover / 2, dir };
 }
 
-/* Miles across the scope, as the RANGE knob has it. Own ship is near the foot, so
-   what is ahead is seen out to about four fifths of that. */
+/* Miles from own ship, near the foot, to about the top of the scope, as the RANGE knob has it. */
 export const tidRange = S => +S.sw.tidRange || 100;
 
 /* ---------------- what is on it ---------------- */
@@ -106,29 +109,28 @@ export function tidData(S) {
   d.top = Math.max(0, Math.min(99, Math.round((air.alt || 0) / 1000 + reach * tan(a.half))));
   d.bot = Math.max(0, Math.min(99, Math.round((air.alt || 0) / 1000 + reach * tan(-a.half))));
   d.run = Math.floor(S.t * 6) % 180;
+  d.run2 = B ? 405 : 0;
   const nav = S.sw.navMode;
   d.nav = nav === 'ahrs' || nav === 'imu' ? 'AH' : nav === 'ins' || S.ins.complete ? 'IN' : 'MV';
   d.trk = [];
   if (!B) return d;
 
-  d.rate = up && sub ? Math.round(B.closure / 10) * 10 : null;
-  const left = w => Math.max(0, w - B.fired);
-  d.wpn = !B.armed ? '' : { gun: 'G', sw: 'SW', sp: 'SP' + (B.prepped ? left(3) : ''), ph: 'PH' + (B.prepped ? left(4) : '') }[B.weapon] || '';
+  d.rate = up && sub ? Math.round(sub.kt / 10) * 10 : null;
+  d.wpn = !B.armed ? '' : { gun: 'G', sw: 'SW', sp: 'SP' + (B.prepped ? left(S).length : ''), ph: 'PH' + (B.prepped ? left(S).length : '') }[B.weapon] || '';
   if (!up) return d;
 
-  const reachable = B.weapon === 'ph' || B.weapon === 'sp' ? shotRange(B)[0] : 0;
-  d.tail = B.tail;
-  d.trk = B.contacts.filter(c => c.tracked).map(c => {
-    const s = B.shots.find(q => q.target === c.id);
-    const secs = v => Math.max(0, (c.rng - v) / B.rate * 3600);
+  const [reachable, near] = B.weapon === 'ph' || B.weapon === 'sp' ? shotRange(B) : [0, 0];
+  d.trk = picture(S).filter(c => c.tracked).map(c => {
+    const s = inbound(S, c.id);
+    const secs = v => (c.rng - v) / Math.max(60, c.kt) * 3600;
     /* the launch zone takes the velocity vector's place a minute before the
-       track is in range, which is when the WCS brings it up by itself */
-    const zone = reachable && B.armed && c.prio != null && !s && secs(reachable) < 60;
+       track is in range, which is when the WCS brings it up by itself; it stays after the shot (422) */
+    const zone = reachable && B.armed && (c.prio != null || B.sttLock === c.id || s) && secs(reachable) < 60;
     return { id: c.id, az: round1(c.az), rng: round1(c.rng), alt: Math.round(c.alt / 10), iff: c.iff,
-             hook: B.hooked === c.id || B.sttLock === c.id, hot: !!s, no: !!c.noAttack,
+             hook: B.hooked === c.id || B.sttLock === c.id, hot: !!s, no: !!c.noAttack, dir: Math.round(c.dir / 3) * 3,
              prio: isTws(S) && B.weapon === 'ph' ? c.prio : null,
-             tti: s ? Math.round(s.tti) : null, off: !!(s && s.active && Math.floor(S.t * 3) % 2),
-             zone: zone ? [reachable, reachable * .62, reachable * .12].map(v => Math.round(Math.min(600, secs(v)) / 6) / 10) : null };
+             tti: s ? Math.ceil(s.tof - s.t) : null, off: !!(s && active(S, s) && Math.floor(S.t * 3) % 2),      // it flashes once the missile is active (419)
+             zone: zone ? [reachable, reachable * BEST, near].map(v => Math.round(Math.max(-60, Math.min(180, secs(v))))) : null };
   });
   /* where to point the jet, and how far off it may be when the shot goes */
   const first = d.trk.filter(t => t.prio != null || B.sttLock === t.id);
@@ -139,8 +141,12 @@ export function tidData(S) {
     const p = spot(mid, d.range);
     if (d.trk.every(t => { const q = spot(t, d.range); return Math.abs(q.x - p.x) > 13 || Math.abs(q.y - p.y) > 13; })) d.x = mid;
   }
-  if (B.armed && (B.weapon === 'ph' || B.weapon === 'sp') && first.length)
-    d.steer = { az: mid ? mid.az : first[0].az, el: round1(a.centre) };
+  if (reachable && B.armed && first.length) {
+    /* With a lock, the T and the circle of the VDI in the size they have here (418). In TWS AUTO only the square, to the side, and only while the
+       front seat has its HUD in A/A (290, 421) */
+    if (stt) { const q = 35 / circle(sub.rng, reachable), T = tee(sub.az, sub.el - (air.pitch || 0)); d.steer = { x: round1(T.x * q), y: round1(T.y * q), ase: 1, out: sub.rng < near ? 1 : 0 }; }
+    else if (S.sw.radarMode === 'twsauto' && S.sw.masterMode === 'aa') d.steer = { x: round1(tee(mid ? mid.az : first[0].az, 0).x * .4), y: 0 };
+  }
   return d;
 }
 
@@ -177,7 +183,7 @@ function write(c, str, x, y, { h = 9.5, align = 'left' } = {}) {
 
 const DIM = '#2fa83c', BRIGHT = '#8df08a';
 const SHIP = 146;                                   // own ship below the middle, scope radius 196
-const across = range => 392 / range;                // pixels to a mile
+const across = range => 366 / range;                // pixels to a mile, from page 421
 
 const spot = (t, range) => ({ x: t.rng * across(range) * Math.sin(t.az * RAD), y: SHIP - t.rng * across(range) * Math.cos(t.az * RAD) });
 
@@ -238,44 +244,44 @@ function tactical(c, d) {
   write(c, d.top, -144, -19, { align: 'center' });
   write(c, d.el, -144, -5, { align: 'center' });
   write(c, d.bot, -144, 9, { align: 'center' });
-  write(c, '0', -114, 53, { align: 'center' });
+  write(c, d.run2, d.run2 ? -110 : -114, 53, { align: 'center' });
   write(c, String(d.run).padStart(3, '0'), 148, 17, { align: 'center' });
-  if (d.rate != null) write(c, '+' + d.rate, 142, -11, { align: 'center' });
+  if (d.rate != null) write(c, (d.rate < 0 ? '-' : '+') + Math.abs(d.rate), 142, -11, { align: 'center' });
   write(c, d.nav, 98, 66, { align: 'center' });
   if (d.wpn) { pen(c, true); write(c, d.wpn, 98, 81, { align: 'center' }); pen(c); }
 
   if (d.steer) {
-    c.beginPath(); c.arc(0, 4, 40, 0, 7); c.stroke();
-    dot(c, 0, 4, 1);
-    const x = Math.max(-150, Math.min(150, d.steer.az * 2.4)), y = 4 - Math.max(-90, Math.min(90, d.steer.el * 2.4));
-    c.strokeRect(x - 4.5, y - 4.5, 9, 9);
+    const { ase, out } = d.steer, x = Math.max(-150, Math.min(150, d.steer.x)), y = Math.max(-90, Math.min(90, d.steer.y));
+    if (ase) { c.beginPath(); c.arc(0, 0, 35, 0, 7); c.stroke(); seg(c, -7, 0, 7, 0); seg(c, 0, -7, 0, 7); }
+    if (out) { seg(c, -60, -60, 60, 60); seg(c, -60, 60, 60, -60); }             // nearer than the shortest shot: break away
+    c.strokeRect(x - 3.5, y - 3.5, 7, 7);
   }
   if (d.x) { const p = spot(d.x, d.range); seg(c, p.x - 5, p.y - 5, p.x + 5, p.y + 5); seg(c, p.x - 5, p.y + 5, p.x + 5, p.y - 5); }
-  d.trk.forEach(t => track(c, t, spot(t, d.range), d.tail));
+  d.trk.forEach(t => track(c, t, spot(t, d.range)));
 }
 
 /* A dot with half a shape over it: a staple is unknown, a caret hostile, a bow a
    friend. Tens of thousands of feet to the left, its place in the queue or the
    seconds its missile has left to the right. */
-function track(c, t, { x, y }, tail) {
+function track(c, t, { x, y }) {
   pen(c, t.hook || t.hot);
   dot(c, x, y, 1.5);
-  if (t.iff === 'hostile') seg(c, x - 8, y, x, y - 9.5, x + 8, y);
+  if (t.iff === 'hostile') seg(c, x - 7, y + 2, x, y - 5.5, x + 7, y + 2);
   else if (t.iff === 'friendly') { c.beginPath(); c.arc(x, y, 7.6, Math.PI, 0); c.stroke(); }
   else seg(c, x - 7, y, x - 7, y - 8.5, x + 7, y - 8.5, x + 7, y);
   if (t.no) seg(c, x, y - 8.5, x, y + 8.5);
   else if (t.zone) {
-    /* A minute of closing to 5.5 pixels. The far end of the line is you: how long until the
-       missile's minimum range is all of it, and maximum and best range are measured back
-       from that end. So the bar round the best of it lies nearer him than the dot at the
-       most, and as each time runs out its mark goes off the end. */
-    const [out, best, min] = t.zone.map(v => v * 5.5), tip = y + Math.max(8, min);
-    seg(c, x, y, x, tip);
-    if (best > 0) c.fillRect(x - 2, tip - best - 4, 4, 8);
-    if (out > 0) dot(c, x, tip - out, 2);
-  } else seg(c, x, y, x, y + (tail ? -22 : 22));
-  write(c, t.alt, x - 12.5, y - 9, { align: 'right' });
-  if (!t.off) { const n = t.tti ?? t.prio; if (n != null) write(c, n, x + 12.5, y - 9); }
+    /* Page 418: along his way, the time until he is at the missile's shortest range, three minutes of it at the most. The longest range is a
+       dot and the best a bar, both measured back from the far end: as each time runs out its mark goes off that end, the bar 8 seconds early. */
+    const [out, best, min] = t.zone.map(v => v * 34.3 / 180);
+    c.save(); c.translate(x, y); c.rotate((t.dir - 180) * RAD);
+    if (min > 0) seg(c, 0, 0, 0, min);
+    if (best > 0 && min - best > 4) c.fillRect(-1.4, min - best - 5, 2.8, 8);
+    if (out > 0) dot(c, 0, min - out, 1.8);
+    c.restore();
+  } else seg(c, x, y, x + Math.sin(t.dir * RAD) * 22, y - Math.cos(t.dir * RAD) * 22);        // which way he goes
+  write(c, t.alt, x - 9, y - 4, { align: 'right' });
+  if (!t.off) { const n = t.tti ?? t.prio; if (n != null) write(c, n, x + 8.5, y - 4); }
 }
 
 /* ---------------- what can be hooked ---------------- */
@@ -290,7 +296,7 @@ export function tidHits(S, box) {
   return seen.map(({ t, p }) => {
     /* wound out, they crowd together: none may cover its neighbour */
     const room = Math.min(...seen.map(q => q.t === t ? 34 : Math.max(Math.abs(q.p.x - p.x), Math.abs(q.p.y - p.y))));
-    const s = Math.round(Math.max(9, Math.min(34, room)) * k), name = S.bvr.contacts.find(q => q.id === t.id).name;
+    const s = Math.round(Math.max(9, Math.min(34, room)) * k), name = S.bvr.contacts[t.id - 1].name;
     return { id: t.id, w: s, h: s, x: Math.round(box.x + box.w / 2 + p.x * k - s / 2), y: Math.round(box.y + box.h / 2 + (p.y - 2) * k - s / 2),
              label: `${name} · ${Math.round(t.rng)} nm · ${t.iff}${t.hook ? ' · hooked' : ''}` };
   });
@@ -311,5 +317,5 @@ export function tidWords(S) {
                  twsman: 'TWS manual', twsauto: 'TWS auto', pdstt: 'PD STT', pulsestt: 'pulse STT' }[S.sw.radarMode] || '';
   if (S.bvr.tidBlind) return mode;
   const h = d.trk.find(t => t.hook), n = d.trk.length, off = n - d.trk.filter(t => inside(spot(t, d.range))).length;
-  return `${mode}, ${d.range} nm scale, ${n} track${n === 1 ? '' : 's'}` + (off ? `, ${off} beyond the scale` : '') + (h ? `, ${S.bvr.contacts.find(q => q.id === h.id).name} ${Math.round(h.rng)} nm` : '');
+  return `${mode}, ${d.range} nm scale, ${n} track${n === 1 ? '' : 's'}` + (off ? `, ${off} beyond the scale` : '') + (h ? `, ${S.bvr.contacts[h.id - 1].name} ${Math.round(h.rng)} nm` : '');
 }

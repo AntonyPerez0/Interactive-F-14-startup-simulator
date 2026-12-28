@@ -13,7 +13,6 @@ export const LINES = {
   "jester|alignment set to MIN.": "assets/voice/bc21b1bd71.mp3",
   "jester|alignment set to NOW.": "assets/voice/e541f1a7a9.mp3",
   "jester|back to search.": "assets/voice/393565395b.mp3",
-  "jester|liquid cooling forward, AWG-9 and AIM-54.": "assets/voice/8ab06ea0ff.mp3",
   "jester|locked, single target track.": "assets/voice/a2a78c5de0.mp3",
   "jester|starting INS alignment — FINE.": "assets/voice/4e2f6a2857.mp3",
   "jester|“ICS comm check?”": "assets/voice/bc90949109.mp3",

@@ -9,8 +9,8 @@
    The tube leans away from you, so what turns with the horizon is five
    per cent shorter than it is wide.
    ============================================================ */
-import { line, ring } from '../../../core/glyphs.js';
-import { shotRange } from '../systems.js';
+import { line } from '../../../core/glyphs.js';
+import { shotRange, picture, left, tee, circle } from '../systems.js';
 import { steering, turn, wrap, parkedUp, RUNWAY } from './displays-nav.js';
 
 const CX = 962.9, CY = 452.3, SQUASH = .95, RAD = Math.PI / 180;
@@ -45,20 +45,16 @@ function beams(S) {
   return [Math.round(hold(-off * 5 + Math.sin(t * .31) * 5 * near, 99)), Math.round(hold(Math.sin(t * .23 + 1) * 6 * near, 99))];
 }
 
-/* The attack picture: only in A/A, and only with one target held. */
+/* The attack picture, in A/A (guide 290, 408, 410, 414): a missile is selected, and the radar has one target locked or, in TWS AUTO with
+   everything armed, a first one to steer to; that one has no circle. The guide shows no such page for the gun, so there is none.
+   The scales are the ones its pictures have, and so is the size of the circle: about as much of its widest as he is of the longest shot away. */
 function attack(S) {
-  const B = S.bvr;
-  if (!B || S.sw.masterMode !== 'aa' || !B.sttLock) return null;
-  const c = B.contacts.find(k => k.id === B.sttLock);
-  if (!c) return null;
-  const [far, near] = shotRange(B) || [25, 2];
-  const top = [5, 10, 20, 50, 100].find(v => v >= c.rng) || 100;
-  const el = Math.atan2(c.alt * 1000 - S.air.alt, c.rng * 6076) / RAD;
-  return {
-    az: r1(c.az), el: r1(el), top, rng: r1(c.rng), far, near,
-    /* the circle opens as the shot gets better, and shuts inside minimum range */
-    ase: r1(c.rng > far ? 14 : c.rng < near ? 0 : 20 + 26 * (1 - c.rng / far)),
-  };
+  const B = S.bvr, w = S.sw.weaponSel;
+  if (!B || S.sw.masterMode !== 'aa' || !['sw', 'sp', 'ph'].includes(w)) return null;
+  const all = picture(S), c = B.sttLock ? all.find(k => k.id === B.sttLock) : S.sw.radarMode === 'twsauto' && w !== 'sw' && B.armed ? all.find(k => k.prio === 1) : null, zone = c && shotRange(B);
+  if (!zone) return null;
+  const [far, near] = zone, top = [5, 10, 50].find(v => v >= Math.max(far, c.rng)) || 50;
+  return { az: r1(c.az), el: r1(c.el - S.air.pitch), top, rng: r1(c.rng), far, near, w: w.toUpperCase(), n: left(S).length, ase: B.sttLock ? Math.round(circle(c.rng, far)) : 0 };
 }
 
 export function vdiData(S) {
@@ -217,25 +213,26 @@ function reticle(c) {
   c.beginPath(); c.arc(CX + .2, y - .3, 3.5, 0, 7); c.fill();
 }
 
-function shoot(c, a) {
-  const y = CY, ink = c.strokeStyle;
-  /* these cross the wings of the reticle, so they push it back first */
-  const over = (w, f) => { c.strokeStyle = 'rgba(6,34,9,.6)'; c.lineWidth = w + 2; f(); c.strokeStyle = ink; c.lineWidth = w; f(); };
-  c.lineWidth = 2;
-  if (a.ase) ring(c, CX, y, a.ase);
-  /* where he is, to the scale of the ladder */
-  const tx = CX + a.az * 2.475, ty = y - a.el * 2.475;
-  over(2, () => line(c, tx, ty - 7, tx + 7, ty, tx, ty + 7, tx - 7, ty, tx, ty - 7));
-  /* the steering T stands on its bar; twice the scale, so it is worth chasing */
-  const sx = CX + hold(a.az * 4.6, 120), sy = y - hold(a.el * 4.6, 90);
-  over(3, () => { line(c, sx - 8, sy + 5, sx + 8, sy + 5); line(c, sx, sy + 4, sx, sy - 8); });
-  /* range down the right: his caret against the ends of the launch zone */
-  const bx = 1068, foot = 532, k = v => foot - 160 * Math.min(1, v / a.top);
-  c.lineWidth = 2;
-  for (let i = 0; i <= 4; i++) line(c, bx, foot - i * 40, bx + (i % 4 ? 5 : 9), foot - i * 40);
-  figures(c, String(a.top), bx + 4, foot - 180, 12.8, 8.4, 3.6);
-  for (const v of [a.far, a.near]) if (v <= a.top) line(c, bx - 9, k(v), bx - 1, k(v));
-  line(c, bx - 14, k(a.rng) - 5, bx - 5, k(a.rng), bx - 14, k(a.rng) + 5);
+/* Measured on the guide's pictures straightened on to a square of 480 whose middle is 239, 240. */
+const SQ = .685, U = u => CX + (u - 239) * SQ, V = v => CY + (v - 240) * SQ * .985;
+/* the circle is a hole in the picture: dark, without a line round it, and the sky, the ground and the ladder are behind it */
+function hole(c, a) { if (!a.ase) return; c.fillStyle = 'rgb(17,24,17)'; c.beginPath(); c.ellipse(CX, CY, a.ase * SQ, a.ase * SQ * .985, 0, 0, 7); c.fill(); }
+const LETTER = { S: ['0040', '000343', '4346', '4606'], W: ['0006234640'], P: ['0600404303'], H: ['0006', '4046', '0343'] };
+function shoot(c, a, bank) {
+  c.lineWidth = 8 * SQ; c.lineCap = 'butt';
+  /* the steering T: fly towards it. It leans with the horizon */
+  const { x: tx, y: ty } = tee(a.az, a.el);
+  const X = U(239 + tx), Y = V(240 + ty), q = 34 * SQ, k = Math.cos(bank * RAD) * q, n = Math.sin(bank * RAD) * q;       // by hand: the ink is shaded from the middle of the tube
+  line(c, X - k, Y + n, X + k, Y - n); line(c, X, Y, X - n, Y - k);
+  /* the range bar goes with it to the side: he is the mark on its left, the longest and the shortest shot are the ones on its right */
+  const x = 239 + hold(tx * .5, 130), y = r => 385 - 290 * Math.min(1, r / a.top);
+  line(c, U(x), V(95), U(x), V(385));
+  line(c, U(x - 34), V(y(a.rng)), U(x), V(y(a.rng)));
+  line(c, U(x), V(y(a.far)), U(x + 21), V(y(a.far))); line(c, U(x), V(Math.min(381, y(a.near))), U(x + 21), V(Math.min(381, y(a.near))));
+  c.lineWidth = 2; c.lineCap = 'round';
+  figures(c, String(a.top), U(52), V(396), 18 * SQ, 12 * SQ, 4);
+  c.beginPath(); [...a.w].forEach((ch, i) => { const X = U(381 + i * 21), Y = V(392), w = 14 * SQ, h = 19 * SQ; for (const s of LETTER[ch]) for (let k = 0; k < s.length; k += 2) c[k ? 'lineTo' : 'moveTo'](X + s[k] * w / 4, Y + s[k + 1] * h / 6); }); c.stroke();
+  figures(c, String(a.n), U(434), V(392), 19 * SQ, 12 * SQ, 0);
 }
 
 export function drawVdi(c, d) {
@@ -246,7 +243,7 @@ export function drawVdi(c, d) {
     c.save();
     c.globalAlpha = Math.min(1, d.on);
     c.fillStyle = round(c, d.tv ? SKY : LAND); c.fillRect(796, 286, 332, 332);
-    if (!d.tv) picture(c, d);
+    if (!d.tv) scene(c, d);
     c.restore();
   }
   /* over the tube, so over everything on it */
@@ -259,7 +256,7 @@ export function drawVdi(c, d) {
   for (const w of [1.6, 3.4, 5.6]) { c.lineWidth = w; tube(c); c.stroke(); }
 }
 
-function picture(c, d) {
+function scene(c, d) {
   const per = d.wide ? 2.475 : 4.95, horizon = d.pitch * per;
   const turned = () => { c.translate(CX, CY); c.scale(1, SQUASH); c.rotate(-d.bank * RAD); };
   /* sky: the shape turns, the shading does not, because that belongs to the tube */
@@ -284,6 +281,7 @@ function picture(c, d) {
   c.fillRect(-3.8, d.wide ? 140 : 121, 7.6, 120);
   c.restore();
 
+  if (d.aa) hole(c, d.aa);
   c.strokeStyle = c.fillStyle = round(c, BEAM);
   compass(c, d);
   if (d.ils) {
@@ -293,7 +291,7 @@ function picture(c, d) {
     c.lineCap = 'round';
   }
   reticle(c);
-  if (d.aa) shoot(c, d.aa);
+  if (d.aa) shoot(c, d.aa, d.bank);
 }
 /* the same fall-off, for what is drawn about the middle */
 function beam0(c) {

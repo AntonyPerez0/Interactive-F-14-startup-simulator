@@ -1073,7 +1073,9 @@ const saidKeys = menu => {
    switch. */
 let foundAt = '', found = [];
 function foundKeys(menu, st) {
-  const at = K.procedure.meta.id + K.curStep + menu;
+  /* it may not be the step's own call, but one that has to come `first`: a lock that is gone, or a switch in the other seat */
+  const here = 'comms:' + menu, pre = !!st.first && st.first(sim.S) === here;
+  const at = K.procedure.meta.id + K.curStep + menu + pre;
   if (foundAt === at) return found;
   foundAt = at; found = [];
   const m = ac.menus[menu], seen = [], calls = [], todo = [['root', []]];
@@ -1083,13 +1085,14 @@ function foundKeys(menu, st) {
       const now = K.target();
       acts.forEach(a => ac.radio(copy, a));
       for (let i = 0; i < ticks; i++) {
+        if (pre && st.first(copy.S) !== here) return true;
         if (st.done && st.done(copy.S) || !st.done && typeof st.tgt === 'function' && st.tgt(copy.S) !== now) return true;
         copy.tick(0.25);
       }
     } catch (e) { /* not this one */ }
     return false;
   };
-  if (st.done && settles([])) return found;                      // it comes about by itself
+  if ((st.done || pre) && settles([])) return found;                      // it comes about by itself
   while (todo.length) {
     const [page, keys] = todo.shift();
     if (!m[page] || seen.includes(page)) continue;

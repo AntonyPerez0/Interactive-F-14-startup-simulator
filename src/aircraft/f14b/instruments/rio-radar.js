@@ -6,7 +6,7 @@
    pulse modes and closing rate in the pulse doppler ones.
    ============================================================ */
 import { line, ring } from '../../../core/glyphs.js';
-import { shotRange } from '../systems.js';
+import { shotRange, picture, SEES } from '../systems.js';
 import { antenna, isStt, subject } from './tid.js';
 
 const X = 967, TOP = 127, FOOT = 252.5, PER = 32.8 / 30;       // pixels to a degree
@@ -28,20 +28,20 @@ export function dddData(S) {
   if (S.sw.wcsMode !== 'xmt' || !B) return { ...d, quiet: true };
   d.dir = a.dir;
   d.w = +S.sw.azScan || 20;
-  const y = c => p ? rangeY(c.rng) : rateY(B.closure + (c.id - 2) * 16);
+  const y = c => p ? rangeY(c.rng) : rateY(c.kt);
   if (isStt(S)) {
     const c = subject(S);
     if (!c) return d;
-    d.lock = { az: r1(c.az), y: r1(y(c)), rate: r1(rateY(B.closure)), bank: r1(S.air.bank), pitch: r1(S.air.pitch) };
+    d.lock = { az: r1(c.az), y: r1(y(c)), rate: r1(rateY(c.kt)), bank: r1(S.air.bank), pitch: r1(S.air.pitch) };
     if (B.armed && (B.weapon === 'ph' || B.weapon === 'sp')) {
-      const far = shotRange(B)[0];
-      d.shot = { x: r1(c.az), y: r1(-a.el), max: r1(rangeY(far)), min: r1(rangeY(far * .12)), at: r1(rangeY(c.rng)) };
+      const [far, near] = shotRange(B);
+      d.shot = { x: r1(c.az), y: r1(-a.el), max: r1(rangeY(far)), min: r1(rangeY(near)), at: r1(rangeY(c.rng)) };
     }
     return d;
   }
   /* how long since the beam went over each of them */
   const leg = 2 * d.w / 80, into = (S.t / leg) % 1 * leg, right = Math.floor(S.t / leg) % 2 === 0;
-  d.hits = B.contacts.filter(c => c.rng < 82 && Math.abs(c.az) <= d.w).map(c => {
+  d.hits = picture(S).filter(c => c.rng < SEES && Math.abs(c.az) <= d.w).map(c => {
     const pass = right ? (c.az + d.w) / 80 : (d.w - c.az) / 80;
     const age = into >= pass ? into - pass : into + leg - (right ? (d.w - c.az) / 80 : (c.az + d.w) / 80);
     return [r1(c.az), r1(y(c)), Math.round(Math.exp(-age / 1.3) * 20) / 20];
@@ -131,7 +131,7 @@ export function dddWords(S) {
   if (!wcsLit(S)) return 'off';
   if (S.sw.wcsMode !== 'xmt') return 'warm, radar not transmitting';
   if (!S.bvr) return 'on';
-  if (isStt(S)) { const c = subject(S); return c ? `locked on ${c.name}, ${Math.round(c.rng)} nm, closing at ${Math.round(S.bvr.closure)} kt` : 'no lock'; }
+  if (isStt(S)) { const c = subject(S); return c ? `locked on ${c.name}, ${Math.round(c.rng)} nm, closing at ${Math.round(c.kt)} kt` : 'no lock'; }
   const n = dddData(S).hits.length;
   return `${pulse(S) ? 'range' : 'closing rate'} against azimuth, ${n} return${n === 1 ? '' : 's'}`;
 }

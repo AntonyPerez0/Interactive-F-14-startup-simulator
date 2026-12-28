@@ -1,94 +1,65 @@
-/* F-14B · AIM-54 PHOENIX, six shooter — Chuck's guide Part 10 section 3.8.
-   The RIO's version: TWS AUTO, no lock needed, up to six in the air at once.
-   Around 50 nm on a multi-target shot against fighters. */
-import { bvrSetup, nextOf, wrongOne, shotRange, warming, warmText } from '../systems.js';
-import { shot } from './aa-common.js';
+/* F-14B · AIM-54 PHOENIX, six shooter — Chuck's guide Part 10 section 3.8, pages 420 to 423; track while scan, pages 284 to 294.
+   From the back seat: TWS AUTO, nobody locked, six targets and a missile for each. */
+import { active, bvrSetup, inbound, launchTarget, picture, wrongOne, downed, warming, warmText, onPage, unseen } from '../systems.js';
+import { guarded } from './aa-common.js';
 
-export const setup = sim => Object.assign(bvrSetup(sim, 'far', 'ph').sw, { mslOptions:'phact', tgtSize:'large' });
+export const setup = sim => Object.assign(bvrSetup(sim, 'six', 'ph').sw, { mslOptions:'phact', modeStp:'brsit' });
 export const meta = { id:'aa-phoenix-tws', crew:'rio', phase:'combat',
-                      name:'AIM-54 Phoenix · six shooter', view:'rioL' , scramble:['capCategory'], keep:['wcsMode'],
-                      ending:{ title:'Fox Three', sub:'Multiple engaged from one picture.' } };
+                      name:'AIM-54 Phoenix · six shooter', view:'rioL', scramble:[], keep:['wcsMode'],
+                      brief:'Track while scan from the back seat: six targets, and a missile for each.',
+                      ending:{ title:'Six Shooter', sub:'Six missiles, six targets, and nobody was locked.' } };
 
-/* DO NOT ATTACK goes on the track that is hooked, so somebody other than the hostile
-   has to be hooked before the button is any use. */
-const otherHooked = s => !!s.bvr && s.bvr.contacts.some(c => c.id === s.bvr.hooked && c.iff !== 'hostile');
+/* ---------------- what is still wrong ----------------
+   Not in the words of a done(): the front seat's switches have no place among the levers back here */
+const front = s => wrongOne(s, [['masterArm','on'], ['weaponSel','ph'], ['modeStp','norm'], ['mslPrep','on']]) ? 'comms:pilot' : '';
+const xmt = s => s.sw.wcsMode === 'xmt' ? '' : 'wcsMode', tws = s => /^tws/.test(s.sw.radarMode) ? '' : 'rm_twsauto', scale = s => s.sw.tidRange === '100' ? '' : 'tidRange';
+const auto = s => s.sw.radarMode === 'twsauto';
+const air = s => s.fight.foes.filter((f, i) => f.gone === null && !inbound(s, i + 1)).length;           // up, and nothing on its way to him
+/* the tactical page, and not the one for the alignment; and in TWS MAN nobody moves the scan but you */
+const page = s => onPage(s) ? '' : 'navMode', scan = s => unseen(s) && s.sw.radarMode === 'twsman' && s.sw.azScan === '20' ? 'azScan' : '';
+const see = s => xmt(s) || page(s) || tws(s) || scale(s) || scan(s);
+const up = s => s.rio.wcsUp ? '' : `The radar is coming back up: ${Math.max(1, Math.ceil(30 - s.rio.wcsT))} s.`;
+/* somebody taken out of the order, which the levers of another checklist can do, comes back in with the same button */
+const none = s => !picture(s).some(c => c.prio) && s.rio.wcsUp && s.bvr.shown > 0;
+const shot = s => front(s) || see(s) || '', wait = s => shot(s) ? '' : up(s) || warmText(s) || (unseen(s) ? 'They are outside the scan. TWS AUTO and the front seat bring them back into it.' : '') || (launchTarget(s) || !air(s) || none(s) ? '' : 'Number 1 is still out of range. He is closing.');
+const back = s => { const c = none(s) && s.bvr.contacts.find((c, i) => s.fight.foes[i].gone === null && !inbound(s, c.id) && (c.noAttack || c.iff === 'friendly')); return !c ? null : s.bvr.hooked !== c.id ? 'scTid_rioC' : c.noAttack ? 'noAttack' : 'designate'; };
+const button = s => !s.bvr || shot(s) || warming(s) ? 'scTid_rioC' : launchTarget(s) ? 'launchBtn' : back(s) || 'scTid_rioC';
+const press = n => ({ first:s=>s.bvr.fired >= n || !air(s) ? '' : shot(s), wait:s=>s.bvr.fired >= n || !air(s) ? '' : wait(s), tgt:button, look:['scTid_rioC'], view:'rioC', done:s=>s.bvr.fired >= n || !air(s) });
+const hooked = s => s.bvr.contacts.find(c => c.id === s.bvr.hooked);
+const mine = s => s.fight.shots.filter(k => !k.at_me && !k.blind && k.t < k.tof);
+/* the seconds of the one that is there first */
+const next = s => { const o = mine(s).sort((a, b) => a.tof - a.t - b.tof + b.t)[0]; return o ? `First impact: ${Math.max(1, Math.ceil(o.tof - o.t))} s.` + (s.rate > 1 || o.tof - o.t < 25 ? '' : ' Try 4×.') : ''; };
+const flash = s => downed(s) > 0 || mine(s).some(o => active(s, o) && o.tof - o.t < 12);
+/* what the seconds are read from, and what guides the ones that are not active yet */
+const watch = s => page(s) || (['50', '100'].includes(s.sw.tidRange) ? '' : 'tidRange') || (mine(s).some(o => !active(s, o)) ? xmt(s) || tws(s) : '') || again(s);
+/* a missile lost on the way is shot again */
+const again = s => air(s) ? shot(s) || (launchTarget(s) ? 'launchBtn' : '') : '';
 
-const hooked = s => s.bvr && s.bvr.contacts.find(c => c.id === s.bvr.hooked);
+export const steps = guarded([
+{ g:'1 · Set Up', t:'Liquid Cooling — <b>AWG-9 / AIM-54</b> (forward)', note:'It cools the radar and the Phoenixes. Aft is for the radar alone.', tgt:'liquidCool', view:'rioL', done:s=>s.sw.liquidCool==='awg9aim54' },
+{ g:'1 · Set Up', t:'Ask the front seat for <b>Master Arm ON, MSL PREP ON, PH and NORM</b>',
+  note:'All four are the pilot’s switches. With them PH comes up bright on the TID. The missiles then take about 2 minutes to get ready, and you do the rest meanwhile.',
+  look:['scTid_rioL'], tgt:'comms:pilot', done:s=>!front(s) },
+{ g:'1 · Set Up', t:'MSL SPD GATE — <b>NOSE QTR</b>', note:'In DCS this is the one position that does anything.', tgt:'mslGate', view:'rioC', done:s=>s.sw.mslGate==='noseqtr' },
+{ g:'1 · Set Up', t:'MSL OPTIONS — <b>NORM</b>', note:'NORM: your radar guides the missile, and it goes active after a while. PH ACT: it is active as soon as it leaves.', tgt:'mslOptions', view:'rioC', done:s=>s.sw.mslOptions==='norm' },
 
-/* The TID is empty in PD and pulse search, and a single target track shows only the one. */
-const noTws = s => !/^tws/.test(s.sw.radarMode) && 'rm_twsauto';
+{ g:'2 · The Picture', t:'WCS mode — <b>TWS AUTO</b>', note:'Track while scan. It keeps a file on everybody it sees, and it is the one mode that guides Phoenixes to more than one target. After 8 seconds it moves the scan by itself.',
+  look:['scTid_rioL'], tgt:'rm_twsauto', view:'rioL', first:xmt, wait:up, done:s=>auto(s) },
+{ g:'2 · The Picture', t:'On the TID: <b>six targets, in order</b>',
+  note:'Right of each is his place in the order, 1 goes first. Left is his height in tens of thousands of feet: 0 is under 5,000, 1 is 5,000 to 14,999. The V is your scan, a dash is 20 miles.',
+  look:['scTid_rioC'], view:'rioC', first:see, wait:up, done:s=>s.bvr.shown > 14 },
+{ g:'2 · The Picture', t:'<b>Hook</b> one that is not number 1: click him', note:'In DCS you put the TID cursor on him with the hand control, and pull the second trigger. He goes bright, and his range and bearing stand at the top. That is no lock.',
+  look:['scTid_rioC'], tgt:'scTid_rioC', view:'rioC', first:see, wait:up, done:s=>s.bvr.fired>0 || !!s.bvr.bump || !!hooked(s) && hooked(s).prio !== 1 },
+{ g:'2 · The Picture', t:'<b>NEXT LAUNCH</b> — press', note:'It puts the one you have hooked at the head of the order. Look at the figures: he is 1 then, and those who were in front of him move down.',
+  look:['scTid_rioC'], view:'rioC', first:see, wait:s=>up(s) || (s.bvr.bump && s.bvr.bumped < 6 && !s.bvr.fired ? 'He is number 1 now.' : ''), tgt:s=>!s.bvr || s.bvr.bump ? null : hooked(s) ? 'nextLaunch' : 'scTid_rioC', done:s=>!!s.bvr.bump || s.bvr.fired>0 },
 
-/* What a launch needs: the front seat's four switches, TWS, and somebody left to shoot at.
-   One you have taken out of the list yourself can be put back in it. */
-const notReady = s => {
-  if (wrongOne(s,[['masterArm','on'],['weaponSel','ph'],['modeStp','norm'],['mslPrep','on']])) return 'comms:pilot';
-  if (noTws(s)) return noTws(s);
-  if (s.bvr.contacts.some(c => c.prio)) return false;
-  const h = hooked(s), shotAt = h && (s.bvr.spent || []).includes(h.id);
-  return h && !shotAt && h.noAttack ? 'noAttack' : h && !shotAt && h.iff === 'friendly' ? 'designate' : 'scTid_rioC';
-};
-const launchWait = s => warmText(s) || tooFar(s);
-const tooFar = s => {
-  const c = s.bvr && s.bvr.contacts.find(k => k.prio === 1), max = c && shotRange(s.bvr)[0];
-  return c && c.rng > max ? `${c.name} is at ${Math.ceil(c.rng)} nm. Wait until he is inside ${max}.` : '';
-};
-const launch = s => warming(s) || tooFar(s) ? 'scTid_rioC' : 'launchBtn';
-
-export const steps = [
-{ g:'1 · Set Up', t:'Liquid Cooling — <b>AWG-9 / AIM-54</b> (forward)',
-  note:'Forward covers the missiles as well as the radar. Wrong position will not stop anything working, it just makes an overheat casualty a matter of time.',
-  tgt:'liquidCool', view:'rioL', done:s=>s.sw.liquidCool==='awg9aim54' },
-{ g:'1 · Set Up', t:'Call the front seat — <b>Master Arm ON, MSL PREP ON, PH selected, NORM</b>',
-  note:'All four are pilot switches. You can tell master arm went on from the back, because the radar symbology jumps to bright video. MSL PREP then takes about two minutes, which run while you set up the rest.',
-  key:'C+1', tgt:'comms:pilot',
-  done:s=>s.sw.masterArm==='on' && s.sw.weaponSel==='ph' && s.sw.modeStp==='norm' && s.sw.mslPrep==='on' },
-{ g:'1 · Set Up', t:'Missile speed gate — <b>NOSE QTR</b>',
-  tgt:'mslGate', view:'rioR', done:s=>s.sw.mslGate==='noseqtr' },
-{ g:'1 · Set Up', t:'Missile options — <b>NORM</b>',
-  note:'NORM launches semi-active and goes active near the target. PH ACT sends it active off the rail, which is a knife-fight setting — about 10 nm.',
-  tgt:'mslOptions', view:'rioR', done:s=>s.sw.mslOptions==='norm' },
-{ g:'1 · Set Up', t:'Target size — <b>NORM</b>, which sets the <b>pitbull range</b>',
-  note:'It is how far from the target the missile goes active: 6 nm on SMALL, 10 on NORM, 13 on LARGE. NORM is what we use here. Bombers want LARGE.',
-  look:['tgtSize'], tgt:'tgtSize', view:'rioR', done:s=>s.sw.tgtSize==='norm' },
-
-{ g:'2 · Build The Picture', t:'Start in <b>TWS MANUAL</b> and set the scan',
-  note:'Manual first, so you pick up the tracks you meant to pick up rather than whatever the computer likes.',
-  tgt:'rm_twsman', view:'rioL', done:s=>s.sw.radarMode==='twsman' },
-{ g:'2 · Build The Picture', t:'Scan — a wider bar count holds a spread formation better',
-  note:'Two bars over 40° will lose people. Four bars over 20° holds them. Targets at your own speed sit in the notch and never show — ask for more speed to open the closure.',
-  tgt:s=>nextOf(s,[['elBars',v=>+v.sw.elBars>=4],['azScan',v=>+v.sw.azScan>=20]]), ctx:['azScan'],
-  view:'rioL', done:s=>+s.sw.elBars>=4 && +s.sw.azScan>=20 },
-{ g:'2 · Build The Picture', t:'Once the tracks are steady — <b>TWS AUTO</b>',
-  note:'The WCS then keeps the radar where it needs to be to hold them.',
-  tgt:'rm_twsauto', view:'rioL', done:s=>s.sw.radarMode==='twsauto' },
-{ g:'2 · Build The Picture', t:'CAP category — <b>TGT DATA</b>',
-  note:'That is the page you work the tracks from.',
-  tgt:'capCategory', view:'rioL', done:s=>s.sw.capCategory==='tgtdata' },
-
-{ g:'3 · Sort', t:'<b>Hook a track</b> on the TID — click the symbol',
-  note:'The hooked track goes bright. The figure on its right is its launch priority, the one on its left its altitude to the nearest ten thousand feet: 3 means 25,000 to 35,000 ft. If the scope is empty, check the RANGE knob below it. On 100 all four fit; on 50 they are still off the top.',
-  first:noTws, tgt:'scTid_rioC', ctx:['tidRange'], view:'rioC', done:s=>!!s.bvr && s.bvr.hooked!==null },
-{ g:'3 · Sort', t:'Designate it <b>HOSTILE</b>',
-  note:'The system prioritises hostile and unknown automatically, nearest first. The symbol changes with it: a flat-topped bracket over the dot is unknown, a caret is hostile, an arc is friendly.',
-  first:noTws, tgt:s=>hooked(s)?'designate':'scTid_rioC', done:s=>!!s.bvr && s.bvr.contacts.some(c=>c.iff==='hostile') },
-{ g:'3 · Sort', t:'Hook another and set <b>DO NOT ATTACK</b>',
-  note:'Tells the computer you know what it is but leave it alone. It drops out of the priority list, and the numbers behind it move up. Pick one that is not the hostile you have just designated.',
-  first:noTws, tgt:s=>otherHooked(s)?'noAttack':'scTid_rioC', view:'rioC',
-  done:s=>!!s.bvr && s.bvr.contacts.some(c=>c.noAttack&&c.iff!=='hostile') },
-{ g:'3 · Sort', t:'Reorder with <b>NEXT LAUNCH</b> if you want a different one first',
-  note:'Hook the one you want first. A track set to DO NOT ATTACK is out of the list, so it cannot be moved.',
-  first:noTws, tgt:s=>s.bvr&&s.bvr.contacts.some(c=>c.id===s.bvr.hooked&&c.prio!=null)?'nextLaunch':'scTid_rioC',
-  ctx:['nextLaunch'], view:'rioC', done:s=>!!s.bvr && (!!s.bvr.bump || s.bvr.fired>0) },
-
-{ g:'4 · Shoot', t:'<b>A/A launch button</b> — press and hold three seconds',
-  note:'No lock needed in TWS. Priority one gets the missile. The button lights when the shot is there: missiles ready, and priority one inside 50 nm.',
-  ...shot(notReady, launchWait),
-  look:['scTid_rioC'], tgt:launch, view:'rioC', done:s=>!!s.bvr && s.bvr.fired>0 },
-{ g:'4 · Shoot', t:'Press it again for the <b>next priority</b>',
-  note:'Repeat and you have the six shooter — six targets engaged almost at once.',
-  ...shot(notReady, launchWait, 2),
-  look:['scTid_rioC'], tgt:launch, view:'rioC', done:s=>!!s.bvr && s.bvr.fired>1 },
-{ g:'4 · Shoot', t:'Watch the <b>TTI</b>. When it flashes, that missile has gone active',
-  note:'The figure to the right of each target you have shot at is its missile\u2019s time to go, in seconds. Flashing is pitbull: from there it is on its own and you can think about the next one.',
-  look:['scTid_rioC'], ack:true, hold:0, done:()=>false },
-];
+{ g:'3 · Six Shooter', t:'A/A LAUNCH — hold it <b>3 to 4 seconds</b>', note:'It lights when the shot is there. You lock nobody: the missile goes to number 1. PH 6 on the TID says how many are ready.', ...press(1) },
+{ g:'3 · Six Shooter', t:'Again, for the <b>next in order</b>', note:'Where the 1 was are seconds now: the TTI, time to impact. Everybody else has moved up by one, so the same button shoots at the next.', ...press(2) },
+{ g:'3 · Six Shooter', t:'And again, until it says <b>PH 0</b>', note:'Four more, 3 to 4 seconds each. That is the six shooter: six targets under fire almost at the same time.', ...press(6) },
+{ g:'4 · Guide Them In', t:'<b>Stay in TWS</b> until a TTI flashes', note:'Until then your radar guides them all. A figure that flashes says that this missile is active and looks for itself: pitbull.',
+  look:['scTid_rioC'], view:'rioC', first:watch, wait:s=>flash(s) ? '' : next(s) || wait(s), tgt:s=>s.bvr && air(s) ? button(s) : 'scTid_rioC',
+  done:flash },
+{ g:'4 · Guide Them In', t:'All six <b>off the TID</b>', note:'Each of them goes when his missile gets there.', look:['scTid_rioC'], view:'rioC',
+  first:watch, wait:s=>next(s) || (air(s) ? wait(s) : ''), tgt:s=>s.bvr && air(s) ? button(s) : 'scTid_rioC', done:s=>s.fight.foes.every(f => f.gone !== null && f.gone > 1.5) },
+{ g:'4 · Guide Them In', t:'Ask the front seat for <b>Master Arm OFF</b>', note:'The fight is over. Make it safe before anything else.', tgt:'comms:pilot', view:'rioC', done:s=>s.sw.masterArm==='off' },
+]);

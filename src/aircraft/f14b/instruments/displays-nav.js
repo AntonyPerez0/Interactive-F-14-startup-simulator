@@ -23,7 +23,7 @@ export function steering(S) {
   if (!flying) { dest = 114; rng = 27; tac = 236; tacRng = 1; }
   else if (S.bvr) {
     /* the fight closes at its own rate, and the station falls behind with it */
-    const run = (S.bvr.from - S.bvr.contacts[0].rng) * .55;
+    const run = S.bvr.flown;
     dest = 114; rng = Math.max(1, 46 - run); tac = 262; tacRng = 62 + run;
   } else {
     dest = tac = a.brg ?? RUNWAY;
