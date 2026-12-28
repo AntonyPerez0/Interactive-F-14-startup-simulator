@@ -397,6 +397,37 @@ body.did .step.now .how,body.did .step.now .where,body.did .step.now .wait{visib
 .k-press .handle:active{transform:translateY(1px);filter:brightness(.8)}
 .k-press .cap{font-style:normal}
 
+/* the stick and the throttle: the switches are worked on a picture of them */
+.grip{padding:6px 10px 10px}
+.gpic{position:relative;container-type:size;flex:0 0 auto;overflow:hidden;height:var(--gripH,340px);aspect-ratio:var(--gw)/var(--gh);background:#0b0c0d center/100% 100% no-repeat;border-radius:4px;border:1px solid #000}
+.ongrip{position:absolute;width:0;height:0}
+.ongrip.over{z-index:1} .ongrip:has(.cue){z-index:2} .ongrip.open{z-index:3}    /* the one the step wants is on top: a press on its middle is meant for it */
+.ongrip .handle{left:calc(-1*var(--r));top:calc(-1*var(--r));bottom:auto;width:calc(2*var(--r));height:calc(2*var(--r));transform:none;transition:none;
+  border-radius:50%;border:2px solid rgb(255 255 255/.55);background:transparent;box-shadow:0 0 0 1px rgb(0 0 0/.6)}
+.ongrip .handle:hover{border-color:#fff;background:rgb(255 255 255/.1);filter:none}
+.ongrip .handle:active{background:rgb(255 255 255/.22)}
+.ongrip.in .handle{border-color:var(--lit);background:rgb(94 210 130/.16)}
+.ongrip .handle.cue{outline-offset:2px;border-radius:50%}
+.ongrip .cap{position:absolute;white-space:nowrap;padding:3px 6px;border-radius:3px;background:rgb(8 9 10/.82);color:#fff;font:600 12px/1.15 var(--sans,inherit);font-style:normal}
+.ongrip .handle.cue .cap{color:var(--cue)}
+.t-r .cap{left:calc(100% + 5px);top:50%;transform:translateY(-50%)} .t-l .cap{right:calc(100% + 5px);top:50%;transform:translateY(-50%)}
+.t-t .cap{bottom:calc(100% + 4px);left:50%;transform:translateX(-50%)} .t-b .cap{top:calc(100% + 4px);left:50%;transform:translateX(-50%)}
+.petals{display:none} .open>.petals{display:block}
+.gpic:has(.open) .ongrip:not(.open){opacity:.35} .open .handle .cap{display:none}
+.petals .det{position:absolute;min-width:58px;height:38px;padding:2px 5px;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.1;white-space:nowrap;
+  border-radius:4px;border:1px solid #000;background:linear-gradient(180deg,#3a3f42,#24282a);color:#dfe3e4;box-shadow:0 2px 8px rgb(0 0 0/.6);transform:translate(-50%,-50%)}
+.petals .det::after{display:none} .petals .det small{font-size:11px;font-weight:400;opacity:.85}
+.petals .det.on{color:var(--lit)} .petals .det.want,.petals .det.cue{color:var(--cue)}
+.p-n,.p-s,.p-c{left:0} .p-w,.p-e,.p-c{top:0} .p-n{top:calc(-1*var(--dy,40px))} .p-s{top:var(--dy,40px)} .p-w{left:calc(-1*var(--dx,60px))} .p-e{left:var(--dx,60px)}
+.p-n.far{top:calc(-1*var(--dy,40px) - var(--h,41px))} .p-s.far{top:calc(var(--dy,40px) + var(--h,41px))} .p-w.far{left:calc(-1*var(--dx,60px) - var(--w,61px))} .p-e.far{left:calc(var(--dx,60px) + var(--w,61px))}
+.open.mid .handle{visibility:hidden}
+
+.gtabs{display:flex;gap:4px;padding:0 10px}
+.gtabs button{flex:1 1 auto;min-height:32px;padding:0 12px;border:1px solid #000;border-radius:3px;background:var(--plate,#1c1f21);color:var(--txt-dim);font-size:13px;white-space:nowrap}
+.gtabs button[aria-pressed=true]{background:var(--plate-hi,#2a2e31);color:var(--white,#fff)}
+body.docked .gtabs,#tray.shut .gtabs{display:none}
+body:not(.docked) .tabbed>.tgroup:not(.here){display:none} body:not(.docked) .tabbed>.grip>h4{display:none}
+
 /* no room under the photo: a tab over its corner, or the levers over its foot */
 body:not(.docked) #dock{height:0;border:0;box-shadow:none}
 body:not(.docked) #logbox{display:none}
@@ -729,6 +760,8 @@ background:var(--panel);
   body:not(.docked) #tray.shut{left:139px;right:auto;bottom:8px;border-radius:3px;box-shadow:none;background:rgb(var(--rgb)/.9)}
   body:not(.docked) .tgroups{flex-wrap:wrap;overflow-y:auto;max-height:46vh}
   .tgroup{flex:1 1 auto}
+  body:not(.docked) .tgroups:has(.grip.here){overflow:visible;max-height:none}
+  .grip{padding:6px 6px 8px;display:flex;flex-direction:column;align-items:center} .gtabs button{min-height:40px} .gpic{height:min(270px,36vh)}
   .tgroup .tctl,.tgroup:not(:has(.tctl + .tctl)) .tctl{flex-direction:row;align-items:center;gap:12px}
   .gate{flex:0 1 auto;height:52px}
   .gate::before{bottom:14px}

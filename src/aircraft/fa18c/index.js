@@ -13,6 +13,7 @@ import { gauges } from './gauges.js';
 import * as systems from './systems.js';
 import { marks, tone, warning } from './combat.js';
 import { parts } from './parts.js';
+import { grips } from './grips.js';
 import { sound } from './sound.js';
 
 import * as coldStart     from './procedures/cold-start.js';
@@ -56,6 +57,7 @@ export default {
   sharedViews: {},
 
   controls,
+  grips,
   parts,
   gauges,
   sound,

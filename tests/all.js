@@ -18,6 +18,7 @@ const flown = a => (a.procedures.find(p => /carrier|case1/.test(p.meta.id) && p.
 const jobs = [
   ...(only ? [] : [['run.js'], ['sound.mjs'], ['readings.mjs'], ['worker.mjs']]),
   ...each('instruments.mjs'), ...each('drawn.mjs').filter(([, id]) => aircraft.find(a => a.id === id).kit),
+  ...(jets.some(a => a.grips) ? [['grips.mjs', ...(only ? [only] : [])]] : []),
   ...each('play.mjs'), ...each('hints.mjs'), ...each('fight.mjs'),
   ...jets.flatMap(a => a.procedures.map(p => ['undo.mjs', a.id, p.meta.id, '--some'])),
   ...each('dom-smoke.js'), ...jets.map(a => ['dom-smoke.js', a.id, flown(a)]),

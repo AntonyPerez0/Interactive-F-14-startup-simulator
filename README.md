@@ -616,6 +616,14 @@ involves, worked out from what its steps point at, list as `ctx`, or read in `do
 the jet and what kind of lever it is (`bat`, `lever`, `thumb`, `throttle`, `stripe`,
 `wheel`, `modes` or `press`).
 
+A jet with `src/aircraft/<id>/grips.js` shows its stick and throttle as pictures
+instead: a ring round each switch, and one that goes several ways opens its places round
+itself. What the entries mean is in `src/core/grips.js`. `tools/make-grips.py` cuts the
+pictures out of the guide's screenshots, `tests/grips.mjs` checks that every place can be
+reached, and `node tools/look-grips.mjs <jet> <folder>` looks at them in a browser: names
+that cover each other, rings that cannot be hit. Over the photo one picture shows at a time,
+the one with the switch the step wants.
+
 If a step needs an off-panel control that none of that catches, name it in
 `ctx`. A test drives every procedure to completion and fails if it had to touch
 one the panel would not have offered.

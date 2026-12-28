@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-3abbac39';
+const CACHE = 'dcs-trainer-af9673e5';
 const SHELL = [
   "./assets/a10c2/cdu-1.jpg",
   "./assets/a10c2/cdu-1.webp",
@@ -389,6 +389,8 @@ const SHELL = [
   "./assets/f4e/wscope-1.webp",
   "./assets/fa18c/front.jpg",
   "./assets/fa18c/front.webp",
+  "./assets/fa18c/grip-stick.webp",
+  "./assets/fa18c/grip-throttle.webp",
   "./assets/fa18c/hud-1.jpg",
   "./assets/fa18c/hud-1.webp",
   "./assets/fa18c/inst-ddi-48d187ab.webp",
@@ -826,6 +828,7 @@ const SHELL = [
   "./src/aircraft/fa18c/combat.js",
   "./src/aircraft/fa18c/controls.js",
   "./src/aircraft/fa18c/gauges.js",
+  "./src/aircraft/fa18c/grips.js",
   "./src/aircraft/fa18c/index.js",
   "./src/aircraft/fa18c/instruments/ddi-pages.js",
   "./src/aircraft/fa18c/instruments/ddi-pen.js",
@@ -955,6 +958,7 @@ const SHELL = [
   "./src/core/exteriors.js",
   "./src/core/flight.js",
   "./src/core/glyphs.js",
+  "./src/core/grips.js",
   "./src/core/howto.js",
   "./src/core/instruments.js",
   "./src/core/kneecard.js",

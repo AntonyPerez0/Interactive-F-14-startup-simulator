@@ -9,6 +9,7 @@ import { buildParts } from './parts.js';
 import { mountInstrument } from './instruments.js';
 import { placeLabel, placeNames } from './labels.js';
 import { legend, placard } from './howto.js';
+import { createGrips } from './grips.js';
 
 /* Every cockpit JPEG has a WebP twin beside it (tools/make-webp.py), and
    <picture> lets the browser take whichever it can decode, so nothing here
@@ -96,7 +97,7 @@ const SLACK = 70;
 
 export function createViews(sim, ac) {
   const V = {
-    sim, ac,
+    sim, ac, grips: createGrips({ ac, el, legend, placard }),
     view: ac.views[0].id,
     zoom: 1, panX: 0, panY: 0,
     movedAt: -1e9,                  // when the page last moved the photo
@@ -270,7 +271,9 @@ export function createViews(sim, ac) {
       tray.appendChild(row);
 
       const groups = {};
+      this.levers.push(...this.grips.build(wanted, row, this.nodes));
       wanted.forEach(c => {
+        if (this.grips.of(c.id)) return;                     // on the stick, not among the levers
         const [place, name, kind] = c.place || places[c.id] || ['Elsewhere in the cockpit', c.name, 'bat'];
         if (!groups[place]) {
           const g = groups[place] = el('section', 'tgroup');
@@ -312,11 +315,27 @@ export function createViews(sim, ac) {
         this.levers.push({ c, kind, handle, spots, at: null });
         this.nodes['tray:' + c.id] = handle;
       });
+      /* a picture takes room: where the panel lies over the photo one is shown at a time, and the levers by themselves */
+      const tabs = [...row.children].reduce((l, n) => { const pic = n.classList.contains('grip'), t = pic || !l.length || l.at(-1).pic ? { pic, name: pic ? n.firstChild.textContent : 'Levers', of: [] } : l.pop(); t.of.push(n); return [...l, t]; }, []);
+      this.tabs = this.grips.shown() && tabs.length > 1 ? tabs : null;
+      if (this.tabs) {
+        const bar = el('div', 'gtabs');
+        this.tabs.forEach(t => { t.b = el('button', '', { textContent: t.name }); t.b.onclick = () => this.showTab(t.of[0]); bar.appendChild(t.b); });
+        tray.insertBefore(bar, row); row.classList.add('tabbed');
+      }
       const dock = $('#dock');
       dock.insertBefore(tray, dock.firstChild);
-      this.tray = tray;
+      this.tray = tray; this.tabFor = null;
+      if (this.tabs) this.showTab(this.tabs[0].of[0]);
       this.shutTray(smallScreen());      // start folded where the screen is small
       this.paintTray();
+    },
+    /* Bring out the picture, or the levers, that this is on. */
+    showTab(node) {
+      (this.tabs || []).some(t => t.of.some(g => g.contains(node))) && this.tabs.forEach(t => {
+        const on = t.of.some(g => g.contains(node));
+        t.of.forEach(g => g.classList.toggle('here', on)); t.b.setAttribute('aria-pressed', String(on));
+      });
     },
     shutTray(shut) {
       if (!this.tray) return;
@@ -325,7 +344,7 @@ export function createViews(sim, ac) {
       if (shut && this.lifted) { this.lifted = false; this.clamp(); this.apply(true); }       // there is no empty space for them to cover any more
       const h = this.tray.querySelector('.trayhead');
       h.setAttribute('aria-expanded', String(!shut));
-      h.querySelector('span').textContent = smallScreen() && shut ? 'Levers' : 'Controls not in the photos';
+      h.querySelector('span').textContent = this.grips.shown() ? 'Stick and throttle' : smallScreen() && shut ? 'Levers' : 'Controls not in the photos';
     },
 
     /* Put every handle at the position its control is in. */
@@ -339,7 +358,8 @@ export function createViews(sim, ac) {
           d.classList.toggle('on', n === i);
           d.setAttribute('aria-pressed', String(n === i));
         });
-        if (l.spots.length) l.handle.style.left = ((i + 0.5) / l.spots.length * 100) + '%';
+        if (l.hat) this.grips.paint(l, v);
+        else if (l.spots.length) l.handle.style.left = ((i + 0.5) / l.spots.length * 100) + '%';
       });
     },
 
@@ -824,8 +844,11 @@ export function createViews(sim, ac) {
         const mine = !!cue && cue === l.handle;
         const go = mine && to !== undefined ? l.c.states.indexOf(to) : -1;
         if (l.go !== go) { l.go = go; l.spots.forEach((d, i) => d.classList.toggle('want', i === go)); }
-        if (mine && l.kind === 'modes') cue = l.spots[go] || l.handle.parentNode;
+        if (mine && this.tabFor !== cueTarget) { this.tabFor = cueTarget; this.showTab(l.handle); }      // once: another may be looked at
+        if (mine && l.hat) cue = this.grips.cue(l, go);
+        else if (mine && l.kind === 'modes') cue = l.spots[go] || l.handle.parentNode;
       });
+      this.grips.leave(cueTarget); if (this.tabFor !== cueTarget) this.tabFor = null;
       /* In a column of buttons it goes round the one to press. */
       const col = cue && to !== undefined && this.hot.find(h => h.n === cue && h.c.stack);
       if (this.cell && this.cell.parentNode !== (col && col.n)) { this.cell.parentNode.classList.remove('one'); this.cell.remove(); this.cell = null; }
