@@ -1,35 +1,22 @@
-/* F-14B · M61 GUN, air to air — Chuck's guide Part 10 sections 3.1 to 3.3. */
-import { bvrSetup, wrongOne } from '../systems.js';
-import { KEEP } from './aa-common.js';
+/* F-14B · M61 GUN, the computed sight without a radar lock — Chuck's guide Part 10 section 3.2, page 402. */
+import { bvrSetup, readFor } from '../systems.js';
+import { GUN, KEEP, guarded, sel, wants } from './aa-common.js';
 
-// starts on Sparrow, so cycling the selector to GUN is something you have to do
-export const setup = sim => { bvrSetup(sim, 'gun', 'gun'); Object.assign(sim.S.sw, { weaponSel:'sp', airSource:'off' }); };
+export const setup = sim => { Object.assign(bvrSetup(sim, 'gun', 'gun').sw, { airSource:'off' }); };
 export const meta = { id:'aa-gun', crew:'pilot', phase:'combat',
-                      name:'Guns · M61 air to air', view:'front' , scramble:[], keep:KEEP.filter(id => id !== 'airSource'),
-                      ending:{ title:'Rounds Away', sub:'Guns employed.' } };
+                      name:'Gun · computed sight', view:'front', scramble:[], keep:KEEP.filter(id => id !== 'airSource'),
+                      brief:'No radar: the cross leads for 1,000 ft, the diamond for 2,000.',
+                      ending:{ title:'Guns, Guns, Guns', sub:'He is down, and the gun is safe.' } };
 
-export const steps = [
-{ g:'1 · Set Up', t:'Master Arm — <b>ON</b> (up)',
-  tgt:'masterArm', view:'front', done:s=>s.sw.masterArm==='on' },
-{ g:'1 · Set Up', t:'HUD display mode — <b>A/A</b>',
-  tgt:'masterMode', view:'front', done:s=>s.sw.masterMode==='aa' },
-{ g:'1 · Set Up', t:'Gun rate — <b>HIGH</b> for air to air',
-  note:'LOW is for strafing. HIGH gives you the rounds in the air when the pipper is on.',
-  tgt:'gunRate', view:'front', done:s=>s.sw.gunRate==='high' },
-{ g:'1 · Set Up', t:'AIR SOURCE — <b>BOTH ENG</b>',
-  note:'The gun needs bleed air to purge the gun gas. Without it you can flame out an engine on a long burst.',
-  tgt:'airSource', view:'consoles', done:s=>s.sw.airSource==='both' },
-{ g:'1 · Set Up', t:'Gunsight elevation lead — <b>find it, then leave it</b>',
-  note:'The knob is right of the display power switches, above the STEER CMD row, with the ELEV LEAD window above it. You do not need it for air to air: the default gun mode already leads, pipper at 1,000 ft and diamond at 2,000 ft. It is worth knowing where it lives.',
-  tgt:'gunLead', view:'front', ack:true, done:()=>false },
-{ g:'2 · Employ', t:'Weapon selector — hold it in and cycle to <b>GUN</b>',
-  note:'It is on the control stick, so it is in the panel under the photo.',
-  tgt:'weaponSel', done:s=>s.sw.weaponSel==='gun' },
-{ g:'2 · Employ', t:'Put the <b>pipper on the target</b> and pull the lead',
-  note:'In the jet both marks are on the HUD: the pipper is the 1,000 ft solution and the diamond the 2,000 ft one. The HUD is not drawn here, and the trainer holds him in front of you. So watch the panel under it: HOT TRIG is lit when he is close enough to shoot.',
-  look:['dgAcm'], ack:true, done:()=>false },
-{ g:'2 · Employ', t:'<b>Trigger, second stage</b>',
-  look:['dgAcm','dgRounds'], ctx:['weaponSel','masterArm','masterMode'],
-  first:s=>wrongOne(s,[['weaponSel','gun'],['masterArm','on'],['masterMode','aa']]),
-  tgt:'trigger', done:s=>!!s.bvr && s.bvr.gunFired },
-];
+const ALL = 'gens hud arm aa gun air rtgs';
+export const steps = guarded([
+GUN.arm, GUN.aa, GUN.rate,
+GUN.select('2 · The Sight', 'It is on the stick. G comes up on the HUD, with 6 under it: 600 rounds. The computed sight, RTGS, comes with the gun by itself.'),
+{ g:'2 · The Sight', ...GUN.air, note:'The gun needs bleed air to work. Look for this before every fight.' },
+{ g:'2 · The Sight', t:'Read the two marks: <b>cross 1,000 ft</b>, <b>diamond 2,000 ft</b>',
+  note:'Each is where your rounds are at that range, and both move as you turn. The small + is only the gun datum line, the ADL. There is no lock, so nothing on the HUD tells you how far he is.',
+  look:['hudMain','hudAcm'], view:'hud', ...sel, first:wants(ALL), done:s=>readFor(s, 12) },
+GUN.aim('Pull until he is <b>between the cross and the diamond</b>', 'He breaks, you follow. As far off as 2,000 ft he belongs on the diamond, at 1,000 ft on the cross. Judge the range by his size.', ALL),
+GUN.fire('All the way in. Close in, put the cross on him. HOT TRIG on the panel says that the gun is ready. If you miss, line him up again, then squeeze.', ALL),
+GUN.burns, GUN.safe,
+]);

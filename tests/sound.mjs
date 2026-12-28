@@ -264,7 +264,9 @@ console.log('-----------');
       const see = S => { const k = ac.seeker(S); if (k !== seen[seen.length - 1]) seen.push(k); if (k && (!S.bvr.cooled || S.bvr.swFired)) bad = k; };
       see(it.S); it.run({ watch: see }); for (let i = 0; i < 200; i++) { it.frame(); see(it.S); }
       ok('the Sidewinder growls, sings, and is quiet once it is fired', !bad && seen.join() === ',growl,lock,', seen.map(k => k || 'quiet').join(', '));
-      ok('no other checklist of that jet has it', ac.procedures.filter(q => q !== p).every(q => { const o = student(ac, q); let any = false; o.run({ watch: S => { any = any || !!ac.seeker(S); } }); return !any; }));
+      { const heard = []; student(ac, ac.procedures.find(q => q.meta.id === 'aa-defend')).run({ watch: S => { const k = ac.seeker(S); if (k !== heard.at(-1)) heard.push(k); } });
+        ok('its warning receiver: somebody new, locked, a missile, and quiet', heard.join() === 'heard,tracks,guides,', heard.map(k => k || 'quiet').join(', ')); }
+      ok('no other checklist of that jet has either', ac.procedures.filter(q => !/^aa-(sidewinder|defend)/.test(q.meta.id)).every(q => { const o = student(ac, q); let any = false; o.run({ watch: S => { any = any || !!ac.seeker(S); } }); return !any; }));
     }
 
     /* The crew's radio: a click, a hiss with the voice in it, a click, and quiet again whatever goes wrong */

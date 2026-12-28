@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-03a3d2d4';
+const CACHE = 'dcs-trainer-3abbac39';
 const SHELL = [
   "./assets/a10c2/cdu-1.jpg",
   "./assets/a10c2/cdu-1.webp",
@@ -191,11 +191,15 @@ const SHELL = [
   "./assets/ext/mig21-sky.webp",
   "./assets/ext/mig21-tall.jpg",
   "./assets/ext/mig21-tall.webp",
+  "./assets/f14b/hud-1.jpg",
+  "./assets/f14b/hud-1.webp",
   "./assets/f14b/inst-displays-d39ff0e4.webp",
   "./assets/f14b/inst-engine-6e2b4669.webp",
   "./assets/f14b/inst-flight-583c9af4.webp",
+  "./assets/f14b/inst-hud-99145f13.webp",
   "./assets/f14b/inst-labels-13459b89.webp",
   "./assets/f14b/inst-rio-bb9f8017.webp",
+  "./assets/f14b/parts-hud-1-19858871.webp",
   "./assets/f14b/parts-pilot-consoles-seat-83591223.webp",
   "./assets/f14b/parts-pilot-front-2d2e4e3f.webp",
   "./assets/f14b/parts-rio-centre-1e8a51b2.webp",
@@ -578,7 +582,6 @@ const SHELL = [
   "./assets/voice/6f458262ba.mp3",
   "./assets/voice/80c6b4aa13.mp3",
   "./assets/voice/868d1c82a2.mp3",
-  "./assets/voice/8ab06ea0ff.mp3",
   "./assets/voice/8d526795bc.mp3",
   "./assets/voice/8dbb42731c.mp3",
   "./assets/voice/9008ff9f0e.mp3",
@@ -678,6 +681,7 @@ const SHELL = [
   "./src/aircraft/av8b/instruments/sill.js",
   "./src/aircraft/av8b/parts.js",
   "./src/aircraft/av8b/systems.js",
+  "./src/aircraft/f14b/combat.js",
   "./src/aircraft/f14b/controls.js",
   "./src/aircraft/f14b/gauges.js",
   "./src/aircraft/f14b/index.js",
@@ -692,6 +696,8 @@ const SHELL = [
   "./src/aircraft/f14b/instruments/engine.js",
   "./src/aircraft/f14b/instruments/flight.art.js",
   "./src/aircraft/f14b/instruments/flight.js",
+  "./src/aircraft/f14b/instruments/hud.art.js",
+  "./src/aircraft/f14b/instruments/hud.js",
   "./src/aircraft/f14b/instruments/labels.art.js",
   "./src/aircraft/f14b/instruments/labels.js",
   "./src/aircraft/f14b/instruments/rio-radar.js",
@@ -700,9 +706,13 @@ const SHELL = [
   "./src/aircraft/f14b/instruments/tid.js",
   "./src/aircraft/f14b/parts.js",
   "./src/aircraft/f14b/procedures/aa-common.js",
+  "./src/aircraft/f14b/procedures/aa-defend.js",
+  "./src/aircraft/f14b/procedures/aa-gun-manual.js",
+  "./src/aircraft/f14b/procedures/aa-gun-radar.js",
   "./src/aircraft/f14b/procedures/aa-gun.js",
   "./src/aircraft/f14b/procedures/aa-phoenix-stt.js",
   "./src/aircraft/f14b/procedures/aa-phoenix-tws.js",
+  "./src/aircraft/f14b/procedures/aa-sidewinder-radar.js",
   "./src/aircraft/f14b/procedures/aa-sidewinder.js",
   "./src/aircraft/f14b/procedures/aa-sparrow.js",
   "./src/aircraft/f14b/procedures/landing-carrier.js",

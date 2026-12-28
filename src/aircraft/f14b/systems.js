@@ -3,9 +3,13 @@
    Everything physical: engines, hydraulics, electrics, the WCS
    warm-up, the INS alignment and the CAP data entry. The core
    sim knows none of this — it just calls initState / onChange / tick.
+   Who is out there, the radar, the sights and what is shot is in combat.js.
    ============================================================ */
 import { runDown } from '../../core/sim.js';
 import { parked } from '../../core/flight.js';
+import { fightState } from '../kit/fight.js';
+import * as fight from './combat.js';
+export * from './combat.js';
 
 const IDLE_N2 = 69;
 const CRUISE_N2 = 86;
@@ -88,6 +92,7 @@ export function initState(S, sw) {
           entered:{ lat:false, lon:false, alt:false, mag:false,
                     hdg:false, spd:false } },
     dl:{ mode:false, host:false },
+    fight: fightState(),
   });
 }
 
@@ -144,6 +149,7 @@ export function setAirborne(sim, opts = {}) {
   S.air = parked({ ias:350, alt:800, aoa:7, units:true, ...opts.air });
   S.rio.wcsT = 99; S.rio.wcsUp = true;
   Object.keys(S.caution).forEach(k => { S.caution[k] = false; });
+  inStep(S);
   return S;
 }
 
@@ -200,283 +206,13 @@ function approach(sim) {
   S.held = no ? no[1] : null;
 }
 
-/* ---------------- BVR: radar picture and Phoenix employment ----------------
-   Not a radar simulation — a scripted picture that behaves the way the tutorial
-   describes, so the switch flow and the decision order can be practised.
-
-   Up to four contacts. They only form tracks in a search or TWS mode
-   with enough scan to cover them, and a track that is not being held drops. */
-
-/* Seconds the missiles still need, 0 when they are ready or nobody has asked for
-   them, and the words a step gives while it waits. */
-const MSL_WARM = 120, SW_COOL = 8;
-export const warming = S => S.bvr && S.sw.mslPrep === 'on' && !S.bvr.prepped ? MSL_WARM - S.bvr.prepT : 0;
-export const cooling = S => S.bvr && S.sw.swCool === 'on' && !S.bvr.cooled ? SW_COOL - S.bvr.coolT : 0;
-const toGo = s => { const n = Math.max(1, Math.ceil(s)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0') + ' to go'; };
-export const warmText = S => warming(S) ? `Missiles warming: ${toGo(warming(S))}.` + (S.rate > 1 ? '' : ' Try 4× or 16×.') : '';
-export const coolText = S => cooling(S) ? `Seekers cooling: ${toGo(cooling(S))}.` : '';
-
-const PITBULL = { small: 6, norm: 10, large: 13 };      // nm the missile goes active
-
-/* Longest and shortest shot in nm. The VDI and the TID draw the launch zone from
-   this, and the lights and the trigger go by it, so they cannot disagree. */
-const RANGE = { ph: [60, 4], sp: [25, 2], sw: [8, .5], gun: [1.5, .2] };
-/* a Phoenix fired at one track of several gives up ten of its sixty miles */
-export const shotRange = B => B.weapon === 'ph' && !B.sttLock ? [50, 4] : RANGE[B.weapon] || null;
-
-/* Where each drill finds them. `closure` is what the scopes show, in knots; `rate`
-   is how fast the range really runs down. Nose to nose the two of you eat sixteen
-   miles a minute, which leaves no time to read a step, so the drill runs slower.
-   They stop coming at `least`, so nobody is ever too late to shoot. */
-const FAR = { closure: 960, rate: 420, least: 6, scale: '100', at: [[55, -20, 31], [63.5, -5, 33], [57, 9, 33], [71, 19, 28]] };
-const SCENE = {
-  far: FAR,
-  sparrow: { ...FAR, scale: '50', at: [[32, -17, 31], [37, -6, 33], [34, 8, 33], [38, 17, 28]] },
-  /* from here on you are behind them */
-  sidewinder: { closure: 120, rate: 90, least: 1.5, scale: '25', tail: true, at: [[4, 5, 28], [6, -11, 29]] },
-  gun: { closure: 60, rate: 20, least: .4, scale: '25', tail: true, at: [[.8, 3, 28]] },
-};
-const NAMES = ['Bandit 1', 'Bandit 2', 'Bandit 3', 'Trailer'];
-
-/* `drill` is the weapon it is about, and `lock` is for one that is shot from a single
-   target track only. */
-export function bvrSetup(sim, scene = 'far', drill = 'ph', lock = drill === 'sp') {
-  const F = SCENE[scene];
-  setAirborne(sim, { sw:{ masterArm:'off', wcsMode:'xmt', mslPrep:'off', swCool:'off', tidRange:F.scale },
-                       air:{ ias:320, alt:28000, hdg:90, aoa:8 } });
-  const S = sim.S;
-  S.bvr = {
-    armed:false, prepT:0, prepped:false, coolT:0, cooled:false, weapon:'none',
-    contacts: F.at.map(([rng, az, alt], i) => (
-      { id:i + 1, name:NAMES[i], rng, az, alt, iff:'unknown', tracked:false, prio:null, noAttack:false })),
-    hooked:null, shots:[], fired:0, sttLock:null, tidBlind:false, seamT:0,
-    closure:F.closure, rate:F.rate, least:F.least, tail:!!F.tail, from:F.at[0][0],
-    hdg:S.air.hdg, steady:false, drill, lock,
-  };
-  return S;
-}
-
-export function bvrTick(sim, dt) {
-  const S = sim.S, B = S.bvr;
-  if (!B) return;
-
-  B.armed = S.sw.masterArm !== 'off';
-  B.weapon = S.sw.weaponSel;
-
-  /* MSL PREP warms the radar missiles. The guide gives roughly two minutes;
-     you can tell it is done because the missile shows white on the display. */
-  if (S.sw.mslPrep === 'on' && !B.prepped) {
-    B.prepT += dt;
-    if (B.prepT >= MSL_WARM) { B.prepped = true; sim.emit('Missile prep complete — the missiles show white.','good'); }
-  } else if (S.sw.mslPrep !== 'on') { B.prepT = 0; B.prepped = false; }
-
-  /* SW COOL chills the Sidewinder seeker. It runs for a limited time, so it is
-     switched on when you expect to need it, not at start-up. */
-  if (S.sw.swCool === 'on' && !B.cooled) {
-    B.coolT += dt;
-    if (B.coolT >= SW_COOL) { B.cooled = true; sim.emit('Sidewinder seekers cooled.','good'); }
-  } else if (S.sw.swCool !== 'on') { B.coolT = 0; B.cooled = false; }
-  /* the seeker gets a few seconds to find somebody */
-  B.seamT = B.cooled && B.weapon === 'sw' && S.sw.cageSeam === 'seam' ? B.seamT + dt : 0;
-
-  /* They hold their place in the world, not on the nose: turn towards one and
-     it slides to the middle of every scope. */
-  const turned = S.air.hdg - B.hdg;
-  B.hdg = S.air.hdg;
-  if (turned) B.contacts.forEach(c => { c.az = ((c.az - turned + 540) % 360 + 360) % 360 - 180; });
-
-  const mode = S.sw.radarMode;
-  const searching = ['pdsrch','pulsesrch','rws','twsman','twsauto'].includes(mode);
-  const tws = mode === 'twsman' || mode === 'twsauto';
-  const az = +S.sw.azScan, bars = +S.sw.elBars;
-  // a narrow, shallow scan will not hold a spread formation
-  const coverage = (az >= 20 ? 1 : 0) + (bars >= 4 ? 1 : 0) + (mode === 'twsauto' ? 1 : 0);
-
-  B.contacts.forEach(c => {
-    c.rng = Math.max(Math.min(B.least, c.rng), c.rng - (B.rate / 3600) * dt);
-    if (!S.rio.wcsUp || !searching) { c.tracked = false; return; }
-    const inScan = c.rng < 70 && Math.abs(c.az) <= az;
-    c.tracked = inScan && (coverage >= 1 || mode === 'twsauto');
-    if (!c.tracked) { if (B.hooked === c.id) B.hooked = null; }
-  });
-
-  /* A single target track holds one contact and drops the rest of the picture.
-     Locks whatever is hooked, or the nearest one if you just slewed and locked. */
-  /* PD Search and Pulse Search put their returns on the DDD, which is a back
-     seat display. Tracks exist, the TID simply will not draw them. */
-  B.tidBlind = mode === 'pdsrch' || mode === 'pulsesrch';
-
-  if (mode === 'pdstt' || mode === 'pulsestt') {
-    if (!B.sttLock) {
-      const pick = B.hooked
-        ? B.contacts.find(c => c.id === B.hooked)
-        : B.contacts.filter(c => c.rng < 70).sort((a, b2) => a.rng - b2.rng)[0];
-      if (pick) { B.sttLock = pick.id; B.steady = false; sim.emit('Single target track on ' + pick.name + '.','radio'); }
-    }
-    B.contacts.forEach(c => { c.tracked = c.id === B.sttLock; });
-  } else {
-    if (B.sttLock) sim.emit(S.rioSeat ? 'Single target track dropped.' : 'The lock is gone. Ask Jester to lock him up again.', 'bad');
-    B.sttLock = null;
-  }
-  steer(S, dt);
-
-  // priorities: hostile or unknown, nearest first, skipping anything told not to attack
-  /* Anything already being shot at drops out, so pressing launch again steps to
-     the next priority — that is what makes the six shooter work. */
-  const engaged = new Set(B.shots.map(s => s.target).concat(B.spent || []));
-  const eligible = B.contacts
-    .filter(c => c.tracked && !c.noAttack && c.iff !== 'friendly' && !engaged.has(c.id))
-    .sort((a, b2) => a.rng - b2.rng);
-  B.contacts.forEach(c => { c.prio = null; });
-  eligible.forEach((c, i) => { c.prio = i + 1; });
-  if (B.bump && eligible.length > 1) {
-    const h = eligible.find(c => c.id === B.bump);
-    if (h) { eligible.forEach(c => { c.prio = null; });
-             [h, ...eligible.filter(c => c !== h)].forEach((c, i) => { c.prio = i + 1; }); }
-  }
-
-  // missiles in flight
-  B.shots.forEach(s => {
-    const c = B.contacts.find(x => x.id === s.target);
-    s.tti = Math.max(0, s.tti - dt);
-    s.rng = c ? c.rng : s.rng;
-    // the missile's own distance to run, not the jet's range to the target
-    s.active = s.rng0 * s.tti / s.tti0 <= PITBULL[S.sw.tgtSize];
-  });
-  B.shots = B.shots.filter(s => s.tti > 0);
-}
-
-/* With one target locked, whoever is flying puts him on the nose, which is what
-   walks the steering T into the circle. A level turn, as fast as the bank gives
-   at that speed, rolling out as he comes round. */
-function steer(S, dt) {
-  const B = S.bvr, a = S.air, c = !B.steady && B.contacts.find(k => k.id === B.sttLock);
-  const bank = c ? Math.max(-45, Math.min(45, c.az * 5)) : 0;
-  if (!c && !(a.to && a.to.steer)) return;
-  a.to = c ? { ...a.to, bank, steer:true } : null;
-  if (c) a.hdg += 1091 * Math.tan(a.bank * Math.PI / 180) / Math.max(200, a.tas || a.ias) * dt;
-}
-
-/* The nearest one in front of a weapon that is aimed with the nose: the Sidewinder's
-   seeker sees 20 degrees either side, the gun wants him all but dead ahead. */
-export function ahead(S) {
-  const B = S.bvr, max = B && (B.weapon === 'sw' || B.weapon === 'gun') && shotRange(B);
-  if (!max) return null;
-  return B.contacts.filter(c => c.rng <= max[0] && Math.abs(c.az) <= (B.weapon === 'sw' ? 20 : 5))
-    .sort((a, b) => a.rng - b.rng)[0] || null;
-}
-
-/* SEAM LOCK: lit while the seeker is looking, and after that only if it has him. */
-export function seamLock(S) {
-  const B = S.bvr;
-  return !!S.power && !!B && B.weapon === 'sw' && B.cooled && S.sw.cageSeam === 'seam' && (B.seamT < 4.5 || !!ahead(S));
-}
-
-/* What the seeker sounds like in the headset: nothing until it is cold and selected, a growl
-   while it looks about, a high tone when SEAM has it on somebody, and nothing once it is gone. */
-export function seekerTone(S) {
-  const B = S.bvr;
-  if (!S.power || !B || B.weapon !== 'sw' || !B.cooled || S.sw.masterArm !== 'on' || B.swFired) return null;
-  return S.sw.cageSeam === 'seam' && ahead(S) ? 'lock' : 'growl';
-}
-
-const inTws = S => S.sw.radarMode === 'twsman' || S.sw.radarMode === 'twsauto';
-
-/* Who the A/A LAUNCH button would shoot at this moment, or null. The button is
-   lit while there is somebody: that is the jet's hot trigger. */
-export function launchTarget(S) {
-  const B = S.bvr;
-  if (!B || !S.power || !S.rio.wcsUp || !B.armed || !B.prepped) return null;
-  const lock = B.contacts.find(c => c.id === B.sttLock) || null;
-  if (B.weapon === 'sp') return lock && lock.rng <= RANGE.sp[0] ? lock : null;
-  if (B.weapon !== 'ph' || !lock && (B.lock || !inTws(S))) return null;
-  const c = lock || B.contacts.find(k => k.prio === 1);
-  return c && c.rng <= shotRange(B)[0] && !B.shots.some(s => s.target === c.id) ? c : null;
-}
-
-/* The pilot's side of it, HOT TRIG: the same checks bvrLaunch makes. */
-export function hotTrigger(S) {
-  const B = S.bvr;
-  if (!B || !S.power || !B.armed) return false;
-  return B.weapon === 'gun' ? S.sw.masterMode === 'aa' && !!ahead(S) : B.weapon === 'sw' ? B.cooled && !!ahead(S) : !!launchTarget(S);
-}
-
-const outOfRange = (sim, c, max) => sim.emit('Out of range. ' + c.name + ' is at ' + Math.ceil(c.rng) + ' nm, and this shot is good from ' +
-  max + '. He is closing, so wait for HOT TRIG.', 'bad');
-
-const WEAPON = { gun:'The gun', sw:'Sidewinder', sp:'Sparrow', ph:'Phoenix' };
-/* fired with the trigger, or with the RIO's launch button */
-export function bvrLaunch(sim) {
-  const S = sim.S, B = S.bvr;
-  if (!B) return;
-  if (!B.armed) return sim.emit('Master arm is off.','bad');
-
-  const w = S.sw.weaponSel;
-  if (w !== B.drill)
-    return sim.emit(WEAPON[w] + ' is selected, and this drill is for ' + WEAPON[B.drill].replace(/^The/, 'the') + '. ' +
-      (S.rioSeat ? 'Ask the front seat to select ' : 'Turn the weapon selector to ') + B.drill.toUpperCase() + '.','bad');
-  if (w === 'gun') {
-    if (S.sw.masterMode !== 'aa') return sim.emit('HUD is not in A/A mode.','bad');
-    if (!ahead(S)) return sim.emit('Nobody inside gun range, 1.5 nm. Hold your fire.','bad');
-    B.gunFired = true; B.fired++;
-    return sim.emit('Guns, guns, guns.','good');
-  }
-  if (w === 'sw') {
-    if (!B.cooled) return sim.emit(S.sw.swCool === 'on' ? 'Sidewinder seeker is not cooled yet.' : 'SW COOL is off, so the seeker is not cooled.','bad');
-    if (!ahead(S)) return sim.emit('Nobody the seeker can reach: inside 8 nm and within 20 degrees of the nose.','bad');
-    B.swFired = true; B.fired++;
-    return sim.emit('Fox 2.','good');
-  }
-  if (!B.prepped) return sim.emit(S.sw.mslPrep === 'on' ? 'Missiles are still in prep — wait for them to show white.'
-    : 'MSL PREP is off, so the missiles are cold.' + (S.rioSeat ? ' Ask the front seat for it.' : ''),'bad');
-  if (w === 'sp') {
-    if (!B.sttLock) return sim.emit('Sparrow needs a single target track.','bad');
-    const him = B.contacts.find(c => c.id === B.sttLock);
-    if (him.rng > RANGE.sp[0]) return outOfRange(sim, him, RANGE.sp[0]);
-    B.spFired = true; B.fired++;
-    return sim.emit('Fox 1.','good');
-  }
-  if (!B.sttLock && B.lock) return sim.emit('No single target track. Ask Jester to lock him up first.','bad');
-  if (!B.sttLock && !inTws(S)) return sim.emit('The radar is not in TWS, so there is nobody to send it to. Press TWS AUTO first.','bad');
-  const tgt = B.sttLock
-    ? B.contacts.find(c => c.id === B.sttLock)
-    : B.contacts.find(c => c.prio === 1);
-  if (!tgt)            return sim.emit('No target — nothing has priority one.','bad');
-  if (B.shots.some(s => s.target === tgt.id)) return sim.emit('Already a missile on that one.','radio');
-  const max = shotRange(B)[0];
-  if (tgt.rng > max) return outOfRange(sim, tgt, max);
-  const tti0 = Math.round(tgt.rng * 4.5);
-  B.shots.push({ target: tgt.id, tti: tti0, tti0, rng: tgt.rng, rng0: tgt.rng, active: false });
-  (B.spent ||= []).push(tgt.id);
-  B.fired++;
-  sim.emit('Fox 3 on ' + tgt.name + ' at ' + tgt.rng.toFixed(0) + ' nm.','good');
-}
-
-/* the RIO's actions on a hooked track */
-export function bvrHook(sim, id) {
-  const B = sim.S.bvr; if (!B) return;
-  const c = B.contacts.find(x => x.id === id);
-  if (!c || !c.tracked) return;
-  B.hooked = B.hooked === id ? null : id;
-  // the lever reads the hooked track, so designating the next one is always a fresh move
-  sim.S.sw.designate = B.hooked ? c.iff : 'unknown';
-}
-
-export function bvrDesignate(sim, iff) {
-  const B = sim.S.bvr; if (!B) return;
-  const c = B.contacts.find(x => x.id === B.hooked);
-  if (!c) return sim.emit('Hook a track first.','bad');
-  c.iff = iff;
-  sim.emit(c.name + ' designated ' + iff + '.','radio');
-}
-
-export function bvrNoAttack(sim) {
-  const B = sim.S.bvr; if (!B) return;
-  const c = B.contacts.find(x => x.id === B.hooked);
-  if (!c) return sim.emit('Hook a track first.','bad');
-  c.noAttack = !c.noAttack;
-  sim.emit(c.name + (c.noAttack ? ' set DO NOT ATTACK — out of the priority list.'
-                                : ' back in the priority list.'), 'radio');
+/* Where an air-to-air drill starts: flying, everything safe, no weapon selected, and somebody out there (SCENES in combat.js).
+   `drill` is the weapon it is about, and `lock` is for one that is shot from a single target track only. */
+export function bvrSetup(sim, scene = 'phoenix', drill = 'ph', lock = drill === 'sp') {
+  const Q = fight.SCENES[scene];
+  setAirborne(sim, { sw:{ masterArm:'off', wcsMode:'xmt', mslPrep:'off', swCool:'off', weaponSel:'off', tidRange:Q.scale, ale39Mode:'man' }, air: fight.airOf(scene) });
+  fight.begin(sim.S, scene, drill, lock);
+  return sim.S;
 }
 
 /* Taxied in with both engines running, everything still on from the flight.
@@ -525,6 +261,13 @@ export function insWeaponsReady(S) {
   return !!S.ins.mode && S.ins.t >= (S.ins.mode === 'cva' ? INS_TIME.cva * 2 / 3 : INS_MARK.weapons);
 }
 
+/* ---------------- one switch in two photos ----------------
+   The HUD photo shows the armament panel again. Whichever of a pair is worked, the other goes with it; what the
+   systems read is always the front panel's. */
+export const TWINS = { hudGunRate:'gunRate', hudSwCool:'swCool', hudMslPrep:'mslPrep', hudArm:'masterArm', hudStp:'modeStp' };
+const PAIRS = Object.entries(TWINS), BACK = Object.fromEntries(PAIRS.map(([a, b]) => [b, a]));
+const inStep = S => PAIRS.forEach(([a, b]) => { S.sw[a] = S.sw[b]; });
+
 /* ---------------- interaction hooks ---------------- */
 
 /* A thumbwheel goes round and round, so it has no end to get stuck at.
@@ -569,6 +312,8 @@ export function setCrank(sim, pos) {
 
 export function onChange(sim, id, to) {
     const S = sim.S;
+    if(TWINS[id]) return sim.set(TWINS[id], to);
+    if(BACK[id]) S.sw[BACK[id]] = to;
     switch(id){
       case 'ejectSeat':
         if(to==='armed'){
@@ -608,26 +353,27 @@ export function onChange(sim, id, to) {
         break;
 
       case 'launchBtn':
-        if(to==='in'){ S.sw.launchBtn='out'; bvrLaunch(sim); }
+        if(to==='in'){ S.sw.launchBtn='out'; fight.bvrLaunch(sim, 'button'); }
         break;
       case 'designate':
-        bvrDesignate(sim, to);
+        fight.bvrDesignate(sim, to);
         if(S.bvr && !S.bvr.hooked) S.sw.designate='unknown';
         break;
       case 'noAttack':
-        if(to==='set'){ S.sw.noAttack='clear'; bvrNoAttack(sim); }
+        if(to==='set'){ S.sw.noAttack='clear'; fight.bvrNoAttack(sim); }
         break;
       case 'trigger':
-        if(to==='fire'){ S.sw.trigger='off'; bvrLaunch(sim); }
+        if(to==='in'){ S.sw.trigger='out'; fight.bvrLaunch(sim); }
         break;
+      case 'dlcBtn':
+        if(to==='in'){ S.sw.dlcBtn='out'; fight.decoy(sim); }
+        break;
+      case 'cageSeam':
+        if(to==='in'){ S.sw.cageSeam='out'; fight.cage(sim); }
+        break;
+      case 'tgtDes': S.desT = 0; fight.designateSwitch(sim, to); break;
       case 'nextLaunch':
-        if(to==='in'){
-          S.sw.nextLaunch='out';
-          const c = S.bvr && S.bvr.contacts.find(x => x.id === S.bvr.hooked);
-          if(!c) sim.emit('Hook a track first.','bad');
-          else if(c.prio == null) sim.emit(c.name+' is not in the priority list — hook another track.','radio');
-          else { S.bvr.bump = c.id; sim.emit('Priority moved to the hooked track.','radio'); }
-        }
+        if(to==='in'){ S.sw.nextLaunch='out'; fight.nextLaunch(sim); }
         break;
       case 'masterReset':
         if(to==='in'){
@@ -714,6 +460,7 @@ export function radio(sim, act) {
         else sim.emit('Jester has not called for a comm check yet.','bad');
         break;
       case 'insNow': case 'insCoarse': case 'insMin': case 'insFine': {
+        if (S.air.alt > S.air.ground + 3) { sim.emit('The INS alignment is finished. It is done on the ground, with the parking brake set.','warn'); break; }
         const m = {insNow:'now',insCoarse:'coarse',insMin:'min',insFine:'fine'}[act];
         S.ins.mode=m; S.ins.t=0; S.ins.complete=false;
         sim.emit(ALIGN_SAID[m],'radio'); break;
@@ -736,10 +483,12 @@ export function radio(sim, act) {
         sim.emit('Pilot: holding this heading and speed.','radio');
         break;
       case 'jLock':
+        if (!fight.canLock(sim)) break;
         sim.set('radarMode','pdstt');
         sim.emit('Jester: locked, single target track.','radio');
         break;
       case 'jTws':
+        if (!fight.canLock(sim)) break;
         sim.set('radarMode','twsauto');
         sim.emit('Jester: TWS auto, tracking.','radio');
         break;
@@ -747,9 +496,13 @@ export function radio(sim, act) {
         sim.set('radarMode','rws');
         sim.emit('Jester: back to search.','radio');
         break;
-      case 'jCool':
-        sim.set('liquidCool','awg9aim54');
-        sim.emit('Jester: liquid cooling forward, AWG-9 and AIM-54.','radio');
+      case 'jFlareNorm':
+        sim.set('flareMode','norm');
+        sim.emit('FLARE MODE is at NORM: the button on your stick gives chaff.','radio');
+        break;
+      case 'jFlarePilot':
+        sim.set('flareMode','pilot');
+        sim.emit('FLARE MODE is at PILOT: the button on your stick gives flares.','radio');
         break;
       case 'dlMode': S.dl.mode=true; sim.emit('Datalink mode — Tactical Datalink System.','radio'); break;
       case 'dlHost': S.dl.host=true; sim.emit('Datalink host — CVN-74 Stennis.','radio'); break;
@@ -776,6 +529,7 @@ export function hear(S) {
 /* ---------------- per-frame physics ---------------- */
 export function tick(sim, dt, dtReal = dt) {
     const S = sim.S;
+    inStep(S);                                   // a set-up may have moved one of a pair
 
     ['L','R'].forEach(k=>{
       const e = S.eng[k];
@@ -879,6 +633,9 @@ export function tick(sim, dt, dtReal = dt) {
       if (S.qtyT > 6) { S.sw.qtySel = 'feed'; S.qtyT = 0; }
     }
 
+    // so is the pilot's target designate switch, to the middle
+    if (S.sw.tgtDes !== 'centre' && (S.desT = (S.desT || 0) + dtReal) > 1.2) S.sw.tgtDes = 'centre';
+
     // fuel burn
     S.fuel = Math.max(0, S.fuel - ((S.eng.L.ff + S.eng.R.ff)/3600)*dt);
 
@@ -927,7 +684,7 @@ export function tick(sim, dt, dtReal = dt) {
       }
     }
 
-    if (S.bvr) bvrTick(sim, dt);
+    fight.bvrTick(sim, dt, dtReal);
     approach(sim);
 
     /* The scripted front-seater only belongs to the alignment drills. It was
@@ -1049,8 +806,9 @@ export function tick(sim, dt, dtReal = dt) {
     C.navComp  = P && S.rio.wcsUp && S.sw.navMode === 'ins' && !S.ins.complete;
     /* Cooling does not stop the AWG-9 working — it stops it cooking. Wrong
        position and the odds of an overheat casualty climb the longer it runs.
-       AWG-9/AIM-54 (forward) is required whenever Phoenix are aboard. */
-    const coolWanted = (S.bvr && S.bvr.weapon === 'ph') ? 'awg9aim54' : null;
+       AWG-9/AIM-54 (forward) is required whenever Phoenix are aboard. The switch is in
+       the back seat, so a pilot who only cycles past PH is not blamed for it. */
+    const coolWanted = (S.bvr && S.rioSeat && S.bvr.weapon === 'ph') ? 'awg9aim54' : null;
     const coolBad = S.sw.liquidCool === 'off' ||
                     (coolWanted && S.sw.liquidCool !== coolWanted);
     if (S.rio.wcsUp && coolBad) {

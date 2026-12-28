@@ -4,6 +4,7 @@
    Positions below were verified in Calibrate mode against the photos.
 
    view    'front' | 'consoles'      pilot
+           'hud'                     looking out: his armament panel again
            'rioL' | 'rioC' | 'rioR'  RIO
            'rioAll'                  the middle of his panel, in all three
            tray:true                 not visible in any photo
@@ -80,10 +81,26 @@ export const controls = [
      the STEER CMD row. Position mapped from a zoom against those three switches. */
   { id:'gunLead', view:'front', kind:'knob', x:1845, y:964, w:36, h:36,
     name:'GUNSIGHT ELEVATION LEAD (mils)',
-    states:['000','025','050','075','100'],
-    lab:{'000':'000','025':'025','050':'050','075':'075','100':'100'}, init:'050' },
+    states:['000','025','053','075','100'],
+    lab:{'000':'000','025':'025','053':'053','075':'075','100':'100'}, init:'053' },
   { id:'hsdPower', view:'front', kind:'sw', x:1781, y:948, w:36, h:48,
     name:'HSD POWER', states:['off','on'], lab:{off:'OFF',on:'ON'}, init:'off' },
+
+  /* ================= PILOT · the armament panel, in the HUD photo =========
+     The same switches a second time. TWINS in systems.js keeps each pair in step:
+     work either, and both have moved. */
+  { id:'hudGunRate', view:'hud', kind:'sw', x:874, y:608, w:45, h:46,
+    name:'GUN RATE', states:['low','high'], lab:{high:'HIGH',low:'LOW'}, init:'low' },
+  { id:'hudSwCool', view:'hud', kind:'sw', x:936, y:608, w:45, h:46,
+    name:'SW COOL', states:['off','on'], lab:{on:'ON',off:'OFF'}, init:'off' },
+  { id:'hudMslPrep', view:'hud', kind:'sw', x:999, y:607, w:45, h:46,
+    name:'MSL PREP', states:['off','on'], lab:{on:'ON',off:'OFF'}, init:'off' },
+  { id:'hudArm', view:'hud', kind:'lever', x:1149, y:574, w:58, h:126,
+    name:'MASTER ARM', states:['tng','off','on'], lab:{on:'ON',off:'OFF',tng:'TNG'}, init:'off' },
+  { id:'hudStp', view:'hud', kind:'sw', x:1091, y:682, w:45, h:42,
+    name:'MISSILE MODE/STP', states:['brsit','norm'], lab:{norm:'NORM',brsit:'BRSIT'}, init:'norm' },
+  { id:'hudCaution', view:'hud', kind:'lamp', x:921, y:673, w:79, h:21,
+    name:'MASTER CAUTION', color:'amber', watch:'masterCaution' },
 
   /* ================= PILOT · consoles ===================================== */
   // the pale FLAP block inboard of the left throttle — measured 56x97 at (332,162)
@@ -172,16 +189,22 @@ export const controls = [
     states:['pulsesrch','pdsrch','rws','twsman','twsauto','pulsestt','pdstt'],
     lab:{pulsesrch:'PULSE SRCH', pdsrch:'PD SRCH', rws:'RWS', twsman:'TWS MAN',
          twsauto:'TWS AUTO', pulsestt:'PULSE STT', pdstt:'PD STT'}, init:'pdsrch' },
+  /* pushed in and cycled: every step of the guide goes UP to a weapon, and DOWN is OFF */
   { id:'weaponSel', tray:true, kind:'lever', name:'WEAPON SELECTOR (stick)',
-    states:['gun','sw','sp','ph'],
-    lab:{gun:'GUN', sw:'SW \u00b7 Sidewinder', sp:'SP \u00b7 Sparrow', ph:'PH \u00b7 Phoenix'}, init:'gun' },
-  { id:'trigger', tray:true, kind:'lever', name:'TRIGGER, SECOND STAGE (stick)',
-    states:['off','fire'], lab:{off:'\u2014', fire:'FIRE'}, init:'off',
+    states:['off','gun','sw','sp','ph'],
+    lab:{off:'OFF', gun:'GUN', sw:'SW \u00b7 Sidewinder', sp:'SP \u00b7 Sparrow', ph:'PH \u00b7 Phoenix'}, init:'off' },
+  { id:'trigger', tray:true, kind:'push', name:'TRIGGER, SECOND STAGE (stick)',
+    states:['out','in'], lab:{out:'\u2014', in:'FIRE'}, init:'out',
     holdFor: s => s.sw.weaponSel === 'ph' ? 3 : 0 },       // a Phoenix wants a long pull, the rest go at once
-  { id:'cageSeam', tray:true, kind:'lever', name:'CAGE / SEAM (throttle)',
-    states:['caged','seam'], lab:{caged:'CAGED', seam:'SEAM'}, init:'caged' },
+  { id:'cageSeam', tray:true, place:['Throttle grips', 'CAGE / SEAM', 'press'], kind:'push', name:'CAGE / SEAM (throttle)',
+    states:['out','in'], lab:{out:'\u2014', in:'PRESS'}, init:'out' },
+  { id:'tgtDes', tray:true, place:['Left wall, by the throttles', 'Target designate', 'modes'], kind:'sw', name:'TARGET DESIGNATE SWITCH', spring:true,
+    states:['down','centre','fwd','up'], lab:{down:'DOWN \u00b7 VSL LO', centre:'CENTER', fwd:'FORWARD \u00b7 PAL', up:'UP \u00b7 VSL HI'}, init:'centre' },
   { id:'speedBrake', tray:true, kind:'lever', name:'SPEED BRAKE (throttle)',
     states:['in','out'], lab:{in:'IN',out:'OUT'}, init:'in' },
+  /* flaps down it is for the DLC, flaps up it lets chaff or flares go: decoy() in combat.js */
+  { id:'dlcBtn', tray:true, place:['Control stick', 'DLC engage', 'press'], kind:'push', name:'DLC ENGAGE BUTTON (stick)',
+    states:['out','in'], lab:{out:'\u2014', in:'PRESS'}, init:'out' },
   { id:'dlc', tray:true, kind:'lever', name:'DLC THUMBWHEEL (stick)',
     states:['off','on'], lab:{off:'OFF',on:'ENGAGED'}, init:'off' },
   /* Left vertical console. Three positions, spring-loaded to OFF:
@@ -296,13 +319,13 @@ export const controls = [
     angles:[-45, -15, 15, 45], init:'2' },
   { id:'tgtSize', view:'rioArm', kind:'sw', x:560, y:24, w:36, h:56,
     name:'TGTS SIZE', states:['large','small','norm'],
-    lab:{small:'SMALL · pitbull 6 nm', norm:'NORM · pitbull 10 nm', large:'LARGE · pitbull 13 nm'},
+    lab:{small:'SMALL', norm:'NORM', large:'LARGE'},
     init:'norm' },
   /* A/A OPTIONS and MSL SPD GATE, measured against the LAUNCH button.
      The gate is a six position rotary, not a toggle. */
   { id:'mslOptions', view:'rioArm', kind:'sw', x:244, y:1015, w:28, h:44,
     name:'A/A OPTIONS', states:['phact','norm','sppd'],
-    lab:{sppd:'SP PD', norm:'NORM · SARH then active', phact:'PH ACT · active off the rail'},
+    lab:{sppd:'SP PD', norm:'NORM · active after a while', phact:'PH ACT · active at once'},
     init:'norm' },
   { id:'mslGate', view:'rioArm', kind:'knob', x:310, y:1015, w:58, h:58,
     name:'MSL SPD GATE',

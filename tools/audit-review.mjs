@@ -8,6 +8,7 @@ import { tidData } from '../src/aircraft/f14b/instruments/tid.js';
 
 const ac = byId('f14b');
 const sys  = readFileSync(new URL('../src/aircraft/f14b/systems.js', import.meta.url), 'utf8');
+const war  = readFileSync(new URL('../src/aircraft/f14b/combat.js', import.meta.url), 'utf8');
 const tid  = readFileSync(new URL('../src/aircraft/f14b/instruments/tid.js', import.meta.url), 'utf8');
 const C = id => ac.controls.find(c => c.id === id);
 const steps = id => ac.procedures.find(p => p.meta.id === id).steps;
@@ -54,13 +55,13 @@ chk('7b wings come back out through the turn',
     /come back out as you slow/i.test(step('landing-carrier', /thumb switch/).note));
 chk('8a elevation lead is in the cockpit', !C('gunLead').tray && C('gunLead').view === 'front');
 chk('8b no AUTO needed, 1,000 / 2,000 ft lead',
-    /1,000 ft/.test(step('aa-gun', /elevation lead/).note));
-chk('9a Sidewinder slaves to PLM / PAL / VSL / RIO',
-    /PLM, PAL, VSL/.test(step('aa-sidewinder', /seeker onto him/).note));
-chk('9b SEAM still acquires the lock', !!step('aa-sidewinder', /^<b>SEAM<\/b>|SEAM<\/b> to acquire/));
-chk('10 PD and pulse search stay off the TID', /tidBlind/.test(sys) && /tidBlind/.test(tid));
+    /1,000 ft/.test(step('aa-gun', /two marks/).t));
+chk('9a Sidewinder goes with a radar lock too, by PAL',
+    /Forward is PAL/.test(step('aa-sidewinder-radar', /Target Designate Switch/).note));
+chk('9b SEAM still acquires the lock', !!step('aa-sidewinder', /CAGE\/SEAM/) && !!step('aa-sidewinder-radar', /CAGE\/SEAM/));
+chk('10 PD and pulse search stay off the TID', /tidBlind/.test(war) && /tidBlind/.test(tid));
 chk('11 Jester never offers PD Search',
-    !ac.menus.jester.radar.some(m => /PD ?SRCH|PD Search/i.test(m.t)));
+    !Object.values(ac.menus.jester).flat().some(m => /PD ?SRCH|PD Search/i.test(m.t)));
 
 console.log('\nshutdown');
 const sd = steps('shutdown-pilot');

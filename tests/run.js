@@ -6,7 +6,8 @@ import { arrived } from '../src/core/flight.js';
 import { createChecklist } from '../src/core/checklist.js';
 import { howTo } from '../src/core/howto.js';
 import { student } from './kit.mjs';
-import { DECK } from '../src/aircraft/f14b/systems.js';
+import { DECK, TWINS, hotTrigger, flag, holds, seamLock, steered, inbound, active, threats } from '../src/aircraft/f14b/systems.js';
+import { tidData } from '../src/aircraft/f14b/instruments/tid.js';
 
 let failures = 0;
 const strip = t => t.replace(/<[^>]+>/g, '');
@@ -240,7 +241,7 @@ head('CAP data entry cue');
 head('Kneeboard');
 {
   const kbp = AC.kneeboard.pages;
-  ok('has the two pages the guide uses', kbp.length === 2,
+  ok('has the two pages the guide uses', kbp[0].id === 'ground' && kbp[1].id === 'datalink',
      kbp.map(p => p.id).join(', '));
 
   // the figures printed on GROUND SETTINGS must be the ones the CAP will take
@@ -677,56 +678,99 @@ for (const proc of AC.procedures.filter(p => p.meta.phase === 'combat')) {
 
   to('masterArm','on'); to('masterMode','aa'); settle();
 
-  if (proc.meta.id === 'aa-gun') {
-    to('gunRate','high'); to('airSource','both'); to('gunLead','auto');
+  if (/^aa-gun/.test(proc.meta.id)) {
+    const him = S.fight.foes[0], manual = proc.meta.id === 'aa-gun-manual', radar = proc.meta.id === 'aa-gun-radar';
+    to('gunRate','high'); if (manual) { to('gunLead','053'); settle(); }
+    h.sim.set('trigger','in'); run(1);
+    ok('nothing fires with the selector at OFF', !S.fight.gun.fired);
     to('weaponSel','gun'); settle();
-    h.sim.set('trigger','fire'); run(0.5); settle();
-    ok('gun fires only in A/A with the gun selected', S.bvr.gunFired);
-  }
-  if (proc.meta.id === 'aa-sidewinder') {
-    to('swCool','on'); run(12); settle();
-    ok('seeker cools before it will fire', S.bvr.cooled);
-    to('weaponSel','sw'); to('modeStp','norm'); to('cageSeam','seam'); settle();
-    h.sim.set('trigger','fire'); run(0.5); settle();
-    ok('Fox 2 away', S.bvr.swFired);
-  }
-  if (proc.meta.id === 'aa-sparrow' || proc.meta.id === 'aa-phoenix-stt') {
-    to('hsdMode','tid'); AC.radio(h.sim, 'jCool');
-    to('mslPrep','on'); run(130); settle();
-    ok('missile prep takes about two minutes', S.bvr.prepped);
-    to('weaponSel', proc.meta.id === 'aa-sparrow' ? 'sp' : 'ph');
-    to('modeStp','norm');
-    h.sim.click('rm_rws',1); to('elBars','4'); to('azScan','40'); run(3);
-    AC.hook(h.sim, S.bvr.contacts.find(c => c.tracked).id);
-    ok('a track can be hooked on the TID', S.bvr.hooked !== null);
+    if (!radar) { h.sim.set('trigger','in'); run(1); ok('nor without bleed air', !S.fight.gun.fired && !hotTrigger(S)); to('airSource','both'); settle(); }
+    ok('HOT TRIG is lit once it is ready', hotTrigger(S));
+    let M = AC.marks(S);
+    ok('the computed sight comes with the gun: a cross for 1,000 ft, and a diamond for 2,000', !S.bvr.manual && M.pipper && M.far && !M.box);
+    if (manual) { h.sim.set('cageSeam','in'); run(1); M = AC.marks(S); ok('CAGE/SEAM: one cross, 53 mils over the datum line', S.bvr.manual && !M.far && M.pipper.x === 0 && Math.abs(M.pipper.y - 3.04) < .01); }
+    if (radar) {
+      h.sim.set('tgtDes','fwd'); run(.3); ok('PAL: the diamond runs with the antenna', !!AC.marks(S).scan && S.sw.radarMode === 'rws');
+      run(1.5); ok('  the switch goes back by itself', S.sw.tgtDes === 'centre');
+      run(7); M = AC.marks(S); ok('  and he is locked, in pulse STT', S.sw.radarMode === 'pulsestt' && S.bvr.sttLock === 1 && M.tracking && !!M.box && !M.far);
+    }
     settle();
-    AC.radio(h.sim, 'jLock'); run(1); settle();
-    ok('STT locks what was hooked', S.bvr.sttLock === S.bvr.hooked || S.bvr.sttLock !== null);
-    h.sim.set('trigger','fire'); run(0.5); settle();
-    ok('shot away with a track held', S.bvr.fired > 0);
+    for (let n = 0; n < 40 && him.gone === null; n++) { h.sim.set('trigger','in'); run(1); }
+    ok('he goes down', him.gone !== null, Math.round(S.fight.gun.fired) + ' rounds');
+    settle(); to('masterArm','off'); settle();
+  }
+  if (/^aa-sidewinder/.test(proc.meta.id)) {
+    const radar = proc.meta.id === 'aa-sidewinder-radar';
+    to('weaponSel','sw'); run(1); ok('no window is white before SW COOL', flag(S, '1A') === 0 && flag(S, '8A') === 0 && !hotTrigger(S));
+    to('swCool','on'); run(1); ok('SW COOL: 1A goes next, 8A is ready, at once', flag(S, '1A') === 2 && flag(S, '8A') === 1);
+    ok('but the seeker is not at its best yet', !S.bvr.cooled); run(60); settle(); ok('  that takes 60 seconds', S.bvr.cooled);
+    h.sim.set('cageSeam','in'); run(6); ok('at BRSIT the seeker stays on the datum line', !holds(S) && !seamLock(S) && AC.marks(S).sees.x === 0);
+    to('modeStp','norm'); settle();
+    if (radar) { h.sim.set('tgtDes','fwd'); run(10); ok('PAL locks him, in pulse STT', S.sw.radarMode === 'pulsestt' && !!AC.marks(S).box); settle(); }
+    h.sim.set('cageSeam','in'); run(.4); ok('CAGE/SEAM lights SEAM LOCK while the seeker looks', seamLock(S) && !holds(S));
+    run(6); ok('  and it stays lit once he is found, with the high tone', seamLock(S) && holds(S) && AC.seeker(S) === 'lock'); settle();
+    if (radar) { const M = AC.marks(S); ok('the big cross is on the diamond', Math.hypot(M.box.x - M.sees.x, M.box.y - M.sees.y) < .01); ok('the T is in the circle', steered(S)); }
+    h.sim.set('trigger','in'); run(0.5);
+    ok('Fox 2 away, from 1A, and 8A goes next', S.bvr.swFired && !S.bvr.load['1A'] && flag(S, '8A') === 2); settle();
+    ok('and it gets there', S.fight.foes[0].gone !== null); to('masterArm','off'); settle();
+  }
+  if (proc.meta.id === 'aa-sparrow') {
+    to('hsdMode','tid'); to('mslPrep','on'); to('weaponSel','sp'); to('modeStp','norm'); run(60);
+    ok('after a minute no window is white', !S.bvr.prepped && flag(S, '1B') === 0);
+    run(62); settle(); ok('after two they are, and 1B goes first', S.bvr.prepped && flag(S, '1B') === 2 && flag(S, '8B') === 1);
+    ok('no lock, no HOT TRIG', !hotTrigger(S)); h.sim.set('trigger','in'); run(.5); ok('  and no shot', !S.bvr.fired);
+    AC.radio(h.sim, 'jLock'); run(25); settle(); ok('Jester locks him: the T is in the circle and HOT TRIG is lit', S.bvr.sttLock === 1 && steered(S) && hotTrigger(S));
+    h.sim.set('trigger','in'); run(3); ok('Fox 1 away', S.bvr.spFired && !!inbound(S, 1));
+    AC.radio(h.sim, 'jRws'); run(4); ok('let the lock go and the missile is lost', !inbound(S, 1) && S.fight.foes[0].gone === null);
+    AC.radio(h.sim, 'jLock'); run(1); h.sim.set('trigger','in'); run(40); ok('lock him again, shoot again: it gets there', S.fight.foes[0].gone !== null); settle();
+    to('masterArm','off'); settle();
+  }
+  if (proc.meta.id === 'aa-phoenix-stt') {
+    const him = S.fight.foes[0];
+    to('hsdMode','tid'); to('mslPrep','on'); to('weaponSel','ph'); to('modeStp','norm'); run(60);
+    ok('after a minute no window is white', !S.bvr.prepped && flag(S, '4') === 0);
+    run(62); run(1); ok('after two they are, and 4 goes first', S.bvr.prepped && flag(S, '4') === 2 && flag(S, '3') === 1);
+    ok('no lock, no HOT TRIG', !hotTrigger(S));
+    AC.hook(h.sim, 1); ok('a track can be hooked on the TID', S.bvr.hooked === 1);
+    AC.radio(h.sim, 'jLock'); run(25); run(1); ok('Jester locks him: the T is in the circle and HOT TRIG is lit', S.bvr.sttLock === 1 && steered(S) && hotTrigger(S));
+    h.sim.set('trigger','in'); run(3); const o = inbound(S, 1);
+    ok('Fox 3 away, from 4, about 2 seconds a mile', !!o && !S.bvr.load[4] && o.tof / o.rng0 > 1.6 && o.tof / o.rng0 < 2.2, o && o.tof.toFixed(0) + ' s for ' + o.rng0.toFixed(0) + ' nm');
+    ok('not active yet: your radar guides it', !active(S, o)); AC.radio(h.sim, 'jRws'); run(6); ok('let him go now and the missile is lost', !inbound(S, 1) && him.gone === null);
+    AC.radio(h.sim, 'jLock'); run(2); h.sim.set('trigger','in'); run(1); const q = inbound(S, 1);
+    for (let n = 0; n < 200 && q && !active(S, q); n++) { run(1); run(1); }
+    ok('once it is active', !!q && active(S, q)); AC.radio(h.sim, 'jRws'); run(6); ok('  you may let him go', !!inbound(S, 1)); AC.radio(h.sim, 'jLock');
+    run(40); ok('and it gets there', him.gone !== null); run(1); to('masterArm','off'); run(1);
   }
   if (proc.meta.id === 'aa-phoenix-tws') {
-    to('liquidCool','awg9aim54');
-    AC.radio(h.sim, 'pPhoenix');        // the RIO asks the front seat
-    run(130);
-    to('weaponSel','ph'); to('modeStp','norm'); to('mslGate','noseqtr');
-    to('mslOptions','norm'); to('tgtSize','norm');
-    h.sim.click('rm_twsman',1); to('elBars','4'); to('azScan','20');
-    run(3); h.sim.click('rm_twsauto',1); to('capCategory','tgtdata'); run(3);
-    const tracked = S.bvr.contacts.filter(c => c.tracked);
-    AC.hook(h.sim, tracked[0].id); h.sim.set('designate','hostile'); run(0.5);
-    AC.hook(h.sim, tracked[tracked.length - 1].id); h.sim.click('noAttack', 1); run(0.5);
-    ok('a track can be designated hostile', S.bvr.contacts.some(c => c.iff === 'hostile'));
-    ok('do not attack removes it from the list',
-       S.bvr.contacts.some(c => c.noAttack) && !S.bvr.contacts.find(c => c.noAttack).prio);
-    AC.hook(h.sim, tracked[0].id); settle();
-    ok('tracks form in TWS with a decent scan', S.bvr.contacts.filter(c => c.tracked).length >= 2,
-       S.bvr.contacts.filter(c => c.tracked).length + ' tracked');
-    ok('the system prioritises them', S.bvr.contacts.some(c => c.prio === 1));
-    h.sim.click('nextLaunch', 1);
-    h.sim.click('launchBtn', 1); run(1);
-    h.sim.click('launchBtn', 1); run(1); settle();
-    ok('two Phoenixes away without a lock', S.bvr.fired >= 2, S.bvr.fired + ' fired');
+    to('masterArm','off'); to('liquidCool','awg9aim54');
+    AC.radio(h.sim, 'pPhoenix'); run(1);        // the RIO asks the front seat
+    to('mslGate','noseqtr'); to('mslOptions','norm'); run(1);
+    h.sim.click('rm_twsman',1); h.sim.set('elBars','8'); run(1); ok('TWS makes 8 bars the 4 bars and 20 degrees it knows', S.sw.elBars === '4' && S.sw.azScan === '20');
+    h.sim.set('azScan','65'); run(1); ok('  and 65 degrees the 40 with 2 bars', S.sw.elBars === '2' && S.sw.azScan === '40');
+    h.sim.click('rm_twsauto',1); run(16); run(1);
+    const C = S.bvr.contacts, hook = c => { if (S.bvr.hooked !== c.id) AC.hook(h.sim, c.id); };
+    ok('six tracks, in order from the nearest', C.every((c, i) => c.tracked && c.prio === i + 1));
+    hook(C[2]); h.sim.set('designate','friendly'); run(.5); ok('a friend is not in the order', C[2].prio === null);
+    h.sim.set('designate','hostile'); run(.5); ok('  a hostile is', C[2].prio === 3);
+    h.sim.click('noAttack', 1); run(.5); ok('do not attack takes him out of it, and the others move up', C[2].prio === null && C[3].prio === 3); h.sim.click('noAttack', 1); run(.5);
+    run(1); h.sim.click('nextLaunch', 1); run(.5); ok('NEXT LAUNCH makes the hooked one number 1', C[2].prio === 1 && C[0].prio === 2); run(1);
+    h.sim.click('launchBtn', 1); run(.5); ok('nothing leaves while they warm', !S.bvr.fired); run(125);
+    h.sim.click('launchBtn', 1); run(1); ok('the first missile goes to number 1', !!inbound(S, 3) && C[0].prio === 1); run(1);
+    h.sim.click('rm_twsman',1); run(1); ok('no TWS MAN while it flies', S.sw.radarMode === 'twsauto');
+    h.sim.click('launchBtn', 1); run(1); run(1); for (let n = 0; n < 4; n++) { h.sim.click('launchBtn', 1); run(1); }
+    ok('six shots, six targets, nobody locked', S.bvr.fired === 6 && C.every(c => inbound(S, c.id)) && !S.bvr.sttLock); run(1);
+    for (let n = 0; n < 260; n++) { run(1); if (n % 5 === 0) run(1); }
+    ok('and all of them get there', S.fight.foes.every(f => f.gone !== null)); run(1); AC.radio(h.sim, 'pSafe'); run(1);
+  }
+  if (proc.meta.id === 'aa-defend') {
+    const him = S.fight.foes[0], T = () => threats(S)[0]; run(10); run(1);
+    ok('he searches, and waits until you are ready', him.radar === 'search' && !T().lock && AC.seeker(S) === 'heard');
+    h.sim.set('dlcBtn','in'); run(.5); ok('at PILOT the button gives a flare', S.bvr.cm.flare === 59 && S.bvr.cm.chaff === 40);
+    AC.radio(h.sim, 'jFlareNorm'); run(1); run(13); ok('he locks you', T().lock && !T().launch && AC.seeker(S) === 'tracks'); run(1);
+    run(10); ok('and shoots', T().launch && AC.seeker(S) === 'guides'); run(1);
+    h.sim.set('flapsLever','down'); h.sim.set('dlcBtn','in'); run(.2); ok('flaps down, the button is for the DLC', S.sw.dlc === 'on' && S.bvr.cm.out === 0); h.sim.set('dlc','off'); h.sim.set('flapsLever','up');
+    for (let n = 0; n < 4; n++) { h.sim.set('dlcBtn','in'); run(.2); } run(1); ok('chaff with him on the nose does not do it', S.bvr.cm.out === 4 && !S.bvr.D.beaten);
+    run(20); run(1); ok('with him abeam it does', S.bvr.D.beaten && !T().lock); run(40); run(1); AC.radio(h.sim, 'jFlarePilot'); run(1);
   }
 
   ok('all steps complete', h.left().length === 0,
@@ -754,10 +798,53 @@ for (const proc of AC.procedures.filter(p => p.meta.phase === 'combat')) {
   ok('will not launch before prep completes', msgs.some(m => /prep/i.test(m)));
   const h2 = harness(AC.procedures.find(p => p.meta.id === 'aa-sidewinder'));
   h2.sim.S.bvr && 0; AC.procedures.find(p => p.meta.id === 'aa-sidewinder').setup(h2.sim);
-  h2.to('masterArm','on'); h2.to('weaponSel','sw');
+  h2.to('masterArm','on'); h2.to('masterMode','aa'); h2.to('weaponSel','sw');
   const m2 = []; h2.sim.on(m => m2.push(m));
-  h2.sim.set('trigger','fire'); h2.run(0.2);
+  h2.sim.set('trigger','in'); h2.run(0.2);
   ok('Sidewinder will not fire uncooled', m2.some(m => /cooled/i.test(m)) && !h2.S.bvr.swFired);
+}
+
+/* Whoever stands still, looks away or knocks something over is still shown the way. The Tomcat's men come nearer while you read. */
+{
+  head('Nobody waits for ever');
+  const drill = id => AC.procedures.find(p => p.meta.id === id), at = (id, re) => drill(id).steps.findIndex(s => re.test(strip(s.t)));
+  /* once at step `i` something is done to it, and it is worked on until the step after that is done too */
+  const spoil = (id, i, act) => {
+    const me = student(AC, drill(id), .05); let was = false; const far = {};
+    try { me.run({ limit: 60000, watch: (S, n) => { if (n === i && !was) { was = true; act(me); } else if (was && me.K.sync()[i + 1]) throw far; } }); } catch (e) { if (e !== far) throw e; }
+    return { me, ok: was && me.K.sync().slice(0, i + 2).every(Boolean) };
+  };
+  const idle = (me, secs, rate) => { me.S.rate = rate; for (let t = 0; t < secs; t += .05) me.frame(); me.S.rate = 1; }, knock = (me, id, v) => { me.sim.set(id, v); me.frame(); me.frame(); };
+  for (const id of ['aa-sparrow', 'aa-phoenix-stt']) {
+    const bad = [/white windows/, /STT lock/, /within 20/, /T into/, /between the two/].map(re => at(id, re)).filter(i => !spoil(id, i, me => idle(me, 40, 16)).ok);
+    ok(id + ': ten minutes late, and he still gets there', !bad.length, bad.map(i => i + 1).join());
+    for (const re of [/within 20/, /T into/, /between the two/]) {
+      let says = '', points = ''; const q = spoil(id, at(id, re), me => { AC.radio(me.sim, 'jRws'); me.frame(); me.frame(); says = me.K.waiting(me.K.current()); points = me.K.target(); });
+      ok('  the lock lost at “' + strip(drill(id).steps[at(id, re)].t).slice(0, 28) + '”: it asks for Jester', q.ok && !says && points === 'comms:jester', says || points);
+    }
+    { let tuned = 1, points = ''; const q = spoil(id, at(id, /T into/), me => { knock(me, 'vdiPower', 'off'); idle(me, 8, 1); tuned = me.S.bvr.tuned; points = me.K.target(); }); ok('  a dark VDI shows no T', q.ok && !tuned && points === 'vdiPower', points); }
+  }
+  {
+    const me = student(AC, drill('aa-sparrow')); me.sim.set('airSource', 'off'); me.frame(); AC.radio(me.sim, 'jLock'); me.frame();
+    ok('Jester does not say locked with the radar down', !me.said.some(m => /locked/.test(m[1])) && me.said.some(m => /AIR SOURCE/.test(m[1])));
+    const n = me.S.faults.length; AC.radio(me.sim, 'insNow'); me.frame(); ok('and does not begin to align in the air', me.S.ins.complete && me.S.faults.length === n);
+    me.sim.set('masterGenL', 'off'); me.sim.set('masterGenR', 'off'); me.frame(); me.said.length = 0; me.sim.set('trigger', 'in'); ok('without power the trigger says so', /MASTER GEN/.test(me.said.map(m => m[1]).join()));
+  }
+  const six = 'aa-phoenix-tws', shoot = at(six, /And again/), stay = at(six, /Stay in TWS/);
+  for (const [v, i] of [['gnd', at(six, /six targets/)], ['cva', at(six, /Hook/)], ['gnd', stay]]) { let points = ''; const q = spoil(six, i, me => { knock(me, 'navMode', v); points = me.K.target(); }); ok(`NAV MODE ${v} at step ${i + 1}: that is named`, q.ok && points === 'navMode', points); }
+  for (const i of [shoot, stay]) ok(`a lock and a narrow scan at step ${i + 1}: they come back into it`, spoil(six, i, me => { knock(me, 'radarMode', 'pdstt'); idle(me, 10, 1); knock(me, 'azScan', '20'); }).ok);
+  {
+    let lamp = true, n = 0; const q = spoil(six, shoot, me => { knock(me, 'wcsMode', 'stby'); lamp = AC.controls.find(c => c.id === 'launchBtn').watch(me.S); idle(me, 8, 1); n = me.said.filter(m => /let go of/.test(m[1])).length; });
+    ok('WCS at STBY: no light, and two missiles lost are one message', q.ok && !lamp && n === 1, n + ' messages');
+  }
+  {
+    /* page 422: every figure on the TID can be read, so nothing of his neighbours crosses it. In the units of the scope */
+    const crossed = new Set(), me = student(AC, drill(six), .05), W = 9.12;
+    me.run({ watch: (S, i) => { if (i < stay) return; const d = tidData(S), all = d.trk.map(t => ({ t, x: t.rng * 3.66 * Math.sin(t.az * Math.PI / 180), y: -t.rng * 3.66 * Math.cos(t.az * Math.PI / 180) }));
+      for (const a of all) for (const b of all) { if (a === b || a.t.tti == null) continue; const x0 = a.x + 8.5, x1 = x0 + String(a.t.tti).length * W - 1.5, y0 = a.y - 4, y1 = a.y + 5.5, q = b.t.dir * Math.PI / 180;
+        const head = b.x - 15.5 < x1 && b.x + 7 > x0 && b.y - 5.5 < y1 && b.y + 5.5 > y0, way = Array.from({ length: b.t.zone ? Math.max(1, b.t.zone[2] * 34.3 / 180) : 23 }, (_, k) => [b.x + Math.sin(q) * k, b.y - Math.cos(q) * k]).some(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1); if (head || way) crossed.add(a.t.id + ' by ' + b.t.id); } } });
+    ok('the six seconds on the TID can all be read', !crossed.size, [...crossed].join());
+  }
 }
 
 /* ------------------------------------------------------- TID repeats */
@@ -964,7 +1051,7 @@ head('Review · round 3');
   // PD and pulse search draw on the DDD, not the TID
   {
     const sim = createSim(AC);
-    AC.procedures.find(p => p.meta.id === 'aa-phoenix-stt').setup(sim);
+    AC.procedures.find(p => p.meta.id === 'aa-phoenix-tws').setup(sim);
     const S = sim.S;
     for (let i = 0; i < 40; i++) sim.tick(0.05);
     ok('PD Search leaves the TID blank', S.bvr.tidBlind, S.sw.radarMode);
@@ -1507,7 +1594,7 @@ head('Knob detents');
 
     const readme = has('README.md');
     ok('the README describes what actually ships',
-       readme.includes(['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen']
+       readme.includes(['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen']
          [AC.procedures.length - 10] + ' procedures') && /six shooter/.test(readme));
     ok('it does not still claim three procedures',
        !/the pilot cold start, and the RIO INS/.test(readme));
@@ -2125,6 +2212,19 @@ head('Switches knocked out');
     ok('with nothing out the steps to come are not looked at', asked === 0, asked + ' times in 100 frames');
     ok('a dial to look at is a check, not a job', K.ask({ look:['dial'], done(){} }) === 'Check this now' && K.ask(knob) === 'Do this now');
   }
+}
+
+/* The Tomcat's armament panel is in two photos. */
+head('One switch in two photos');
+{
+  const sim = createSim(aircraft.find(a => a.id === 'f14b')), S = sim.S, apart = [], back = [];
+  for (const [a, b] of Object.entries(TWINS)) for (const [x, y] of [[a, b], [b, a]]) for (const dir of [1, -1]) {
+    const was = S.sw[y]; sim.click(x, dir);
+    if (S.sw[a] !== S.sw[b]) apart.push(x); if (S.sw[y] !== was) back.push(x);
+  }
+  ok('work either and both have moved', !apart.length && new Set(back).size === 2 * Object.keys(TWINS).length, apart.join());
+  S.sw.masterArm = 'on'; sim.tick(.1);
+  ok('and what a set-up moves is moved in both', S.sw.hudArm === 'on', S.sw.hudArm);
 }
 
 console.log('\n' + (failures ? failures + ' FAILURE(S)' : 'all checks passed'));

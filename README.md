@@ -10,7 +10,7 @@ The **F-14B Tomcat** and the **F/A-18C Hornet** are shown on DCS cockpit screens
 the switches cut out of them. So are the other jets, on screenshots from
 [Chuck's Guides](https://chucksguides.com): see [The other jets](#the-other-jets).
 
-## F-14B Tomcat — thirteen procedures across four phases
+## F-14B Tomcat — seventeen procedures across four phases
 
 | phase | crew | procedure | steps |
 |---|---|---|---|
@@ -18,11 +18,15 @@ the switches cut out of them. So are the other jets, on screenshots from
 | start-up | pilot | Cold start · carrier | 48 |
 | start-up | RIO | INS alignment · shore | 35 |
 | start-up | RIO | INS alignment · carrier | 33 |
-| air to air | pilot | Guns · M61 | 8 |
-| air to air | pilot | AIM-9M Sidewinder | 9 |
-| air to air | pilot | AIM-7M Sparrow | 13 |
-| air to air | pilot | AIM-54 Phoenix · single target | 13 |
-| air to air | RIO | AIM-54 Phoenix · six shooter | 16 |
+| air to air | pilot | Gun · manual sight | 11 |
+| air to air | pilot | Gun · computed sight | 10 |
+| air to air | pilot | Gun · with radar lock | 12 |
+| air to air | pilot | AIM-9M Sidewinder · without radar | 11 |
+| air to air | pilot | AIM-9M Sidewinder · with radar lock | 13 |
+| air to air | pilot | AIM-7M Sparrow | 15 |
+| air to air | pilot | AIM-54 Phoenix · single target | 17 |
+| air to air | RIO | AIM-54 Phoenix · six shooter | 14 |
+| air to air | pilot | Defend · beat a radar missile | 9 |
 | landing | pilot | Landing · shore VFR | 26 |
 | landing | pilot | Landing · carrier Case I | 42 |
 | shutdown | pilot | Shutdown · pilot | 21 |
