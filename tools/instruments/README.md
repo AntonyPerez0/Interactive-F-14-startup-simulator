@@ -36,7 +36,7 @@ change it or the photo:
 - `f14b/flight-plates.py` makes `flight-*.png`: the compass card, Mach ring and attitude
   ball turn whole under fixed reflections, so their lettering is kept apart from the glass.
 - `f14b/labels-plates.py` makes `labels-*.png`: the photos without the red page buttons.
-- `av8b/hud-plates.py` makes `hud-low`, `-plain`, `-run`, `-mid`, `-high`, `-sea`, `-high-sea`, `-ship`, `-deck`: what is outside in
+- `av8b/hud-plates.py` makes `hud-low`, `-plain`, `-run`, `-mid`, `-sea`, `-high-sea`, `-ship`, `-deck`: what is outside in
   flight, cut from the pictures of Chuck's guide, whose pdf it is given. It writes the sprites of `av8b/hud.json` too.
   Their `"matte":[dx,dy]` is where, in the same picture, a grey one says how solid they are; `"quality"` is the WebP's.
 
