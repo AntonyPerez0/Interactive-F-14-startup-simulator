@@ -106,7 +106,9 @@ From Chuck's DCS F-15E guide, Parts 4-6, 10 and 11.
 | takeoff | Pilot | Vertical takeoff | 26 |
 | landing | Pilot | Vertical landing | 20 |
 | landing | Pilot | Landing on the ship · Case I | 27 |
-| combat | Pilot | AIM-9M Sidewinder | 10 |
+| combat | Pilot | GAU-12 gun | 14 |
+| combat | Pilot | AIM-9M Sidewinder | 13 |
+| combat | Pilot | Defend · chaff and beam | 24 |
 | shutdown | Pilot | Shutdown | 22 |
 
 From Chuck's DCS AV-8B guide, Parts 3 to 7 and 10.

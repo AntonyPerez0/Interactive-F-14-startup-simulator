@@ -14,6 +14,7 @@
    60 the nose is level. A Harrier on its nozzles does both, so that is done here, in tick.
    ============================================================ */
 import { makeSystems } from '../kit/systems.js';
+import { bullet, closes, dodge, fightState, fightTick, glass, gunTick, launch, launchAt, timeTo, turnsWith } from '../kit/fight.js';
 import { clamp } from '../../core/sim.js';
 
 const E = S => S.eng.E, on = (S, id) => S.sw[id] === 'on';
@@ -32,7 +33,8 @@ const FULL = 7760, TANK = 500, LAST = 90;                                    // 
 /* what hangs under it, and what it weighs without fuel and water: the guide's own examples, pages 106 and 111, and lighter ones to land. `kb` is the page of the kneeboard that belongs to it */
 const SCENE = {
   sto: { kb: 1, zfw: 20543, fuel: 7700, rpg: 'eng' }, vto: { kb: 3, zfw: 14503, fuel: 4100, rpg: 'eng' }, vl: { kb: 4, zfw: 15300, fuel: 2700, rpg: 'ew' },
-  ship: { kb: 5, zfw: 15300, fuel: 2900, rpg: 'ew' }, aim9: { kb: 6, zfw: 15100, fuel: 5200, rpg: 'ew' }, shut: { zfw: 15300, fuel: 2100, water: 260, rpg: 'eng' },
+  ship: { kb: 5, zfw: 15300, fuel: 2900, rpg: 'ew' }, aim9: { kb: 7, zfw: 15100, fuel: 5200, rpg: 'eng', lpg: 'strs' },
+  gun: { kb: 6, zfw: 15100, fuel: 4600, rpg: 'eng', lpg: 'strs' }, defend: { kb: 8, zfw: 15100, fuel: 5600, rpg: 'eng' }, shut: { zfw: 15300, fuel: 2100, water: 260, rpg: 'eng' },
 };
 
 /* ---------------- height, speed, attitude ---------------- */
@@ -125,9 +127,10 @@ export const flapNeeds = S => !on(S, 'flapPwr') ? 'flapPwr' : '';
 
 /* ---------------- the up-front control ----------------
    What the checklists type, as the window shows it: a side, and the figure at the right. One press of the keys types all of it. */
-const TYPED = { lat: ['N', '42\u00b010\'58'], lon: ['E', '042\u00b028\'41'], mvar: ['E', '6.2'], law: ['', '4900'], felv: ['', '59'], rdis: ['', '7870'], rhdg: ['', '244'], gwnd: ['', '160/009'], nras: ['', '106'], pc: ['', '14'] };
-const EMPTY = { lat: ['*', '00\u00b000\'00'], lon: ['*', '000\u00b000\'00'], mvar: ['E', '0.0'], felv: ['', '64'], rdis: ['', '7500'], rhdg: ['', '135'], gwnd: ['', '155/005'], nras: ['', ''], pc: ['', '14'] };
-const FIELD = { ins: { 1: 'pos', 2: 'mvar' }, sto: { 3: 'felv' }, fdat: { 1: 'rdis', 2: 'rhdg', 3: 'gwnd' }, vstol: { 1: 'nras', 2: 'pc' } };     // on which page of the ODU, behind which button
+const TYPED = { lat: ['N', '42\u00b010\'58'], lon: ['E', '042\u00b028\'41'], mvar: ['E', '6.2'], law: ['', '4900'], felv: ['', '59'], rdis: ['', '7870'], rhdg: ['', '244'], gwnd: ['', '160/009'], nras: ['', '106'], pc: ['', '14'], bqty: ['', '3'], bint: ['', '0.5'], sqty: ['', '3'], sint: ['', '5'] };
+const EMPTY = { lat: ['*', '00\u00b000\'00'], lon: ['*', '000\u00b000\'00'], mvar: ['E', '0.0'], felv: ['', '64'], rdis: ['', '7500'], rhdg: ['', '135'], gwnd: ['', '155/005'], nras: ['', ''], pc: ['', '14'], bqty: ['', '1'], bint: ['', '0.1'], sqty: ['', '1'], sint: ['', '1'] };      // the last four as DCS has them: page 401
+const FIELD = { ins: { 1: 'pos', 2: 'mvar' }, sto: { 3: 'felv' }, fdat: { 1: 'rdis', 2: 'rhdg', 3: 'gwnd' }, vstol: { 1: 'nras', 2: 'pc' }, cmc: { 1: 'bint', 2: 'sint', 4: 'bqty', 5: 'sqty' } };     // on which page of the ODU, behind which button
+const CMC = ['bqty', 'bint', 'sqty', 'sint'], cmc = (S, f) => (S.entry[f] ? TYPED : EMPTY)[f][1];
 const pick = (S, page, field = '') => { S.ufc = { page, field, pad: false }; };
 const fieldNow = S => S.ufc.page === 'alt' ? 'law' : S.ufc.field;
 /* the way to the right figure: the page, the option, the keys, and '' when only ENT is left */
@@ -138,10 +141,12 @@ export function typeNeeds(S, f) {
   const u = S.ufc;
   if (['lat', 'lon', 'mvar'].includes(f)) {
     if (leftNeeds(S)) return leftNeeds(S);
+    if (['ew', 'prog', 'strs'].includes(S.lpg)) return 'lB3';
     if (S.lpg !== 'data' && S.lpg !== 'ac') return 'lL4';
     if (S.lpg !== 'ac' || u.page !== 'ins') return 'lB5';
     if (u.field !== f) return f === 'mvar' ? 'odu2' : 'odu1';
-  } else if (f === 'law') { if (u.page !== 'alt') return 'ufcAlt'; }
+  } else if (CMC.includes(f)) { if (progNeeds(S, 'chf') || u.field !== f) return progNeeds(S, 'chf') || { bint: 'odu1', sint: 'odu2', bqty: 'odu4', sqty: 'odu5' }[f]; }
+  else if (f === 'law') { if (u.page !== 'alt') return 'ufcAlt'; }
   else if (f === 'nras' || f === 'pc') {
     if (u.page !== 'vstol') return 'vstolBtn';
     if (u.field !== f) return f === 'pc' ? 'odu2' : 'odu1';
@@ -172,6 +177,7 @@ export function oduPicture(S) {
     case 'alt': return [':BOMB', 'PUC', ':GPS', S.gpws ? ':GPWS' : 'GPWS', ''];
     case 'sto': return ['GWT', 'OATC', c('felv') + 'FELV', 'FDAT', 'ENG'];
     case 'fdat': return [c('rdis') + 'RDIS', c('rhdg') + 'RHDG', c('gwnd') + 'GWND', ':FDAT', S.dry ? ':RDRY' : 'RDRY'];
+    case 'cmc': return [c('bint') + 'BINT', c('sint') + 'SINT', '', c('bqty') + 'BQTY', c('sqty') + 'SQTY'];      // page 402
     case 'vstol': return [c('nras') + 'NRAS', c('pc') + 'PC', '', '', ''];
     default: return S.sw.comm1Vol === 'up' ? S.sw.comm1Ch === 'm' ? ['T/R', '', ':SQL', 'PLN', ''] : ['T/R', 'AM', ':SQL', 'PLN', 'CD 0'] : ['', '', '', '', ''];
   }
@@ -182,6 +188,8 @@ export const oduSays = S => oduPicture(S).filter(Boolean).map(w => w[0] === ':' 
 const dark = (S, k) => !S.power ? 'battSw' : S.sw[k] === 'off' ? k : '';
 export const vrestNeeds = (S, page) => dark(S, 'mpcdRBrt') || (S.rpg === page ? '' : ['vrest', 'sto', 'vl', 'vto'].includes(S.rpg) ? { sto: 'rT3', vto: 'rT2', vl: 'rT1' }[page] : S.rpg === 'menu' ? page === 'eng' ? 'rR1' : 'rT3' : 'rB3');
 export const leftNeeds = S => dark(S, 'mpcdLBrt'), rightNeeds = S => dark(S, 'mpcdRBrt');
+/* the way to the EW page on the left display, and on to the dispenser programmes and that of the chaff */
+export const progNeeds = (S, to) => leftNeeds(S) || (to === 'ew' ? S.lpg === 'ew' ? '' : S.lpg === 'prog' ? 'lB3' : 'lR5' : S.lpg !== 'prog' ? progNeeds(S, 'ew') || 'lL4' : to === 'chf' && S.ufc.page !== 'cmc' ? 'lT2' : '');
 export const menuNeeds = S => rightNeeds(S) || (S.rpg === 'eng' || S.rpg === 'ew' ? 'rB3' : '');
 const ALIGN = 172, ATT = 70;                                                 // seconds: page 85 has QUAL 0.7 OK at 2 min 52
 export const qual = S => { const m = S.tm.align; return m.ok ? '0.7   OK' : m.t < ATT ? 'ATT NOT OK' : (92.6 - 91.8 * clamp((m.t - ATT) / (m.need - ATT), 0, 1)).toFixed(1) + '  HDG'; };
@@ -192,7 +200,9 @@ export function mpcdPicture(S, side) {
   if (!mpcdOn(S, side)) return { p: '' };
   const p = side === 'l' ? S.lpg : S.rpg, d = { p };
   if (p === 'eng') return Object.assign(d, { sortie: Math.round(S.sortie), stab: S.stab ? S.stab.toFixed(1) : '0.0', comp: Math.round(comp(S)), fan: Math.round(fan(S)), jpt: Math.max(20, Math.round(jpt(S))), fuel: Math.round(S.fuel), igv: Math.round(39 - clamp(fan(S) - 28, 0, 90) * .4) });
-  if (p === 'ew') return Object.assign(d, { rwr: S.sw.rwrKnob === 'off' ? 0 : 1, exp: { off: 'OFF', aut: 'AUTO', up: 'UP', dwn: 'DOWN', rwr: 'RWR' }[S.sw.expKnob], ecm: S.sw.ecmKnob === 'off' ? 0 : 1 });
+  if (p === 'ew') return Object.assign(d, { rwr: S.sw.rwrKnob === 'off' ? 0 : 1, exp: { off: 'OFF', aut: 'AUTO', up: 'UP', dwn: 'DOWN', rwr: 'RWR' }[S.sw.expKnob], ecm: S.sw.ecmKnob === 'off' ? 0 : 1, chf: S.cm.chf, flr: S.cm.flr, how: S.cm.how, time: fights(S) ? mmssz(S) : '', seen: radars(S).filter(t => !t.lock || beat(S)).map(({ a, code, r, air }) => ({ a, code, r, air })) });
+  if (p === 'prog') { const u = 120 - S.cm.flr; return Object.assign(d, { chf: [Math.ceil(S.cm.chf / 2), Math.floor(S.cm.chf / 2)], flr: [30 - Math.floor(u / 4), 30 - Math.floor((u + 2) / 4), 60 - Math.ceil(u / 2)], pick: S.ufc.page === 'cmc' ? 'chf' : '', p4: CMC.map(k => cmc(S, k)) }); }
+  if (p === 'strs') return Object.assign(d, { arm: on(S, 'masterArm') ? 'ARM' : 'SAFE', gun: String(roundsLeft(S)), on: '1267'.slice(S.shots), next: '1267'[S.shots] && S.mode === 'aa' && S.wpn !== 'gun' ? '1267'[S.shots] : '', sel: S.mode === 'aa' && S.wpn === 'gun' ? 'gun' : '', time: mmssz(S) });
   if (['vrest', 'vl', 'vto', 'sto'].includes(p)) {
     const e = S.entry, c = canCarry(S);
     return Object.assign(d, { altm: S.sw.baroKnob === 'set' ? QNH : '29.92', felv: e.felv ? '59' : '64', star: e.felv ? 1 : 0, gwt: gwt(S), wet: c.wet, dry: c.dry,
@@ -207,38 +217,102 @@ export function mpcdPicture(S, side) {
   return d;
 }
 const mmssz = S => zulu(S).join(':');
-const PAGE = { menu: 'main menu', eng: 'engine page', ew: 'RWR page', vrest: 'VREST page', vl: 'VREST page, VL', vto: 'VREST page, VTO', sto: 'VREST page, STO', ehsd: 'EHSD', data: 'EHSD, DATA', ac: 'EHSD, DATA, A/C' };
+const PAGE = { menu: 'main menu', eng: 'engine page', ew: 'EW page', prog: 'PROG page', strs: 'stores page', vrest: 'VREST page', vl: 'VREST page, VL', vto: 'VREST page, VTO', sto: 'VREST page, STO', ehsd: 'EHSD', data: 'EHSD, DATA', ac: 'EHSD, DATA, A/C' };
 export function mpcdSays(S, side) {
   const d = mpcdPicture(S, side);
   if (!d.p) return 'dark';
-  return PAGE[d.p] + ({ eng: `: fan ${d.fan} %, JPT ${d.jpt} \u00b0C`, ew: d.rwr ? ', nobody looks at you' : ', receiver off', vl: `: GWT ${d.gwt}, F+W ${d.wet} wet, ${d.dry} dry`, vto: `: GWT ${d.gwt}, F+W ${d.wet} wet, ${d.dry} dry`, sto: `: NRAS 106 wet, NOZ 60${d.abort ? ', ASPD 145' : ''}` }[d.p] || '')
+  return PAGE[d.p] + ({ eng: `: fan ${d.fan} %, JPT ${d.jpt} \u00b0C`, ew: (d.rwr ? ', ' + threatSays(S) : ', receiver off') + `, CHF ${d.chf} ${d.how}, FLR ${d.flr} S`, prog: d.p4 ? `, BQTY ${d.p4[0]}, BINT ${d.p4[1]}, SQTY ${d.p4[2]}, SINT ${d.p4[3]}` + (d.pick ? ', CHF chosen' : '') : '', strs: `: ${d.arm}, ${d.gun} GUN, ${(d.on || '').length} 9M`, vl: `: GWT ${d.gwt}, F+W ${d.wet} wet, ${d.dry} dry`, vto: `: GWT ${d.gwt}, F+W ${d.wet} wet, ${d.dry} dry`, sto: `: NRAS 106 wet, NOZ 60${d.abort ? ', ASPD 145' : ''}` }[d.p] || '')
     + (d.map === undefined ? '' : (d.qual ? `, QUAL ${d.qual.replace(/\s+/g, ' ')}` : '') + (d.map ? `, map, heading ${three(d.hdg)}` : ', no map yet'));
 }
 
-/* ---------------- somebody to shoot at ---------------- */
-const az = S => S.bogey ? ((S.bogey.brg - S.air.hdg + 540) % 360) - 180 : 0;
-const el = S => S.bogey ? Math.atan2(S.bogey.alt - S.air.alt, S.bogey.rng * 6076) * 180 / Math.PI : 0;
-const SCAN = 2.2;                                                            // degrees: the circle the seeker swings round in SEAM
-export const looksOut = S => S.power && S.mode === 'aa' && S.tm.cool.ok && !S.shots;      // it cools and wakes as you select it
-export const sees = S => looksOut(S) && !!S.bogey && S.bogey.rng <= 2.6 && Math.abs(az(S)) < (S.wpn === 'seam' ? SCAN : 1.2);
-export const inCircle = S => !!S.bogey && Math.abs(az(S)) < SCAN * .6;
-export const range = S => S.bogey ? S.bogey.rng : 0;                         // nm
+/* ---------------- somebody to shoot at ----------------
+   He is S.fight.foes[0] (kit/fight.js), and so is what you see through the glass. Everything on the HUD is in degrees of the nose, as glass() counts them. The gun, and the
+   seeker at rest, look 2 degrees under it: pages 387 to 390 have the cross and the circle there, whatever the angle of attack. */
+export const BORE = -2.06, RING = 2.06, SEEKER = .9, SWING = 1.23;            // degrees: the cross, the big circle of SEAM, the small one, and how far round it goes
+export const VM = 3400;                                                      // ft/s: the 25 mm round
+const REF = [2400, 1200];                                                    // ft: what the long and the short range pipper are made for (page 387)
+export const foe = S => S.fight.foes.find(f => f.gone === null) || null;
+const within = (p, x, y, r) => Math.hypot(p.x - x, p.y - y) < r;
+const seeker = S => { const t = S.t * 2.2; return S.wpn === 'seam' ? { x: -Math.sin(t) * SWING, y: BORE + Math.cos(t) * SWING } : { x: 0, y: BORE }; };      // where it looks as long as it sees nobody: round to the left (page 389)
+export const looksOut = S => S.power && S.mode === 'aa' && S.wpn !== 'gun' && S.tm.cool.ok && S.shots < 4;      // it cools and wakes as you select it
+export const sees = S => { const f = looksOut(S) && foe(S); return !!f && f.rng <= 1.9 && within(glass(S, f), 0, BORE, S.wpn === 'seam' ? RING + .3 : 1.2); };
+export const inCircle = S => { const f = foe(S); return !!f && within(glass(S, f), 0, BORE, RING * .7); };
+export const roundsLeft = S => Math.max(0, ROUNDS - Math.round(S.fight.gun.fired));
+/* Radars that look at you: a foe with `radar: { code:'29', air:1, lock, shot }`. They are on the EW page, where one that has locked you comes inside and blinks (396), and on the HUD as
+   lollipops, that flash once he has fired (397). a: degrees right of the nose, r: of the 170 that the outer circle of the page has */
+export const radars = S => S.power && S.sw.rwrKnob !== 'off' ? S.fight.foes.filter(f => f.radar && f.gone === null).map(f => { const { code, air, lock, shot } = f.radar; return { a: Math.round(((f.brg - S.air.hdg) % 360 + 540) % 360 - 180), code, air, lock: lock ? 1 : 0, shot: shot ? 1 : 0, stem: lock ? 'lock' : 'short', r: lock ? 88 : 150 }; }) : [];
+const beat = S => Math.floor(S.fight.now * 5) % 2 ? 0 : 1;                   // on and off, two and a half times a second
+const clock = a => `${((Math.round(a / 30) + 11) % 12 + 12) % 12 + 1} o'clock`;
+export const threatSays = S => radars(S).map(t => `${t.code} at ${clock(t.a)}, ${t.shot ? 'missile launched' : t.lock ? 'has locked you' : 'searching'}`).join(', ') || 'nobody looks at you';
+/* the four lights at the right end of the glareshield. AI: a fighter has you, and flashes when he fires. The other three are for what stands on the ground */
+export const threatPicture = S => { const t = radars(S).filter(t => t.air && t.lock); return { ai: t.length && (!t.some(o => o.shot) || beat(S)) ? 1 : 0 }; };
+export const threatLtSays = S => { const t = radars(S).filter(t => t.air && t.lock); return !t.length ? 'all four dark' : t.some(o => o.shot) ? 'AI flashes' : 'AI'; };
+export const range = S => foe(S) ? foe(S).rng : 0;                           // nm
+export const feet = S => Math.round(range(S) * 60.76) * 100;
+export const killed = S => S.fight.foes.some(f => f.gone !== null);
+export const downFor = S => Math.max(0, ...S.fight.foes.map(f => f.gone ?? 0));      // seconds since he was hit
+
+/* ---------- what a step of the drills still needs ---------- the id of the switch to see to next, or nothing */
+export const hudNeeds = S => hudOn(S) ? '' : 'hudSym';                       // what is read on the glass wants the glass lit
+const gunSet = (S, all = true) => S.mode !== 'aa' || S.wpn !== 'gun' ? 'aaSel' : all && S.sw.masterArm !== 'on' ? 'masterArm' : all && !gunAir(S) ? 'throttle' : '';
+export const gunNeeds = (S, all = true) => killed(S) ? '' : hudNeeds(S) || gunSet(S, all);
+export const seamNeeds = (S, arm) => killed(S) ? '' : hudNeeds(S) || (S.mode !== 'aa' || S.wpn === 'gun' ? 'aaSel' : arm && S.sw.masterArm !== 'on' ? 'masterArm' : '');
+/* He is down, or the missile is away, before the steps that lead up to it are done: then they are over, one after the other, and nobody reads about a wreck. It blinks, because
+   a step that is found right when it comes up stays for six seconds (core/checklist.js), and one that turns right goes at once */
+export const orDown = (S, now) => killed(S) ? !!beat(S) : !!now;
+export const orAway = (S, now) => S.shots > 0 ? !!beat(S) : !!now;
+/* bleed air turns the gun: over 70 % low down, over 90 high up (page 387) */
+export const gunAir = S => fan(S) > (S.air.alt > 20000 ? 90 : 70);
+export const inGlass = S => { const f = foe(S); if (!f) return false; const g = glass(S, f); return Math.abs(g.x) < 7 && g.y > -11 && g.y < 3; };
+/* the pipper on him, near enough to shoot */
+export const onHim = S => { const f = foe(S), p = marks(S).pipper; return !!f && !!p && within(glass(S, f), p.x, p.y, .8); };
+/* the one that hunts you: 0 not yet, 1 he searches, 2 has locked you, 3 has fired, 4 it went for the chaff. After a hit he locks and fires again */
+export const PHASE = { '': 0, search: 1, lock: 2, again: 2, shot: 3, free: 4 };
+export const phase = S => S.def.fired && S.def.ph === 'again' ? 3 : PHASE[S.def.ph];
+export const abeam = S => { const f = S.fight.foes[0]; return !!f && Math.abs(90 - Math.abs(((f.brg - S.air.hdg) % 360 + 540) % 360 - 180)) <= 14; };
+/* he does not come before you are ready for him */
+export const guardNeeds = S => S.sw.rwrKnob === 'off' ? 'rwrKnob' : ['off', 'rwr'].includes(S.sw.expKnob) ? 'expKnob' : S.cm.how !== 'P' ? progNeeds(S, 'ew') || 'lL1' : !S.entry.bqty ? typeNeeds(S, 'bqty') || 'ufcEnt' : '';
+/* he has come this far, and has been there for so many seconds: long enough to read about it while it is to be seen */
+export const been = (S, p, t) => phase(S) > p || phase(S) === p && S.def.t > t;
+export const ewNeeds = S => guardNeeds(S) || progNeeds(S, 'ew');
+/* what the HUD has its marks on, and tests/fight.mjs looks at. The pipper stands where the rounds are at 2400 or 1200 ft: it does not know how far away he is */
+export function marks(S) {
+  if (!hudOn(S) || S.mode !== 'aa') return {};
+  if (S.wpn === 'gun') { const r = REF[S.pip === 'short' ? 1 : 0], f = foe(S); return { pipper: bullet(S, timeTo(r, VM), VM), tail: bullet(S, 2, VM), vm: VM, tracking: !!f && Math.abs(f.rng * 6076 - r) < 100 }; }
+  if (!looksOut(S)) return {};
+  return sees(S) ? { sees: glass(S, foe(S)), locked: true } : { sees: seeker(S), locked: false };
+}
 
 /* ---------------- the HUD ----------------
    Everything the glass needs, as plain values. `hat` is the depressed attitude symbol, 8 degrees under the nose. */
 export const HAT = 8, CARETS = 14;
+export const ROUNDS = 300;
+const HILLS = 1390;                                                          // ft: the ground under the fight, page 390 has 5290 over the sea and 3900 over the ground
+/* a scene in the air that the page paints with its own sky (kit/outside.js): anything but the ones that belong to a runway or the ship */
+export const fights = S => !!S.air.scene && !['sto', 'vto', 'vl', 'ship', 'shut'].includes(S.air.scene);
+export const skyIn = S => (SCENE[S.air.scene] || {}).sky || 'land';
+/* where the waypoint and the bullseye are, by how far you have flown since. Both begin as in the guide: 25.7 to the waypoint (page 396), and 092/47.8 from the bullseye */
+const spotAt = (brg, nm) => [Math.cos(brg / WAY) * nm, Math.sin(brg / WAY) * nm];
+function far(S) {
+  const [n, e] = S.flown || [0, 0], to = spotAt(340, 25.7), me = spotAt(92, 47.8), b = [me[0] + n, me[1] + e];
+  return { wpt: Math.hypot(to[0] - n, to[1] - e).toFixed(1), bull: three(on360(Math.atan2(b[1], b[0]) * WAY)) + '/' + Math.hypot(...b).toFixed(1) };
+}
 export function hudPicture(S) {
   if (!hudOn(S)) return { on: 0 };
   const a = S.air, m = margin(S), ra = S.ra && S.sw.altSel === 'rdr' && height(S) < 5000, p = r1(pitch(S)), path = a.ias < 30 ? 0 : Math.atan2(a.vs, a.ias * 101) * 180 / Math.PI;
-  const d = { on: 1, up: airborne(S) ? 1 : 0, mode: S.mode, ias: Math.round(a.ias), hdg: r1(on360(a.hdg)), alt: Math.round((ra ? height(S) : Math.max(0, a.alt)) / 10) * 10, ra: ra ? 1 : 0, fpm: Math.round(a.vs / 50) * 50 || 0, aoa: r1(airborne(S) || a.ias > 60 ? a.aoa : 0).toFixed(1), gs: Math.round(groundSpeed(S)),
+  const d = { on: 1, up: airborne(S) ? 1 : 0, mode: S.mode, ias: Math.round(a.ias), hdg: r1(on360(a.hdg)), alt: Math.round((ra ? height(S) : Math.max(0, a.alt)) / 10) * 10, turn: Math.abs(a.bank) > 10 ? 1 : 0, ra: ra ? 1 : 0, fpm: Math.round(a.vs / 50) * 50 || 0, aoa: r1(airborne(S) || a.ias > 60 ? a.aoa : 0).toFixed(1), gs: Math.round(groundSpeed(S)),
     pitch: p, bank: r1(a.bank), vv: r1(airborne(S) ? a.ias < 30 ? clamp(a.vs / 60, -8, 6) : path : 0), clock: zulu(S).join('.'), ins: S.tm.align.ok ? 1 : 0, wp: S.tm.align.ok ? 1 : 0, dim: 0 };
   if (ra && height(S) < 100) d.alt = Math.round(height(S));
   if (S.mode === 'vstol') Object.assign(d, { box: S.entry.nras && a.ias >= 106 ? 1 : 0, r: Math.round(fan(S)), j: Math.round(jpt(S) / 10) * 10, n: Math.round(S.noz), f: flapDeg(S), lim: m.n ? m.k : '', legs: m.n, w: m.w, nws: onWheels(S) && steer(S) ? steer(S) > 14 ? 'NWS HI' : 'NWS' : 'CAST', th: Math.round(on360(a.hdg + 6)) });
   else Object.assign(d, { mach: a.mach.toFixed(2), g: a.g.toFixed(1), th: Math.round(on360(a.hdg + 6)) });
+  const p1 = v => Math.round(v * 100) / 100, spot = p => p && { x: p1(p.x), y: p1(p.y) };
+  /* for the picture as it is in flight: both heights, the g, and where the bullseye lies */
+  Object.assign(d, { air: fights(S) ? 1 : 0, baro: Math.round(Math.max(0, a.alt) / 10) * 10, low: Math.round(Math.max(0, height(S) - (fights(S) ? HILLS : 0)) / 10) * 10, maxG: Math.max(S.maxG || 1, a.g).toFixed(1), ...far(S) });
+  const R = radars(S).filter(t => !t.shot || beat(S)).map(({ a, code, stem }) => ({ a, code, stem })); if (R.length) d.radars = R;
   if (S.mode === 'aa') {
-    const s = sees(S), turn = S.t * 2.2;
-    Object.assign(d, { wpn: S.wpn, left: 4 - S.shots, cool: S.tm.cool.ok ? 1 : 0, lock: s ? 1 : 0, sx: s ? r1(az(S)) : S.wpn === 'seam' ? r1(Math.sin(turn) * 1.1) : 0, sy: s ? r1(el(S) - p + 3) : S.wpn === 'seam' ? r1(Math.cos(turn) * 1.1) : 0, shot: S.shots });
-    if (S.bogey && Math.abs(az(S)) < 7 && !S.gone) Object.assign(d, { bx: r1(az(S)), by: r1(el(S) - p), big: r1(clamp(11 / S.bogey.rng, 2.5, 7)) });
+    const m = marks(S);
+    Object.assign(d, { wpn: S.wpn, left: S.wpn === 'gun' ? roundsLeft(S) : 4 - S.shots, lock: m.locked ? 1 : 0, short: S.pip === 'short' ? 1 : 0, sees: spot(m.sees), pipper: spot(m.pipper), tail: spot(m.tail) });
+    for (const k of ['sees', 'pipper', 'tail']) if (!d[k]) delete d[k];
   }
   return d;
 }
@@ -247,8 +321,8 @@ export function hudSays(S) {
   if (!d.on) return 'dark';
   const all = `${d.ias} kt${d.box ? ' in its box' : ''}, ${d.ra ? 'R ' : ''}${d.alt} ft, heading ${three(Math.round(d.hdg) % 360)}` + (d.mode === 'aa' ? '' : `, ${d.fpm} ft/min`);
   if (d.mode === 'vstol') return `VSTOL: ${all}, ` + (d.lim ? `${d.lim} hexagon ${Math.min(6, Math.max(0, d.legs - 1))} of 6${d.w ? ', W' : ''}` : `R ${d.r}, J ${d.j}`) + `, ${d.n} N, ${d.f} F, ${d.nws}`;
-  if (d.mode === 'aa') return `A/A: ${all}, ${d.left} 9M, ` + (d.shot ? 'fired' : !d.cool ? 'the seeker wakes' : d.lock ? 'solid circle, it sees him' : 'broken circle, looking');
-  return `NAV: ${all}`;
+  if (d.mode === 'aa') return `A/A: ${all}, ` + (d.wpn === 'gun' ? `${d.left} GUN, ${d.short ? 'short' : 'long'} range pipper` : `${d.left} 9M, ` + (!d.sees ? 'the seeker wakes' : d.lock ? 'solid circle, it sees him' : 'broken circle, looking'));
+  return `NAV: ${all}` + (d.radars ? ', ' + threatSays(S) : '');
 }
 
 /* ---------------- the lights ---------------- words and order as they are in the cockpit */
@@ -280,7 +354,7 @@ export const fuelShown = S => Math.floor(S.fuel / 100) * 100;                // 
 export const fuelPicture = S => ({ tot: String(fuelShown(S)).padStart(5, '0'), l: String(fuelShown(S) / 2).padStart(4, '0'), r: String(fuelShown(S) / 2).padStart(4, '0'), bingo: '0000' });
 export const fuelSaysAll = S => { const d = fuelPicture(S); return `${+d.tot} lb, ${+d.l} left, ${+d.r} right`; };
 /* the armament panel: nothing is programmed in any of these checklists. In air-to-air it picks the Sidewinders itself: SEL over 1, 2, 6 and 7 (page 389) */
-export const armPicture = S => S.power ? { mode: '\u2013', fuz: S.mode === 'aa' ? '\u2013\u2013' : 'SAFE', qty: '00', mult: '0', intv: '000', sel: S.mode === 'aa' ? '1267'.slice(S.shots) : '' } : { mode: '', fuz: '', qty: '', mult: '', intv: '', sel: '' };
+export const armPicture = S => S.power ? { mode: '\u2013', fuz: S.mode === 'aa' ? '\u2013\u2013' : 'SAFE', qty: '00', mult: '0', intv: '000', sel: S.mode === 'aa' && S.wpn !== 'gun' ? '1267'.slice(S.shots) : '' } : { mode: '', fuz: '', qty: '', mult: '', intv: '', sel: '' };
 export const armSays = S => { const d = armPicture(S); return !d.mode ? 'dark' : d.sel ? `stations ${[...d.sel].join(', ')} selected` : 'SAFE, nothing selected'; };
 /* tens of psi: BRAKE, HYD 1, HYD 2 */
 export const hydPicture = S => ({ brake: three(brakePsi(S) / 10), a: three(S.hyd.a / 10), b: three(S.hyd.b / 10) });
@@ -310,12 +384,11 @@ export const sys = makeSystems({
     gts: { need: S => S.slow ? 10 : 5, run: S => S.power && starting(S), clear: S => !starting(S) || !S.power },
     crank: { need: S => 40 * Math.max(1, S.rate || 1), run: starting, clear: S => !starting(S) },             // your 40 seconds, however fast the clock runs
     align: { need: ALIGN, run: S => S.power && S.sw.insKnob === 'gnd' && S.sw.parkBrake === 'aft' && S.entry.lat && S.entry.lon && S.entry.mvar && S.air.ias < 1, clear: S => !S.power || ['off', 'test', 'gb'].includes(S.sw.insKnob) || !S.tm.align.ok && S.sw.parkBrake !== 'aft' },
-    cool: { need: 2, run: S => S.mode === 'aa', clear: S => S.mode !== 'aa' || !S.power },
-    hit: { need: S => 8 * Math.max(1, S.rate || 1), run: S => S.shots > 0, clear: S => !S.shots },
+    cool: { need: 2, run: S => S.mode === 'aa' && S.wpn !== 'gun', clear: S => S.mode !== 'aa' || !S.power },
   },
   align: 'align',
   hyd: { a: ['E', 3000], b: ['E', 3000] },
-  springs: { engStart: { to: 'off', after: .1, when: S => E(S).lit && fan(S) >= 13.5 }, aaSel: { to: 'rest', after: 1.2 } },
+  springs: { engStart: { to: 'off', after: .1, when: S => E(S).lit && fan(S) >= 13.5 }, aaSel: { to: 'rest', after: 1.2 }, ecmDisp: { to: 'rest', after: 1 } },
   gear: S => S.sw.gear === 'down', gearTime: 6,
   flaps: S => S.power && on(S, 'flapPwr') && S.hyd.a > 1400 ? flapWant(S) / 62 : S.flaps,
   lamps: {
@@ -341,7 +414,7 @@ export const sys = makeSystems({
   state: () => ({
     noz: 0, water: TANK, acc: 2860, stab: 0, volts: 0, gts: 0, slow: false, hot: false, cut: false, gpu: false, canopy: 1, zfw: 20543, exceeded: false, sortie: 20,
     ra: false, gpws: true, dry: false, abort: false, mode: 'nav', wpn: 'seam', lpg: 'menu', rpg: 'menu', ufc: { page: 'comm', field: '', pad: false }, entry: {}, seen: {}, spray: 0, knob: 0,
-    flaps: 5 / 62, thr: 'off', high: false, nose: 0, sit: 1, lift: 0, sag: null, heavy: false, bogey: null, shots: 0, gone: false,
+    flaps: 5 / 62, thr: 'off', high: false, nose: 0, sit: 1, lift: 0, sag: null, heavy: false, shots: 0, pip: 'long', maxG: 1, burst: 0, roll: 0, cm: { chf: 60, flr: 120, how: 'S', run: [] }, def: { ph: '', t: 0, ch: 0, fired: 0 }, from: null, fight: { ...fightState(), bore: BORE },
   }),
 
   on: {
@@ -418,10 +491,33 @@ export const sys = makeSystems({
     masterWarn: pressed((sim, S) => { S.seen = Object.fromEntries(WARN.filter(([k]) => S.caution[k]).map(([k]) => [k, 1])); }),
     vstolBtn: pressed((sim, S) => { if (S.power) { S.mode = 'vstol'; pick(S, 'vstol'); } }),
     navBtn: pressed((sim, S) => { if (S.power) { S.mode = 'nav'; if (S.ufc.page === 'vstol') pick(S, 'comm'); } }),
-    aaSel(sim, to) { const S = sim.S; if (to === 'rest' || !S.power) return; if (onWheels(S)) sim.emit('Air-to-air on the ground: the missiles only see the heat of the ramp.', 'warn'); if (S.mode !== 'aa' || S.wpn !== (to === 'aft' ? 'seam' : 'bore')) S.wpn = to === 'aft' ? 'seam' : 'bore'; S.mode = 'aa'; },
+    aaSel(sim, to) {
+      const S = sim.S; if (to === 'rest' || !S.power) return;
+      if (onWheels(S)) sim.emit('Air-to-air on the ground: the missiles only see the heat of the ramp.', 'warn');
+      S.wpn = { aft: 'seam', fwd: 'bore', down: 'gun' }[to]; S.mode = 'aa';
+    },
+    /* on the throttle: the other pipper. It needs the gun */
+    cageBtn: pressed((sim, S) => { if (S.mode !== 'aa' || S.wpn !== 'gun') return sim.emit('It changes the pipper of the gun, and the gun is not chosen: the air-to-air switch DOWN first.', 'warn'); S.pip = S.pip === 'short' ? 'long' : 'short'; }),
+    ecmDisp(sim, to) {
+      const S = sim.S, C = S.cm; if (to === 'rest') return;
+      const say = t => sim.emit(t, 'warn');
+      if (onWheels(S)) return say('Not on the ground: they burn, and people stand behind you.');
+      if (!S.power || ['off', 'rwr'].includes(S.sw.expKnob)) return say(S.sw.expKnob === 'rwr' ? 'Nothing falls: that place of the EXP knob does nothing. AUT.' : 'Nothing falls: the EXP knob is OFF.');
+      if (to !== 'fwd') {
+        if (!C.chf) { C.chf = 60; return say('No chaff left. For once you get another 60.'); }
+        /* S lets one go, P the programme: BQTY of them, BINT apart, SQTY times over, SINT between */
+        const [n, gap, times, rest] = CMC.map(k => +cmc(S, k)); C.run = C.how === 'S' ? [0] : Array.from({ length: n * times }, (_, i) => Math.floor(i / n) * (rest + (n - 1) * gap) + i % n * gap);
+      }
+      if (to !== 'aft') { if (C.flr) C.flr--; else { C.flr = 120; return say('No flares left. For once you get another 120.'); } }
+      if (to === 'fwd' && S.def.ph === 'shot') say('Those are flares. He steers by radar: chaff, AFT.');
+    },
 
     /* ---------- displays ---------- */
-    lL4: button('l', S => { S.lpg = { menu: 'ehsd', ehsd: 'data', data: 'ehsd', ac: 'ehsd' }[S.lpg]; if (S.lpg === 'ehsd' && S.ufc.page === 'ins') pick(S, 'comm'); }),
+    lL4: button('l', (S, sim) => { if (S.lpg === 'ew') { S.lpg = 'prog'; return; } if (S.lpg === 'prog' || S.lpg === 'strs') return sim.emit(S.lpg === 'prog' ? 'You are on the PROG page. MENU, the middle button at the foot, leads out of it.' : 'COOL does nothing here: the missiles cool by themselves.', 'warn'); S.lpg = { menu: 'ehsd', ehsd: 'data', data: 'ehsd', ac: 'ehsd' }[S.lpg]; if (S.lpg === 'ehsd' && S.ufc.page === 'ins') pick(S, 'comm'); }),
+    lR5: button('l', (S, sim) => { if (S.lpg === 'prog') return sim.emit('EW does not stand on this page: MENU first.', 'warn'); S.lpg = 'ew'; if (S.ufc.page === 'ins') pick(S, 'comm'); }),
+    lB3: button('l', S => { S.lpg = 'menu'; if (['ins', 'cmc'].includes(S.ufc.page)) pick(S, 'comm'); }),
+    lL1: button('l', (S, sim) => { if (S.lpg !== 'ew') return sim.emit('CHF stands beside that button on the EW page.', 'warn'); S.cm.how = S.cm.how === 'S' ? 'P' : 'S'; }),
+    lT2: button('l', (S, sim) => { if (S.lpg !== 'prog') return sim.emit('CHF stands over that button on the PROG page.', 'warn'); if (S.ufc.page !== 'cmc') pick(S, 'cmc'); }),
     lB5: button('l', (S, sim) => { if (S.lpg === 'data' || S.lpg === 'ac') { S.lpg = 'ac'; if (S.ufc.page !== 'ins') pick(S, 'ins'); } else sim.emit('No word beside that button on this page.', 'warn'); }),
     rR1: button('r', (S, sim) => { if (S.rpg === 'menu') S.rpg = 'eng'; else if (S.rpg !== 'eng') sim.emit('ENG stands on the main menu: MENU first.', 'warn'); }),
     rB3: button('r', S => { S.rpg = 'menu'; if (['sto', 'fdat'].includes(S.ufc.page)) pick(S, S.mode === 'vstol' ? 'vstol' : 'comm'); }),
@@ -447,11 +543,22 @@ export const sys = makeSystems({
     ufcOnOff: pressed((sim, S) => { if (!crewOn(S)) return; if (S.ufc.page !== 'alt') return sim.emit('ON/OFF works on what the UFC shows. ALT first, for the radar altimeter.', 'warn'); S.ra = !S.ra; }),
     insKnob(sim) { sim.S.knob = 1.5; },                                       // you pass SEA on the way to GND: it only speaks where the knob stays
 
-    /* ---------- the Sidewinder ---------- */
+    /* ---------- the gun, and the Sidewinder ---------- */
     trigger: pressed((sim, S) => {
-      const no = onWheels(S) ? 'Not on the ground.' : S.mode !== 'aa' ? 'No missile is selected: the air-to-air switch on the stick first.' : S.sw.masterArm !== 'on' ? 'MASTER ARM is down: nothing leaves the rail.' : S.shots ? S.tm.hit.ok ? 'He is down already.' : 'One is on its way. Wait.' : !sees(S) ? 'The growl is still low: the missile does not see him. Fly him into the circle.' : '';
-      if (no) return sim.emit(no, 'warn');
-      S.shots = 1; sim.emit('Missile away.', 'good');
+      const say = t => sim.emit(t, 'warn');
+      if (onWheels(S)) return say('Not on the ground.');
+      if (S.mode !== 'aa') return say('Nothing is selected to shoot with: the air-to-air switch on the stick first.');
+      if (S.sw.masterArm !== 'on') return say(S.wpn === 'gun' ? 'MASTER ARM is down: the gun does not turn.' : 'MASTER ARM is down: nothing leaves the rail.');
+      if (S.wpn === 'gun') {
+        if (!gunAir(S)) return say('Too little air from the engine, so the gun does not turn. Throttle up.');
+        if (!roundsLeft(S)) { S.fight.gun.fired = S.fight.gun.hits = 0; return say('Empty. For once you get another 300 rounds.'); }
+        S.burst = 1.6;                                                       // as long as the button stays in
+        if (S.air.scene !== 'gun') say('That is the gun, and nobody is near enough for it.' + (S.air.scene === 'aim9' ? ' The Sidewinder is AFT on the air-to-air switch.' : ''));
+        return;
+      }
+      const f = foe(S), no = !f ? 'He is down already.' : S.shots > 3 ? 'All four are gone.' : S.fight.shots.some(m => m.t < Math.min(2, m.tof)) ? 'One has just left. Look where it goes.' : !sees(S) ? 'The growl is still low: the missile does not see him. Fly him into the circle.' : '';
+      if (no) return say(no);
+      S.shots++; launch(S, { kind: 'aim9m', side: S.shots < 3 ? -1 : 1, tof: Math.max(3, f.rng * 5 - .5), foe: f, at: { pitch: S.air.pitch - S.air.aoa * .85 } }); sim.emit('Missile away.', 'good');          // its fins turn it into the wind
     }),
   },
 
@@ -510,10 +617,8 @@ export const sys = makeSystems({
     if (airborne(S) && a.ias < 60 && t.pitch !== undefined && t.pitch !== null) { S.nose += (t.pitch - S.nose) * Math.min(1, 1.2 * dt); a.pitch = S.nose / (1 - Math.min(1, 1.5 * dt)); }
     else S.nose = a.pitch;
 
-    /* ---------- somebody to shoot at ---------- ahead and to the right, a little higher, going the same way and slower */
-    if (a.scene === 'aim9' && !S.bogey && up) S.bogey = { rng: 3.4, brg: a.hdg + 14, alt: a.alt + 420 };
-    if (S.bogey && !S.shots) S.bogey.rng = toward(S.bogey.rng, sees(S) ? 1.6 : 2.3, .02 * dt);
-    if (S.tm.hit.ok && !S.gone) { S.gone = true; sim.emit('Hit. He goes down burning.', 'good'); }
+    if (fights(S)) battle(sim, dt, real);
+    if (up) S.maxG = Math.max(S.maxG, a.g);
 
     for (const k in S.seen) if (!C[k]) delete S.seen[k];
     C.masterWarning = S.power && WARN.some(([k]) => C[k] && !S.seen[k]);
@@ -529,10 +634,14 @@ export const sys = makeSystems({
   /* found on its wheels or in the air, with all the starting up behind it */
   ready(sim, kind) {
     const S = sim.S, L = S.sw, up = kind === 'flight', w = SCENE[S.air.scene] || SCENE.sto, none = { t: 0, ok: false };
-    Object.assign(S, { zfw: w.zfw, fuel: w.fuel, water: w.water ?? TANK, rpg: w.rpg, lpg: 'ehsd', noz: NOZ[L.nozzle], thr: L.throttle, hot: true, acc: 3000, volts: 28, gts: 0, canopy: 0, stab: -{ 0: 0, 2: 2, 4: 4 }[L.stabTrim], sit: up ? 0 : 1, nose: S.air.pitch,
+    Object.assign(S, { zfw: w.zfw, fuel: w.fuel, water: w.water ?? TANK, rpg: w.rpg, lpg: w.lpg || 'ehsd', noz: NOZ[L.nozzle], thr: L.throttle, hot: true, acc: 3000, volts: 28, gts: 0, canopy: 0, stab: -{ 0: 0, 2: 2, 4: 4 }[L.stabTrim], sit: up ? 0 : 1, nose: S.air.pitch,
       ra: true, chocks: false, kb: { open: false, page: w.kb || 0 }, entry: { lat: true, lon: true, mvar: true }, flaps: flapWant(S) / 62, gear: up && L.gear === 'up' ? 0 : 1, sortie: 610 });
     E(S).n2 = compFor(Math.max(28.5, fanWant(S)));
-    for (const k of ['apu', 'gts', 'crank', 'cool', 'hit']) Object.assign(S.tm[k], none);
+    for (const k of ['apu', 'gts', 'crank', 'cool']) Object.assign(S.tm[k], none);
+    const m = MEN[S.air.scene];
+    S.flown = m ? [0, 0] : null;                                                // how far since then, nm north and east
+    if (m) S.fight.foes = [{ type: m.type, rng: m.rng, brg: S.air.hdg + m.az, alt: S.air.alt, hdg: S.air.hdg, bank: 0, pitch: 0, v: m.v, burner: false, gone: null }];
+    if (S.air.scene === 'gun') { S.roll = S.air.bank = TURN; S.nose = S.air.pitch = S.air.aoa * Math.cos(TURN / WAY); S.air.g = 1 / Math.cos(TURN / WAY); S.fight.foes[0].on = { x: m.x, y: m.y }; turnsWith(S, S.fight.foes[0], 0, m); }
     S.on.gts = false;
     S.seen = Object.fromEntries(WARN.map(([k]) => [k, 1]));
   },
@@ -543,6 +652,7 @@ export const sys = makeSystems({
     starter: S.gts, burning: { E: S.noz > 45 && fan(S) > 70 }, cart: S.gpu ? 1 : 0, canopy: S.canopy, flaps: S.hyd.a > 1400 && S.power ? S.flaps : null, gear: S.hyd.a > 1400 ? S.gear : null, brake: null,
   }),
   /* the Sidewinder in the headset: a low growl while it looks, a high one when it sees him */
+  marks,
   seeker: S => !looksOut(S) || onWheels(S) ? null : sees(S) ? 'lock' : 'growl',
 
   running: {
@@ -553,6 +663,59 @@ export const sys = makeSystems({
   },
   flight: { gear: 'up', throttle: 'cruise', parkBrake: 'fwd', nozzle: 'aft', flapMode: 'auto' },
 });
+
+/* ---------------- who is out there, and how he flies ----------------
+   gun: a MiG-21 in a turn, and you in it behind him. He waits outside the glass until the gun is chosen and has air; then he comes to the pipper, at the range it is made for.
+   aim9: goes the way you do, slower, tail to you. defend: a MiG-29 ahead to the left, too far to be seen (page 397) */
+const MEN = { gun: { type: 'mig21', rng: .8, az: 0, v: 440, x: 11, y: 2.4 }, aim9: { type: 'mig23', rng: 2.6, az: 14.4, v: 360 }, defend: { type: 'mig29', rng: 18, az: -45, v: 480 } };
+const TURN = 60, WAY = 180 / Math.PI;                                        // degrees of bank: 2 g, as on page 387
+function battle(sim, dt, real) {
+  const S = sim.S, F = S.fight, a = S.air, f = foe(S), was = killed(S), at = a.scene;
+  if (S.flown) { const h = a.hdg / WAY, d = a.tas / 3600 * dt; S.flown[0] += d * Math.cos(h); S.flown[1] += d * Math.sin(h); }
+  if (at === 'gun') {
+    /* a turn without an end, by your clock. The nose is over the path by the angle of attack, and over the horizon by less than that */
+    const ready = !!f && !gunSet(S, false) && gunAir(S), hold = f && ready ? REF[S.pip === 'short' ? 1 : 0] / 6076 : .8;
+    S.roll += ((f ? TURN : 0) - S.roll) * Math.min(1, .9 * real); a.bank = S.roll; a.hdg += 1091 * Math.tan(a.bank / WAY) / Math.max(200, a.tas) * real;
+    const nose = a.aoa * Math.cos(a.bank / WAY); a.pitch = S.nose = S.nose + (nose + (a.lean?.pitch || 0) - S.nose) * Math.min(1, 1.5 * real);
+    a.to = { ...a.to, bank: a.bank, pitch: a.pitch - (a.lean?.pitch || 0) };      // so that core/flight.js leaves it at that
+    if (f) {
+      closes(S, f, real, { hold, kt: Math.min(260, Math.max(25, (f.rng - hold) * 1500)) });
+      if (F.gun.on && f.on) f.on.x += .9 * real;                              // the pod hangs left of the middle, and pushes
+      const p = bullet(S, timeTo(REF[S.pip === 'short' ? 1 : 0], VM), VM);
+      turnsWith(S, f, real, ready ? { x: p.x, y: p.y, rate: 3.2, wobble: .16 } : { ...MEN.gun, rate: 3.2 }); S.nose = a.pitch;
+    }
+    F.trigger = 'trigger'; F.chase = ready;
+  } else a.pitch = S.nose = Math.atan2(a.vs, a.ias * 101) * WAY + a.aoa * Math.cos(a.bank / WAY);
+  if (at === 'aim9' && f) {
+    /* he waits for you to get him into the circle; then you close in, down to a mile */
+    closes(S, f, dt, { hold: S.shots ? .9 : inCircle(S) ? 1 : 2.3, kt: S.shots ? 60 : f.rng > 2.3 ? 90 : Math.min(230, Math.max(30, (f.rng - .95) * 700)) });
+    f.brg += Math.cos(F.now * .37) * .12 * real; f.alt = a.alt + Math.tan((2.55 + Math.sin(F.now * .29) * .25) / WAY) * f.rng * 6076; f.hdg = 336 + Math.sin(F.now * .37) * 6; f.bank = Math.cos(F.now * .37) * 9;
+  }
+  fightTick(S, dt, real);
+  S.burst = f ? Math.max(0, S.burst - real) : 0;
+  gunTick(S, f, real, S.burst > 0 && !gunSet(S), { rate: RATE, vm: VM, need: 13, span: 23, rounds: ROUNDS });
+  if (!was && killed(S)) { sim.emit(at === 'gun' ? 'Hits. He burns and goes down.' : 'Hit. He goes down burning.', 'good'); F.chase = false; }
+  /* chaff falls as the programme says */
+  const C = S.cm; if (C.run.length) { C.run = C.run.map(t => t - real); while (C.run.length && C.run[0] <= 0) { C.run.shift(); if (C.chf) { C.chf--; S.def.ch++; } } }
+  if (at === 'defend') hunted(sim, real);
+}
+const RATE = 60;                                                             // rounds a second
+/* He waits until the receiver and the dispensers are ready, looks at you, locks you, fires; and if it finds you, he fires again */
+function hunted(sim, real) {
+  const S = sim.S, D = S.def, f = S.fight.foes[0], to = p => { D.ph = p; D.t = 0; }; D.t += real;
+  f.hdg = f.brg + 180;
+  closes(S, f, real, { hold: { '': 18, search: 13, lock: 10.5 }[D.ph] ?? 8, kt: D.ph === 'free' ? 0 : D.ph === 'search' || D.ph === 'lock' ? 1900 : 500 });
+  if (!D.ph && !ewNeeds(S) && D.t > 1) to('search');
+  else if (D.ph === 'search' && D.t > 11) to('lock');
+  else if (D.ph === 'lock' && D.t > 13 || D.ph === 'again' && D.t > 8) { to('shot'); D.ch = 0; D.fired++; launchAt(S, f, { kind: 'r27', tof: 24 }); }
+  else if (D.ph === 'shot') {
+    /* it takes the chaff or you in its last seconds. Until it has gone by he still has you, and so have his lights */
+    const m = S.fight.shots.findLast(o => o.at_me), says = m.t > m.tof - 2.5 ? dodge(S, m, { decoys: D.ch, need: 3, beam: 20 }) : null;
+    if (m.beat && m.t > m.tof + .5) { to('free'); sim.emit('It went for the chaff and passed behind you. And on the beam he has lost you.', 'good'); }
+    if (says === 'hit') { to('again'); sim.emit('It hit you: ' + (!D.ch ? 'no chaff was out' : D.ch < 3 ? `only ${D.ch === 1 ? 'one bundle was' : 'two bundles were'} out. Let a whole programme go` : 'he was not at 9 o\'clock, and chaff alone is not enough') + '. This is a trainer, so he fires again.', 'warn'); }
+  }
+  f.radar = D.ph ? { code: '29', air: 1, lock: ['lock', 'shot', 'again'].includes(D.ph) ? 1 : 0, shot: D.ph === 'shot' ? 1 : 0 } : undefined;
+}
 
 /* a button beside a display: dead while that is dark */
 function button(side, f) { return pressed((sim, S) => mpcdOn(S, side) ? f(S, sim) : sim.emit('The display is dark: its knob first.', 'warn')); }

@@ -3,7 +3,7 @@
    The up-front control, the option and channel windows, the left display, the mode buttons and the
    two columns of lights are drawn by glass.js. To look right only: the right display, the ENGINE,
    FUEL and armament panels, the foot of the HUD over the glareshield, airspeed, the standby ball,
-   the top of the altimeter, and two switches that are worked in other pictures.
+   the top of the altimeter, and three switches that are worked in other pictures.
 
    The clean pieces are real: the sea without its green words is this photo's own, NAV out and VSTOL
    lit, the altimeter's hand and the paddle of the water switch come from other pictures of the same
@@ -11,6 +11,7 @@
    ============================================================ */
 import { art } from './front.art.js';
 import { armPanel, cautLts, channels, engPanel, fuelPanel, hudStrip, modeLts, mpcd, odu, ufc, warnLts } from './glass.js';
+import { fightSky } from './hud.js';
 import * as own from '../systems.js';
 
 const view = 'front', RAD = Math.PI / 180;
@@ -111,11 +112,18 @@ const arm0 = armPanel({ id: 'arm', view, name: 'ARMAMENT PANEL', face: 'arm', ar
 
 /* ---------------- switches of other pictures ---------------- the water switch stands at OFF in the photo, the knob near BRT */
 const h2o = inst({ id: 'h2oSw_front', name: 'H2O SWITCH', x: 326, y: 984, w: 98, h: 96, data: S => ({ p: S.sw.h2oSw }), draw(c, d, A) { if (d.p === 'to') A.face('h2oTo'); if (d.p === 'ldg') A.face('h2oLdg'); }, read: S => S.sw.h2oSw });
+const arming = inst({ id: 'masterArm_front', name: 'MASTER ARM', x: 412, y: 824, w: 54, h: 68, data: S => ({ p: S.sw.masterArm }), draw(c, d, A) { if (d.p !== 'on') A.face('armOff'); }, read: S => S.sw.masterArm });
 const brtR = inst({ id: 'brtR_front', name: 'RIGHT MPCD BRIGHTNESS', x: 1676, y: 470, w: 42, h: 46, data: S => ({ a: S.sw.mpcdRBrt === 'off' ? -267 : 0 }), smooth: { a: 9 }, draw(c, d, A) { if (d.a > -.5) return; A.face('brtR'); A.put('knobR', { rot: d.a }); }, read: S => S.sw.mpcdRBrt });
 
+/* ---------------- what is outside, in a fight ---------------- the same sky and ground as in the HUD. The photo looks down at the panel, so straight ahead is over its upper edge:
+   where the HUD's own lines, which can be read over the glareshield, say it is. The pane before the little camera is a shade lighter, with a darker rim */
+const PANE = [[[[952, 95], [1052, 95], [1061, 104], [952, 104]], 'rgba(24,42,62,.42)'], [[[952, 104], [1061, 104], [1060, 147], [952, 147]], 'rgba(170,200,220,.14)']];
+const outside = fightSky({ id: 'sky_front', view, art, cam: { x: 1038, y: -173, deg: 35 }, glass: PANE.map(([poly, fill]) => ({ poly, fill })), edges() {} });
+
 export const gauges = [
+  outside,
   ufc({ id: 'ufc', view, name: 'UP-FRONT CONTROL', face: 'ufc', art }), odu({ id: 'odu', view, name: 'OPTION DISPLAY', face: 'odu', art }), channels({ id: 'chans', view, name: 'COMM CHANNELS', face: 'chans', art }),
   mpcd({ id: 'mpcdL', view, side: 'l', name: 'LEFT MPCD' }), modeLts({ id: 'modeLts', view, name: 'MASTER MODE LIGHTS', art }), warnLts({ id: 'warnR', view, name: 'WARNING LIGHTS' }), cautLts({ id: 'cautL', view, name: 'CAUTION LIGHTS' }),
   mpcd({ id: 'mpcdR_front', view, side: 'r', name: 'RIGHT MPCD', deco: true }), engPanel({ id: 'engP_front', view, name: 'ENGINE PANEL', deco: true, face: 'eng', art }), fuelPanel({ id: 'fuelQ_front', view, deco: true }), arm, hudStrip({ id: 'hud_front', view, deco: true, face: 'hud', art }),
-  asi, adi, alt, h2o, brtR,
+  asi, adi, alt, h2o, brtR, arming,
 ];
