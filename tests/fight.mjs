@@ -1,0 +1,91 @@
+/* ============================================================
+   THE FIGHT · whatever is shot in the trainer has to hit for the reason it would in DCS.
+
+   Every checklist of phase `combat` whose jet keeps a fight (S.fight, src/aircraft/kit/fight.js) is worked by the
+   student of tests/kit.mjs, and watched:
+     somebody is there, in front of the glass, when the weapon goes; a missile leaves the rail and he goes down when it arrives;
+     the HUD's box, pipper and seeker circle (`marks` in the systems file) are where he is drawn, to a third of a degree;
+     the gun misses while the nose is held off him, and hits when it is not; a hand on the stick moves him across the glass.
+   A procedure says so when nobody has to go down: meta.fight 'defend' (what was shot at you must not hit) or 'ground'.
+
+   node tests/fight.mjs [aircraft [procedure]]
+   ============================================================ */
+import { aircraft } from '../src/aircraft/registry.js';
+import * as K from '../src/aircraft/kit/fight.js';
+import { report, student } from './kit.mjs';
+
+const T = report(), ok = T.ok, [onlyJet, onlyProc] = process.argv.slice(2), FT = 6076.12;
+
+/* ---------------- the model itself ---------------- */
+if (!onlyJet || onlyJet === "model") {
+  console.log('\nThe model\n---------');
+  const S = () => ({ air: { ias: 350, tas: 480, alt: 20000, hdg: 40, pitch: 3, bank: 0, vs: 0 }, fight: K.fightState([{ type: 'mig29', brg: 44, rng: 2, alt: 20500, hdg: 40, v: 400, gone: null }]) });
+  for (const bank of [0, 45, -70]) { const s = S(); s.air.bank = bank; K.putOn(s, s.fight.foes[0], 3, -2); const g = K.glass(s, s.fight.foes[0]); ok(`he is seen where he was put, at ${bank}\u00b0 of bank`, Math.hypot(g.x - 3, g.y + 2) < .02, `${g.x.toFixed(2)}, ${g.y.toFixed(2)}`); }
+  { const s = S(), f = s.fight.foes[0], m = K.launch(s, { kind: 'aim9m', side: 1, tof: 6, foe: f }); let least = 1e9;
+    for (let t = 0; t < 6.5; t += 1 / 60) { K.closes(s, f, 1 / 60); K.fightTick(s, 1 / 60); }
+    const end = K.shotAt(m, 6), at = m.brg * Math.PI / 180, miss = Math.abs(-end[0] * Math.sin(at) + end[1] * Math.cos(at)); least = miss;
+    ok('a missile ends on the line to him, and he goes down when it does', least < 60 && f.gone > .3 && f.gone < .7, `${least.toFixed(0)} ft off, down for ${f.gone?.toFixed(2)} s`); }
+  { const s = S(); K.launch(s, { kind: 'aim9m', tof: 3, foe: s.fight.foes[0], hit: false }); for (let t = 0; t < 5; t += .02) K.fightTick(s, .02); ok('one that is to miss does', s.fight.foes[0].gone === null); }
+  { const s = S(); s.air.bank = 60; const p = K.bullet(s, .8); ok('in a turn the rounds fall behind: down the glass, to the belly', p.y < -1 && Math.abs(p.x) < Math.abs(p.y) * .7, `${p.x.toFixed(2)}, ${p.y.toFixed(2)}`); }
+  for (const [off, name, dies] of [[0, 'on him', true], [2.5, 'two degrees and a half off him', false]]) {
+    const s = S(), f = s.fight.foes[0]; f.rng = 1500 / FT; s.air.bank = 50; let t = 0;
+    for (; t < 3 && f.gone === null; t += 1 / 60) { const a = K.aim(s, f); K.putOn(s, f, a.x + off, a.y); K.fightTick(s, 1 / 60); K.gunTick(s, f, 1 / 60, true); }
+    ok(`the gun, ${name}: ${dies ? 'he goes down' : 'nothing'}`, (f.gone !== null) === dies, `${t.toFixed(1)} s, ${Math.round(s.fight.gun.fired)} rounds, ${s.fight.gun.hits.toFixed(1)} hits`);
+  }
+  for (const [decoys, turn, says] of [[4, 90, 'beaten'], [4, 0, 'hit'], [0, 90, 'hit']]) { const s = S(), m = K.launchAt(s, s.fight.foes[0], { kind: 'r27', tof: 10 }); let got = null;
+    for (let t = 0; t < 12 && !got; t += 1 / 60) { s.air.hdg = 44 - Math.min(turn, t * 15); K.fightTick(s, 1 / 60); got = K.dodge(s, m, { decoys, need: 3, beam: 20 }); }
+    ok(`one at you, ${decoys} decoys, ${turn ? 'it abeam' : 'nose on'}: ${says}`, got === says, String(got)); }
+  ok('the state can be copied', !!structuredClone(S()));
+}
+
+/* ---------------- every jet, every drill ---------------- */
+for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
+  const drills = ac.procedures.filter(p => p.meta.phase === 'combat' && (!onlyProc || p.meta.id === onlyProc));
+  console.log('\n' + ac.name + '\n' + '-'.repeat(ac.name.length));
+  ok('it has drills for the air', drills.length > 0, drills.length + '');
+  let glassed = false;
+  for (const proc of drills) {
+    const me = student(ac, proc), kind = proc.meta.fight || 'air', F0 = me.S.fight, name = proc.meta.name;
+    if (!F0 && kind === 'ground') { console.log(`  ----  ${name}: at the ground, nobody to shoot down`); continue; }
+    if (!F0) { ok(`${name}: somebody to shoot at (S.fight)`, false); continue; }
+    glassed = true;
+    const off = new Map(), gone = [], shots = [], odd = new Set(); let gunAt = null, chased = false, before = 0, sideways = null, held = null, seenAtShot = null;
+    const r = me.run({ watch(S, i) {
+      const F = S.fight;
+      for (const f of F.foes) for (const k of ['brg', 'rng', 'alt', 'hdg']) if (!Number.isFinite(f[k])) odd.add(`#${i + 1} ${k} is ${f[k]}`);
+      if (F.shots.length && F.shots.at(-1).t < .1 && shots.at(-1) !== F.shots.at(-1).n + '') {
+        const s = F.shots.at(-1), n = s.kind + S.t.toFixed(0);
+        if (shots.at(-1) !== n) { shots.push(n); const f = F.foes[s.foe]; if (f && !s.at_me) { const g = K.glass(S, f); seenAtShot = Math.hypot(g.x, g.y); } }
+      }
+      if (F.gun.on && gunAt === null) gunAt = S.t;
+      F.foes.forEach((f, n) => { if (f.gone !== null && !gone.includes(n)) gone.push(n); });
+      if (F.chase) chased = true;
+      const M = ac.marks ? ac.marks(S) : null, near = F.foes.filter(f => f.gone === null);
+      if (M && near.length) for (const k of ['box', 'sees']) if (M[k]) { const d = Math.min(...near.map(f => { const g = K.glass(S, f); return Math.hypot(g.x - M[k].x, g.y - M[k].y); })); if (k === 'box' || M.locked) off.set(k, Math.max(off.get(k) || 0, d)); }
+      if (M && M.pipper && near.length && F.chase) { const a = K.aim(S, near[0], M.vm); const d = Math.hypot(a.x - M.pipper.x, a.y - M.pipper.y); if (M.tracking) off.set('pipper', Math.max(off.get('pipper') || 0, d)); }
+      /* once he is behind him: a copy of the jet, with the nose held off */
+      if (F.chase && !held && near.length && before > 90) {
+        held = true; const s2 = { ...me.sim, S: structuredClone(S), listeners: [] }, f = s2.S.fight.foes.find(q => q.gone === null), g0 = K.glass(s2.S, f);
+        for (let t = 0; t < 1.2; t += 1 / 60) { s2.S.fight.stick.x = 1; s2.S.fight.stick.idle = 0; me.sim.tick.call(s2, 1 / 60); }
+        const g1 = K.glass(s2.S, f); sideways = g0.x - g1.x;
+      }
+      if (F.chase) before++;
+    } });
+    const bad = r.ok ? '' : `stuck at #${r.at + 1} ${proc.steps[r.at].t.replace(/<.*?>/g, '')}`;
+    ok(`${name}: worked to the end`, r.ok, bad);
+    ok(`${name}: every place is a number`, !odd.size, [...odd].slice(0, 3).join(', '));
+    if (kind === 'air') {
+      ok(`${name}: something is fired`, shots.length > 0 || gunAt !== null, shots.length ? shots.length + ' off the rail' : gunAt !== null ? 'the gun' : '');
+      ok(`${name}: and somebody goes down for it`, gone.length > 0, gone.length + ' of ' + me.S.fight.foes.length);
+      if (seenAtShot !== null) ok(`${name}: he is in front of the glass when it goes`, seenAtShot < 60, seenAtShot.toFixed(1) + '\u00b0 off the nose');
+    }
+    const mine = me.S.fight.shots.filter(s => s.at_me);
+    if (kind === 'defend') ok(`${name}: what was shot at you misses`, !!mine.length && !mine.at(-1).hit && !!mine.at(-1).beat, mine.length + ' at you');
+    if (gunAt !== null && kind === 'air') { ok(`${name}: the gun can be aimed by hand (S.fight.chase)`, chased); ok(`${name}:   and he slides left when the stick goes right`, sideways !== null && sideways > 3, sideways === null ? 'never behind him' : sideways.toFixed(1) + '\u00b0'); }
+    for (const [k, d] of off) ok(`${name}: the HUD's ${k} is where he is drawn`, d < .34, d.toFixed(2) + '\u00b0 at worst');
+  }
+  if (glassed) { ok('its HUD says where it draws its marks (marks in the systems file)', typeof ac.marks === 'function');
+    const out = ac.gauges.filter(g => g.name === 'OUTSIDE'); ok('and there is a window to see him through', out.length > 0, out.map(g => g.view).join(', ')); }
+}
+console.log(T.bad ? `\n${T.bad} PROBLEM(S)\n` : '\nThe fight is as it should be\n');
+process.exit(T.bad ? 1 : 0);

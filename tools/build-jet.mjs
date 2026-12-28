@@ -176,6 +176,7 @@ function build(id) {
     const meta = { id: p.id, crew: p.crew || 'pilot', phase: p.phase, name: p.name, view: p.view || J.views[0].id };
     if (p.brief) meta.brief = p.brief; else say(`${p.id}: no brief, the line under its name in the menu`);
     if (p.variant) meta.variant = p.variant;
+    if (p.fight) meta.fight = p.fight;
     if (p.keep) meta.keep = p.keep;
     if (p.scramble) meta.scramble = p.scramble;
     meta.ending = p.ending;
@@ -255,7 +256,7 @@ export default {
   views:${q(J.views.map(v => ({ id: v.id, crew: v.crew || 'pilot', label: v.label, src: `assets/${id}/${v.id}-${v.rev || 1}.jpg` })))},
   sharedViews:{},
   controls, gauges, parts, procedures,
-  initState:sys.initState, onChange:sys.onChange, tick:sys.tick, insPct:sys.insPct, radio:sys.radio, hear:sys.hear, seeker:sys.seeker,
+  initState:sys.initState, onChange:sys.onChange, tick:sys.tick, insPct:sys.insPct, radio:sys.radio, hear:sys.hear, seeker:sys.seeker, marks:sys.marks,
   sound:${q(J.sound ? { ...J.sound, why: undefined } : null)},
   start:${J.start ? `{ ${Object.entries(J.start).map(([k, v]) => `${k}:${v}`).join(', ')} }` : 'null'},
   menus:${q(J.menus)},

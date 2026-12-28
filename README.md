@@ -249,7 +249,8 @@ src/core/                      everything aircraft-agnostic
   dom.js  style.css            style.css also holds the colours everything uses
 src/aircraft/
   registry.js                  built modules, plus the hangar catalogue
-  kit/                         what the other jets share: systems.js (engines, electrics, timers), needles.js, dials.js
+  kit/                         what the other jets share: systems.js (engines, electrics, timers), needles.js, dials.js,
+                               fight.js (who is there to be shot at, missiles, the gun) and outside.js (what is seen of it)
   f16c/ …                      a jet from a sheet: systems.js and instruments/ by hand, index.js written by the tools
   f14b/
     index.js                   manifest: views, procedures, menus, status strip

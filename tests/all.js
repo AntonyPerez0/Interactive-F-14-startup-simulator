@@ -1,5 +1,5 @@
 /* npm test — runs the logic suite, works every instrument, checks what the dials
-   read, plays every checklist through, does what every hint says to the letter, knocks switches out and follows the way back,
+   read, plays every checklist through, does what every hint says to the letter, shoots somebody down with everything each jet has, knocks switches out and follows the way back,
    measures what each jet sounds like, tries the offline worker, then boots the app against a fake DOM, for each jet
    from cold and from the air.
 
@@ -18,7 +18,7 @@ const flown = a => (a.procedures.find(p => /carrier|case1/.test(p.meta.id) && p.
 const jobs = [
   ...(only ? [] : [['run.js'], ['sound.mjs'], ['readings.mjs'], ['worker.mjs']]),
   ...each('instruments.mjs'), ...each('drawn.mjs').filter(([, id]) => aircraft.find(a => a.id === id).kit),
-  ...each('play.mjs'), ...each('hints.mjs'),
+  ...each('play.mjs'), ...each('hints.mjs'), ...each('fight.mjs'),
   ...jets.flatMap(a => a.procedures.map(p => ['undo.mjs', a.id, p.meta.id, '--some'])),
   ...each('dom-smoke.js'), ...jets.map(a => ['dom-smoke.js', a.id, flown(a)]),
 ];

@@ -70,7 +70,7 @@ export function flyTick(S, dt) {
 
 function step(S, dt) {
   const a = S.air;
-  const t = a.to || {};
+  const t = a.to || {}, by = a.lean || { hdg: 0, pitch: 0 };       // what a hand on the stick adds: kit/fight.js
   const was = a.alt;
   if (t.ias !== undefined)
     a.ias = toward(a.ias, t.ias, Math.max(2, Math.min(t.accel ?? 25, Math.abs(t.ias - a.ias) * (t.accel ? 2 : .5))) * dt);
@@ -95,12 +95,12 @@ function step(S, dt) {
   let bank = t.bank || 0;
   if (a.ias < 100) bank = 0;                         // on its wheels
   else if (t.hdg !== undefined) {
-    const left = t.hdg - a.hdg;
+    const to = t.hdg + by.hdg, left = to - a.hdg;
     if (Math.abs(left) > .05) {
       const rate = Math.min(turnRate(a, t), t.through ? 12 : Math.abs(left) * .6 + .2);
-      a.hdg = toward(a.hdg, t.hdg, rate * dt);
+      a.hdg = toward(a.hdg, to, rate * dt);
       bank = Math.sign(left) * Math.min(Math.abs(t.turn || 45), t.through ? 90 : Math.abs(left) * 2.5);
-    } else a.hdg = t.hdg;
+    } else a.hdg = to;
   }
   a.bank += (bank - a.bank) * Math.min(1, 1.6 * dt);
   a.g += (1 / Math.max(.25, Math.cos(a.bank * Math.PI / 180)) - a.g) * Math.min(1, 2 * dt);
@@ -109,7 +109,7 @@ function step(S, dt) {
   /* the nose sits above the flight path by the angle of attack */
   const deg = a.units ? Math.max(0, a.aoa * .9 - 3) : a.aoa;
   const nose = a.ias < 60 ? 0 : t.pitch ?? Math.atan2(a.vs, a.ias * 101) * 180 / Math.PI + deg;
-  a.pitch += (nose - a.pitch) * Math.min(1, 1.5 * dt);
+  a.pitch += (nose + by.pitch - a.pitch) * Math.min(1, 1.5 * dt);
 
   /* good enough for a needle: standard day, speed of sound falling with height */
   const h = Math.max(0, a.alt), sound = 661.5 * Math.sqrt(1 - 6.876e-6 * Math.min(h, 36089));
