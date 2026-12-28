@@ -564,9 +564,12 @@ $('#dock').addEventListener('click', e => {
   if (missed(e)) return;
   const to = e.target.closest('button[data-lever]');
   if (to) { leverTo(to.dataset.lever, to.dataset.to); return; }
+  const hat = e.target.closest('button[data-hat]');
+  if (hat || e.target.closest('.gpic') && !e.target.closest('button')) { V.grips.open(hat && !hat.closest('.open') ? hat : null); return; }
   const l = leverOf(e);
   if (!l) return;
-  if (l.spots.length) { if (e.detail) leverTo(l.c.id, spotAt(l, e.clientX)); }
+  if (l.hat && l.kind === 'two') leverTo(l.c.id, l.c.states[1 - l.c.states.indexOf(sim.S.sw[l.c.id])]);
+  else if (l.spots.length) { if (e.detail) leverTo(l.c.id, spotAt(l, e.clientX)); }
   else if (!holdOf(l.c, sim.S)) work(l.c.id, 1);
   else if (!e.detail) holdDown(l.c.id, l.handle);
 });
@@ -578,6 +581,7 @@ $('#dock').addEventListener('contextmenu', e => {
   const id = b.dataset.tray || b.dataset.lever, at = controlOf(id).states.indexOf(sim.S.sw[id]);
   if (at > 0) leverTo(id, controlOf(id).states[at - 1]);
 });
+$('#dock').addEventListener('keydown', e => { if (e.key === 'Escape' && V.grips.open(null)) e.stopPropagation(); });
 /* and the handle can be dragged along its slot */
 let slide = null;
 $('#dock').addEventListener('pointerdown', e => {
@@ -897,7 +901,7 @@ const hint = keys => {
     const l = V.levers.find(x => x.handle === row), to = K.wants();
     const spot = l && to ? l.spots[c.states.indexOf(to.to)] : null;
     if (keys) (spot || row).focus({ preventScroll: true });
-    (l && l.kind === 'modes' ? spot || row.parentNode : row).animate(
+    (l && l.hat ? spot && spot.offsetWidth ? spot : row : l && l.kind === 'modes' ? spot || row.parentNode : row).animate(
       [{ boxShadow:'0 0 0 0 rgba(242,177,52,.7)' }, { boxShadow:'0 0 0 14px rgba(242,177,52,0)' }],
       { duration:900, iterations:2 });
     return;
@@ -968,7 +972,7 @@ K.whereIs = () => {
   /* its switch is worked and the page has gone to what comes of it: say which dial that is */
   const dial = (looked || waited) && c.states && !inHand() && !(c.tray && K.wants()) && !viewsOf(c).includes(V.view) && lookIds(st).map(id => gaugeOf(id)).find(g => viewsOf(g).length);
   if (dial) return 'Watch: ' + nameHere(dial.id) + ', ' + place(dial) + (K.already || ack ? '' : ' Ticks itself.') + by;
-  if (c.tray) return 'Not in the photos: use the levers under them.';
+  if (c.tray) { const g = V.grips.of(c.id); return g ? `On the ${g.name.toLowerCase()}, under the photo.` : 'Not in the photos: use the levers under them.'; }
   if (c.states || K.already) return place(c).replace(/^on/, 'On') + by;
   return [nameHere(t), place(c)].filter(Boolean).join(', ').replace(/^on/, 'On') + (ack ? '' : ' Ticks itself.') + by;
 };
@@ -1283,6 +1287,7 @@ function cueMoved(tgt) {
   if (!docked && chasing() && c.id === sim.S.fight.trigger) { V.shutTray(true); return; }      // the Fire button is beside the stick, and the levers would cover him
   /* A way out of a mistake can need a lever nobody thought this procedure had. */
   if (!V.nodes['tray:' + c.id]) V.buildTray(K.touches().add(c.id));
+  V.showTab(V.nodes['tray:' + c.id]);
   V.shutTray(false);
   V.nodes['tray:' + c.id]?.scrollIntoView({ block:'center', inline:'center' });
   besideLevers(K.current());

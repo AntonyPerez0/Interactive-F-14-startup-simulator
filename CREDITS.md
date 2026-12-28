@@ -25,6 +25,8 @@ and 407, [Chuck's Guides](https://chucksguides.com)) and the front panel's pictu
 
 ### F/A-18C cockpit views
 
+The stick and the throttles under the photo are DCS screenshots from pages 43 and 26 of **Chuck's** F/A-18C guide.
+
 The three Hornet views (front panel, left console, right console) are
 screenshots of the **DCS World** F/A-18C cockpit, taken by the site owner.
 The F/A-18C module is developed and published by **Eagle Dynamics SA**. All

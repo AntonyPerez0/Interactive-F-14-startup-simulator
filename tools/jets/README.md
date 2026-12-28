@@ -36,6 +36,8 @@ or clockwise, so that a left click always goes up or right. Ids and states match
 - `"spring":true` for one that goes back by itself: also give it a `springs` entry in the systems file.
 - `"tray":["Throttle quadrant","Throttle","throttle"]` puts what no picture shows among the levers under them: where it is, its
   short name, and `throttle`, `lever`, `bat`, `thumb`, `stripe`, `wheel` or `press`. For the stick, throttles, seat, pedals, canopy.
+- what is on the stick or the throttle is worked on a picture of it: `src/aircraft/<id>/grips.js`, by hand (format in `src/core/grips.js`, the
+  Hornet's as an example), picked up by `build-jet.mjs`. Pictures: `tools/grips/<id>.json` and `tools/make-grips.py`; then `tests/grips.mjs` and `tools/look-grips.mjs`.
 - `watch`, on a lamp or a button that lights: the lamp's name in the systems file, or code. `holdFor` seconds, for a button that must be held.
 
 **where things are** — `{ "controls":{ "mainPwr":{ "box":[x,y,w,h] }, "engFeed":{ "box":[…], "angles":[…] } }, "gauges":["rpm"] }`: what is clicked, the angle of each detent

@@ -63,6 +63,7 @@ function makeEl(tag = 'div') {
       walk(node);
       return hit;
     },
+    contains: n => n === node || node.children.some(c => c.contains(n)),
     closest: () => null,
     get firstChild() { return kids[0]; },
     get clientWidth() { return 1400; },

@@ -233,12 +233,13 @@ function build(id) {
 
   const used = [...new Set((J.gauges || []).map(g => KIND[g.type]).filter(Boolean))].sort();
   const boards = J.photo ? J.views.map(v => v.id).filter(v => existsSync(at(`src/aircraft/${id}/instruments/${v}.js`))) : [];
+  const grips = existsSync(at(`src/aircraft/${id}/grips.js`));      // the stick and the throttle as pictures
   const js = `/* Written by tools/build-jet.mjs from tools/jets/${id}.json. Do not edit. */
 import { nextOf, waitFor, slowTo } from '../kit/systems.js';
 ${J.photo ? boards.map(v => `import { gauges as ${v}Gauges } from './instruments/${v}.js';`).join('\n') : `import { ${used.join(', ')} } from '../kit/dials.js';`}
 import * as own from './systems.js';
 import { parts } from './parts.js';
-
+${grips ? "import { grips } from './grips.js';\n" : ''}
 const { sys } = own;
 const controls = [
 ${controls.join('\n')}
@@ -255,7 +256,7 @@ export default {
   id:${q(id)}, name:${q(J.name)},${J.short ? ` short:${q(J.short)},` : ''} source:${q(J.source)}, pictures:${q(J.pictures || '')}, ${J.photo ? 'kit:true' : 'kit:true, drawn:true'},
   views:${q(J.views.map(v => ({ id: v.id, crew: v.crew || 'pilot', label: v.label, src: `assets/${id}/${v.id}-${v.rev || 1}.jpg` })))},
   sharedViews:{},
-  controls, gauges, parts, procedures,
+  controls, gauges, parts, procedures,${grips ? ' grips,' : ''}
   initState:sys.initState, onChange:sys.onChange, tick:sys.tick, insPct:sys.insPct, radio:sys.radio, hear:sys.hear, seeker:sys.seeker, marks:sys.marks,
   sound:${q(J.sound ? { ...J.sound, why: undefined } : null)},
   start:${J.start ? `{ ${Object.entries(J.start).map(([k, v]) => `${k}:${v}`).join(', ')} }` : 'null'},
