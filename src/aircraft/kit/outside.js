@@ -294,7 +294,7 @@ function tracers(k, cam, d, gun) {
   k.lineCap = 'round';
   for (let i = 0; i < 40; i++) {
     const T = d.gun - (first - i) * gap; if (T < .055 || first - i < 0 || T > 1.6) continue;
-    const spot = t => { const r = vm * t, b = bullet({ air: d.air }, t, vm), n = 1 / Math.max(1, r); return [cam.x + b.x * cam.deg + from[0] * f * n, cam.y - b.y * cam.deg - from[1] * f * n]; }, a = spot(T), b = spot(Math.max(.045, T - .012)); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 700) continue;
+    const spot = t => { const r = vm * t, b = bullet({ air: d.air, fight: d }, t, vm), n = 1 / Math.max(1, r); return [cam.x + b.x * cam.deg + from[0] * f * n, cam.y - b.y * cam.deg - from[1] * f * n]; }, a = spot(T), b = spot(Math.max(.045, T - .012)); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 700) continue;
     const w = clamp(.8 * f / (vm * T), 1.4, 4), al = clamp(1.25 - T / 1.4, 0, 1); k.strokeStyle = rgb(colour, al * .4); k.lineWidth = w * 2.6; k.beginPath(); k.moveTo(...b); k.lineTo(...a); k.stroke(); k.strokeStyle = rgb([255, 250, 226], al); k.lineWidth = w; k.beginPath(); k.moveTo(...b); k.lineTo(...a); k.stroke();
   }
 }
@@ -308,7 +308,7 @@ export function outside({ id = 'outside', view, cam, sky = 'land', art = null, w
       const d = { name, v: s && s.ok ? 1 : 0, seen, hdg: r2(a.hdg), pitch: r2(a.pitch), bank: r2(a.bank), air: { tas: Math.round(a.tas), bank: r2(a.bank) } };
       d.foes = (F.foes || []).map(f => ({ type: f.type || 'mig29', brg: Math.round(f.brg * 200) / 200, e: Math.round(elOf(S, f) * RAD * 4e4) / 4e4, rng: Math.round(f.rng * 2000) / 2000, hdg: r2(f.hdg ?? f.brg), bank: r2(f.bank || 0), pitch: r2(f.pitch || 0), burner: f.burner ? 1 : 0, smoke: f.smoke ? 1 : 0, gone: f.gone === null || f.gone === undefined ? null : r2(f.gone) })).filter(f => f.gone === null || f.gone < 34).filter(f => Math.abs(azOf(S, f)) < 80);
       d.shots = (F.shots || []).filter(o => o.t < Math.min(o.tof, o.burn) + 15);
-      d.gun = F.gun && F.gun.on ? r2(F.gun.t) + .001 : 0;
+      d.gun = F.gun && F.gun.on ? r2(F.gun.t) + .001 : 0; if (F.bore) d.bore = F.bore;
       return d;
     },
     draw(c, d, A) {

@@ -27,7 +27,7 @@ export const parts = {
    osbLoadAll: {"base":[74,0,35,34,1762,803],"move":[{"box":[110,0,35,34,1762,803],"press":1}]},
   } },
  'hud': {
-  src:'assets/a10c2/parts-hud-1-ef0d6f0d.webp', w:1024, h:61,
+  src:'assets/a10c2/parts-hud-2-2868af32.webp', w:1024, h:61,
   parts:{
    masterCaution: {"base":[34,0,82,47,866,547],"move":[{"box":[117,0,78,43,868,549],"press":1},{"box":[196,0,78,43,868,549],"press":1,"lit":true}]},
    ufcEnt: {"base":[275,0,52,39,778,550],"home":"out","move":[{"box":[328,0,52,39,778,550],"press":1}]},
