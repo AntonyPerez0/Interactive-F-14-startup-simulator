@@ -26,6 +26,8 @@ and 407, [Chuck's Guides](https://chucksguides.com)) and the front panel's pictu
 ### F/A-18C cockpit views
 
 The stick and the throttles under the photo are DCS screenshots from pages 43 and 26 of **Chuck's** F/A-18C guide.
+Those of the other jets are from his guides too: F-16C pages 59 and 24, AV-8B pages 42 and 21, A-10C pages 60 and 67,
+MiG-21bis pages 70 and 60.
 
 The three Hornet views (front panel, left console, right console) are
 screenshots of the **DCS World** F/A-18C cockpit, taken by the site owner.

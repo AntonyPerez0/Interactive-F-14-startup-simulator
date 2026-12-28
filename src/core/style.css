@@ -412,14 +412,12 @@ body.did .step.now .how,body.did .step.now .where,body.did .step.now .wait{visib
 .ongrip .handle.cue .cap{color:var(--cue)}
 .t-r .cap{left:calc(100% + 5px);top:50%;transform:translateY(-50%)} .t-l .cap{right:calc(100% + 5px);top:50%;transform:translateY(-50%)}
 .t-t .cap{bottom:calc(100% + 4px);left:50%;transform:translateX(-50%)} .t-b .cap{top:calc(100% + 4px);left:50%;transform:translateX(-50%)}
-.petals{display:none} .open>.petals{display:block}
+.petals{display:none;position:absolute;z-index:2} .open>.petals{display:block}
 .gpic:has(.open) .ongrip:not(.open){opacity:.35} .open .handle .cap{display:none}
 .petals .det{position:absolute;min-width:58px;height:38px;padding:2px 5px;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.1;white-space:nowrap;
   border-radius:4px;border:1px solid #000;background:linear-gradient(180deg,#3a3f42,#24282a);color:#dfe3e4;box-shadow:0 2px 8px rgb(0 0 0/.6);transform:translate(-50%,-50%)}
 .petals .det::after{display:none} .petals .det small{font-size:11px;font-weight:400;opacity:.85}
 .petals .det.on{color:var(--lit)} .petals .det.want,.petals .det.cue{color:var(--cue)}
-.p-n,.p-s,.p-c{left:0} .p-w,.p-e,.p-c{top:0} .p-n{top:calc(-1*var(--dy,40px))} .p-s{top:var(--dy,40px)} .p-w{left:calc(-1*var(--dx,60px))} .p-e{left:var(--dx,60px)}
-.p-n.far{top:calc(-1*var(--dy,40px) - var(--h,41px))} .p-s.far{top:calc(var(--dy,40px) + var(--h,41px))} .p-w.far{left:calc(-1*var(--dx,60px) - var(--w,61px))} .p-e.far{left:calc(var(--dx,60px) + var(--w,61px))}
 .open.mid .handle{visibility:hidden}
 
 .gtabs{display:flex;gap:4px;padding:0 10px}

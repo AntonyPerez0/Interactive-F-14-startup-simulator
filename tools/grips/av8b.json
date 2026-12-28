@@ -1,0 +1,2 @@
+{ "stick":    { "from": "av8b-p42.jpg", "crop": [850, 130, 1390, 780], "lift": 1.4 },
+  "throttle": { "from": "av8b-p21.jpg", "crop": [70, 250, 650, 720], "lift": 1.25 } }

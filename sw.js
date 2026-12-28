@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-304e60f3';
+const CACHE = 'dcs-trainer-071c9304';
 const SHELL = [
   "./assets/a10c2/cdu-1.jpg",
   "./assets/a10c2/cdu-1.webp",
@@ -17,6 +17,9 @@ const SHELL = [
   "./assets/a10c2/fm-1.webp",
   "./assets/a10c2/front-1.jpg",
   "./assets/a10c2/front-1.webp",
+  "./assets/a10c2/grip-side.webp",
+  "./assets/a10c2/grip-stick.webp",
+  "./assets/a10c2/grip-throttle.webp",
   "./assets/a10c2/hud-2.jpg",
   "./assets/a10c2/hud-2.webp",
   "./assets/a10c2/inst-cdu-201f217e.webp",
@@ -72,6 +75,8 @@ const SHELL = [
   "./assets/av8b/front-1.webp",
   "./assets/av8b/frontR-1.jpg",
   "./assets/av8b/frontR-1.webp",
+  "./assets/av8b/grip-stick.webp",
+  "./assets/av8b/grip-throttle.webp",
   "./assets/av8b/hud-1.jpg",
   "./assets/av8b/hud-1.webp",
   "./assets/av8b/inst-caut-89572c79.webp",
@@ -285,6 +290,8 @@ const SHELL = [
   "./assets/f16c/front-1.webp",
   "./assets/f16c/gear-1.jpg",
   "./assets/f16c/gear-1.webp",
+  "./assets/f16c/grip-stick.webp",
+  "./assets/f16c/grip-throttle.webp",
   "./assets/f16c/hud-1.jpg",
   "./assets/f16c/hud-1.webp",
   "./assets/f16c/inst-arm-1bbe32d7.webp",
@@ -521,6 +528,8 @@ const SHELL = [
   "./assets/mig21/engine-1.webp",
   "./assets/mig21/front-1.jpg",
   "./assets/mig21/front-1.webp",
+  "./assets/mig21/grip-stick.webp",
+  "./assets/mig21/grip-throttle.webp",
   "./assets/mig21/inst-engine-64a472ba.webp",
   "./assets/mig21/inst-front-77582867.webp",
   "./assets/mig21/inst-lchute-59afe0cb.webp",
@@ -626,6 +635,7 @@ const SHELL = [
   "./index.html",
   "./manifest.webmanifest",
   "./src/aircraft/a10c2/combat.js",
+  "./src/aircraft/a10c2/grips.js",
   "./src/aircraft/a10c2/index.js",
   "./src/aircraft/a10c2/instruments/cdu.art.js",
   "./src/aircraft/a10c2/instruments/cdu.js",
@@ -657,6 +667,7 @@ const SHELL = [
   "./src/aircraft/a10c2/instruments/throttle.js",
   "./src/aircraft/a10c2/parts.js",
   "./src/aircraft/a10c2/systems.js",
+  "./src/aircraft/av8b/grips.js",
   "./src/aircraft/av8b/index.js",
   "./src/aircraft/av8b/instruments/caut.art.js",
   "./src/aircraft/av8b/instruments/caut.js",
@@ -765,6 +776,7 @@ const SHELL = [
   "./src/aircraft/f15e/parts.js",
   "./src/aircraft/f15e/systems.js",
   "./src/aircraft/f16c/combat.js",
+  "./src/aircraft/f16c/grips.js",
   "./src/aircraft/f16c/index.js",
   "./src/aircraft/f16c/instruments/arm.art.js",
   "./src/aircraft/f16c/instruments/arm.js",
@@ -923,6 +935,7 @@ const SHELL = [
   "./src/aircraft/m2000/parts.js",
   "./src/aircraft/m2000/systems.js",
   "./src/aircraft/mig21/combat.js",
+  "./src/aircraft/mig21/grips.js",
   "./src/aircraft/mig21/index.js",
   "./src/aircraft/mig21/instruments/engine.art.js",
   "./src/aircraft/mig21/instruments/engine.js",

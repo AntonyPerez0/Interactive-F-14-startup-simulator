@@ -1,0 +1,2 @@
+{ "stick":    { "from": "f16c-p59.jpg", "crop": [60, 40, 620, 660], "lift": 1.3 },
+  "throttle": { "from": "f16c-p24.jpg", "crop": [720, 340, 1340, 950], "lift": 1.4 } }

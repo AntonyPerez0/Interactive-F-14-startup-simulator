@@ -1,0 +1,3 @@
+{ "stick":    { "from": "a10c-p60a.jpg", "crop": [170, 40, 750, 660], "lift": 1.3 },
+  "side":     { "from": "a10c-p60b.jpg", "crop": [60, 90, 580, 660], "lift": 1.15 },
+  "throttle": { "from": "a10c-p67.jpg", "crop": [50, 60, 740, 740], "lift": 1.35 } }

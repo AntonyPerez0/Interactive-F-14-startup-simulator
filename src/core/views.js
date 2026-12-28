@@ -841,7 +841,7 @@ export function createViews(sim, ac) {
          to ring, so there the ring goes on the button itself. */
       const to = cue && this.want && !this.want.stays ? this.want.to : undefined;
       (this.levers || []).forEach(l => {
-        const mine = !!cue && cue === l.handle;
+        const mine = !!cue && cue === l.handle && l.c.id === cueTarget;      // two can be on one hat
         const go = mine && to !== undefined ? l.c.states.indexOf(to) : -1;
         if (l.go !== go) { l.go = go; l.spots.forEach((d, i) => d.classList.toggle('want', i === go)); }
         if (mine && this.tabFor !== cueTarget) { this.tabFor = cueTarget; this.showTab(l.handle); }      // once: another may be looked at
