@@ -1,0 +1,4 @@
+{ "photo": "hud-1",
+  "faces": {},
+  "sprites": { "win": { "photo": "tools/instruments/f16c/win-hud.png", "mask": {"rect": [0, 0, 1920, 1080]}, "matte": [0, 0], "fill": [0, 0, 0] } }
+}

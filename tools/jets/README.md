@@ -112,3 +112,23 @@ And have somebody listen, with headphones: a test cannot.
 can be used in the sheet's code as `own.name(…)`. What the state holds: `S.eng.L` `S.eng.R` or `S.eng.E` (`n2` %, `rpm`, `egt`, `ff`, `oil`, `lit`, `gen`, `ab`), `S.power`, `S.gen`, `S.hyd`, `S.on` (latches),
 `S.tm` (timers: `t`, `need`, `ok`), `S.caution` (lamps), `S.did` (when a button was last pressed), `S.call`, `S.gear` 0-1, `S.flaps`, `S.fuel`, `S.air`, and whatever its own `state()` adds.
 Everything on the state must survive `structuredClone`: no functions in it.
+
+## The fight
+
+A combat checklist teaches what a pilot then does in DCS, so it has to be the same: the same switches in the same order, the same words and marks on the HUD and the
+displays, the same tone, and somebody outside who is really there. `src/aircraft/kit/fight.js` knows where everybody is, `src/aircraft/kit/outside.js` draws it, and the
+systems file says when a weapon may go. The first few lines of both say how they are called. `node tests/fight.mjs <id>` works every drill and fails if one of these does not hold.
+
+- **One place for everything.** `state: () => ({ fight: fightState() })`; `setup.air.scene` or `ready` puts the foes there; `tick` calls `closes` or `turnsWith` for how they fly, then
+  `fightTick(S, real)`, then `gunTick` for the gun. The radar page, the HUD, the RWR and the window all read that one foe: never a second range or bearing of its own.
+- **`marks: S => ({ box, pipper, sees, tracking, locked, vm })`** in the systems file is where the HUD has its box, its gun pipper and its seeker circle, in degrees of the gun cross as `glass()`
+  counts them, and the HUD draws from it. `locked`: the seeker has him, so `sees` is on him. `tracking`: the pipper is computed for his range. `vm` if the gun is not an M61.
+- **`outside({ … })`** is the first of the HUD photo's instruments, under the glass. `cam.x, cam.y` is the photo's pixel at the gun cross and `cam.deg` its pixels to a degree, measured on the
+  pitch ladder of the photo (5° lines, the pixels between them): the HUD's own symbols use the same. The windows are cut by `tools/make-windows.py`. The photo's own burned-in symbols must not show through.
+- **A missile** leaves the rail it hangs on: `launch(S, { kind, side, tof, foe })`, with a time of flight that is right for that range in DCS (about 2 to 4 s a mile, less for a long shot). He is `gone` when it gets there. A shot
+  that DCS would not give you (no tone, out of range, not armed, wrong page) does nothing, and says why.
+- **The gun.** `fight.chase = true` while you are behind him, `fight.trigger = 'trigger'` the switch that Space presses. The page then shows a stick: whoever flies it aims for himself, whoever does not is flown on to him. `gunTick`
+  counts rounds and hits by where the nose is; the step is done when he is `gone`, and until then the trigger may be pressed again. The funnel is `funnel()`, a computed pipper is `aim()`.
+- **Defending.** `launchAt(S, foe, { kind, tof })` and `dodge()`. `fight: 'defend'` on the procedure (`meta.fight`) says that nobody has to go down; `fight: 'ground'` is for a target on the ground.
+- Range is as the student sees it: a fighter two miles away is a speck in DCS. Do not make him bigger. Let the box on the HUD show where he is, and let the drill end close enough to see him burn.
+- `key` on every step that is on the stick or throttle: what the guide says it is in DCS. Chuck's guide gives them in « ».

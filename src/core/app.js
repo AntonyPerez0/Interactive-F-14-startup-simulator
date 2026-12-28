@@ -634,7 +634,7 @@ stage.addEventListener('pointerdown', e => {
       return;
     }
   }
-  if (e.target.closest('#comms,#zoompad,#tapdir,#databack,#editbar,#kneecard,#done')) return;
+  if (e.target.closest('#comms,#zoompad,#flystick,#tapdir,#databack,#editbar,#kneecard,#done')) return;
   drag = { mode:'pan', sx:e.clientX, sy:e.clientY, ox:V.panX, oy:V.panY, moved:false };
 });
 window.addEventListener('pointermove', e => {
@@ -1201,6 +1201,44 @@ window.addEventListener('keydown', e => {
   }
 });
 
+/* ---------------- the stick ----------------
+   Behind somebody with the gun (S.fight.chase, kit/fight.js) the aiming can be done by hand: the pad in the
+   corner, or the arrow keys, with Space for the trigger (S.fight.trigger names the control). Whoever leaves it alone is flown by the trainer. */
+const fly = { x: 0, y: 0, keys: new Set(), pad: null, fire: false, up: false };
+const ARROWS = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };        // down is pull, as on the real one
+const windows = new Set(ac.gauges.filter(g => g.name === 'OUTSIDE').map(g => g.view));             // the photos he can be seen from
+const chasing = () => !menu.isOpen && !!(sim.S.fight && sim.S.fight.chase) && windows.has(V.view);
+const elsewhere = e => !!(e.target.closest && e.target.closest('button, a, input, [role=tab], #comms, #rail, #dock'));
+window.addEventListener('keydown', e => {
+  if (!chasing() || e.ctrlKey || e.metaKey || e.altKey || !$('#helppanel').hidden || elsewhere(e)) return;
+  const k = e.key.toLowerCase();
+  if (ARROWS[k]) { fly.keys.add(k); e.preventDefault(); e.stopImmediatePropagation(); }
+  else if (k === ' ' && sim.S.fight.trigger) { fly.fire = true; e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+window.addEventListener('keyup', e => { fly.keys.delete(e.key.toLowerCase()); if (e.key === ' ') fly.fire = false; }, true);
+window.addEventListener('blur', () => { fly.keys.clear(); fly.fire = false; fly.pad = null; });
+{
+  const pad = $('#flypad'), at = e => { const r = pad.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1, l = Math.max(1, Math.hypot(x, y)); fly.pad = [x / l, y / l]; };
+  pad.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); pad.setPointerCapture(e.pointerId); pad.focus({ preventScroll: true }); at(e); });
+  pad.addEventListener('pointermove', e => { if (fly.pad) at(e); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => pad.addEventListener(t, () => { fly.pad = null; }));
+  const shoot = $('#flyfire'), hold = on => { fly.fire = on; shoot.classList.toggle('on', on); };
+  shoot.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); shoot.setPointerCapture(e.pointerId); hold(true); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => shoot.addEventListener(t, () => hold(false)));
+}
+function flyFrame(dt) {
+  const on = chasing();
+  if (on !== fly.up) { fly.up = on; $('#flystick').classList.toggle('gone', !on); $('#flyfire').classList.toggle('gone', !sim.S.fight?.trigger); if (!on) { fly.keys.clear(); fly.fire = false; fly.pad = null; } }
+  if (!on) return;
+  const F = sim.S.fight, want = fly.pad || [...fly.keys].reduce((a, k) => [a[0] + ARROWS[k][0], a[1] + ARROWS[k][1]], [0, 0]), ease = fly.pad ? 1 : Math.min(1, dt * 7);
+  fly.x += (want[0] - fly.x) * ease; fly.y += (want[1] - fly.y) * ease;
+  for (const k of ['x', 'y']) if (Math.abs(fly[k]) < .02) fly[k] = 0;
+  F.stick.x = fly.x; F.stick.y = fly.y;
+  $('#flyknob').style.transform = `translate(${fly.x * 34}px,${fly.y * 34}px)`;
+  $('#flystick').classList.toggle('on', F.stick.idle < 2.5);
+  if (fly.fire && sim.S.sw[F.trigger] === 'out') { K.hurry(); sim.click(F.trigger, 1); }
+}
+
 /* ---------------- frame loop ---------------- */
 K.build();
 setGuided(true);
@@ -1357,6 +1395,7 @@ function frame(now) {
   requestAnimationFrame(frame);    // first, so one bad frame cannot be the last
   const dt = Math.max(0, now - last) / 1000;      // the first frame can be stamped a hair before the script ran
   last = now;
+  flyFrame(dt);
   if (!menu.isOpen) {              // the run waits while you are in the menu
     sim.tick(dt);
     K.paused = looking() || fingers.size > 0;      // nothing counts down while you are looking at something else
@@ -1412,6 +1451,7 @@ function frame(now) {
 
   // the Sidewinder seeker, if one is looking
   A.growl(!menu.isOpen && ac.seeker ? ac.seeker(S) : null);
+  A.gun(!menu.isOpen && S.fight && S.fight.gun.on ? S.fight.gun.rate || 100 : 0);
 }
 requestAnimationFrame(frame);
 

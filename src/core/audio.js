@@ -241,6 +241,25 @@ export function createAudio(profile, lines = {}) {
     from.forEach(n => { try { n.stop(now() + 0.2); } catch (e) { /* already stopped */ } });
   }
 
+  /* The gun, heard through the airframe: the rounds run together into a rasp at `rate` a second, over a rumble. */
+  let gun = null;
+  function startGun(rate) {
+    const g = ctx.createGain(), beat = ctx.createOscillator(), lp = ctx.createBiquadFilter(), rasp = ctx.createBufferSource(), chop = ctx.createGain(), depth = ctx.createGain(), low = ctx.createBiquadFilter();
+    beat.type = 'sawtooth'; beat.frequency.value = rate;
+    lp.type = 'lowpass'; lp.frequency.value = 620; low.type = 'lowpass'; low.frequency.value = 900;
+    rasp.buffer = noiseBuf; rasp.loop = true;
+    chop.gain.value = .5; depth.gain.value = .5; beat.connect(depth).connect(chop.gain);
+    const own = ctx.createGain(); own.gain.value = .22;
+    beat.connect(lp).connect(own).connect(g); rasp.connect(low).connect(chop).connect(g); g.connect(master);
+    g.gain.value = 0; beat.start(); rasp.start(); ramp(g.gain, .62, .05);
+    gun = { rate, from: [beat, rasp], g };
+  }
+  function stopGun() {
+    if (!gun) return;
+    const { from, g } = gun; gun = null;
+    ramp(g.gain, 0, .09); from.forEach(n => { try { n.stop(now() + .25); } catch (e) { /* already stopped */ } });
+  }
+
   const voices = {
     /* A toggle is two events: the lever breaking over, then seating. */
     click:   () => { hit({ freq: 2400, q: 7, dur: 0.020, peak: 0.80 });
@@ -380,7 +399,7 @@ export function createAudio(profile, lines = {}) {
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && on) wake();
-      if (document.visibilityState === 'hidden' && jet) { jet.set(null); stopGrowl(); }
+      if (document.visibilityState === 'hidden' && jet) { jet.set(null); stopGrowl(); stopGun(); }
     });
   }
 
@@ -407,7 +426,7 @@ export function createAudio(profile, lines = {}) {
       if (want) wake();
       applyMaster();
       if (want) fetchLines();
-      if (!want) { stopGrowl(); if (jet) jet.set(null); }
+      if (!want) { stopGrowl(); stopGun(); if (jet) jet.set(null); }
       if (!want && ctx) hangUp(false);
       return on;
     },
@@ -429,6 +448,13 @@ export function createAudio(profile, lines = {}) {
       if (!on || !ctx || (growl ? growl.kind : null) === (kind || null)) return;
       stopGrowl();
       if (kind) startGrowl(kind);
+    },
+    /* rounds a second while the gun fires, or 0: every frame, like the seeker */
+    gun(rate) {
+      if (!on || !ctx) { return; }
+      if ((gun ? gun.rate : 0) === rate) return;
+      stopGun();
+      if (rate) startGun(rate);
     },
   };
 }

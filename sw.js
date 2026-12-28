@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-7263c711';
+const CACHE = 'dcs-trainer-5942e9d5';
 const SHELL = [
   "./assets/a10c2/cdu-1.jpg",
   "./assets/a10c2/cdu-1.webp",
@@ -271,11 +271,14 @@ const SHELL = [
   "./assets/f16c/front-1.webp",
   "./assets/f16c/gear-1.jpg",
   "./assets/f16c/gear-1.webp",
+  "./assets/f16c/hud-1.jpg",
+  "./assets/f16c/hud-1.webp",
   "./assets/f16c/inst-arm-1bbe32d7.webp",
   "./assets/f16c/inst-caution-45088c02.webp",
   "./assets/f16c/inst-engine-d4a0210a.webp",
   "./assets/f16c/inst-front-074cdc35.webp",
   "./assets/f16c/inst-gear-1a921e29.webp",
+  "./assets/f16c/inst-hud-c8b4d920.webp",
   "./assets/f16c/inst-instr-8f16bd96.webp",
   "./assets/f16c/inst-ped-e0884dc2.webp",
   "./assets/f16c/inst-sensor-bb364931.webp",
@@ -288,6 +291,7 @@ const SHELL = [
   "./assets/f16c/parts-engine-1-823f16ce.webp",
   "./assets/f16c/parts-front-1-89951ee4.webp",
   "./assets/f16c/parts-gear-1-f1ec0793.webp",
+  "./assets/f16c/parts-hud-1-f3b341c3.webp",
   "./assets/f16c/parts-instr-1-4bc01081.webp",
   "./assets/f16c/parts-ped-1-9e150973.webp",
   "./assets/f16c/parts-sensor-1-ba1967c3.webp",
@@ -533,6 +537,9 @@ const SHELL = [
   "./assets/mig21/rfront-1.webp",
   "./assets/mig21/sight-1.jpg",
   "./assets/mig21/sight-1.webp",
+  "./assets/sky/land-1.webp",
+  "./assets/sky/low-1.webp",
+  "./assets/sky/sea-1.webp",
   "./assets/voice/01195a827b.mp3",
   "./assets/voice/06e06a3ca8.mp3",
   "./assets/voice/08d934b3fe.mp3",
@@ -724,6 +731,7 @@ const SHELL = [
   "./src/aircraft/f15e/instruments/wufc.js",
   "./src/aircraft/f15e/parts.js",
   "./src/aircraft/f15e/systems.js",
+  "./src/aircraft/f16c/combat.js",
   "./src/aircraft/f16c/index.js",
   "./src/aircraft/f16c/instruments/arm.art.js",
   "./src/aircraft/f16c/instruments/arm.js",
@@ -736,6 +744,8 @@ const SHELL = [
   "./src/aircraft/f16c/instruments/gear.art.js",
   "./src/aircraft/f16c/instruments/gear.js",
   "./src/aircraft/f16c/instruments/glass.js",
+  "./src/aircraft/f16c/instruments/hud.art.js",
+  "./src/aircraft/f16c/instruments/hud.js",
   "./src/aircraft/f16c/instruments/instr.art.js",
   "./src/aircraft/f16c/instruments/instr.js",
   "./src/aircraft/f16c/instruments/ped.art.js",
@@ -835,7 +845,9 @@ const SHELL = [
   "./src/aircraft/jf17/parts.js",
   "./src/aircraft/jf17/systems.js",
   "./src/aircraft/kit/dials.js",
+  "./src/aircraft/kit/fight.js",
   "./src/aircraft/kit/needles.js",
+  "./src/aircraft/kit/outside.js",
   "./src/aircraft/kit/systems.js",
   "./src/aircraft/m2000/index.js",
   "./src/aircraft/m2000/instruments/brake.art.js",
