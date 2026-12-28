@@ -27,7 +27,10 @@ The F/A-18C module is developed and published by **Eagle Dynamics SA**. All
 rights in that artwork remain theirs; the same terms as the F-14B imagery
 above apply.
 
-They replaced an earlier set of views cut from a cockpit layout drawing of
+The fourth, looking out through the HUD, is a picture of Chuck's DCS F/A-18C guide,
+with what stood on its glass taken off (`tools/instruments/fa18c/hud-photo.py`).
+
+The first three replaced an earlier set of views cut from a cockpit layout drawing of
 unestablished origin, resolving the concern recorded here previously. The
 hotspots in `src/aircraft/fa18c/controls.js` were re-measured against the
 photographs; swapping imagery again means re-measuring, with no procedure,
@@ -113,7 +116,10 @@ former aircrew who reviewed the trainer directly.
 
 The F/A-18C procedures follow **Chuck's DCS F/A-18C Guide** — Part 4 (start-up),
 Part 5 (takeoff, shore and carrier), Part 6 (landing and CASE I recovery) and
-Parts 9-11 (sensors, weapons, countermeasures). The Hornet shutdown checklist is
+Parts 9-11 (sensors, weapons, countermeasures). Its air-to-air drills follow the
+radar and helmet pages of Part 9 (182-227, 333-345), Part 10 for the gun and the
+missiles (576-598) and Part 11 for the warning receiver and the dispenser
+(602-612), and their HUD and display marks are measured on its pictures. The Hornet shutdown checklist is
 not in the guide: it is the start-up reversed in the order the systems tolerate,
 and the file says so at the top.
 

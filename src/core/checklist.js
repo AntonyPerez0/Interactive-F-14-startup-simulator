@@ -450,9 +450,10 @@ export function createChecklist(sim, ac) {
           w.dir = once[-d].v === cur && ends(once[-d].S) ? 0 : d;
         }
       }
-      /* what the step says, as a last resort */
+      /* what the step says, as a last resort: `way`, a function of S, for a switch that has to be pressed
+         more than once and not always the same way, or its title */
       if (!way) {
-        const says = ' ' + words(st.t).toUpperCase().replace(/[^A-Z0-9/]+/g, ' ') + ' ';
+        const says = ' ' + words((st.way && st.way(S)) || st.t).toUpperCase().replace(/[^A-Z0-9/]+/g, ' ') + ' ';
         const name = v => String((c.lab && c.lab[v]) ?? v).split(' \u00b7 ')[0].toUpperCase().replace(/[^A-Z0-9/]+/g, ' ').trim();
         const first = v => name(v).split(' ')[0];
         const said = c.states.filter(v => name(v) && says.includes(' ' + name(v) + ' ')

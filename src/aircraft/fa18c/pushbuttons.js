@@ -8,32 +8,40 @@
    S.ddiPage = { l, r, m } is the page on the left DDI, the right DDI and the
    AMPCD. It stays as chosen until another is chosen, the display is switched
    off, or a master mode calls up its own, as in the jet.
+
+   The DDIs are in two pictures, the front panel and the HUD view, and so are their
+   buttons: pbL5 and hpbL5 press the same one. Neither holds anything by itself.
    ============================================================ */
+
+import { ACTS as FIGHT, volts } from './combat.js';
 
 /* ---------------- which button brings up which page ---------------- */
 /* MENU is always the middle one at the bottom: TAC, and from TAC to SUPT. */
 const MENU = 18;
 const LEADS = {
-  tac:   { 5: 'stores', 4: 'radar', 3: 'hud', [MENU]: 'supt' },
+  tac:   { 5: 'stores', 4: 'radar', 3: 'hud', 17: 'ew', [MENU]: 'supt' },
   supt:  { 8: 'bit', 2: 'hsi', 11: 'chklst', 15: 'fcs' },
   bit:   { 5: 'fcsmc' },
   fcsmc: { 8: 'bit' },
 };
 const leads = (page, n) => LEADS[page]?.[n] || (n === MENU ? 'tac' : null);
-const SAYS = { tac: 'MENU', supt: 'MENU', stores: 'STORES', radar: 'RDR ATTK', hud: 'HUD', bit: 'BIT', hsi: 'HSI', chklst: 'CHKLST', fcs: 'FCS', fcsmc: 'FCS-MC' };
+const SAYS = { tac: 'MENU', supt: 'MENU', stores: 'STORES', radar: 'RDR ATTK', hud: 'HUD', ew: 'EW', bit: 'BIT', hsi: 'HSI', chklst: 'CHKLST', fcs: 'FCS', fcsmc: 'FCS-MC' };
 
 export const POWER_UP = { l: 'tac', r: 'bit', m: 'hsi' };
 export const KNOB = { l: 'ddiLBright', r: 'ddiRBright', m: 'ampcdBright' };
 const GLASS = { l: 'scDdiL', r: 'scDdiR', m: 'scAmpcd' };
+/* and the same in the HUD view, which has no AMPCD */
+const HUD = { l: { knob: 'hudNightL', glass: 'hudDdiL' }, r: { knob: 'hudNightR', glass: 'hudDdiR' } };
 
 /* Offered until it would save no time, as in the jet. */
 const canStore = S => (S.ins.mode === 'cv' || S.ins.mode === 'gnd') && !S.ins.complete && !S.ins.stored && ['cv', 'gnd'].includes(S.sw.insKnob);
-/* The two that do something other than change the page. */
+/* Those that do something other than change the page. The ones of the fight are in combat.js. */
 const ACTS = [
   { page: 'fcsmc', n: 5,  says: 'FCS, start the test', can: S => !S.fcsBit.run, act: startFcsBit },
   { page: 'fcsmc', n: 10, says: 'STOP', can: S => S.fcsBit.run, act: S => { S.fcsBit.run = false; } },
   { page: 'hsi',   n: 19, says: 'STD HDG', can: canStore,
     act(S, sim) { S.ins.stored = true; sim.emit('Stored heading taken: about ninety seconds instead of eight minutes.', 'good'); } },
+  ...FIGHT,
 ];
 
 /* The flight controls will not test themselves unless the switch on the right
@@ -69,19 +77,20 @@ export function pressButton(sim, d, n) {
 
 /* ---------------- for the checklists ---------------- */
 export const pageUp = (S, d, page) => on(S, d) && S.ddiPage[d] === page;
-const idOf = (d, n) => 'pb' + d.toUpperCase() + n;
+const idOf = (d, n, view) => (view === 'hud' ? 'hpb' : 'pb') + d.toUpperCase() + n;
 
 /* The next thing to press to bring a page up on a display, from whatever is on
-   it now; the display itself once it is there. */
-export function toPage(S, d, page) {
-  if (S.sw[KNOB[d]] === 'off') return KNOB[d];
-  if (!onLine(S)) return S.sw.rGen === 'off' ? 'rGen' : S.sw.lGen === 'off' ? 'lGen' : GLASS[d];
+   it now; the display itself once it is there. `view` 'hud' for a step in that picture. */
+export function toPage(S, d, page, view) {
+  const glass = view === 'hud' ? HUD[d].glass : GLASS[d];
+  if (S.sw[KNOB[d]] === 'off') return view === 'hud' ? HUD[d].knob : KNOB[d];
+  if (!onLine(S)) return volts(S) || glass;
   const seen = new Set([S.ddiPage[d]]);
   let edge = [[S.ddiPage[d], null]];
   while (edge.length) {
     const next = [];
     for (const [p, first] of edge) {
-      if (p === page) return first ? idOf(d, first) : GLASS[d];
+      if (p === page) return first ? idOf(d, first, view) : glass;
       for (const n of USED) {
         const to = leads(p, n);
         if (to && !seen.has(to)) { seen.add(to); next.push([to, first || n]); }
@@ -89,7 +98,7 @@ export function toPage(S, d, page) {
     }
     edge = next;
   }
-  return GLASS[d];
+  return glass;
 }
 /* To watch an alignment: the knob if it has been moved off CV or GND, the HSI page,
    and STD HDG on it while there is still time to be saved. */
@@ -106,7 +115,7 @@ export function toFcsBit(S) {
 
 /* ---------------- the controls ---------------- */
 /* Only the ones that do something on some page; the rest stay in the photo. */
-const USED = [2, 3, 4, 5, 8, 10, 11, 15, MENU, 19];
+const USED = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 17, MENU, 19, 20];
 /* where they are: along the top, along the bottom, down the left and down the right */
 const PLACE = {
   l: { name: 'Left DDI', top: [[557, 591.5, 625.5, 661, 696.8], 217.6], foot: [[555.5, 590.2, 624.2, 660.2, 696.2], 471.8],
@@ -116,19 +125,27 @@ const PLACE = {
   m: { name: 'AMPCD', top: [[875.5, 908.8, 942.2, 975.8, 1009.4], 570.3], foot: [[875.5, 909, 942.5, 976.2, 1010.2], 820],
        left: [815.6, [630.4, 663.8, 697.6, 731.7, 765.4]], right: [1069, [629.6, 663, 697, 730.6, 764.6]] },
 };
-function spot(d, n) {
+/* in the HUD view, where the panel leans a little: every one of them, 1 to 20 */
+const PLACE_HUD = {
+  l: [[281, 973.7], [279.6, 922], [278.3, 870], [277, 819], [275.9, 767], [358.3, 685.5], [408, 685], [457.2, 685], [507.6, 684.5], [558.9, 684],
+      [642.3, 764], [643, 815.5], [643.6, 866.5], [644.2, 917], [645, 968], [564.4, 1037.8], [513.6, 1037.8], [464.4, 1039.3], [415.4, 1040], [366.5, 1040.7]],
+  r: [[1162.8, 960], [1163.3, 910], [1163.7, 860], [1163.8, 809.5], [1163.7, 758.8], [1245, 678.5], [1292, 678.2], [1339.3, 677.8], [1387, 677.4], [1436, 677],
+      [1513.4, 755], [1513, 805], [1512.2, 854.5], [1511.5, 904.5], [1511, 954.5], [1431.4, 1021.4], [1382.4, 1022.8], [1335.4, 1023.5], [1289, 1024.5], [1242, 1025.5]],
+};
+function spot(d, n, view) {
+  if (view === 'hud') return PLACE_HUD[d][n - 1];
   const p = PLACE[d];
   return n <= 5 ? [p.left[0], p.left[1][5 - n]] : n <= 10 ? [p.top[0][n - 6], p.top[1]]
     : n <= 15 ? [p.right[0], p.right[1][n - 11]] : [p.foot[0][20 - n], p.foot[1]];
 }
-const BOX = 24;
-export const pushbuttons = Object.keys(PLACE).flatMap(d => USED.map(n => {
-  const [x, y] = spot(d, n);
+const button = view => d => USED.map(n => {
+  const [x, y] = spot(d, n, view), BOX = view === 'hud' ? 30 : 24;
   return {
-    id: idOf(d, n), view: 'front', kind: 'push', x: Math.round(x - BOX / 2), y: Math.round(y - BOX / 2), w: BOX, h: BOX,
+    id: idOf(d, n, view), view, kind: 'push', x: Math.round(x - BOX / 2), y: Math.round(y - BOX / 2), w: BOX, h: BOX,
     name: `${PLACE[d].name} pushbutton ${n}`, states: ['out', 'in'], lab: { out: '\u2014', in: 'PRESSED' }, init: 'out',
     display: d, pb: n,
     live: S => !!legend(S, d, n),                    // whether there is anything to press it for
     says: S => legend(S, d, n) || 'nothing on this page',
   };
-}));
+});
+export const pushbuttons = [...Object.keys(PLACE).flatMap(button('front')), ...Object.keys(PLACE_HUD).flatMap(button('hud'))];

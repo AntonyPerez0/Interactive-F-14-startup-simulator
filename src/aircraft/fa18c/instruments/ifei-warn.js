@@ -3,30 +3,21 @@
    ============================================================ */
 import { art } from './ifei.art.js';
 import { beam, line, text } from '../../../core/glyphs.js';
-import { soft, mains } from './ifei-lcd.js';
+import { soft } from './ifei-lcd.js';
+import { heardWords } from './ddi.js';
+import { listening, threats, status } from '../combat.js';
 
 /* ---------------- ALR-67 ---------------- */
-/* The rings and ticks are engraved on the glass; only the symbols are light.
-   Three bands: emitters that are no danger inside, lethal ones between the
-   rings, and in the outer band those tracking you or guiding a missile. */
-const RWR = { x: 1287, y: 582.3, inner: 17.4, lethal: 30, critical: 39.6 };
-const CRIT = 'critical', LETHAL = 'lethal', NON = 'non-lethal';
-const BAND = { [CRIT]: RWR.critical, [LETHAL]: RWR.lethal, [NON]: RWR.inner };
-/* Somebody to look at in the combat procedure: a fighter, its SAMs, a search radar. */
-const EMITTERS = [
-  { s:'29', at: 55, band: LETHAL, air: true, is:'MiG-29' },
-  { s:'11', at: 118, band: CRIT, is:'SA-11 tracking' },
-  { s:'SD', at: 131, band: NON, is:'SA-11 search radar' },
-  { s:'S', at: 322, band: NON, is:'search radar' },
-];
-const heard = S => S.air.alt > 10000 ? EMITTERS.map(e => ({ ...e, rel: Math.round((((e.at - S.air.hdg) % 360) + 360) % 360) })) : [];
+/* The rings and ticks are engraved on the glass; only the symbols are light. Somebody searching is outside the
+   third ring, one who tracks you between the second and the third, and a missile inside the second (page 606). Who
+   there is to hear: combat.js. */
+const RWR = { x: 1287, y: 582.3 }, BAND = { critical: 17.4, lethal: 30.2, 'non-lethal': 40.2 };
 const mode = S => ({ a:'A', u:'U', f:'F', i:'I' })[S.sw.cmdsDisType] || 'N';
-const listening = S => mains(S) && S.sw.alr67Power === 'on';
 
 const alr = {
   id:'dgAlr67', view:'front', kind:'inst', x: 1239, y: 534, w: 97, h: 96, name:'ALR-67 azimuth indicator',
   data: S => !listening(S) ? { on: false } :
-    { on: true, mode: mode(S), bright: S.sw.rwrInt === 'set', seen: heard(S).map(e => [e.s, e.rel, e.band, !!e.air]) },
+    { on: true, mode: mode(S), bright: S.sw.rwrInt === 'set', seen: threats(S).map(e => [e.s, e.rel, e.ring, e.lock ? 1 : 0]) },
   draw(c, d) {
     if (!d.on) return;
     soft(c, [1239, 534, 97, 96], c => {
@@ -37,18 +28,17 @@ const alr = {
         text(c, s, x, y - h / 2, { h, align: 'center', color: ink, width: .95 });
       };
       put(d.mode, RWR.x - 3.4, RWR.y - 3, 4.6);
-      for (const [s, rel, band, air] of d.seen) {
+      for (const [s, rel, band, lock] of d.seen) {
         const a = rel * Math.PI / 180, x = RWR.x + BAND[band] * Math.sin(a), y = RWR.y - BAND[band] * Math.cos(a);
         put(s, x, y, 6);
         beam(c, ink, .95, 0);
-        if (air) line(c, x - 4.2, y - 4.2, x, y - 6.6, x + 4.2, y - 4.2);     // it flies: a hat
+        if (lock) { c.beginPath(); c.arc(x, y + 1.2, 4.6, .2, Math.PI - .2); c.stroke(); }      // no hats here, but the arc of one who has locked you
       }
     });
   },
   read: S => {
     if (!listening(S)) return 'off';
-    const e = heard(S);
-    return e.length ? e.map(q => `${q.s} (${q.is}) ${q.band} at ${Math.round(q.rel / 30) || 12} o'clock`).join(', ') : 'on, nothing heard';
+    return heardWords(S) || 'on, nothing heard';
   },
 };
 
@@ -113,37 +103,40 @@ const panel = (id, view, at, ledge, up, size) => ({
 /* ---------------- the lights either side of the UFC ---------------- */
 /* Six windows down and two across on each side, from the DCS guide. Most of them
    have nothing here to light them; LT TEST lights every one. */
-const tracked = S => listening(S) && heard(S).some(e => e.band === CRIT);
+const tracked = air => S => threats(S).some(e => e.lock && e.air === air);      // AI for a radar in the air, SAM for one on the ground (page 609)
 const never = () => false;
 const WARNINGS = [
   ['wGo', 0, 0, 'GO', never, GREEN], ['wNoGo', 1, 0, 'NO GO', never, AMBER],
   ['wBleedL', 0, 1, 'L BLEED', S => S.caution.bleedL, RED], ['wBleedR', 1, 1, 'R BLEED', S => S.caution.bleedR, RED],
   ['wSpdBrk', 0, 2, 'SPD BRK', never, GREEN], ['wStby', 1, 2, 'STBY', S => S.caution.ecmStby, GREEN],
-  ['wBarR', 0, 3, 'L BAR (red)', never, RED], ['wRec', 1, 3, 'REC', tracked, GREEN],
+  ['wBarR', 0, 3, 'L BAR (red)', never, RED], ['wRec', 1, 3, 'REC', S => S.sw.ecmKnob === 'rec', GREEN],
   ['wBarG', 0, 4, 'L BAR (green)', S => S.caution.launchBar, GREEN], ['wXmit', 1, 4, 'XMIT', S => S.caution.ecmXmit, GREEN],
   ['wAspj', 1, 5, 'ASPJ OH', never, AMBER],
 ];
 const ADVISORIES = [
-  ['wRcdr', 0, 0, 'RCDR ON', never, GREEN], ['wDisp', 1, 0, 'DISP', never, GREEN],
-  ['wSam', 0, 2, 'SAM', tracked, GREEN], ['wAi', 0, 3, 'AI', never, GREEN],
+  ['wRcdr', 0, 0, 'RCDR ON', never, GREEN], ['wDisp', 1, 0, 'DISP', S => ['S/A', 'AUTO'].includes(status(S)) && threats(S).some(e => e.lock), GREEN],
+  ['wSam', 0, 2, 'SAM', tracked(false), GREEN], ['wAi', 0, 3, 'AI', tracked(true), GREEN],
   ['wAaa', 0, 4, 'AAA', never, GREEN], ['wCw', 0, 5, 'CW', never, GREEN],
 ];
 const FOOT = [129.6, 143.2, 158.8, 172.4, 187.8, 201.2];
-const block = (id, name, x, cols, list) => {
+/* `at` for the HUD view, where they are bigger and the box of the HUD stands in front of the inner ones */
+const block = (id, name, x, cols, list, at = null) => {
   const on = S => list.filter(l => S.ltTest || (S.power && l[4](S)));
   return {
-    id, view:'front', kind:'inst', x, y: 116, w: 53, h: 88, name, art,
+    id, view: at ? 'hud' : 'front', kind:'inst', ...(at ? at.box : { x, y: 116, w: 53, h: 88 }), name, art,
     data: S => ({ on: on(S).map(l => l[0]) }),
     draw(c, d, A) {
+      const foot = at ? at.foot : FOOT, k = at ? 1.45 : 1;
+      if (at) { c.beginPath(); at.seen.forEach(([u, v], i) => i ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath(); c.clip(); }
       for (const [key, col, row, , , rgb] of list) if (d.on.includes(key))
-        lamp(c, A, key, [cols[col], FOOT[row], cols[col] + 20, FOOT[row]], [0, -11], 4.3, rgb, .34);
+        lamp(c, A, key, [cols[col], foot[row], cols[col] + 20 * k, foot[row]], [0, -11 * k], 4.3 * k, rgb, .34);
     },
     read: S => on(S).map(l => l[3]).join(', ') || 'none lit',
   };
 };
 /* The FIRE lights are also buttons, so these only paint them. */
-const fire = (id, key, watch, box, size) => ({
-  id, view:'front', kind:'inst', deco:true, x: box[0], y: box[1], w: box[2], h: box[3], name:'FIRE warning light', art,
+const fire = (id, key, watch, box, size, view = 'front') => ({
+  id, view, kind:'inst', deco:true, x: box[0], y: box[1], w: box[2], h: box[3], name:'FIRE warning light', art,
   data: S => ({ on: !!S.caution[watch] }),
   draw(c, d, A) {
     const [x, y, w, h] = box;
@@ -172,6 +165,12 @@ export const gauges = [
   block('dgWarnR', 'Right warning and advisory lights', 1129, [1131.6, 1158], ADVISORIES),
   fire('dgFireL', 'wFire', 'fireL', [617.5, 127, 31.5, 29], 11.5), fire('dgFireR', 'wFire', 'fireR', [1232, 127.5, 31.5, 29], 11.5),
   fire('dgFireApu', 'wApuFire', 'fireApu', [1189.5, 135, 22.5, 22.5], 7), gearLight,
+  block('hudWarnL', 'Left warning and advisory lights', 0, [566, 604], WARNINGS, { box: { x: 562, y: 528, w: 74, h: 126 },
+    foot: [548, 568.5, 589, 609.5, 630, 651.5], seen: [[562, 528], [620, 528], [622, 630], [636, 633], [636, 654], [562, 654]] }),
+  block('hudWarnR', 'Right warning and advisory lights', 0, [1168, 1206], ADVISORIES, { box: { x: 1166, y: 526, w: 74, h: 126 },
+    foot: [546.5, 567, 587, 606.5, 626.5, 648], seen: [[1183, 526], [1240, 526], [1240, 652], [1166, 652], [1166, 630], [1181, 628]] }),
+  fire('hudFireL', 'wFire', 'fireL', [446, 553, 44, 42], 16, 'hud'), fire('hudFireR', 'wFire', 'fireR', [1310, 549, 44, 43], 16, 'hud'),
+  fire('hudFireApu', 'wApuFire', 'fireApu', [1251, 552.5, 33, 31], 9.5, 'hud'),
   panel('dgStbyCaut', 'front', { x: 1486, y: 938, w: 180, h: 77 }, [
     [[1490.8, 958.3, 1540.8, 957.2], [1543.3, 957.2, 1593, 955.5], [1595.3, 955.5, 1647, 954.3]],
     [[1494.2, 976.2, 1544.2, 974.7], [1547, 974.7, 1596.7, 973.7], [1599.2, 973.7, 1651.7, 972.2]],

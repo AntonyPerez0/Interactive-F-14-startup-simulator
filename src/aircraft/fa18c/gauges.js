@@ -6,5 +6,6 @@
 import { gauges as ddi } from './instruments/ddi.js';
 import { gauges as ifei } from './instruments/ifei.js';
 import { gauges as dials } from './instruments/dials.js';
+import { gauges as hud } from './instruments/hud.js';
 
-export const gauges = [...ddi, ...ifei, ...dials];
+export const gauges = [...hud, ...ddi, ...ifei, ...dials];

@@ -322,6 +322,7 @@ export function createViews(sim, ac) {
       if (!this.tray) return;
       if (this.tray.classList.contains('shut') !== !!shut) this.shutAt = performance.now();
       this.tray.classList.toggle('shut', !!shut);
+      if (shut && this.lifted) { this.lifted = false; this.clamp(); this.apply(true); }       // there is no empty space for them to cover any more
       const h = this.tray.querySelector('.trayhead');
       h.setAttribute('aria-expanded', String(!shut));
       h.querySelector('span').textContent = smallScreen() && shut ? 'Levers' : 'Controls not in the photos';
@@ -707,6 +708,25 @@ export function createViews(sim, ac) {
       const st = $('#stage'), side = (at, size, room) => (room - 2 * edge) / (Math.max(...rects.map(r => r[at] + r[size])) - Math.min(...rects.map(r => r[at])));
       const foot = st.clientHeight > st.clientWidth ? st.clientHeight - Math.min(...this.buttons().map(b => this.screen(b).y).filter(y => y > st.clientHeight / 2), st.clientHeight) : 0;
       return Math.min(maxZoom, side('x', 'w', st.clientWidth), side('y', 'h', st.clientHeight - foot));
+    },
+    /* These in what the open levers leave of the photo, over them or beside them: { zoom, panX, panY } where they are
+       biggest, and of two alike the one with less of the page showing. The photo may end where the levers begin. */
+    clearOf(rects, maxZoom, edge) {
+      const st = $('#stage'), W = st.clientWidth, H = st.clientHeight, s = st.getBoundingClientRect(), t = this.tray.getBoundingClientRect();
+      const over = t.width && t.top < s.bottom && t.bottom > s.top && t.left < s.right, side = t.right - s.left, top = t.top - s.top;
+      const lo = at => Math.min(...rects.map(r => r[at])), hi = (at, size) => Math.max(...rects.map(r => r[at] + r[size]));
+      const x0 = lo('x'), x1 = hi('x', 'w'), y0 = lo('y'), y1 = hi('y', 'h');
+      const rooms = (over ? [[0, top], [side, H]] : [[0, H]]).filter(([x, h]) => W - x > 90 && h > 90);
+      return (rooms.length ? rooms : [[0, H]]).map(([x, h]) => {
+        const w = W - x, zoom = Math.min(maxZoom, (w - 2 * edge) / (x1 - x0), (h - 2 * edge) / (y1 - y0));
+        const panX = Math.max(W - 1920 * zoom, Math.min(x, x + w / 2 - (x0 + x1) / 2 * zoom)), panY = Math.max(h - 1080 * zoom, Math.min(0, h / 2 - (y0 + y1) / 2 * zoom));
+        return { zoom, panX, panY, bare: Math.max(0, panX) * top + Math.max(0, H - panY - 1080 * zoom) * Math.max(0, W - side) };
+      }).reduce((a, b) => b.zoom > a.zoom * 1.02 || b.zoom > a.zoom * .98 && b.bare < a.bare ? b : a);
+    },
+    frameClear(rects, maxZoom, edge) {
+      const { zoom, panX, panY } = this.clearOf(rects, maxZoom, edge);
+      Object.assign(this, { zoom, panX, panY, lifted: true });
+      this.apply(true);
     },
     centreOn(c) { this.frameOn([c]); },
 

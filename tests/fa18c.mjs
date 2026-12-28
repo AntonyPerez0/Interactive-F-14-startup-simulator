@@ -7,6 +7,8 @@ import fa18c from '../src/aircraft/fa18c/index.js';
 import { ufcNow } from '../src/aircraft/fa18c/ufc.js';
 import { createChecklist } from '../src/core/checklist.js';
 import { obey, student, views } from './kit.mjs';
+import * as C from '../src/aircraft/fa18c/combat.js';
+import { aloft } from '../src/aircraft/fa18c/procedures/_common.js';
 
 let bad = 0;
 const ok = (m, cond, note = '') => {
@@ -382,6 +384,158 @@ console.log('----------------');
   m = at('carrier-launch', /Trim — SET/);
   while (!/A\/C WT/.test(m.K.waiting(m.K.current())) && !m.over()) m.follow(.4);
   ok('the trim step gives the weight first', /A\/C WT: 4\d,\d{3} lb, so 16/.test(m.K.waiting(m.K.current())), m.K.waiting(m.K.current()));
+}
+
+/* ---------------- the HUD view: the same switches in a second picture ---------------- */
+console.log('\nF/A-18C HUD view');
+console.log('----------------');
+{
+  const again = fa18c.controls.filter(c => c.twin), of = id => fa18c.controls.find(c => c.id === id);
+  ok('every switch of it is one of the front panel', again.length > 0 && fa18c.controls.every(c => c.view !== 'hud' || c.pb || of(c.twin)?.view === 'front'), again.length + ' of them');
+  const s = createSim(fa18c), S = s.S, apart = () => again.filter(c => S.sw[c.id] !== S.sw[c.twin]).map(c => c.id).join(', ');
+  fa18c.procedures.find(p => p.meta.id === 'combat').setup(s); s.tick(.1);
+  ok('the two are the same to begin with', !apart(), apart());
+  const bad2 = [];
+  for (const c of again) for (const [moved, other] of [[c.id, c.twin], [c.twin, c.id]]) for (let n = 0; n < 6; n++) {
+    s.click(moved, n < 3 ? 1 : -1);
+    if (S.sw[moved] !== S.sw[other] || apart()) bad2.push(moved);
+  }
+  ok('and whichever is moved, the other follows at once', !bad2.length, [...new Set(bad2)].join(', '));
+  s.set('ddiLBright', 'day'); s.set('ddiRBright', 'day');
+  for (const id of ['masterModeAA', 'masterModeAG']) s.set(id, 'off');
+  s.click('hudAA'); ok('A/A in the HUD view does what A/A does', S.sw.masterModeAA === 'aa' && S.ddiPage.l === 'stores' && S.ddiPage.r === 'radar');
+  s.click('hudAG'); ok('  and A/G puts it out in both pictures', S.sw.hudAA === 'off' && S.sw.masterModeAA === 'off');
+  s.click('hpbL18'); ok('a pushbutton there changes the page', S.ddiPage.l === 'tac');
+  const hud = fa18c.gauges.find(g => g.id === 'hudSym'), page = fa18c.gauges.find(g => g.id === 'scDdiL');
+  s.set('hudBright', 'on'); s.set('masterModeAG', 'off'); S.ddiPage.l = 'hud';
+  const a = hud.data(S), b = page.data(S);
+  ok('the HUD and the HUD page read the same', a.m === 'nav' && ['ias', 'alt', 'hdg', 'mach', 'g', 'alpha'].every(k => a[k] === b[k]), `${a.ias} kt, ${a.alt} ft`);
+  for (const bank of [0, 45, 60]) {                        // level flight, whatever the bank: the velocity vector lies on the horizon line
+    Object.assign(S.air, { bank, aoa: 5, vs: 0, pitch: 5 });
+    const d = hud.data(S), el = d.vv * Math.cos(bank * Math.PI / 180) + S.air.pitch;
+    ok(`level at ${bank} degrees of bank, the velocity vector is on the horizon`, Math.abs(el) < .05, el.toFixed(2));
+  }
+  s.click('hudBrt'); ok('BRT to OFF puts the HUD out', S.sw.hudBright === 'off' && !hud.data(S).on);
+}
+
+/* ---------------- the fight: what each weapon needs before it goes ---------------- */
+console.log('\nF/A-18C stores and radar');
+console.log('------------------------');
+{
+  const get = id => fa18c.gauges.find(g => g.id === id), hudOf = S => get('hudSym').data(S).arms || {}, page = (S, d) => get(d === 'l' ? 'hudDdiL' : 'hudDdiR').data(S);
+  function up(scene, weapon, sw = {}) {
+    const s = createSim(fa18c), said = []; aloft(scene, { masterArm:'arm', ...sw }, /fox|tws/.test(scene) ? { ias:350, alt:20000 } : {})(s); s.on(m => said.push(m));
+    const run = t => { for (let i = 0; i < t * 30; i++) s.tick(1 / 30); }, until = (f, most = 200) => { for (let t = 0; t < most && !f(s.S); t += .5) run(.5); return f(s.S); };
+    run(.3); s.set('weaponSel', weapon); run(.2);
+    return { s, S: s.S, run, until, said, press: (id, to) => { s.set(id, to); run(.7); }, fire: () => { const n = s.S.fight.shots.length; s.set('trigger', 'in'); run(.7); return s.S.fight.shots.length > n; } };
+  }
+  let m = up('gun', 'aft', { radarKnob:'off' });
+  ok('Weapon Select goes to A/A, STORES and RDR ATTK', m.S.sw.hudAA === 'aa' && m.S.ddiPage.l === 'stores' && m.S.ddiPage.r === 'radar' && C.gunUp(m.S));
+  m.run(1); ok('  and the hat goes back by itself', m.S.sw.weaponSel === 'centre');
+  ok('no radar: a funnel and no lock circle', !!hudOf(m.S).funnel && !hudOf(m.S).acm);
+  m.press('radarKnob', 'opr'); ok('the radar on: the gun takes it to GACQ', m.S.r.acm === 'gacq' && page(m.S, 'r').acm === 'gacq' && page(m.S, 'r').scale === 5);
+  ok('  and it locks him in the circle', m.until(C.locked, 10) && !hudOf(m.S).funnel && !!hudOf(m.S).pip);
+  m.press('undesig', 'in'); ok('  Undesignate goes back to GACQ, never to search', m.S.r.acm === 'gacq');
+  m.s.set('masterArm', 'safe'); m.fire(); ok('SAFE: nothing fires, and it says why', !m.S.fight.gun.fired && /MASTER ARM/.test(m.said.at(-1)), m.said.at(-1));
+
+  m = up('m9r', 'down'); ok('a caged Sidewinder stays on the rail', !m.fire() && /caged/.test(m.said.at(-1)));
+  ok('  and growls', fa18c.seeker(m.S) === 'growl' && C.left(m.S) === 6);
+  m.s.set('sensorSel', 'fwd'); m.run(.2); ok('Sensor Control FWD is boresight', m.S.r.acm === 'bst' && hudOf(m.S).acm === 'bst');
+  m.until(C.locked, 20); m.s.set('uncage', 'held'); m.run(.3); ok('locked and uncaged: the high tone, and it goes', m.until(C.inside, 40) && fa18c.seeker(m.S) === 'lock' && m.fire() && C.left(m.S) === 5);
+  m.run(1); ok('  and the cage button is let go', m.S.sw.uncage === 'out');
+  m = up('m9r', 'down', { hudHmd:'brt' }); m.press('sensorSel', 'fwd'); ok('with the helmet on it is HACQ instead', m.S.r.acm === 'hacq');
+
+  const lock = m => { m.press('sensorSel', 'right'); while (m.S.r.el < 0) m.press('antElev', 'up'); m.run(6); m.press('tdc', 'in'); m.run(1); m.press('tdcPress', 'in'); return C.locked(m.S); };
+  m = up('fox1', 'fwd', {}); ok('a Sparrow needs a lock', !m.fire() && /Lock him/.test(m.said.at(-1)));
+  m.run(6); m.press('tdc', 'in'); ok('  the TDC does nothing before it is on the page', /RIGHT first/.test(m.said.at(-1))); ok('  and a beam that looks too low finds nobody', !C.seen(m.S).length);
+  ok('  the TDC gives it one from RWS', lock(m) && page(m.S, 'r').stt === 1);
+  ok('  SHOOT comes inside RMAX', m.until(C.shoot) && C.target(m.S).rng <= C.zone(m.S).max && hudOf(m.S).shoot === 1, C.target(m.S)?.rng.toFixed(1) + ' nm');
+  m.fire(); m.run(4); ok('  and the time to go counts', /TTG$/.test(hudOf(m.S).time), hudOf(m.S).time); m.press('undesig', 'in'); m.run(30);
+  ok('  the lock dropped: it misses', m.S.fight.foes[0].gone === null && /Sparrow/.test(m.said.join(' ')));
+  m = up('fox1', 'fwd'); lock(m); m.until(C.shoot); m.fire(); ok('  the lock kept: it hits', m.until(S => S.fight.foes[0].gone !== null, 60));
+  m = up('fox3', 'right'); lock(m); m.until(C.shoot); m.fire(); ok('an AMRAAM counts to active first', /ACT$/.test(hudOf(m.S).time), hudOf(m.S).time);
+  m.until(C.active, 60); m.press('undesig', 'in'); ok('  and after that it needs nobody', m.until(S => S.fight.foes[0].gone !== null, 60));
+  m = up('tws', 'right'); m.s.click('hpbR5'); m.run(7); ok('TWS picks an L+S by itself, and narrows the scan', m.S.r.mode === 'tws' && m.S.r.ls >= 0 && m.S.r.az <= 80);
+  m.press('sensorSel', 'right'); m.press('tdc', 'in'); m.run(1); m.press('tdcPress', 'in'); const [a, b] = [m.S.r.ls, m.S.r.dt2]; ok('  the TDC makes the other one DT2', b >= 0 && a !== b && page(m.S, 'r').track.some(t => t.dt2));
+  m.press('undesig', 'in'); ok('  and Undesignate swaps them', m.S.r.ls === b && m.S.r.dt2 === a);
+
+  /* the helmet */
+  m = up('m9x', 'down'); ok('a 9X with the helmet dark sees only what is in front', !get('hudHelmet').data(m.S).on && (m.s.set('uncage', 'held'), m.run(6), !C.holds(m.S)));
+  m.s.set('hudHmd', 'brt'); m.run(8); const h = get('hudHelmet').data(m.S), g = m.S.look;
+  ok('  lit, it looks where your head looks, and the circle shrinks on him', h.on === 1 && g.x < -15 && C.holds(m.S) && h.nine[2] === .8 && Math.abs(h.nine[0] - h.at[0]) < 1.5, h.nine.join(', '));
+  ok('  and goes, far off the nose', m.fire() && m.until(S => S.fight.foes[0].gone !== null, 30));
+
+  /* the warning receiver, the EW page and the dispenser */
+  m = up('fox1', 'fwd', { alr67Power:'on' }); m.s.click('hpbL18'); m.s.click('hpbL17'); m.s.set('dispenser', 'on'); m.run(.5);
+  const ew = () => page(m.S, 'l');
+  ok('EW is on the TAC menu, and shows him in the outer ring', ew().page === 'ew' && ew().heard[0][0] === '29' && ew().heard[0][2] === 'non-lethal' && ew().ale === 'SF TEST');
+  ok('  the ALR-67 has the same, in both pictures', ['dgAlr67', 'hudAlr67'].every(id => JSON.stringify(get(id).data(m.S).seen[0].slice(0, 3)) === JSON.stringify(ew().heard[0].slice(0, 3))));
+  m.press('dispenseSw', 'aft'); ok('  nothing comes out while it tests itself', m.S.cm.chaff === 60 && /testing/.test(m.said.at(-1)));
+  m.run(7); ok('  then STBY, and still nothing', ew().ale === 'STBY' && (m.press('dispenseSw', 'aft'), m.S.cm.chaff === 60) && /STBY/.test(m.said.at(-1)));
+  m.s.click('hpbL19'); ok('  MODE does nothing before ALE-47 is boxed', m.S.cm.mode === 'STBY'); m.s.click('hpbL8'); m.s.click('hpbL19');
+  m.press('dispenseSw', 'aft'); m.run(6); ok('  MAN 1: program 1 is 30 chaff and 20 flares in all', ew().ale === 'MAN 1' && m.S.cm.chaff === 30 && m.S.cm.flare === 10, `${m.S.cm.chaff}, ${m.S.cm.flare}`);
+  m.s.set('masterArm', 'safe'); m.press('dispenseSw', 'aft'); m.run(2); ok('  and nothing at SAFE', m.S.cm.chaff === 30 && /MASTER ARM/.test(m.said.at(-1)));
+  m.s.click('hpbL14'); ok('  HUD puts him on the HUD as well', get('hudSym').data(m.S).rwr.length === 1);
+  /* what beats a missile is the beam and chaff, and neither alone */
+  for (const [chaff, says] of [[true, 'beaten'], [false, 'hit']]) {
+    m = up('defend', 'right', { alr67Power:'on', dispenser:'on' }); m.run(7); m.S.cm.box = m.S.cm.hud = true; m.S.cm.mode = 'MAN 1';
+    ok('he shoots, and the ring says so', m.until(S => S.fight.foes[0].radar === 'launch', 60) && C.threats(m.S)[0].ring === 'critical' && C.warning(m.S) === 'guides');
+    m.until(C.abeam, 30); if (chaff) m.press('dispenseSw', 'aft'); m.until(S => S.tac.beaten || !C.missileAt(S), 60);
+    ok(`  on the beam ${chaff ? 'with chaff he loses you' : 'without chaff he does not, and shoots again'}`, m.S.tac.beaten === chaff && (chaff || m.until(C.missileAt, 30)), says);
+  }
+}
+
+/* ---------------- what the stores page and the switches are held to ---------------- */
+{
+  const go = (scene, sw = {}) => { const s = createSim(fa18c), said = []; aloft(scene, { masterArm:'arm', ...sw }, /fox|tws/.test(scene) ? { ias:350, alt:20000 } : {})(s); s.on(m => said.push(m));
+    const run = t => { for (let i = 0; i < t * 30; i++) s.tick(1 / 30); }; run(.3); return { s, S: s.S, said, run, put: (id, to) => { s.set(id, to); run(.7); } }; };
+  const stores = S => fa18c.gauges.find(g => g.id === 'hudDdiL').data(S), says = (S, n) => fa18c.controls.find(c => c.id === 'hpbL' + n).says(S);
+  let m = go('fox1'); m.put('weaponSel', 'fwd');
+  ok('MODE opens LOFT, NORM and HELO over its own buttons', says(m.S, 7) === 'MODE' && !stores(m.S).row && (m.s.click('hpbL7'), [6, 7, 8].map(n => says(m.S, n)).join() === 'LOFT,NORM,HELO') && stores(m.S).row === 1 && m.S.w.mode === 'LOFT');
+  m.s.click('hpbL7'); ok('  and NORM is chosen there', m.S.w.mode === 'NORM' && !stores(m.S).row && says(m.S, 7) === 'MODE');
+  const first = (scene, to) => { const m = go(scene); m.put('weaponSel', to); const d = stores(m.S); return d.at + ' of ' + d.load[d.at][2]; };
+  ok('the first Sidewinder is on station 2, the first AMRAAM on 8', first('m9', 'down') === '2 of 2' && first('m9x', 'down') === '2 of 2' && first('fox3', 'right') === '8 of 2', first('m9', 'down') + ', ' + first('fox3', 'right'));
+  m = go('m9', { irCool:'off' }); m.put('weaponSel', 'down'); m.s.set('uncage', 'held'); m.run(12); ok('a warm Sidewinder has nobody at drill range', !C.holds(m.S) && C.tone(m.S) === 'growl'); m.s.set('trigger', 'in'); ok('  and says what is missing', /IR COOL/.test(m.said.at(-1)), m.said.at(-1));
+  m.s.set('irCool', 'norm'); m.run(6); ok('  cooled, it has', C.holds(m.S));
+  m = go('gun'); m.put('hudAA', 'aa'); m.s.click('hudAA'); m.run(2); m.put('weaponSel', 'right'); m.run(3); ok('a weapon the drill has not got is said once', m.said.length === 1 && /no AMRAAM/.test(m.said[0]), m.said.join(' | '));
+  const far = go('tws'), [f, g] = far.S.fight.foes, apart = Math.abs(f.brg - g.brg); ok('the two of the TWS drill can be told apart, and are in one search', apart > 20 && apart < 38, apart + '\u00b0');
+}
+
+/* ---------------- nobody gets stuck ----------------
+   Somebody who only does what the line under the step says, after one thing has gone wrong at each step of a drill. */
+console.log('\nF/A-18C drills, gone wrong');
+console.log('--------------------------');
+{
+  const drill = id => fa18c.procedures.find(p => p.meta.id === id), KEEP = ['done', 'passed', 'curStep', 'kept', 'out', 'aim', 'back', 'detour', 'seen', 'dwell', 'already', 'flush'];
+  const starts = p => { const me = student(fa18c, p, 1 / 20), out = []; let last = -1; me.run({ watch(S, i) { if (i !== last && !me.K.sync().every(Boolean)) { last = i; out.push([i, structuredClone(S), Object.fromEntries(KEEP.map(k => [k, structuredClone(me.K[k])]))]); } } }); return out; };
+  function after(p, [, S, K], harm) {
+    const me = student(fa18c, p, 1 / 20); for (const k of Object.keys(me.S)) delete me.S[k]; Object.assign(me.S, structuredClone(S)); Object.assign(me.K, structuredClone(K));
+    harm(me); const V = views(fa18c, me.sim), t0 = me.S.t; let w = .6, mute = 0;
+    while (!me.K.sync().every(Boolean)) {
+      if (me.S.t - t0 > 500) return `#${me.K.curStep + 1} at ${me.K.target()}, after 500 s`;
+      if ((w -= .05) <= 0) { w = .6; const c = fa18c.controls.find(c => c.id === me.K.target()); if (c && !me.K.already) { me.K._want = null; const r = obey(fa18c, me.K, V, {}, () => me.frame()); if (r.no) return r.no; mute = r.says || me.K.waiting(me.K.current()) ? 0 : mute + .6; if (mute > 40) return `#${me.K.curStep + 1} points at ${c.id} without a word`; } }
+      me.frame();
+    }
+    const n = {}; for (const [, m] of me.said) if ((n[m] = (n[m] || 0) + 1) > 8) return 'says over and over: ' + m;
+    return '';
+  }
+  const wait = (me, t) => { for (let i = 0; i < t * 20; i++) me.frame(); }, put = (me, id, v) => { me.S.touched[id] = true; me.sim.set(id, v); me.S.hand[id] = me.S.sw[id]; wait(me, .7); };
+  const HARM = {
+    'the drum emptied off him': [['gun', 'gun-radar'], me => { for (let t = 0; t < 30 && C.gunHot(me.S); t += .05) { me.S.fight.stick.x = 1; me.sim.set('trigger', 'in'); me.frame(); } me.S.fight.stick.x = 0; }],
+    'both generators off': [['gun-radar', 'aim9m-radar', 'aim7', 'aim120-tws', 'defend'], me => { put(me, 'rGen', 'off'); put(me, 'lGen', 'off'); }],
+    'both engines out': [['aim7', 'defend'], me => { put(me, 'throttleL', 'off'); put(me, 'throttleR', 'off'); }],
+    'another weapon, then a generator': [['aim9m-radar', 'aim7', 'aim120', 'aim120-tws'], (me, id) => { put(me, 'weaponSel', id === 'aim7' ? 'right' : 'fwd'); put(me, 'rGen', 'off'); }],
+    'the antenna at its lowest': [['aim7', 'aim120', 'aim120-tws'], me => { if (me.S.r.stt) return; me.S.r.el = -20; wait(me, 8); }],
+    'and at its highest': [['aim7', 'aim120', 'aim120-tws'], me => { if (me.S.r.stt) return; me.S.r.el = 20; wait(me, 8); }],
+    'IR COOL off': [['aim9m', 'aim9m-radar', 'aim9x'], me => put(me, 'irCool', 'off')],
+    'the pages gone': [['gun', 'aim7', 'aim120-tws', 'defend'], me => { me.sim.click('hpbL18'); me.sim.click('hpbR18'); }],
+  };
+  const from = new Map();
+  for (const [name, [ids, harm]] of Object.entries(HARM)) {
+    const odd = []; let n = 0;
+    for (const id of ids) { const p = drill(id); if (!from.has(id)) from.set(id, starts(p)); for (const at of from.get(id)) { n++; const no = after(p, at, me => harm(me, id)); if (no) odd.push(`${id} from #${at[0] + 1}: ${no}`); } }
+    ok(name, !odd.length, odd.slice(0, 3).join('; ') || n + ' starts');
+  }
 }
 
 /* The walk above takes quarter-second steps. A screen does not: at 60 frames a

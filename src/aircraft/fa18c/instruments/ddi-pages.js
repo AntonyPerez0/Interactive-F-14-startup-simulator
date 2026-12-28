@@ -182,35 +182,69 @@ export function hud(p, d) {
     const s = Math.sin(a * Math.PI / 180), q = Math.cos(a * Math.PI / 180), n = a === 0 ? 121.5 : Math.abs(a) === 5 ? 119.5 : 121;
     p.line(-s * 116.8, -45 + q * 116.8, -s * n, -45 + q * n);
   }
-  const b = Math.max(-47, Math.min(47, d.bank));     // the pointer rides the scale
-  p.turn(0, -45, b).line(-2, 113.6, 2, 113.6, 0, 117, -2, 113.6).level();
+  const b = Math.max(-47, Math.min(47, d.bank));     // the pointer rides the scale, to the left in a left bank (guide page 132)
+  p.turn(0, -45, -b).line(-2, 113.6, 2, 113.6, 0, 117, -2, 113.6).level();
   bottom(p, '', '', d.menu);
 }
 
-/* ---------------- STORES ---------------- */
+/* ---------------- STORES ----------------
+   Measured on the guide's pictures (pages 371, 576, 589, 591, 594, 596), each straightened on to a square of 480:
+   `at` puts a place on it into the pen's coordinates. */
+const at = (x, y) => [(x - 240) / 2.15, (y - 240) / 2.15];
+const TINY = { h: 4.5, w: 2.9, p: 3.75 };
+const WING = x => 147 + (218.5 - x) * .469;          // the wing's line, left of the middle
+/* a missile, end on */
+const star = (p, x, y) => { [x, y] = at(x, y); p.ring(x, y, 1.7); for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) p.line(x + u * 2.7, y + v * 2.7, x + u * 1.2, y + v * 1.2); };
 export function stores(p, d) {
-  const X = -36, tip = 30, on = f => X + tip * (f - 9.3) / 65.7;
+  const T = (s, x, y, f) => p.centre(s, ...at(x, y), f), L = d.load || {}, side = s => x => s < 0 ? x : 477 - x, W = { h: 4.6, w: 3, p: 3.95 };
+  const aa = d.sel, heat = d.sel === 'M' || d.sel === 'X', far = d.sel === 'S' || d.sel === 'C';
   for (const s of [-1, 1]) {
-    p.line(s * 7.6, X - 9, s * 9.3, X - 9, s * 9.3, X, s * 75, X + tip);
-    const star = (x, y) => p.ring(x, y, 1.7).line(x - 3, y - 3, x - 1.2, y - 1.2).line(x + 3, y - 3, x + 1.2, y - 1.2)
-      .line(x - 3, y + 3, x - 1.2, y + 1.2).line(x + 3, y + 3, x + 1.2, y + 1.2);
-    star(s * 15.4, X - 9.4);
-    s < 0 ? p.right('7M', -21.6, X - 9.4) : p.text('7M', 21.6, X - 9.4);
-    star(s * 75, X + tip); p.centre('9M', s * 75, X + tip - 9.6);
-    let x = s * 53.5, y = on(53.5);
-    p.line(x, y, x, y + 2.8); star(x - 3.6, y + 7); star(x + 3.6, y + 7); p.centre('AC', x, y + 14.4);
-    if (d.aa && s > 0) p.centre('SEL', x + 3, y + 21.4);
-    x = s * 32; y = on(32);
-    p.line(x, y, x, y + 2.8).line(x, y + 4, x + 2.8, y + 7.4, x, y + 10.8, x - 2.8, y + 7.4, x, y + 4);
-    p.centre('2', x, y + 14.8);
-    d.ag && s < 0 ? boxed(p, '82B', x, y + 23) : p.centre('82B', x, y + 21.4);
+    const X = side(s), n = k => (s < 0 ? k : 10 - k);
+    p.line(...at(X(221.5), 129), ...at(X(219), 127), ...at(X(218.5), 147), ...at(X(80), 212));
+    /* on a rack for two it says which of them: the outer one first */
+    const sold = (k, x, y) => { const [, c, holds] = L[n(k)] || []; return d.at === n(k) && T(holds > 1 ? (s < 0) === (c > 1) ? 'L SEL' : 'R SEL' : 'SEL', X(x), y, W); };
+    let l = L[n(4)];
+    if (l) { star(p, X(207), 127.5); s < 0 ? p.right(l[0], ...at(197, 127.5), W) : p.text(l[0], ...at(281, 127.5), W); }
+    sold(4, 189, 140);
+    l = L[n(1)];
+    if (l) { star(p, X(80), 212); T(l[0], X(78), 188, W); }
+    sold(1, 80, 227);
+    for (const [k, x] of [[2, 127.5], [3, 172]]) {
+      const y = WING(x); l = L[n(k)]; p.line(...at(X(x), y), ...at(X(x), y - 5));
+      if (!l) { if (k === 3 && aa) T('FUEL', X(x), 181, W); continue; }
+      if (l[0] === '82B') {                                    // a rack of bombs, and how many are on it
+        const [u, v] = at(X(x), y); p.line(u, v, u, v + 2.8).line(u, v + 4, u + 2.8, v + 7.4, u, v + 10.8, u - 2.8, v + 7.4, u, v + 4).centre(l[1], u, v + 14.8);
+        d.ag && s < 0 ? boxed(p, '82B', u, v + 23) : p.centre('82B', u, v + 21.4);
+        continue;
+      }
+      const w = y + 12; if (l[1] > 1) { star(p, X(x) - 6.5, w); star(p, X(x) + 6.5, w); } else star(p, l[2] > 1 ? X(x) - s * 6.5 : X(x), w);
+      T(l[0], X(x), y + 25.5, W); sold(k, x, y + 38.5);
+    }
   }
-  p.centre('578', 0, -63).centre('FUEL', 0, -30);
-  p.centre(d.arm ? 'ARM' : 'SAFE', 0, 8, FIG);
-  if (d.aa) {
-    p.centre('SIZE', PBX[0], TOP).centre('MED', PBX[0], TOP + 10).centre('RCS', PBX[1], TOP).centre('MED', PBX[1], TOP + 10);
-    p.down('AUTO', LEFT, PBY[0] + 3).down('MAN', LEFT, PBY[1] - 1).box(LEFT - 3.2, PBY[1] - 10.4, 6.4, 19);
-    p.down('S MODE', LEFT + 8, (PBY[0] + PBY[1]) / 2 + 2);
+  T(d.rounds, 238.5, 90, W); T('FUEL', 238.5, 158, W);
+  T(d.arm ? 'ARM' : 'SAFE', 238.5, 232.5, LARGE);
+  if (d.sel === 'G') {
+    const mark = (s, x, y) => { p.down(s, ...at(x, y)); const [u, v] = at(x, y), h = s.length * 3.05 + 1.2; p.box(u - 3.2, v - h, 6.4, h * 2); };
+    d.shot === 'm50' ? mark('M50', 27, 317) : p.down('M50', ...at(27, 317));
+    d.shot === 'pgu' ? mark('PGU', 27, 389) : p.down('PGU', ...at(27, 389));
+    p.down('RND', ...at(41, 353)); p.down('UFC', ...at(451, 317)); T('WSPN', 402, 61); T('XXX', 454, 61);
+    d.rate === 'hi' ? boxed(p, 'HI', ...at(76, 446)) : T('HI', 76, 446);
+    d.rate === 'lo' ? boxed(p, 'LO', ...at(111.5, 446)) : T('LO', 111.5, 446);
+    bottom(p, '', '', d.menu);
+  } else if (aa) {
+    if (d.row) ['LOFT', 'NORM', 'HELO'].forEach((m, i) => p.centre(m, PBX[i], at(0, 21.5)[1]));
+    else if (far) { T('SIZE', 95, 21.5); T(d.size, 95, 52); T(d.sel === 'S' ? 'MODE' : 'RCS', 167, 21.5); T(d.sel === 'S' ? d.mode : 'MED', 167, 52); }
+    if (d.sel === 'C') { p.down('AUTO', ...at(27, 103)).down('MAN', ...at(27, 172.5)); const [u, v] = at(27, 172.5); p.box(u - 3.2, v - 10.4, 6.4, 20.8); p.down('S MODE', ...at(48.5, 149)); }
+    if (d.sel === 'S') { p.down('SP', ...at(429.5, 318)); T('7M', 96, 444); }
+    if (far) p.down('TEST', ...at(451, 317));
+    if (d.lock) {
+      const q = d.lock, row = (y, ...c) => c.forEach(([s, x]) => p.text(s, ...at(x, y), { h: 5.2, w: 2.75, p: 3.5 }));
+      p.line(...at(67, 276), ...at(411, 276));
+      row(293.5, ['RNG', 75], [q.rng, 118], ['ALT', 238], [q.alt, 281], ['B', 322]); row(311, ['VC', 75], [q.vc, 118], ['TAS', 238], [q.tas, 281]);
+      row(328, ['V', 75], ['M ' + q.v, 118], ['ASPCT', 238], [q.climb + '\u00b0', 281]); row(345.5, ['ALT', 82], [q.diff, 118], ['ROLL ' + (q.roll < 0 ? 'L' : 'R'), 238], [Math.abs(q.roll) + '\u00b0', 300]);
+      row(362.5, ['ASPCT', 75], [q.aspect + '\u00b0', 118], ...(q.tof === undefined ? [] : [['TOF', 346], [Math.floor(q.tof / 60) + ':' + String(q.tof % 60).padStart(2, '0'), 381]]));
+      row(380, ['RMAX', 75], [q.max.toFixed(1), 118], ['RNE', 217], [q.ne.toFixed(1), 249], ['RMIN', 315], [q.min.toFixed(1), 356]);
+    }
     bottom(p, '', '', d.menu);
   } else if (d.ag) {
     boxed(p, '82B', PBX[0], TOP);
@@ -228,38 +262,98 @@ export function stores(p, d) {
   }
 }
 
-/* ---------------- RDR ATTK, air to air ---------------- */
+/* ---------------- RDR ATTK, air to air ----------------
+   Pages 189, 210, 218, 223, 225, 590 and 595, measured the same way. Up is range and sideways is bearing, 2.54 to a degree. */
 const BX = [-83.4, 82], BY = [-86, 80], IN = -75;     // the tactical area, and the line under its top strip
+const azX = a => at(238.5 + a * 2.54, 0)[0], rngY = (r, d) => at(0, 412 - 357 * Math.min(1.02, r / d.scale))[1];
+const T2 = (p, s, x, y) => p.centre(s, ...at(x, y));
 export function radar(p, d) {
-  top(p, '4B 4', 'SIL', 'ERASE');
-  p.text(d.mode, -98.6, -92).text('C11', -98.6, -85.8);
+  const busy = d.stt || d.acm;                       // a lock or an ACM mode: nothing to choose for a search
+  top(p, d.stt || d.acm === 'bst' ? '' : `${d.acm ? 5 : d.bars}B ${d.bar}`, d.acm ? '' : 'SIL', busy ? '' : d.mode === 'TWS' ? 'HITS' : 'ERASE', !busy && d.mode === 'TWS' ? 'RAID' : '', d.stt ? 'TWS' : '');
+  const scan = !busy && d.mode === 'TWS';             // page 210
+  if (scan) { p.line(...at(212, 21), ...at(212, 37.5), ...at(267, 37.5), ...at(267, 21)); T2(p, 'AUTO', 434, 236); boxed(p, 'MAN', ...at(440, 253), 1.2); }
+  if (d.acm) { p.centre('ACM', PBX[1], TOP); p.line(...at(143, 21), ...at(143, 37.5), ...at(190, 37.5), ...at(190, 21)); }
+  p.text(d.power, -98.6, -92).text('C11', -98.6, -85.8);
   p.box(BX[0], BY[0], BX[1] - BX[0], BY[1] - BY[0]).line(BX[0], IN, BX[1], IN);
-  for (const x of [-71, -35.5, 35.5, 71]) p.line(x, IN, x, IN + 11);
-  for (const x of [-71, -35.5, 0, 35.5, 71]) p.line(x, BY[1], x, BY[1] - 9.4);
-  for (const q of [.25, .5, .75]) {
-    const y = BY[0] + (BY[1] - BY[0]) * q;
-    p.line(BX[0] - 4.6, y, BX[0] + 11, y).line(BX[1], y, BX[1] - 11, y);
-  }
-  for (const y of [-30.4, -16.7, 11, 24.8]) p.line(BX[0] - 2.6, y, BX[0], y);
-  p.line(BX[0] + 5, -6.2, BX[0] + .6, -3, BX[0] + 5, .2);          // where the antenna is looking
-  p.centre(d.hdg, 0, -90).right(d.aa ? 'AC 4' : '', 80, -90);
-  p.line(89, -96.4, 91.6, -93.6, 89, -90.8, 86.4, -93.6, 89, -96.4).dot(89, -93.6);
-  p.text('40', 85, -84).text('0', 85, 79);
-  p.text('RWS', -100.6, -71).text('\u2191', RIGHT - 4.6, PBY[0] + 2).text('\u2193', RIGHT - 4.6, PBY[1] - 2);
-  p.down('SET', RIGHT - 3, PBY[2]).down('RSET', RIGHT - 3, PBY[3]).down('NCTR', RIGHT - 3, PBY[4] - 6)
-   .box(RIGHT - 6.2, PBY[4] - 18.4, 6.4, 24.8);
-  p.down('RDR', -100, PBY[3]).down('PRI', -92.6, PBY[3]).text('HI', -96, 58).text('INTL', -100.6, 64).text('7', -89, 79);
-  p.text(d.ias, -79, 84.6, HAIR).text(d.mach, -83, 90.8, HAIR).right(d.alt, 81, 85.4, HAIR);
-  bottom(p, 'MODE', '140\u00b0', d.menu, 'CHAN', 'DATA');
-  if (d.look) {
-    p.text('BRA ' + d.bra, -72, 70);
-    p.line(d.sweep, BY[0], d.sweep, BY[1]);
+  for (const x of [-71, -35.5, 0, 35.5, 71]) p.line(x, IN, x, IN + 11).line(x, BY[1], x, BY[1] - 11);
+  const n = d.scale > 10 ? 4 : 5;
+  for (let q = 1; q < n; q++) { const y = BY[0] + (BY[1] - BY[0]) * q / n; p.line(BX[0], y, BX[0] + 11, y).line(BX[1], y, BX[1] - 11, y); }
+  for (const y of [-43.9, -3.2, 37.7]) p.line(BX[0] - 3.8, y, BX[0], y);
+  for (const y of [-30.4, -16.7, 11, 24.8]) p.line(BX[0] - 1.6, y, BX[0], y);
+  const e = -3 - Math.max(-28, Math.min(28, d.el)) * 1.35;                   // where the antenna is looking
+  p.line(BX[0] + 5, e - 3.2, BX[0] + .4, e, BX[0] + 5, e + 3.2);
+  p.centre(d.hdg, 0, scan ? -89.7 : -90.4).right(d.wpn, 79, -89.6, TINY);
+  if (d.own) p.line(88, -96.4, 90.8, -93.6, 88, -90.8, 85.2, -93.6, 88, -96.4).dot(88, -93.6);
+  p.text(d.scale, 84.4, -84.4).text('0', 88.6, 77.8);
+  if (busy) p.text('RTS', -100.6, -75.6).text('RWS', -100.6, -69.6); else p.text(d.mode, -100.6, -69.6).text('\u2191', RIGHT - 7, -67.4).text('\u2193', RIGHT - 7, -41);
+  if (!d.stt && !scan) p.down('SET', RIGHT - 5.4, -2.8);
+  p.down('RSET', RIGHT - 5.4, 30.5).down('NCTR', RIGHT - 5.4, 63.7).box(RIGHT - 8.6, 51.2, 6.4, 25.3);
+  if (!d.acm) p.down('RDR', -98.8, 30.7).down('PRI', -91.8, 30.7);
+  p.text(busy ? 'MED' : 'HI', -100.6, 58.6).text(d.stt || d.acm === 'gacq' ? '' : 'INTL', -100.6, 65).text('7', -88.6, 77.2);
+  p.text(d.ias, -79, 84.6, HAIR).text(d.mach, -83, 90.4, HAIR).right(d.alt, 79.6, 84.8, HAIR);
+  bottom(p, d.stt || scan ? 'EXP' : 'MODE', busy ? '' : d.az + '\u00b0', d.menu, 'CHAN', 'DATA');
+  if (!d.look) return;
+  p.line(d.sweep, BY[0], d.sweep, BY[1]);
+  if (!d.at) p.text('BRA ' + d.bra, -73.7, 65);
+  if (d.word) p.centre(d.word, -30, 65);
+  if (d.acm === 'bst') p.centre(d.ias, ...at(170, 145), FIG).centre(d.alt, ...at(299, 145), FIG);
+  /* raw hits are bricks, and grow old */
+  for (const h of d.hits) { const x = azX(h.x), y = rngY(h.r, d); for (const k of h.old > 1 ? [0] : [-.8, 0, .8]) p.line(x - 1.9, y + k, x + 1.9, y + k); }
+  if (!d.at) return;
+  const y = rngY(d.at.r, d), x = azX(d.at.x);
+  p.line(BX[1] - 4.8, y - 3.4, BX[1], y, BX[1] - 4.8, y + 3.4); p.right(d.vc, 75.4, y, HAIR);
+  p.centre(String(d.crs).padStart(3, '0') + '\u00b0', ...at(123, 90.5)); p.text(d.diff, ...at(99, 232), HAIR);
+  if (d.dot) { const [u, v] = at(238.5, 233.5); p.ring(u, v, 28.6); for (const r of [.4, .9, 1.4]) p.ring(u + d.dot[0] * 28.6, v - d.dot[1] * 28.6, r); }
+  const limits = (x, z) => { const y = z.map(r => Math.max(IN, rngY(r, d))); p.line(x, y[0], x, y[2]); for (const v of y) p.line(x - 5.6, v, x + 5.6, v); };
+  if (d.zone) limits(x, d.zone);
+  if (d.zone2) limits(azX(d.zone2[0]), d.zone2.slice(1));
+  if (d.fly) { const v = rngY(d.fly, d); p.line(x - 5.6, v + 4.9, x, v - 4.9, x + 5.6, v + 4.9, x - 5.6, v + 4.9); }
+  if (d.shoot) p.centre('SHOOT', ...at(229, 380), LARGE);
+  if (d.foot) p.centre(d.foot[0], ...at(166, 420)).centre(d.foot[1], ...at(277, 420));
+}
+/* what the radar follows: a hat, because every one of them is hostile here. The L&S has a star in it, the DT2 a diamond, the rest their rank */
+export function radarTracks(p, d) {
+  for (const t of d.track) {
+    const x = azX(t.x), y = rngY(t.r, d), a = t.crs * Math.PI / 180, r = 4.2;
+    p.line(x - 4, y - 1.4, x, y - 5, x + 4, y - 1.4).line(x + Math.sin(a) * r, y - Math.cos(a) * r, x + Math.sin(a) * (r + 5.6), y - Math.cos(a) * (r + 5.6));
+    if (t.ls) { const P = [...Array(6)].flatMap((_, i) => [x + Math.sin(i * .8 * Math.PI) * 2.6, y + .6 - Math.cos(i * .8 * Math.PI) * 2.6]); p.line(...P); }
+    else if (t.dt2) p.line(x, y - 2, x + 2.3, y + .4, x, y + 2.8, x - 2.3, y + .4, x, y - 2); else p.centre(t.rank, x, y + 1.6, TINY);
+    if (t.ls || t.dt2) p.right(t.mach, x - 5.4, y, TINY).text(t.alt, x + 5.4, y, TINY);
   }
 }
-/* raw hits are bricks; the acquisition cursor is the yellow part of the page */
-export function radarHits(p) { for (const [x, y] of [[-22, -50], [38, -34]]) for (const k of [-1, 0, 1]) p.line(x - 1.8, y + k, x + 1.8, y + k); }
+/* the acquisition cursor, with the highest and the lowest the beam sees at its range, in thousands of feet */
 export function radarTdc(p, d) {
-  p.line(-6, -14, -6, -2).line(6, -14, 6, -2).centre('29', 0, -18.6).centre(d.floor, 0, 3.4);
+  if (!d.tdc) return;
+  const x = azX(d.tdc.x), y = rngY(d.tdc.r, d);
+  p.line(x - 6, y - 5.4, x - 6, y + 5.4).line(x + 6, y - 5.4, x + 6, y + 5.4).centre(d.tdc.hi, x, y - 8.4, TINY).centre(d.tdc.lo, x, y + 8.8, TINY);
+}
+
+/* ---------------- EW ----------------
+   Pages 604 to 616, measured the same way. The ring somebody stands in is how dangerous he is, never how far. */
+const EW = [238.3, 233.5], RING = { 'non-lethal': 148, lethal: 111, critical: 65 };
+export function ew(p, d) {
+  const T = (s, x, y, f) => p.centre(s, ...at(x, y), f), [X, Y] = at(...EW), k = 1 / 2.15;
+  T('ASPJ', 93, 22.5); T(d.ecm, 93, 35.5);
+  if (d.rwr) { T('ALR-67', 165, 22.5); T('RCV', 165, 35.5); T('NORM', 87, 377); } else T('EW', 165, 22.5);
+  d.box ? boxed(p, 'ALE-47', ...at(238.5, 22)) : T('ALE-47', 238.5, 22);
+  T(d.ale, 238.5, 36.5);
+  if (d.ale === 'OFF') p.line(...at(208, 14), ...at(269, 43)).line(...at(208, 43), ...at(269, 14));
+  if (d.box) { T('ARM', 311, 22.5); T('C', 69, 54.5); T('F', 99, 54.5); p.right(d.chaff, ...at(81, 67.5)).right(d.flare, ...at(111, 67.5)); T('O2', 376, 54); T('O1', 405, 54); T('0', 384.5, 67); T('0', 414.5, 67); }
+  p.down('HUD', ...at(450, 317)); if (d.hudOn) { const [u, v] = at(443.5, 296); p.box(u, v, 6, 19.6); }
+  /* what the advisories need at the foot of the left display is left out of the outer ring */
+  const cut = d.adv ? 158 : 180;
+  p.ring(X, Y, 172 * k, -cut, cut).ring(X, Y, 96.5 * k).ring(X, Y, 30 * k);
+  for (let a = 0; a < 360; a += 15) if (!d.adv || Math.abs(a - 180) !== 15) { const s = Math.sin(a * Math.PI / 180), q = Math.cos(a * Math.PI / 180), n = a % 180 === 90 ? 183 : 189; p.line(X + s * 180 * k, Y - q * 180 * k, X + s * n * k, Y - q * n * k); }
+  for (const s of [-1, 1]) for (const y of [222, 245]) for (const w of [-.5, 0, .5]) { const v = at(0, y)[1] + w; p.line(X + s * 151.5 * k, v, X + s * 189.5 * k, v); }
+  p.line(...at(221, 225), ...at(256, 225)).line(...at(238.3, 216), ...at(238.3, 222)).line(...at(238.3, 228), ...at(238.3, 250)).line(...at(234, 247), ...at(243, 247));
+  /* an aircraft has a hat, somebody on the ground a house, and the arc under it says that he has locked you */
+  for (const [s, rel, ring, air, lock] of d.heard) {
+    const a = rel * Math.PI / 180, x = X + Math.sin(a) * RING[ring] * k, y = Y - Math.cos(a) * RING[ring] * k;
+    p.centre(s, x, y);
+    p.line(...(air ? [] : [x - 4.3, y + 4]), x - 4.3, y - 4, x, y - 8.2, x + 4.3, y - 4, ...(air ? [] : [x + 4.3, y + 4]));
+    if (lock) p.ring(x, y + 3.1, 4.4, 97, 263);
+  }
+  bottom(p, d.box ? 'STEP' : '', d.box ? 'MODE' : '', d.menu);
 }
 
 /* ---------------- RDR ATTK, ground map ---------------- */

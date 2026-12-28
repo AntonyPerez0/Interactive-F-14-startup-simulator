@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-35797ba3';
+const CACHE = 'dcs-trainer-03a3d2d4';
 const SHELL = [
   "./assets/a10c2/cdu-1.jpg",
   "./assets/a10c2/cdu-1.webp",
@@ -385,8 +385,11 @@ const SHELL = [
   "./assets/f4e/wscope-1.webp",
   "./assets/fa18c/front.jpg",
   "./assets/fa18c/front.webp",
+  "./assets/fa18c/hud-1.jpg",
+  "./assets/fa18c/hud-1.webp",
   "./assets/fa18c/inst-ddi-48d187ab.webp",
   "./assets/fa18c/inst-dials-98cf1cff.webp",
+  "./assets/fa18c/inst-hud-2eb5502c.webp",
   "./assets/fa18c/inst-ifei-6ae4751c.webp",
   "./assets/fa18c/knees.jpg",
   "./assets/fa18c/knees.webp",
@@ -402,7 +405,8 @@ const SHELL = [
   "./assets/fa18c/lconM.webp",
   "./assets/fa18c/panels.jpg",
   "./assets/fa18c/panels.webp",
-  "./assets/fa18c/parts-front-9fc47dfc.webp",
+  "./assets/fa18c/parts-front-ae88b34d.webp",
+  "./assets/fa18c/parts-hud-1-18b42d47.webp",
   "./assets/fa18c/parts-lcon-9a5a4af6.webp",
   "./assets/fa18c/parts-lconAlt-bac034d3.webp",
   "./assets/fa18c/parts-rcon-9fbca272.webp",
@@ -809,6 +813,7 @@ const SHELL = [
   "./src/aircraft/f4e/instruments/wscope.js",
   "./src/aircraft/f4e/parts.js",
   "./src/aircraft/f4e/systems.js",
+  "./src/aircraft/fa18c/combat.js",
   "./src/aircraft/fa18c/controls.js",
   "./src/aircraft/fa18c/gauges.js",
   "./src/aircraft/fa18c/index.js",
@@ -818,6 +823,8 @@ const SHELL = [
   "./src/aircraft/fa18c/instruments/ddi.js",
   "./src/aircraft/fa18c/instruments/dials.art.js",
   "./src/aircraft/fa18c/instruments/dials.js",
+  "./src/aircraft/fa18c/instruments/hud.art.js",
+  "./src/aircraft/fa18c/instruments/hud.js",
   "./src/aircraft/fa18c/instruments/ifei-lcd.js",
   "./src/aircraft/fa18c/instruments/ifei-ufc.js",
   "./src/aircraft/fa18c/instruments/ifei-warn.js",
@@ -825,6 +832,12 @@ const SHELL = [
   "./src/aircraft/fa18c/instruments/ifei.js",
   "./src/aircraft/fa18c/parts.js",
   "./src/aircraft/fa18c/procedures/_common.js",
+  "./src/aircraft/fa18c/procedures/air-aim120.js",
+  "./src/aircraft/fa18c/procedures/air-aim7.js",
+  "./src/aircraft/fa18c/procedures/air-aim9m.js",
+  "./src/aircraft/fa18c/procedures/air-aim9x.js",
+  "./src/aircraft/fa18c/procedures/air-defend.js",
+  "./src/aircraft/fa18c/procedures/air-gun.js",
   "./src/aircraft/fa18c/procedures/carrier-launch.js",
   "./src/aircraft/fa18c/procedures/case1-landing.js",
   "./src/aircraft/fa18c/procedures/cold-start.js",

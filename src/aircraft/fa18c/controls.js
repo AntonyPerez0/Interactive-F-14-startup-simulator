@@ -9,6 +9,9 @@
                     external tanks, exterior lights, ground power
            'rcon'   right console: electrics, ECS, interior lights,
                     sensors, INS, KY-58
+           'hud'    looking out: the HUD, both DDIs and what is round them.
+                    Every switch in it is on the front photo too: see `again`
+                    at the foot of this file
 
     MEASURED, NOT INHERITED. The hotspots were measured against the three
     view photographs (DCS screenshots, 3840x2160, halved to the 1920x1080
@@ -39,7 +42,7 @@
 
 import { pushbuttons } from './pushbuttons.js';
 
-export const controls = [
+const panel = [
 
   /* ===== FRONT · Left Main Instrument Panel ============================ */
   { id:'masterCaution', view:'front', kind:'push', x:666, y:133, w:28, h:26,
@@ -637,4 +640,50 @@ export const controls = [
   { id:'stabTrim', tray:true, kind:'sw', name:'PITCH TRIM (stick), degrees nose up', place:['Control stick', 'Pitch trim, nose up', 'thumb'],
     states:['0','12','16','17','19'], lab:{0:'0\u00b0', 12:'12\u00b0', 16:'16\u00b0', 17:'17\u00b0', 19:'19\u00b0'}, init:'0' },
   { id:'hudGlass', tray:true, kind:'lamp', name:'HUD combiner glass' },
+
+  /* ===== STICK AND THROTTLES · THE FIGHT ================================
+     The guide's names, pages 26, 43 and 182. The hats go back to the middle by themselves
+     and work where they are let go (combat.js), so running past a position does nothing. */
+  { id:'weaponSel', tray:true, spring:true, kind:'sw', name:'Weapon Select Switch', place:['Control stick', 'Weapon Select', 'modes'],
+    states:['aft','down','centre','right','fwd'],
+    lab:{aft:'AFT \u00b7 gun', down:'DOWN \u00b7 Sidewinder', centre:'CENTER', right:'RIGHT \u00b7 AMRAAM', fwd:'FWD \u00b7 Sparrow'}, init:'centre' },
+  { id:'sensorSel', tray:true, spring:true, kind:'sw', name:'Sensor Control Switch', place:['Control stick', 'Sensor Control', 'modes'],
+    states:['aft','left','centre','right','fwd'],
+    lab:{aft:'AFT', left:'LEFT', centre:'CENTER', right:'RIGHT', fwd:'FWD'}, init:'centre' },
+  { id:'trigger', tray:true, kind:'push', name:'Trigger', place:['Control stick', 'Trigger', 'press'],
+    states:['out','in'], lab:{out:'\u2014', in:'SQUEEZE'}, init:'out' },
+  { id:'undesig', tray:true, kind:'push', name:'Undesignate button', place:['Control stick', 'Undesignate', 'press'],
+    states:['out','in'], lab:{out:'\u2014', in:'PRESS'}, init:'out' },
+  /* held with a thumb while the other hand shoots: here it stays where it is put */
+  { id:'uncage', tray:true, kind:'sw', name:'CAGE/UNCAGE button', place:['Throttle quadrant', 'Cage / Uncage', 'thumb'],
+    states:['out','held'], lab:{out:'LET GO', held:'HELD'}, init:'out' },
+  { id:'antElev', tray:true, spring:true, kind:'sw', name:'Antenna Elevation Control', place:['Throttle quadrant', 'Antenna Elevation', 'modes'],
+    states:['down','centre','up'], lab:{down:'DOWN', centre:'CENTER', up:'UP'}, init:'centre' },
+  { id:'dispenseSw', tray:true, spring:true, kind:'sw', name:'Dispense Switch', place:['Throttle quadrant', 'Dispense Switch', 'modes'],
+    states:['aft','centre','fwd'], lab:{aft:'AFT \u00b7 program 1', centre:'OFF', fwd:'FWD \u00b7 program 5'}, init:'centre' },
+  /* two controls, though it is one thumb stick: moved, and pressed in */
+  { id:'tdc', tray:true, kind:'push', name:'TDC SLEW', place:['Throttle quadrant', 'TDC', 'press'],
+    states:['out','in'], lab:{out:'\u2014', in:'SLEW'}, init:'out' },
+  { id:'tdcPress', tray:true, kind:'push', name:'TDC DEPRESS', place:['Throttle quadrant', 'TDC DEPRESS', 'press'],
+    states:['out','in'], lab:{out:'\u2014', in:'PRESS'}, init:'out' },
 ];
+
+/* ===== HUD · THE SAME SWITCHES AGAIN =====================================
+   What the HUD view shows and the front photo does too. A control has one place
+   on one photo, so each of these is a second one, like the first in everything
+   but where it is. `twin` is the first one's id: systems.js keeps the two in the
+   same position whichever is moved, and what the jet does hangs on the first. */
+const again = (id, twin, x, y, w, h, more) => ({ ...panel.find(c => c.id === twin), id, twin, view:'hud', x, y, w, h, ...more });
+const hud = [
+  again('hudCaution', 'masterCaution', 513, 553, 39, 38),
+  again('hudAA', 'masterModeAA', 168, 871, 50, 24), again('hudAG', 'masterModeAG', 168, 898, 50, 24),
+  again('hudArm', 'masterArm', 166, 938, 68, 62),
+  again('hudNightL', 'ddiLBright', 424, 632, 52, 40), again('hudNightR', 'ddiRBright', 1316, 626, 52, 40),
+  again('hudIr', 'irCool', 1558, 800, 42, 50), again('hudHmd', 'hmdKnob', 1573, 876, 56, 52),
+  again('hudRej', 'hudSymRej', 712, 965, 40, 36), again('hudBrt', 'hudBright', 776, 963, 47, 52),
+  again('hudDay', 'hudDayNight', 850, 963, 40, 34),
+  again('hudAltSw', 'altSw', 872, 1016, 40, 32), again('hudAttSw', 'attSw', 939, 1015, 40, 46),
+];
+export const controls = [...panel, ...hud];
+/* { hudArm:'masterArm', … } */
+export const TWINS = Object.fromEntries(hud.map(c => [c.id, c.twin]));
