@@ -325,31 +325,6 @@ def mid():
     O=lay(gr,Rd,inR); KEPT['mid']=dict(O=O,x=X0,y=Y0)
 
 
-def high():
-    """over dry hills at 6000 ft: p412-2754, for the Sidewinder"""
-    im=load('p412-2754'); sh=im.shape; H,W=sh[:2]
-    inner=[(857,77),(1068,77),(1162,157),(1159,180),(1149,183),(1134,267),(1133,290),(1126,475),(1120,498),(803,498),(797,475),(789,290),(789,267),(775,183),(767,180),(763,157)]
-    G=poly(sh,inner)>.5; Gb=cv2.dilate(G.astype(np.uint8),np.ones((3,3))); st=strokes(im,Gb,5,2)
-    fix=untint(im,G,st,[(77,295),(295,498)],(170,92),(92,170),[(1.35,1.35,1.4),(1.25,1.25,1.25)])
-    fr=poly(sh,[(858,58),(1071,58),(1210,161),(1205,205),(1212,215),(1212,290),(1184,540),(740,540),(722,290),(713,215),(719,205),(716,161)])
-    out=poly(sh,[(512,0),(1540,0),(1650,78),(1735,178),(1805,298),(1862,430),(1898,560),(1912,740),(1780,742),(1780,850),(1838,858),(1834,975),(1820,1080),(1690,1080),(1665,985),(1640,875),(1590,865),(1580,790),(1520,765),(1510,680),(1470,595),(1410,553),(1300,532),(620,532),(470,520),(470,560),(420,630),(400,700),(395,770),(345,790),(340,850),(368,1010),(330,965),(300,1010),(200,1005),(95,1010),(95,858),(145,850),(145,790),(25,730),(38,560),(68,430),(108,310),(190,190),(268,95),(372,18),(405,54)])
-    big=np.maximum(1-out,fr*(1-cv2.erode(G.astype(np.uint8),np.ones((7,7)))))
-    big=np.maximum(big,poly(sh,[(818,450),(868,450),(868,500),(818,500)],[(790,462),(824,462),(824,482),(790,482)],[(866,462),(896,462),(896,500),(866,500)]))
-    line=poly(sh,[(789,292),(1134,292),(1134,298),(789,298)])
-    fix=heal(fix,np.maximum(st,line)*(big<.02),ban=big,b=12,reach=(60,4),seam=3)
-    KEPT['high0']=dict(C=fix,h=big)
-    z=KEPT['high0']; C,h=z['C'],z['h']; H,W=h.shape; yy,_=np.mgrid[0:H,0:W]
-    h=np.where(yy>490,cv2.dilate(h,np.ones((23,23))),cv2.dilate(h,np.ones((7,7))))
-    n=cv2.resize(np.random.default_rng(3).random((H//14,W//22)).astype(np.float32),(W,H),interpolation=cv2.INTER_CUBIC); far=cv2.distanceTransform((h<.02).astype(np.uint8),cv2.DIST_L2,5); h=np.where((far<8+62*(n-.25))&(yy>225)&(yy<500)&(_>640)&(_<1290),1,h).astype(np.float32)       # a ragged edge, not a straight one, where the frame was
-    L,R,T,B=50,50,230,10; pad=lambda a,v=0.:cv2.copyMakeBorder(a,T,B,L,R,cv2.BORDER_CONSTANT,value=v); C,h=pad(C),pad(h,1.); H,W=h.shape; yy,xx=np.mgrid[0:H,0:W]
-    sky=yy<T+205
-    D=flat(C,np.where(sky,h,0),ban=np.where(sky,0,1.),sx=160,sy=24,b=64,step=32,reach=(700,40),high=T+6,seed=5,seam=18,keep=30,spread=1.6,colour=1); Q=D-level(D,np.ones((H,W)),36,9); LL=level(C,(h<.02)&sky,160,24); w=np.clip((T+30-yy)/70,0,1)[...,None]; D=D*(1-w)+(LL+Q)*w
-    D=flat(D,np.where(~sky,h,0),ban=np.where(sky,1.,0),sx=60,sy=8,b=40,step=16,reach=(700,8),low=T+960,seed=9,keep=6,seam=13)
-    yb=T+205
-    for y in range(yb-5,yb+5): t=(y-yb+5)/10; m=(h[y]>.02)[:,None]; D[y]=np.where(m,D[yb-6]*(1-t)+D[yb+5]*t,D[y])
-    KEPT['high']=dict(O=D)
-
-
 def sea():
     """open sea all round, to turn over: the water of p98 without its ship, the sky of p143"""
     def join(*P,e=80):
@@ -522,20 +497,6 @@ def deck():
     KEPT['decklo']=dict(C=C,A=A,x=X0,y=Y0,pp=pp)
 
 
-def target():
-    """him, from behind, p114-1144, his wheels left out, and the hit with its smoke, p391-2646"""
-    b=load('p114-1144'); m=poly(b.shape,[(20+x,40+y) for x,y in [(30,368),(75,350),(270,292),(478,205),(530,185),(560,145),(600,135),(606,60),(614,28),(620,60),(622,140),(640,160),(655,180),(700,198),(905,285),(1135,352),(1175,370),(1160,385),(1130,368),(1110,392),(950,350),(938,335),(905,382),(846,396),(706,398),(690,440),(655,445),(625,480),(605,480),(595,452),(530,445),(520,405),(400,398),(300,385),(296,335),(262,340),(120,392),(70,368),(45,385)]])
-    f=lambda a:cv2.resize(a[60:530,40:1204],(194,78),interpolation=cv2.INTER_AREA); KEPT['bogey']=dict(C=f(b)*.8,A=f(m))
-    b=load('p391-2646')[330:876,370:520]; b=thin(b,strokes(b,np.ones(b.shape[:2]),7,3),3); H,W=b.shape[:2]; yy,xx=np.mgrid[0:H,0:W].astype(np.float32)
-    warm=np.clip((cv2.GaussianBlur(b[...,2]-b[...,0],(0,0),1.6)+4)/60,0,1)*poly(b.shape,[(50,84),(104,84),(114,108),(104,140),(88,150),(58,138),(46,112)],soft=4); dark=np.clip((78-cv2.GaussianBlur(b,(0,0),3).mean(2))/60,0,.55)*poly(b.shape,[(52,30),(100,30),(108,95),(50,95)],soft=9)       # the fire, and the soot over it
-    a=np.maximum(warm,dark); KEPT['boom']=dict(C=np.clip(b*[1.05,1.3,1.6],0,255)[10:170,20:140],A=a[10:170,20:140])
-    t=(xx-xx.min())/W; g=cv2.GaussianBlur(b,(0,0),2.5).mean(2); base=g[:,8:22].mean(1,keepdims=True)*(1-t)+g[:,118:134].mean(1,keepdims=True)*t; a=np.clip((g-base-3)/60,0,1)*poly(b.shape,[(66,150),(88,150),(90,540),(16,540)],soft=9); a=cv2.GaussianBlur(a,(1,41),sigmaX=.01,sigmaY=8)
-    a[:154]=0; KEPT['smoke']=dict(C=np.broadcast_to(np.float32([196,200,204]),b.shape).copy(),A=np.clip(a*1.5,0,1))
-
-
-SPRITES = {}
-
-
 def sheet(name, *pieces, q=90):
     """name, picture, transparency or None, where its left upper corner is, its size to a pixel of the photo; the same to have it at (default: as it is)"""
     rows, y, wide = [], 8, max(round(p[1].shape[1] * (p[6] / p[5] if len(p) > 6 else 1)) for p in pieces) + 16; at = []
@@ -569,7 +530,7 @@ def part(a, k, x0, y0, u, v):
 if __name__ == '__main__':
     import pymupdf
     GUIDE = pymupdf.open(sys.argv[1])
-    for f in (low, plain, run, mid, high, sea, ship, beside, wall, deck, target): f(); print(f.__name__, end=' ', flush=True)
+    for f in (low, plain, run, mid, sea, ship, beside, wall, deck): f(); print(f.__name__, end=' ', flush=True)
     print(); wide = (-895, 1060); K = KEPT
     a, x, y, p = part(K['sky'], 1.15, 811, 481, (-960, 1100), (-560, 20)); sky = ('sky', a, None, x, y, p, .05)       # so small that the WebP's blocks melt into each other
     a, x, y, p = part(K['low3']['O'], 1.15, 811, 481, wide, (-190, 985)); sheet('low', ('low', a, ramp(*a.shape[:2], up=34), x, y, p, .75), sky)
@@ -577,13 +538,11 @@ if __name__ == '__main__':
     a, x, y, p = part(K['run2']['O'], 1, 877, 516, (-877, 1043), (-190, 894)); hid = np.zeros(a.shape[:2], np.float32); hid[660:, 320:1580] = 1; hid = cv2.GaussianBlur(hid, (0, 0), 14); a = lay(a, cv2.GaussianBlur(a, (0, 0), 9), hid)
     over = np.clip((np.arange(a.shape[0])[:, None] - (K['run2']['line'][None, round(877 + x):][:, :a.shape[1]] - (516 + y) - 48)) / 42, 0, 1).astype(np.float32); sheet('run', ('run', a, over * over * (3 - 2 * over), x, y, p, .72))       # of its sky only what is between the trees
     k = K['mid']; a = k['O'][:900]; sheet('mid', ('mid', a, ramp(*a.shape[:2], up=16, down=70), k['x'], k['y'], 1, .66))
-    O = K['high']['O']; a, x, y, p = part(O, 1.55, 1010, 461, (-1420, 1420), (-130, 430)); b, X, Y, P = part(O, 1.55, 1010, 461, (-1420, 1420), (-720, -100)); c, U, V, _ = part(O, 1.55, 1010, 461, (-1420, 1420), (400, 1330))
-    sheet('high', ('high', a, ramp(*a.shape[:2], up=18, down=18), x, y, p), ('highSky', b, None, X, Y, P, .26), ('highLow', c, None, U, V, P, .42))
     O, h = K['sea']['O'], K['sea']['hy']; O = np.hstack([O, O[:, :11]]); a, x, y, p = part(O, 1.1, 0, h, (0, 9999), (-150, 345)); b, X, Y, P = part(O, 1.1, 0, h, (0, 9999), (-924, -118)); c, U, V, _ = part(O, 1.1, 0, h, (0, 9999), (310, 1243))
     sheet('sea', ('sea', a, ramp(*a.shape[:2], up=24, down=30), x, y, p, .77), ('seaSky', b, None, X, Y, P, .25), ('seaLow', c, None, U, V, P, .45))
     O = np.hstack([K['seaHi']['O'], K['seaHi']['O'][:, :11]]); a, x, y, p = part(O, 1.1, 0, 0, (0, 9999), (0, 915)); sheet('high-sea', ('seaHi', a, None, x, y, p, .4))
     k = K['ship']; q = lambda n, *to: (n, K[n]['C'], K[n]['A'], K[n]['x'], K[n]['y'], K[n]['pp'], *to)
-    sheet('ship', ('ship', k['C'], k['A'], -k['vx'], -k['vy'], 1, .8), q('beside'), q('isle'), q('wall', .72), ('bogey', K['bogey']['C'], K['bogey']['A'], -97, -46, 1), ('boom', K['boom']['C'], K['boom']['A'], -60, -102, 1), ('smoke', K['smoke']['C'], K['smoke']['A'], -78, -112, 1, .5))
+    sheet('ship', ('ship', k['C'], k['A'], -k['vx'], -k['vy'], 1, .8), q('beside'), q('isle'), q('wall', .72))
     sheet('deck', q('deckhi', .72), q('decklo', .62))
     f = HERE / 'hud.json'; s = f.read_text(); f.write_text(s[:s.index('"sprites"')] + '"sprites": {\n' + ',\n'.join(f'  "{n}": {json.dumps(e)}' for n, e in SPRITES.items()) + '\n }\n}\n')
     if '--look' in sys.argv:

@@ -127,7 +127,13 @@ export function shotAt(s, t) {
   const path = dir(s.hdg, s.climb), nose = dir(s.hdg, s.pitch), him = dir(s.brg, s.el + up), own = s.v * t, away = Math.max(0, 1 - t / (s.tof * .8));
   const h = s.hdg * RAD, c = Math.cos(s.bank * RAD), q = Math.sin(s.bank * RAD), x = s.off[0] * away, y = s.off[1] * away - (s.ejected ? Math.min(t, .8) * 13 : 0) * away, right = x * c + y * q, rise = y * c - x * q, ahead = s.off[2] * away;
   const o = [ahead * Math.cos(h) - right * Math.sin(h), ahead * Math.sin(h) + right * Math.cos(h), rise];
-  return o.map((v, i) => v + (path[i] * own + nose[i] * (d - own)) * (1 - e) + him[i] * d * e);
+  const w = clamp(t / s.tof, 0, 1) ** 2;
+  return o.map((v, i) => v + (path[i] * own + nose[i] * (d - own)) * (1 - e) + him[i] * d * e + (s.fix ? s.fix[i] * w : 0));
+}
+/* It was let go at a place on that line: higher, nearer or further to the side he is by then somewhere else, and it goes there. `fix` is how far that is from the end of the line */
+function homes(S, s, f) {
+  const b = f.brg * RAD, r = f.rng * FT, to = [r * Math.cos(b), r * Math.sin(b), f.alt - S.air.alt], v = (f.v || 0) * 1.688 * (s.tof - s.t), h = (f.hdg ?? s.brg) * RAD; s.fix = null;
+  const end = shotAt(s, s.tof); s.fix = [to[0] + v * Math.cos(h), to[1] + v * Math.sin(h), to[2]].map((p, i) => s.me[i] + p - end[i]);
 }
 
 export function fightTick(S, dt, real = dt) {
@@ -139,6 +145,7 @@ export function fightTick(S, dt, real = dt) {
     s.t += r;
     s.me[0] += v * Math.cos(h) * Math.cos(p); s.me[1] += v * Math.sin(h) * Math.cos(p); s.me[2] += v * Math.sin(p);
     const f = F.foes[s.foe];
+    if (f && s.hit && !s.at_me && s.t < s.tof) homes(S, s, f);
     if (f && s.hit && !s.at_me && s.t >= s.tof && f.gone === null) f.gone = 0;
   }
   for (const f of F.foes) if (f.gone !== null) f.gone += r;

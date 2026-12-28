@@ -153,11 +153,11 @@ const rowEdge = ([a, b, n, h]) => { const p = Math.hypot(b[0] - a[0], b[1] - a[1
 /* ============================================================
    THE UP-FRONT CONTROL      ufc, channels, odu({ id, view, name, deco, face, art })
    ============================================================ */
-export const UFC = { front: rect(1133, 209, 1413, 257), frontR: [[192, 141], [536, 137], [196, 203], [538, 200]], hud: rect(762, 778, 1010, 822) };
-export const CHANS = { front: [[[1025, 477], [1106, 477.5], [1025, 526.5], [1105.5, 527]], [[1425, 480], [1505.5, 480.5], [1424.5, 530.5], [1504, 531]]], frontR: [[[86, 471], [183, 469], [90, 533], [187, 530]], [[577, 462], [674, 459], [579, 519], [677, 516]]], hud: [rect(668, 1016, 743, 1058), rect(1026.5, 1012, 1100.5, 1053)], sill: [null, [[33, 320], [127, 300], [52, 392], [148, 366]]] };
+export const UFC = { front: rect(1133, 209, 1413, 257), frontR: [[192, 141], [536, 137], [196, 203], [538, 200]], hud: rect(762, 778, 1010, 822), fight: rect(863, 579, 1061, 614) };
+export const CHANS = { front: [[[1025, 477], [1106, 477.5], [1025, 526.5], [1105.5, 527]], [[1425, 480], [1505.5, 480.5], [1424.5, 530.5], [1504, 531]]], frontR: [[[86, 471], [183, 469], [90, 533], [187, 530]], [[577, 462], [674, 459], [579, 519], [677, 516]]], hud: [rect(668, 1016, 743, 1058), rect(1026.5, 1012, 1100.5, 1053)], fight: [rect(787, 770, 847, 806), rect(1075, 767.5, 1135, 803.5)], sill: [null, [[33, 320], [127, 300], [52, 392], [148, 366]]] };
 const W4 = (x, y, w = 125, h = 28) => rect(x, y, x + w, y + h);
-export const ODU = { front: [W4(736, 248.5), W4(735.5, 302.5), W4(736.5, 356.5), W4(570.5, 303.5, 121), W4(571, 356.5, 120)], hud: [null, W4(454.5, 766.5, 64, 25), W4(454.5, 815, 64, 25), W4(297.5, 766.5, 112, 25), W4(297.5, 815, 112, 25)] };
-const PANE = { front: 'rgb(16,17,17)', frontR: 'rgb(12,12,10)', hud: 'rgb(7,8,7)', sill: 'rgb(6,6,6)' };
+export const ODU = { front: [W4(736, 248.5), W4(735.5, 302.5), W4(736.5, 356.5), W4(570.5, 303.5, 121), W4(571, 356.5, 120)], hud: [null, W4(454.5, 766.5, 64, 25), W4(454.5, 815, 64, 25), W4(297.5, 766.5, 112, 25), W4(297.5, 815, 112, 25)], fight: [W4(622, 555, 48, 20), W4(622, 594, 48, 20), W4(622, 632.5, 48, 20), W4(502, 594, 90, 20), W4(502, 632.5, 90, 20)] };
+const PANE = { front: 'rgb(16,17,17)', frontR: 'rgb(12,12,10)', hud: 'rgb(7,8,7)', fight: 'rgb(6,7,6)', sill: 'rgb(6,6,6)' };
 const dim = (c, w, h, g, ink = PANE[g.view]) => { if (g.face || g.clean) return; c.fillStyle = ink; c.fillRect(0, 0, w, h); const s = c.createLinearGradient(0, 0, 0, h); s.addColorStop(0, 'rgba(0,0,0,.55)'); s.addColorStop(.3, 'rgba(0,0,0,0)'); c.fillStyle = s; c.fillRect(0, 0, w, h); };
 export const ufc = g => record(g, 'UP-FRONT CONTROL', UFC[g.view], {
   data: own.ufcPicture,
@@ -186,9 +186,11 @@ export const odu = g => { const q = ODU[g.view]; return record(g, 'OPTION DISPLA
 export const MPCD = {
   l: { front: { q: [[538.2, 518.9], [882.1, 517.8], [553.5, 848.2], [886.8, 849.7]], clip: [[540, 524.6], [885.2, 526.4], [889, 849], [550.4, 845]], rows: .92 }, frontR: { q: [[-296.3, 567.4], [129.1, 550.6], [-273.6, 969.1], [159.8, 951.6]], clip: [[0, 688], [71, 687], [79, 768], [148, 769], [161, 946.5], [0, 954.5]] },
     instr: { q: [[14.3, -94.5], [503.1, -94.9], [88.7, 368.3], [539.8, 365.2]], clip: [[0, 0], [400, 0], [401, 66], [408, 69], [527, 69], [543, 363.5], [86, 363.5], [28, 0]] }, hud: { q: [[270.6, 957.3], [601.8, 957.3], [270.6, 1279.8], [601.8, 1279.8]], clip: [[266.8, 963], [549, 961.5], [550.4, 1080], [270.2, 1080]] },
+    fight: { q: [[483, 758], [741, 757.5], [490.5, 1000], [745.5, 999]], clip: [[483.4, 758], [692.6, 758], [696, 891.5], [743.4, 891.5], [745.6, 996], [743, 999], [491, 1000]], rows: .92, rings: .93 },
     lfwd: { q: [[1896.5, -340.8], [2348.9, 2.4], [1641, 73.4], [2093.4, 416.7]], clip: [[1697, 0], [1920, 0], [1920, 293], [1639.5, 91.5]] } },
   r: { frontR: { q: [[863.3, 539], [1288.5, 527.1], [882, 941.3], [1275.1, 925.2]], clip: [[868.5, 543.5], [1282.5, 533.5], [1286, 925.5], [877.5, 934]] }, front: { q: [[1486.6, 541.7], [1840, 547.5], [1468.7, 875.6], [1809.8, 880.8]], clip: [[1596.5, 548], [1845, 550.5], [1819.5, 878], [1468.5, 875], [1473, 721], [1514, 721], [1514, 733], [1584.5, 733]], rows: .92, rings: .93 },
     instr: { q: [[1333.6, -75.5], [1836.6, -74], [1317.4, 385.5], [1758.7, 383.8]], clip: [[1391, 0], [1823, 0], [1791, 380], [1313, 377.5], [1325.5, 179], [1384.5, 178.5], [1385.5, 165], [1388, 78]] }, hud: { q: [[1172, 961], [1480, 960], [1174, 1231], [1478, 1230]], clip: [[1192, 965], [1475, 965], [1473, 1080], [1192, 1080]] },
+    fight: { q: [[1187, 764], [1436.5, 763.5], [1181, 1001.5], [1429, 999.5]], clip: [[1210.8, 763.6], [1436.6, 763.6], [1429.6, 996], [1426, 999.5], [1181, 1002], [1180.4, 943.6], [1208.4, 943.6]], rows: .92, rings: .93 },
     sill: { q: [[93.3, 272.3], [581.1, 113.8], [257.3, 702.8], [673.5, 512]], clip: [[249, 226], [596, 122], [684, 513.5], [249, 686], [218.5, 606], [262, 594], [349, 562]] } },
 };
 const COL = [73.7, 136.7, 200.5, 264, 328], ROW = [67, 131.5, 197, 263, 329], MID = [204, 199];
@@ -270,7 +272,7 @@ function sheetOf(sea) {
   return v;
 }
 /* the chart as bright as that photo is, and the letters over it: their ink, that of the dots, and what is dark round them */
-const OVER = { front: ['rgba(12,14,14,.13)', '#36b424', '#b2f440', 'rgba(8,50,10,.75)'], hud: ['rgba(8,16,24,.33)', '#a4e858', '#c8f866', 'rgba(20,60,10,.45)'], frontR: ['rgba(8,22,20,.2)', '#c6f046', '#d4fa50', 'rgba(50,80,10,.4)'], instr: ['rgba(8,22,20,.2)', '#c8f448', '#d4fa50', 'rgba(50,80,10,.4)'], lfwd: ['rgba(34,16,8,.28)', '#7fe45c', '#a4f07e', 'rgba(14,50,10,.6)'], sill: ['rgba(10,16,18,.5)', '#a4d84a', '#b4ea50', 'rgba(20,50,10,.5)'] };
+const OVER = { front: ['rgba(12,14,14,.13)', '#36b424', '#b2f440', 'rgba(8,50,10,.75)'], fight: ['rgba(8,14,18,.2)', '#54c42c', '#c0f450', 'rgba(14,50,10,.6)'], hud: ['rgba(8,16,24,.33)', '#a4e858', '#c8f866', 'rgba(20,60,10,.45)'], frontR: ['rgba(8,22,20,.2)', '#c6f046', '#d4fa50', 'rgba(50,80,10,.4)'], instr: ['rgba(8,22,20,.2)', '#c8f448', '#d4fa50', 'rgba(50,80,10,.4)'], lfwd: ['rgba(34,16,8,.28)', '#7fe45c', '#a4f07e', 'rgba(14,50,10,.6)'], sill: ['rgba(10,16,18,.5)', '#a4d84a', '#b4ea50', 'rgba(20,50,10,.5)'] };
 function chart(c, d, view) {
   const v = sheetOf(d.sea), turn = d.p === 'ehsd' ? d.hdg : 0;
   c.fillStyle = d.sea ? 'rgb(186,196,209)' : 'rgb(204,190,130)'; c.fillRect(-20, -20, 480, 440);
@@ -294,14 +296,35 @@ const PAGES = {
     L('HOV 1', 347.6, 162.4); [['IGV', d.igv, '\u00b0'], ['COMP RPM', d.comp, '%'], ['FAN RPM', d.fan, '%'], ['JPT', d.jpt, '\u00b0C'], ['COR COMP', d.comp, '%'], ['COR FAN', d.fan, '%'], ['FUEL WT', d.fuel, '']].forEach(([a, b, u], i) => { const y = 160 + i * 14.1; L(a, 181.2, y); R(b + u, u === '\u00b0C' ? 327.7 : u ? 317.8 : 313.4, y + 1); });
     R('0%', 383.8, 190.7); R('0\u00b0C', 389.7, 205.2); R('0', 377, 246); words(c, 'ACCELERATION', 200.5, 273.3, BODY); [['RPM', '35-60%', '60-105%'], ['TIME', '2.9SEC', '2.3SEC']].forEach((r, i) => { R(r[0], 92.2, 286 + i * 14.8); L(r[1], 138.7, 286.8 + i * 14.6); words(c, r[2], 239.7, 287.7 + i * 14.2, BODY); });
   },
+  /* EW, the radar warning: circles, column of words and symbols off pages 396 to 398. Only a jet under way has a clock where the others have MENU */
   ew(c, d) {
-    top(c, ['82L', '82H', 'LMAV', '', 'GUN']); foot(c, ['', '', 'MENU', '', '']); side(c, 391, ['OFST', 'PRI', 'LIM', 'BIT', '=ECM'], d);
+    top(c, d.time ? ['', '', '', '', 'GUN'] : ['82L', '82H', 'LMAV', '', 'GUN']); foot(c, ['', '', d.time ? '' : 'MENU', '', '']); if (d.time) words(c, d.time, 200, 385); side(c, 391, ['OFST', 'PRI', 'LIM', 'BIT', ''], d);
     words(c, 'EXP', 50, 37, { ...LOUD, p: 11 }); words(c, d.exp, 50, 55.4, { ...LOUD, p: 11 }); words(c, 'RWR', 358.3, 39, { ...LOUD, p: 11 });
-    [['CHF', 55.2], ['60', 68.4], ['S', 81.7], ['FLR', 118], ['120', 131], ['S', 144.2]].forEach(([s, y]) => words(c, s, 12.9, y)); side(c, 10, ['', '', '', 'PROG', ''], d); if (d.ecm) { words(c, 'ASPJ', 14.6, 314.6); words(c, 'ALT', 14.6, 328.3); }
+    [['CHF', 55.2], [d.chf, 68.4], [d.how, 81.7], ['FLR', 118], [d.flr, 131], ['S', 144.2]].forEach(([s, y]) => words(c, s, 12.9, y)); side(c, 10, ['', '', '', 'PROG', ''], d); if (d.ecm) { words(c, 'ASPJ', 14.6, 314.6); words(c, 'ALT', 14.6, 328.3); }
     if (!d.rwr) return words(c, 'OFF', 201, 200, LOUD);
-    const r = d.rings || 1; c.lineWidth = 2; for (const R of [30, 100, 130, 170]) ring(c, 201, 200, R * r);
-    for (let a = 0; a < 360; a += 30) { const s = Math.sin(a * RAD) * r, k = -Math.cos(a * RAD) * r; line(c, [201 + s * 170, 200 + k * 170], [201 + s * 150, 200 + k * 150]); }
+    const r = d.rings || 1; c.lineWidth = 2; for (const R of [25.5, 71.5, 119, 170]) ring(c, 201, 200, R * r);
+    for (let a = 0; a < 360; a += 30) { const s = Math.sin(a * RAD) * r, k = -Math.cos(a * RAD) * r; line(c, [201 + s * 170, 200 + k * 170], [201 + s * 146, 200 + k * 146]); }
     words(c, 'N', 191, 190.2, { ...LOUD, h: 13.4 });
+    for (const t of d.seen || []) { const X = 201 + Math.sin(t.a * RAD) * t.r * r, Y = 200 - Math.cos(t.a * RAD) * t.r * r; words(c, t.code, X, Y, { ...LOUD, h: 14.6, w: 8, p: 10 }); c.lineWidth = 1.8; if (t.air) line(c, [X - 8, Y - 12.5], [X, Y - 18.5], [X + 8, Y - 12.5]); }      // the hat: it flies
+  },
+  /* PROG, the dispensers (page 402): what is in the three pairs of them, and what one press lets go */
+  prog(c, d) {
+    const P = { ...BODY, align: 'left' }, R = { ...BODY, align: 'right' }, put = (s, x, y) => words(c, s, x, y, P), num = (s, x, y) => words(c, s, x, y, R);
+    top(c, ['=ALL', d.pick === 'chf' ? '=CHF' : 'CHF', 'FLR', '', '']); side(c, 11, ['', '', '', '=PROG', ''], d);
+    [[100, 60], [260, 60], [180, 138]].forEach(([x, y], i) => { put('CHF', x, y); num(i < 2 ? d.chf[i] : 0, x + 49, y); put('FLR', x, y + 15.6); num(d.flr[i], x + 49, y + 15.6); });
+    put('CHF', 104, 236); [['BQTY', 0, 115, 251], ['BINT', 1, 259, 251], ['SQTY', 2, 115, 266.6], ['SINT', 3, 259, 266.6]].forEach(([k, i, x, y]) => { put(k, x, y); num(d.p4[i], x + (x < 200 ? 73 : 85), y); });
+    put('FLR', 104, 314); put('QTY', 115, 329.6); num(1, 188, 329.6); put('INT', 259, 329.6); num(1, 344, 329.6);
+  },
+  /* STRS, the stores (page 389): what hangs where, seen from behind, the rounds in the gun pod, and a little triangle beside the missile that goes next */
+  strs(c, d) {
+    top(c, ['', '', '', '', d.sel === 'gun' ? '=GUN' : 'GUN']); side(c, 11, ['', 'WRD', '', 'COOL', ''], d); side(c, 391, ['SITE', '', '', '', 'EW'], d); foot(c, ['TONE', '', d.time, '', 'POS/INS']);
+    words(c, d.arm, 52.4, 62.5, { ...LOUD, p: 10.4 }); words(c, d.gun, 201, 93, { ...LOUD, w: 7.4, h: 11.4, p: 9 });
+    c.lineWidth = 1.7; line(c, [150, 129.7], [174, 106.3], [173.3, 84.8], [228.9, 84.8], [229.1, 106.3], [252, 129.7]); for (const [x, y, X, Y] of [[128.7, 152.4, 107.2, 174.4], [86.1, 196.4, 63.4, 219.6]]) for (const f of [u => u, u => 402.4 - u]) line(c, [f(x), y], [f(X), Y]);
+    for (const [n, x, y] of [['1', 57.3, 217.7], ['2', 102, 174.4], ['6', 300.4, 174.4], ['7', 345.4, 217.7]]) {
+      if (!d.on.includes(n)) continue; words(c, '9M', x, y + 67.5, { ...BODY, w: 6.4 }); c.lineWidth = 1.6; line(c, [x - 6, y + 56.5], [x - 3.6, y + 50], [x - 3.7, y + 7], [x, y], [x + 3.7, y + 7], [x + 3.6, y + 50], [x + 6, y + 56.5]);
+      if (n === d.next) line(c, [x - 17, y - 8], [x - 4, y - 8], [x - 10.5, y + 4], [x - 17, y - 8]);
+    }
+    words(c, 'GPS EHPE 21FT', 201.5, 241.8, { ...BODY, w: 6.4, h: 11, p: 8.8 }); words(c, 'GPS EVPE 21FT', 201.5, 257.6, { ...BODY, w: 6.4, h: 11, p: 8.8 });
   },
   ehsd(c, d, ink, dot) {
     side(c, 11, d.map ? ['TCN', 'AWLS', 'MAPM', 'DATA', 'DESG'] : ['TCN', 'AWLS', '', 'DATA', ''], d); side(c, 391, d.map ? ['=WYPT', '', '', 'WO/S', 'EW'] : ['=WYPT', '', '', '', 'EW'], d); top(c, ['', '', '', '', 'ROUTE']); foot(c, d.map ? ['SCL', 'MKO', '', '', d.gps ? 'POS/GPS' : 'POS/INS'] : ['SCL', 'MKO', 'MENU', '', 'DGD/']);
@@ -331,9 +354,9 @@ const PAGES = {
 };
 PAGES.vl = PAGES.vto = PAGES.sto = PAGES.vrest;
 /* the letters of a dark page: yellow-green in the shade and a deeper green in the sun */
-const INK = { front: '#4fd83a', frontR: '#b9e86c', instr: '#cdf582', sill: '#96c854', hud: '#a4f04a', lfwd: '#86e08a' };
+const INK = { front: '#4fd83a', frontR: '#b9e86c', instr: '#cdf582', sill: '#96c854', hud: '#a4f04a', fight: '#6cd83c', lfwd: '#86e08a' };
 /* the dark glass: its middle, and the blue it has towards the sides */
-const DARK = { front: ['rgb(4,5,6)', '9,10,24'], frontR: ['rgb(11,11,11)', '20,21,30'], instr: ['rgb(13,13,15)', '22,23,30'], sill: ['rgb(6,6,7)', '11,12,18'], hud: ['rgb(5,6,8)', '11,13,20'], lfwd: ['rgb(9,9,10)', '18,20,28'] };
+const DARK = { front: ['rgb(4,5,6)', '9,10,24'], frontR: ['rgb(11,11,11)', '20,21,30'], instr: ['rgb(13,13,15)', '22,23,30'], sill: ['rgb(6,6,7)', '11,12,18'], hud: ['rgb(5,6,8)', '11,13,20'], fight: ['rgb(3,4,6)', '9,10,22'], lfwd: ['rgb(9,9,10)', '18,20,28'] };
 function glassOf(c, view) {
   c.fillStyle = DARK[view][0]; c.fillRect(-20, -20, 480, 440);
   for (const [x, y, X, Y, a] of [[0, 0, 60, 0, .7], [400, 0, 330, 0, .8], [0, 0, 0, 46, .6]]) { const s = c.createLinearGradient(x, y, X, Y); s.addColorStop(0, `rgba(${DARK[view][1]},${a})`); s.addColorStop(1, `rgba(${DARK[view][1]},0)`); c.fillStyle = s; c.fillRect(-20, -20, 480, 440); }
@@ -371,6 +394,7 @@ export const ENG = {
     /* the sun fills this panel with blue; without power it is as gray as in the other photos, and has to be printed again */
     dead: [[1681, 245], [1715, 244.4], [1748, 246.6], [1776, 253.8], [1799, 265], [1817, 277.6], [1833.4, 291], [1849.4, 307], [1863, 324], [1867, 337], [1862.4, 350], [1847.4, 381], [1830, 411.4], [1824, 417.4], [1815, 420], [1605.4, 420], [1607, 380], [1609.4, 330], [1611.6, 273], [1681, 272.6]] },
   hud: { q: [[1219.7, 706.2], [1474.6, 706.6], [1210.9, 852], [1484.1, 860.9]], glass: 'rgb(13,13,15)', dial: 'rgb(12,13,15)', hub: 'rgb(8,8,9)', ink: '#a9a9a4', was: 11, clip: [[1246, 768], [1345, 757], [1500, 757], [1500, 860], [1246, 860]] },
+  fight: { q: [[1232.0, 550.1], [1442.4, 552.2], [1226.5, 672.3], [1440.4, 676.2]], glass: 'rgb(9,9,10)', dial: 'rgb(20,21,30)', hub: 'rgb(15,16,27)', ink: '#c2c2bc', clip: [[1254, 557], [1440, 557], [1440, 672], [1213, 672], [1213, 624], [1254, 622]] },
 };
 /* its printing, for where it has to be done again: a word, its middle, how high, and the dimmer ones */
 const LEGEND = [['DUCT', 972.5, 201.7, 11.4], ['PSI', 1008, 202.2, 8, 1], ['RPM', 1081, 198.7, 11.4], ['%', 1109.5, 199.5, 8, 1], ['FF', 970.4, 261.6, 11.4], ['PPM', 1001.4, 262.4, 8, 1], ['JPT', 1088.7, 258.3, 11.4], ['C', 1117, 259, 8, 1], ['STAB', 986.6, 326, 11.4], ['FLOW', 1043.4, 328, 8.6], ['LB', 1113.4, 323.8, 8, 1], ['NOZ', 1160, 262.6, 11.4], ['DEG', 1214, 253, 11.4],
@@ -430,12 +454,14 @@ export const WARNS = {
   front: { master: [[1576, 183], [1681, 188], [1570, 264], [1672, 267]], rows: rowsOf(11, [[1553, 285], [1604, 286], [1552, 314], [1602, 315]], [[1525, 702], [1583, 703], [1523, 729], [1582, 730]]) },
   frontR: { master: [[722, 103], [841, 101], [726, 200], [845, 198]], rows: rowsOf(11, [[726, 220], [789, 219], [727, 256], [790, 255]], [[741, 721], [800, 720], [742, 754], [801, 752]]) },
   hud: { master: rect(1144.5, 757, 1242, 827), rows: rowsOf(11, rect(1136, 836, 1186, 857), rect(1137, 1093, 1188, 1113)).slice(0, 10) },
+  fight: { master: rect(1175.5, 562, 1245, 617), rows: rowsOf(11, [[1166, 626], [1207, 625], [1166, 647], [1207, 646.5]], [[1161.5, 922.5], [1204, 921.5], [1159.5, 943], [1203, 942]]) },
   instr: { rows: [null, null, null, null, null, null, null, null, [[1303, 14], [1381, 13], [1302, 51], [1380, 50]], [[1302, 77], [1381, 76], [1301, 111], [1380, 110]], [[1300, 133], [1380, 132], [1299, 170], [1380, 169]]] },
   sill: { rows: rowsOf(11, tilted(141, 77, 40, 17, -14), tilted(304, 571, 38, 16, -15)) },
 };
 export const CAUTS = {
   front: { master: rect(873, 197, 974, 263), fuel: [rect(902, 324, 933.5, 392), rect(946.5, 324, 978, 392)], rows: rowsOf(6, rect(901.5, 406.5, 957.5, 434), rect(901.5, 614, 957.5, 641)) },
   hud: { master: rect(523, 772, 623, 829), fuel: [rect(556, 876, 587, 933), rect(599.5, 876, 631, 933)], rows: rowsOf(4, rect(557, 949, 613, 973), rect(557, 1058, 613, 1082)) },
+  fight: { master: rect(674, 567, 747, 617), fuel: [rect(701, 662, 723, 707), rect(735, 661.5, 758, 707)], rows: rowsOf(6, rect(702, 717.5, 741, 738), rect(704, 866.5, 745, 887)) },
   instr: { rows: [null, null, null, null, null, [[406, 14], [493, 14], [408, 55], [493, 55]]] },
 };
 const bits = (S, l) => l.map(([k]) => k && S.caution[k] ? 1 : 0).join('');
@@ -460,7 +486,7 @@ export const cautPanel = g => { const s = PANELS[g.view], m = homography(s.q, 40
     draw(c, d, A) { if (g.face) A.face(g.face); cells.forEach(x => { const on = d.on[x.i] === '1', cut = x.w && g.art && g.art.sprites && g.art.sprites['l' + x.i]; if (cut) return on && A.put('l' + x.i); if (on || g.view === 'caut' && x.w && !g.face) lamp(c, x.q, 80, 30, x.w, on, { size: 11.5, glass: 'rgb(13,14,13)', most: 66, clean: g.face }); }); },      // elsewhere they are dark in the photo already
     read: own.panelSays,
   }); };
-export const MODES = { front: [rect(420.5, 528, 461, 551), rect(377, 630.5, 419, 653.5), rect(427, 630.5, 473.5, 653.5)], hud: [rect(151, 973, 191, 997), null, null] };
+export const MODES = { front: [rect(420.5, 528, 461, 551), rect(377, 630.5, 419, 653.5), rect(427, 630.5, 473.5, 653.5)], hud: [rect(151, 973, 191, 997), null, null], fight: [rect(388, 766.5, 420, 782), rect(357, 843.5, 387, 859), rect(395, 843.5, 426, 859)] };
 export const modeLts = g => { const q = MODES[g.view]; return record(g, 'MASTER MODE LIGHTS', q.filter(Boolean).flat(), {
   data: S => ({ m: S.power ? { nav: 1, vstol: 2 }[S.mode] || 0 : 0, in: g.view === 'hud' ? 0 : pushed(q[1]) ? 1 : pushed(q[2]) ? 2 : 0 }),
   draw(c, d, A) {
@@ -476,6 +502,17 @@ export const smallLt = g => { const q = [[1165.5, 374], [1184.5, 377.5], [1161.7
   data: S => ({ on: S.caution.stoLt ? 1 : 0 }),
   draw(c, d, A) { if (g.face) A.face(g.face); if (d.on) lay(c, q, 20, 25, k => { k.shadowColor = LIT[1]; k.shadowBlur = 3; k.strokeStyle = '#9dffb0'; ['S', 'T', 'O'].forEach((t, i) => print(k, t, 10, 5 + i * 7.5, { w: 4, h: 5.6, thick: 1 })); }); },
   read: S => S.caution.stoLt ? 'STO' : 'dark',
+}); };
+
+/* The four threat lights at the right end of the glareshield (44 and 396): letters one under the other along the slope, and the glass stays black */
+const THREAT = {
+  frontR: [[[1295.2, 250.9], [1315, 241.4], [1310.9, 278.1], [1331.8, 266.6]], [[1314, 285.5], [1333.9, 273.9], [1332.9, 311.7], [1351.8, 300.1]], [[1333.9, 319], [1354.9, 307.5], [1353.9, 347.3], [1371.7, 336.8]], [[1356, 354.7], [1374.8, 343.1], [1374.8, 383], [1395.8, 371.4]]],
+  fight: [[[1471.4, 610.7], [1483.6, 604.3], [1482.1, 628.6], [1494.3, 621.4]], [[1485.7, 632.1], [1497.1, 625.7], [1497.1, 651.4], [1508.6, 645]], [[1500, 655], [1511.4, 648.6], [1512.1, 674.3], [1522.9, 669.3]], [[1515, 678.6], [1526.4, 672.1], [1526.4, 701.4], [1541.4, 693.6]]],
+};
+export const threatLts = g => { const s = THREAT[g.view]; return record(g, 'THREAT LIGHTS', s.flat(), {
+  data: own.threatPicture,
+  draw(c, d) { if (!d.ai) return; lay(c, s[2], 20, 30, k => { k.fillStyle = 'rgba(40,90,50,.22)'; k.fillRect(1, 1, 18, 28); k.shadowColor = 'rgba(60,230,110,.95)'; k.shadowBlur = 5; k.strokeStyle = '#d2ffdc'; [...'AI'].forEach((t, i) => print(k, t, 10, 9 + i * 12, { w: 8.4, h: 9.6, thick: 1.9 })); }); },
+  read: own.threatLtSays,
 }); };
 
 /* ============================================================
@@ -560,7 +597,7 @@ export const HUD = { x: 877, nose: 41, deg: 32, top: 146, glass: [[738, 86], [10
 /* where the nose is in the glass, and with it the horizon: 60 lower in the air, but for VSTOL, or it would be over the edge at a small pitch */
 export const noseAt = d => HUD.nose + (d.mode === 'vstol' || !d.up ? 0 : 60);
 function symbols(c, d) {
-  const { x, deg, top: T } = HUD, nose = noseAt(d), lie = e => nose + (d.pitch - e) * deg, big = { w: 10.4, h: 16.4, p: 13.2, thick: 1.8 }, N = (s, X, Y, o = {}) => words(c, s, X, Y, { ...big, ...o }), R = { align: 'right' }, L = { align: 'left' };
+  const { x, deg, top: T } = HUD, nose = d.nose ?? noseAt(d), lie = e => nose + (d.pitch - e) * deg, big = { w: 10.4, h: 16.4, p: 13.2, thick: 1.8 }, N = (s, X, Y, o = {}) => words(c, s, X, Y, { ...big, ...o }), R = { align: 'right' }, L = { align: 'left' };
   /* speed, heading, height */
   N(d.ias, 738, T, { ...R, w: 12, h: 20, p: 15.6 }); if (d.box) c.strokeRect(692, T - 14, 60, 28);
   const hi = Math.floor(d.alt / 1000); if (hi && d.alt >= 1000) { N(hi, 1040, T, { ...R, w: 13, h: 21, p: 16.5 }); N(String(Math.round(d.alt % 1000)).padStart(3, '0'), 1055, T + 2.6, { ...L, w: 9.4, h: 15, p: 11.6 }); } else N(d.alt, 1086, T, { ...R, w: 12, h: 20, p: 15.6 });
@@ -604,20 +641,77 @@ function symbols(c, d) {
     const py = lie(own.CARETS - own.HAT); if (py > T + 24) { line(c, [x - 52, py - 8], [x - 38, py], [x - 52, py + 8]); line(c, [x + 52, py - 8], [x + 38, py], [x + 52, py + 8]); }
     return;
   }
-  row('M', d.mach, 271); row('G', d.g, 298); if (d.mode === 'nav') row('S', d.gs, 325); N(d.mode === 'aa' ? String(Math.round(d.hdg) % 360).padStart(3, '0') : String(d.th).padStart(3, '0') + 'T', 1068, 383);
-  if (d.mode !== 'aa') return;
-  N(d.left + ' 9M U', 1080, 330); if (d.shot) return;
-  const cx = x, sy = nose + 3 * deg + 20, dash = on => c.setLineDash(on ? [11, 8] : []);
-  c.lineWidth = 2.2; if (d.wpn === 'seam' && !d.lock) { dash(1); ring(c, cx, sy, 2.2 * deg); }
-  if (d.cool) { dash(!d.lock); ring(c, cx + d.sx * deg, sy - d.sy * deg, d.lock ? 27 : 26); } dash(0);
+  row('M', d.mach, 271); row('G', d.g, 298); if (d.mode === 'nav') row('S', d.gs, 325); N(String(d.th).padStart(3, '0') + 'T', 1068, 383);
 }
-export const hud = g => record(g, 'HUD', HUD.glass, {
+/* ---------------- the HUD as a pilot has it in flight ----------------
+   Everything at its place and in its size, read off the photo of the view `fight` (page 167) and pages 166, 387 to 390 and 397, in the pixels of that photo: 26 are a degree. It is drawn
+   about where the nose of the jet points, and what is out there is painted about the same pixel (`cam` of outside.js), so a mark on him is on him. In the picture `hud` it is the same, larger. */
+export const FLY = { x: 961, y: 104, deg: 26 };
+export const CAM = { fight: FLY, hud: { x: HUD.x, y: 190, deg: HUD.deg } };
+const EDGE = { fight: [[734.5, 109], [846, 27], [1071.5, 27], [1184, 109], [1181, 134], [1162, 180], [1148, 400], [1141, 490.5], [779, 490.5], [768, 340], [764, 240], [739, 134]], hud: [[569, 228], [746, 115], [1023, 117.5], [1197, 232], [1190, 300], [1124, 350], [1110, 624], [660, 624], [641, 350], [572, 300]] };
+const SMALL = { w: 8.2, h: 11.5, p: 10.2, thick: 1.35 }, TALL = { w: 9.8, h: 15.6, p: 11.8, thick: 1.4 };
+const at = p => [FLY.x + p.x * FLY.deg, FLY.y - p.y * FLY.deg];
+/* a circle of twelve dashes, `on` degrees each, with a gap at the top */
+const dashed = (c, x, y, r, on = 20, n = 12) => { for (let i = 0; i < n; i++) { const m = (i + .5) * 360 / n - 90; c.beginPath(); c.arc(x, y, r, (m - on / 2) * RAD, (m + on / 2) * RAD); c.stroke(); } };
+/* The marks for shooting: plain functions of where, in degrees of the nose, right and up.
+     seekerMark(c, { x, y, lock })            where the head of the Sidewinder looks: broken, and whole when it sees something (390)
+     seamRing(c)                              the circle it goes round in, SEAM only
+     gunCross(c), pipperMark(c, { x, y, short, tail })    `tail` is where rounds of two seconds ago are: the thin line down from the pipper (387)
+     lollipop(c, { a, code, stem })           a radar on the glass, `a` degrees right of the nose, seen from above. stem: 'short', 'long', 'lock' with an arrow; dashed for 'lethal' (397) */
+export const seamRing = c => { c.lineWidth = 1.45; dashed(c, ...at({ x: 0, y: own.BORE }), own.RING * FLY.deg); };
+export const seekerMark = (c, { x, y, lock }) => { const [X, Y] = at({ x, y }), r = own.SEEKER * FLY.deg; c.lineWidth = 1.45; if (lock) ring(c, X, Y, r); else dashed(c, X, Y, r, 21); };
+export const gunCross = c => { const [X, Y] = at({ x: 0, y: own.BORE }); c.lineWidth = 1.4; line(c, [X - 19, Y], [X + 19, Y]); line(c, [X, Y - 19.3], [X, Y + 19.3]); };
+export function pipperMark(c, { x, y, short, tail }) {
+  const [X, Y] = at({ x, y }), r = short ? 16.8 : 9.2; c.lineWidth = 1.4; if (short) ring(c, X, Y, r); else dashed(c, X, Y, r, 32, 8);
+  line(c, [X - r - 14, Y], [X - r, Y]); line(c, [X + r, Y], [X + r + 14, Y]); spot(c, X, Y, 1.1); if (tail) { c.lineWidth = 1.1; line(c, [X, Y], at(tail)); }
+}
+export function lollipop(c, { a, code, stem = 'short' }) {
+  const s = Math.sin(a * RAD), k = -Math.cos(a * RAD), P = r => [FLY.x + s * r, FLY.y + 190 + k * r], end = stem === 'short' ? 144 : 90; words(c, code, ...P(182), { ...SMALL, p: 9.2 }); c.lineWidth = 1.3; ring(c, ...P(182), 13.6);
+  if (stem === 'lethal') c.setLineDash([7, 5]); line(c, P(168), P(end)); c.setLineDash([]); if (stem === 'lock') { const [X, Y] = P(end), t = Math.atan2(-k, -s); for (const q of [-.6, .6]) line(c, [X, Y], [X + 15 * Math.cos(t + q), Y + 15 * Math.sin(t + q)]); }
+}
+function flying(c, d) {
+  const { x, y, deg } = FLY, R = { align: 'right' }, N = (s, X, Y, o = {}) => words(c, s, X, Y, { ...SMALL, ...o }), B = (s, X, Y, o = {}) => words(c, s, X, Y, { ...TALL, ...o }), aa = d.mode === 'aa';
+  /* heading: the figure alone for the weapons, a tape on the way. Then speed, and both heights */
+  const three = String(Math.round(d.hdg) % 360).padStart(3, '0');
+  if (aa) B(three, x, 66);
+  else {
+    c.lineWidth = 1.35;
+    for (let h = Math.ceil((d.hdg - 12.4) / 5) * 5; h <= d.hdg + 12.4; h += 5) { const X = x + (h - d.hdg) * 6.4, ten = h % 10 === 0; line(c, [X, ten ? 67.5 : 70], [X, ten ? 80 : 76.5]); if (ten) N(String((Math.round(h / 10) + 36) % 36).padStart(2, '0'), X, 59); }
+    line(c, [x - 6, 92.5], [x, 81.5], [x + 6, 92.5]);
+  }
+  B(d.ias, 876.4, 114, R); const k = Math.floor(d.baro / 1000), big = { w: 10.6, h: 15.8, p: 12.6 }; if (k) { B(k, 1060.5, 114, { ...big, ...R }); words(c, String(d.baro % 1000).padStart(3, '0'), 1087.2, 114, { ...SMALL, w: 6.5, p: 8, ...R }); } else B(d.baro, 1086, 114, R);
+  N(d.low < 5000 ? 'R' : 'D', d.low < 10000 ? 1037 : 1031, 133.7); N(d.low, 1087, 133.7, R);
+  /* where you are going: under the nose, as you sit, and on the line of the horizon when you fly level, however you bank. The ladder turns about it: rungs that slope to the horizon, whole above it and broken under it */
+  const way = y + (d.pitch - d.vv) / Math.max(.3, Math.cos(d.bank * RAD)) * deg;
+  c.save(); c.beginPath(); c.rect(700, 44, 520, 452); c.clip(); c.translate(x, way); c.rotate(-d.bank * RAD); c.translate(0, d.vv * deg);
+  for (let e = Math.ceil((d.pitch - 22) / 5) * 5; e <= d.pitch + 12; e += 5) {
+    const Y = -e * deg, n = Math.abs(e), up = e > 0, t = up ? 11 : -10, out = Y - (up ? 1 : -1) * n * .36; if (n > 90) continue; c.lineWidth = e ? 1.35 : 1.6;
+    if (!e) { for (const f of [-1, 1]) line(c, [f * 79, 0], [f * 25, 0], [f * 25, 6.6]); continue; }
+    for (const f of [-1, 1]) { if (up) line(c, [f * 25, Y], [f * 62, out]); else for (let i = 0; i < 4; i++) line(c, [f * (25 + i * 9.6), Y + (out - Y) * i * .26], [f * (31.5 + i * 9.6), Y + (out - Y) * (i * .26 + .17)]); line(c, [f * 62, out], [f * 62, out + t]); N(n, f * (n > 9 ? 73.5 : 69), out + t * .56, { w: 6.6, h: 10, p: 8.4 }); }
+  }
+  c.restore();
+  const Y = Math.max(50, Math.min(478, way)); c.lineWidth = 1.5; if (d.turn) line(c, [x + 4, Y - 7], [x + 4, Y - 16.5]); ring(c, x, Y, 5.3); line(c, [x - 21.5, Y], [x - 5.3, Y]); line(c, [x + 5.3, Y], [x + 21.5, Y]); line(c, [x, Y - 5.3], [x, Y - 16.5]);
+  /* the block at the left, and what stands at the right */
+  c.lineWidth = 1.4; c.beginPath(); c.moveTo(841, 293.4); c.bezierCurveTo(834, 299, 820.5, 309, 820.5, 298.6); c.bezierCurveTo(820.5, 288, 834, 298, 841, 303.6); c.stroke();
+  N(d.aoa, 876.8, 298.6, R); N('M', 829.3, 317.6); N(d.mach, 877, 317.6, R); N('G', 829.6, 336.4); N(d.g, 877.2, 336.4, R); if (!aa) { N('S', 829.6, 355.6); N(d.gs, 877.4, 355.6, R); }
+  N(d.bull, 881, 374.4, R); N('MAX G', 790.6, 411.8, { align: 'left', p: 10.4 }); N(d.maxG, 877, 411.8, R); N(three, 1072.6, 430);
+  if (!aa) { N(d.fpm + ' FPM', 1118, 317.6, R); N(d.wpt + ' WYPT W 1', 1149.5, 336.4, { ...R, p: 9.3 }); N(d.clock, 1131.6, 374.4, R); return; }
+  if (d.wpn === 'gun') { N(d.left + ' GUN', 1119, 298.6, R); gunCross(c); if (d.pipper) pipperMark(c, { ...d.pipper, short: d.short, tail: d.tail }); return; }
+  N(d.left + ' 9M U', 1119.6, 298.6, R); if (d.sees && !d.lock && d.wpn === 'seam') seamRing(c); if (d.sees) seekerMark(c, { ...d.sees, lock: d.lock });
+}
+const GLOW = 'rgba(82,240,140,.86)';
+function onGlass(c, d, view) {
+  const g = CAM[view], k = g.deg / FLY.deg;
+  c.save(); path(c, EDGE[view]); c.clip(); c.translate(g.x, g.y); c.scale(k, k); c.translate(-FLY.x, -FLY.y); c.strokeStyle = c.fillStyle = GLOW; c.shadowColor = 'rgba(0,40,26,.4)'; c.shadowBlur = 1.6; flying(c, d); (d.radars || []).forEach(r => lollipop(c, r)); c.restore();
+}
+export const hud = g => record(g, 'HUD', g.view === 'fight' ? EDGE.fight : HUD.glass, {
   data: own.hudPicture, smooth: { pitch: 6, bank: 6, vv: 5, hdg: 8 },
   draw(c, d, A) {
     if (g.face) A.face(g.face);
     if (!d.on) return;
-    c.save(); path(c, HUD.glass); c.clip();
-    if (d.bx !== undefined) { const X = HUD.x + d.bx * HUD.deg, Y = HUD.nose + 60 + 3 * HUD.deg + 20 - (d.by + 3) * HUD.deg; c.fillStyle = 'rgba(18,24,32,.95)'; c.beginPath(); c.ellipse(X, Y, d.big * 2.6, d.big * .6, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(X, Y - d.big * .4, d.big * .6, d.big, 0, 0, 7); c.fill(); }       // him, as a speck in the sky
+    const over = g.view === 'fight';
+    if (d.mode !== 'vstol' && (over || d.air)) return onGlass(c, d, g.view);
+    c.save(); path(c, over ? EDGE.fight : HUD.glass); c.clip(); if (over) { const k = FLY.deg / HUD.deg; c.translate(FLY.x, FLY.y); c.scale(k, k); c.translate(-HUD.x, -HUD.nose); } else if (d.air) d = { ...d, nose: CAM.hud.y };
     c.strokeStyle = c.fillStyle = HUDGREEN; c.lineWidth = 1.8; c.shadowColor = 'rgba(0,34,12,.6)'; c.shadowBlur = 3;            // or the trees behind it swallow the figures
     symbols(c, d); c.restore();
   },
@@ -625,11 +719,11 @@ export const hud = g => record(g, 'HUD', HUD.glass, {
 }, 0);
 /* what can be seen of it over the glareshield in the two photos of the panel: a line or two at the foot of the glass */
 export const STRIP = {
-  front: { ink: 'rgba(112,232,186,.88)', o: { w: 10.6, h: 16.2, thick: 1.6 }, clip: [[950, 96], [1330, 96], [1330, 147], [950, 147]], rows: d => d.mode === 'aa' ? [] : [[d.fpm + '', 1166, 115.6, 13.2], ['FPM', 1219, 115.6, 14.2], ...(d.wp ? [['0.0', 1170, 141.6, 14], ['WYPT', 1235.5, 141.6, 14.2], ['1', 1260, 141.6, 13]] : [])] },
+  front: { ink: 'rgba(112,232,186,.88)', o: { w: 10.6, h: 16.2, thick: 1.6 }, clip: [[950, 96], [1330, 96], [1330, 147], [950, 147]], rows: d => d.mode === 'aa' ? [] : [[d.fpm + '', 1166, 115.6, 13.2], ['FPM', 1219, 115.6, 14.2], ...(d.air ? [[d.wpt, 1178, 141.6, 14], ['WYPT', 1244, 141.6, 14.2], ['W', 1267.5, 141.6, 14], ['1', 1290, 141.6, 13]] : d.wp ? [['0.0', 1170, 141.6, 14], ['WYPT', 1235.5, 141.6, 14.2], ['1', 1260, 141.6, 13]] : [])] },
   frontR: { ink: 'rgba(90,206,160,.86)', o: { w: 14.6, h: 21.6, thick: 2.1 }, clip: [[440, 0], [770, 0], [770, 53.6], [600, 55.4], [440, 56]], rows: d => d.mode === 'vstol' ? [['S', 498.5, 25, 17], [String(d.gs), 606.5, 25, 16.8]] : [['M', 498.5, 25, 17], [d.mach, 606.5, 25, 16.8], ['G', 499, 61, 17], [d.g, 606.5, 61, 16.8]] },
 };
 export const hudStrip = g => { const s = STRIP[g.view]; return record(g, 'HUD', s.clip, {
-  data: S => { const d = own.hudPicture(S); return d.on ? { t: s.rows(d) } : { t: [] }; },
-  draw(c, d, A) { if (g.face) A.face(g.face); c.save(); path(c, s.clip); c.clip(); c.shadowColor = 'rgba(20,150,90,.7)'; c.shadowBlur = 2.4; d.t.forEach(([t, x, y, p]) => words(c, t, x, y, { ...s.o, p, ink: s.ink, align: 'right' })); c.restore(); },
+  data: S => { const d = own.hudPicture(S); return { t: d.on ? s.rows(d) : [], away: own.fights(S) ? 1 : 0 }; },
+  draw(c, d, A) { if (g.face && !d.away) A.face(g.face); c.save(); path(c, s.clip); c.clip(); c.shadowColor = 'rgba(20,150,90,.7)'; c.shadowBlur = 2.4; d.t.forEach(([t, x, y, p]) => words(c, t, x, y, { ...s.o, p, ink: s.ink, align: 'right' })); c.restore(); },
   read: own.hudSays,
 }, 0); };

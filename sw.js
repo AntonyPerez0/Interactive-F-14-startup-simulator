@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-5942e9d5';
+const CACHE = 'dcs-trainer-bb103a66';
 const SHELL = [
   "./assets/a10c2/cdu-1.jpg",
   "./assets/a10c2/cdu-1.webp",
@@ -62,6 +62,8 @@ const SHELL = [
   "./assets/av8b/caut-1.webp",
   "./assets/av8b/elec-1.jpg",
   "./assets/av8b/elec-1.webp",
+  "./assets/av8b/fight-1.jpg",
+  "./assets/av8b/fight-1.webp",
   "./assets/av8b/front-1.jpg",
   "./assets/av8b/front-1.webp",
   "./assets/av8b/frontR-1.jpg",
@@ -70,9 +72,10 @@ const SHELL = [
   "./assets/av8b/hud-1.webp",
   "./assets/av8b/inst-caut-89572c79.webp",
   "./assets/av8b/inst-elec-05f775bb.webp",
-  "./assets/av8b/inst-front-bd9b6b66.webp",
-  "./assets/av8b/inst-frontR-7eb283f2.webp",
-  "./assets/av8b/inst-hud-f5f1cb1c.webp",
+  "./assets/av8b/inst-fight-fad5d8c4.webp",
+  "./assets/av8b/inst-front-c1995608.webp",
+  "./assets/av8b/inst-frontR-ae573778.webp",
+  "./assets/av8b/inst-hud-fcf152be.webp",
   "./assets/av8b/inst-instr-9d88259d.webp",
   "./assets/av8b/inst-lfwd-a7891634.webp",
   "./assets/av8b/inst-ped-26077734.webp",
@@ -85,7 +88,8 @@ const SHELL = [
   "./assets/av8b/lfwd-1.webp",
   "./assets/av8b/parts-aft-1-67c5e148.webp",
   "./assets/av8b/parts-elec-1-3f223941.webp",
-  "./assets/av8b/parts-front-1-b0bf0bdd.webp",
+  "./assets/av8b/parts-fight-1-610acf23.webp",
+  "./assets/av8b/parts-front-1-42a81a98.webp",
   "./assets/av8b/parts-frontR-1-c4aea3ed.webp",
   "./assets/av8b/parts-instr-1-abd3d61e.webp",
   "./assets/av8b/parts-lfwd-1-47015ba6.webp",
@@ -639,6 +643,8 @@ const SHELL = [
   "./src/aircraft/av8b/instruments/caut.js",
   "./src/aircraft/av8b/instruments/elec.art.js",
   "./src/aircraft/av8b/instruments/elec.js",
+  "./src/aircraft/av8b/instruments/fight.art.js",
+  "./src/aircraft/av8b/instruments/fight.js",
   "./src/aircraft/av8b/instruments/front.art.js",
   "./src/aircraft/av8b/instruments/front.js",
   "./src/aircraft/av8b/instruments/frontR.art.js",

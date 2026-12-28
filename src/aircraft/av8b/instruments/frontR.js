@@ -11,7 +11,8 @@
    pointer, turns with it but does not go up and down.
    ============================================================ */
 import { art } from './frontR.art.js';
-import { channels, engPanel, fuelPanel, hudStrip, mpcd, ufc, warnLts } from './glass.js';
+import { channels, engPanel, fuelPanel, hudStrip, mpcd, threatLts, ufc, warnLts } from './glass.js';
+import { fightSky } from './hud.js';
 import { needle } from '../../kit/needles.js';
 import * as own from '../systems.js';
 
@@ -83,11 +84,13 @@ const adi = { id: 'adi_frontR', view, kind: 'inst', name: 'STANDBY ATTITUDE', de
 const deco = true;
 const shaded = (g, by, ...faces) => ({ ...g, draw(c, d, A) { g.draw(c, d, { ...A, face() {} }); c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = `rgba(0,0,0,${by})`; c.fillRect(g.x, g.y, g.w, g.h); c.globalCompositeOperation = 'destination-over'; faces.forEach(f => A.face(f)); c.restore(); } });
 const engP = shaded(engPanel({ id: 'engP', view, name: 'ENGINE PANEL', face: 'eng', art }), .14, 'eng');
+/* in a fight, the sky and the ground of the HUD. Straight ahead is over the upper edge, as in the view `front` */
+const outside = fightSky({ id: 'sky_frontR', view, art, cam: { x: 749, y: -336, deg: 44 }, glass: [{ poly: [[136, 10], [240, 10], [240, 24], [136, 24]], fill: 'rgba(40,58,84,.5)' }], edges() {} });
 export const gauges = [
-  engP,
+  outside, engP,
   mpcd({ id: 'mpcdR', view, side: 'r', name: 'RIGHT MPCD' }),
   mpcd({ id: 'mpcdL_frontR', view, side: 'l', name: 'LEFT MPCD', deco }),
-  ufc({ id: 'ufc_frontR', view, deco, face: 'ufc', art }), channels({ id: 'chans_frontR', view, deco, face: 'chans', art }), warnLts({ id: 'warnR_frontR', view, deco }),
+  ufc({ id: 'ufc_frontR', view, deco, face: 'ufc', art }), channels({ id: 'chans_frontR', view, deco, face: 'chans', art }), warnLts({ id: 'warnR_frontR', view, deco }), threatLts({ id: 'threat_frontR', view, deco }),
   hudStrip({ id: 'hud_frontR', view, deco, face: 'hud', art }), fuelPanel({ id: 'fuelQ_frontR', view, name: 'FUEL QUANTITY', deco }),
   needle({ id: 'asi_frontR', view, name: 'AIRSPEED', deco, art, x: 316, y: 1024, w: 124, h: 56, hands: [{ put: 'asi', home: -1, scale: [[0, -1], [100, 32.5], [200, 68], [800, 288.5], [900, 324.5]], value: S => S.air.ias }], unit: 'kt' }),
   adi, clock,

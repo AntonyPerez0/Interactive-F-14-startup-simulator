@@ -1366,6 +1366,7 @@
   }
  },
  "sprites": {
+  "win": {"photo": "tools/instruments/av8b/win-frontR.png", "mask": {"rect": [0, 0, 1920, 1080]}, "matte": [0, 0], "fill": [0, 0, 0]},
   "asi": {
    "photo": "frontR-more",
    "mask": {

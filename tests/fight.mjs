@@ -23,10 +23,11 @@ if (!onlyJet || onlyJet === "model") {
   console.log('\nThe model\n---------');
   const S = () => ({ air: { ias: 350, tas: 480, alt: 20000, hdg: 40, pitch: 3, bank: 0, vs: 0 }, fight: K.fightState([{ type: 'mig29', brg: 44, rng: 2, alt: 20500, hdg: 40, v: 400, gone: null }]) });
   for (const bank of [0, 45, -70]) { const s = S(); s.air.bank = bank; K.putOn(s, s.fight.foes[0], 3, -2); const g = K.glass(s, s.fight.foes[0]); ok(`he is seen where he was put, at ${bank}\u00b0 of bank`, Math.hypot(g.x - 3, g.y + 2) < .02, `${g.x.toFixed(2)}, ${g.y.toFixed(2)}`); }
-  { const s = S(), f = s.fight.foes[0], m = K.launch(s, { kind: 'aim9m', side: 1, tof: 6, foe: f }); let least = 1e9;
-    for (let t = 0; t < 6.5; t += 1 / 60) { K.closes(s, f, 1 / 60); K.fightTick(s, 1 / 60); }
-    const end = K.shotAt(m, 6), at = m.brg * Math.PI / 180, miss = Math.abs(-end[0] * Math.sin(at) + end[1] * Math.cos(at)); least = miss;
-    ok('a missile ends on the line to him, and he goes down when it does', least < 60 && f.gone > .3 && f.gone < .7, `${least.toFixed(0)} ft off, down for ${f.gone?.toFixed(2)} s`); }
+  /* as he is seen from the jet when it gets there, sideways, in height and in range: wherever he was and whichever way he goes */
+  for (const [name, o] of [['a little to the right', {}], ['far above', { alt: 26000 }], ['far below', { alt: 14000 }], ['going across', { hdg: 130, cross: 6 }]]) { const s = S(), f = Object.assign(s.fight.foes[0], o), m = K.launch(s, { kind: 'aim9m', side: 1, tof: 6, foe: f });
+    for (let t = 0; t < 6.5; t += 1 / 60) { if (f.gone === null) f.brg += (o.cross || 0) / 60; K.closes(s, f, 1 / 60); if (m.t + 1 / 60 >= 6 && f.gone === null) m.him = [f.brg, f.rng * FT, f.alt - s.air.alt]; K.fightTick(s, 1 / 60); if (f.gone === 0 || !m.end && m.t >= 6) m.end = K.shotAt(m, 6).map((v, i) => v - m.me[i]); }
+    const [b, r, u] = m.him, at = b * Math.PI / 180, miss = Math.hypot(m.end[0] - r * Math.cos(at), m.end[1] - r * Math.sin(at), m.end[2] - u);
+    ok(`a missile ends where he is, ${name}, and he goes down when it does`, miss < 60 && f.gone > .3 && f.gone < .7, `${miss.toFixed(0)} ft off, down for ${f.gone?.toFixed(2)} s`); }
   { const s = S(); K.launch(s, { kind: 'aim9m', tof: 3, foe: s.fight.foes[0], hit: false }); for (let t = 0; t < 5; t += .02) K.fightTick(s, .02); ok('one that is to miss does', s.fight.foes[0].gone === null); }
   { const s = S(); s.air.bank = 60; const p = K.bullet(s, .8); ok('in a turn the rounds fall behind: down the glass, to the belly', p.y < -1 && Math.abs(p.x) < Math.abs(p.y) * .7, `${p.x.toFixed(2)}, ${p.y.toFixed(2)}`); }
   for (const [off, name, dies] of [[0, 'on him', true], [2.5, 'two degrees and a half off him', false]]) {

@@ -1,0 +1,97 @@
+{
+ "photo": "fight-1",
+ "quality": 88,
+ "faces": {},
+ "sprites": {
+  "win": {
+   "photo": "tools/instruments/av8b/win-fight.png",
+   "mask": {
+    "rect": [
+     0,
+     0,
+     1920,
+     1080
+    ]
+   },
+   "matte": [
+    0,
+    0
+   ],
+   "fill": [
+    0,
+    0,
+    0
+   ]
+  },
+  "rwrKnob": {
+   "mask": {
+    "circle": [
+     1546,
+     800,
+     10.4
+    ]
+   },
+   "pivot": [
+    1546,
+    800
+   ],
+   "feather": 0.8
+  },
+  "ecmKnob": {
+   "mask": {
+    "circle": [
+     1552.2,
+     957,
+     16.4
+    ]
+   },
+   "pivot": [
+    1552.2,
+    957
+   ],
+   "feather": 0.8
+  },
+  "mpcdLBrt": {
+   "mask": {
+    "circle": [
+     595.2,
+     721.1,
+     11.4
+    ]
+   },
+   "pivot": [
+    595.2,
+    721.1
+   ],
+   "feather": 0.8
+  },
+  "mpcdRBrt": {
+   "mask": {
+    "circle": [
+     1327.2,
+     727.5,
+     11.4
+    ]
+   },
+   "pivot": [
+    1327.2,
+    727.5
+   ],
+   "feather": 0.8
+  },
+  "ufcBrt": {
+   "mask": {
+    "circle": [
+     1103.2,
+     605.5,
+     16.4
+    ]
+   },
+   "pivot": [
+    1103.2,
+    605.5
+   ],
+   "feather": 0.8
+  }
+ }
+}
