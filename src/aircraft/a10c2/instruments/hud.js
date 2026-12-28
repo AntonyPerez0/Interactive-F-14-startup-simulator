@@ -4,16 +4,16 @@
    compass at the right one, and the tops of the dials and screens under the glareshield.
 
    The photo was taken in the air during a lamp test. tools/photos/a10c2/hud-clean.jpg is the same view
-   with everything that lights or turns taken off it. Behind the HUD that is the real landscape: another
-   picture of the same moment has it with the symbols out of sight. The unlit MASTER CAUTION, and the
+   with everything that lights or turns taken off it. What is outside is painted, and turns with the jet. The unlit MASTER CAUTION, and the
    letters a needle was hiding on the climb dial, are from other pictures as well.
    Lamps are the photo's own words, laid back when they are lit. Angles are clockwise from the top of the picture.
    ============================================================ */
 import { art } from './hud.art.js';
 import { needle } from '../../kit/needles.js';
 import { angleOf } from '../../kit/dials.js';
-import { adiOn, lampTest } from '../systems.js';
-import { hud, indexer, frontLts, captions, rwrScope, cmsc, mfcd, CMSC, HUD } from './glass.js';
+import { VM, adiOn, lampTest } from '../systems.js';
+import { indexer, frontLts, captions, rwrScope, cmsc, mfcd, CMSC } from './glass.js';
+import { camOf, combiner, windows } from './combiner.js';
 
 const VIEW = 'hud', RAD = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -29,7 +29,7 @@ const cutouts = (g, face, names) => ({ ...g, art, draw(c, d, A) { A.face(face); 
    start at 1. Nothing in the state remembers that, so it is remembered here, for as long as it is the same flight. */
 const G = [[-5, 131.5], [-4, 152], [-3, 174.5], [-2, 198], [-1, 222.5], [0, 247], [1, 270], [2, 291], [3, 312], [4, 333], [5, 355.5], [6, 379], [7, 403.5], [8, 427.5], [9, 450], [10, 471]];
 const most = new WeakMap();
-const limits = S => {
+export const limits = S => {
   let m = most.get(S);
   if (!m || S.t < m.t) most.set(S, m = { hi: 1, lo: 1 });
   m.t = S.t; m.hi = Math.max(m.hi, S.air.g); m.lo = Math.min(m.lo, S.air.g);
@@ -182,14 +182,16 @@ const scope = { ...ears, draw(c, d, A) { ears.draw(c, d, A); if (d.on) A.put('ma
 const CLEAR = [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,0)']];
 const screen = (side, face) => mfcd({ id: `mfcd${side}_hud`, view: VIEW, side, deco: true, face, art, glass: CLEAR });
 
-/* ---------------- the HUD ----------------
-   The eye of this photo is to the right of the glass, so all of it stands further left than in the middle. Here, and
-   this much narrower, the longest lines fit between the frames and the bearing stands clear of the camera. */
-const FIT = .94, LEFT = 25, [P0, P1, P2] = HUD.hud.corners;
-const lie = [[P0[0] - LEFT, P0[1]], [P0[0] - LEFT + (P1[0] - P0[0]) * FIT, P0[1] + (P1[1] - P0[1]) * FIT], [P2[0] - LEFT, P2[1]]];
+/* ---------------- the HUD, and what is behind it ----------------
+   The eye of this photo is far to the right of the glass, and the left half of the HUD is off it in there. So it stands nearer the
+   middle here, and as much smaller as it takes to get both columns on, and what is outside goes with it: the ladder still lies on
+   the horizon. The photo leans three degrees. For the fight there is the view from close by, sight.js. */
+const EYE = { x: 680, y: 192, k: .82, lean: -3 };
+const GLASS = [[484, 110], [921, 109], [900, 260], [866, 480], [848, 543], [796, 545], [793, 512], [783, 498], [766, 491], [738, 490], [716, 497], [705, 512], [703, 551], [518, 563], [500, 330]];
 
 export const gauges = [
-  hud({ id: 'hudG', view: VIEW, name: 'HEAD-UP DISPLAY (HUD)', face: 'hud', art, corners: lie }),
+  windows({ id: 'outside', view: VIEW, art, cam: camOf(EYE), gun: { from: [0, -6], vm: VM }, glass: [{ poly: [[476, 102], [930, 102], [900, 280], [862, 470], [838, 560], [510, 575], [494, 330]], fill: 'rgba(38,46,86,.10)' }] }),
+  combiner({ id: 'hudG', view: VIEW, name: 'HEAD-UP DISPLAY (HUD)', eye: EYE, edge: GLASS }),
   cutouts(indexer({ id: 'indexer', view: VIEW, name: 'ANGLE OF ATTACK INDEXER' }), 'index', ['aoaSlow', 'aoaOn', 'aoaFast']),
   cutouts(frontLts({ id: 'frontLts', view: VIEW, name: 'LIGHTS UNDER THE FIRE HANDLES' }), 'lts', ['gunReady', 'steerLt', 'marker', 'canopyUnl']),
   accel, compass, refuel,

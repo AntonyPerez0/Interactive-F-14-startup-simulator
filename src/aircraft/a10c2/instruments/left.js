@@ -10,6 +10,7 @@
 import { art } from './left.art.js';
 import * as own from '../systems.js';
 import { gearLts, mfcd, navPanel, uhfWindow } from './glass.js';
+import { country } from './combiner.js';
 
 const DEG = 180 / Math.PI, r1 = v => Math.round(v * 10) / 10, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), turn = v => ((v % 360) + 360) % 360;
 const poly = (c, pts) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); };
@@ -211,6 +212,8 @@ const mfd = mfcd({ id: 'mfcdLG', view: 'left', name: 'LEFT MFCD', side: 'L' });
 const screen = { ...mfd, h: 309, draw(c, d, A) { fillPoly(c, [[499.5, 299], [946, 297], [946, 303.6], [820, 304.6], [640, 306.2], [505, 307.4], [499.5, 305]], '#1a1b1b'); mfd.draw(c, d, A); } };
 
 export const gauges = [
+  /* over a ground that is really there the window shows that. Else it is the photo's own, the towns of the Caucasus */
+  country({ id: 'outside_left', view: 'left', art, cam: { x: 1690, y: -1040, deg: 30 }, sky: S => S.air.scene && S.air.scene !== 'defend' ? own.skyFor(S) : null }),
   behind,
   dial({ id: 'flapG', name: 'FLAPS', g: 'flap', face: 'flap', x: 366, y: 722, w: 60, h: 84, value: own.flapDeg, on: own.inst, read: S => !own.inst(S) ? 'no power' : own.flapDeg(S).toFixed(0) + ' \u00b0' }),
   dial({ id: 'aoaG', name: 'ANGLE OF ATTACK', g: 'aoa', face: 'aoa', x: 1136, y: 684, w: 164, h: 152, value: own.aoa, on: own.inst,

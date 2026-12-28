@@ -193,7 +193,9 @@ export function student(ac, proc, dt = 1 / 60) {
     const fresh = all.filter(p => /^comms/.test(p.say) && !made.has(p.say) && changes(p.do));
     if (fresh.length) return fresh.find(p => all.some(q => q !== p && helps(st, x => { p.do(x); q.do(x); }, 1.5, .05))) || fresh[0];
     // a key that is wanted twice running: pressing it changes nothing you can point at
-    return ac.controls.some(c => c.id === t && c.kind === 'push') ? all[0] : undefined;
+    if (ac.controls.some(c => c.id === t && c.kind === 'push')) return all[0];
+    // nor does a sprung hat that steps through a list: the way the page says, again and again
+    if (ac.controls.some(c => c.id === t && c.spring && c.states)) { K._want = null; const w = K.wants(); return w && w.dir ? all.find(p => p.dir === w.dir) : undefined; }
   }
 
   /* Run it to the end, or until nothing it points at does any good. `watch` sees every

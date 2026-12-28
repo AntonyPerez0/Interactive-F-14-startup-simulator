@@ -77,11 +77,13 @@ From Chuck's DCS F-16C guide, Parts 4-6 and 9-12.
 | startup | Pilot | Cold start | 62 |
 | takeoff | Pilot | Taxi and takeoff | 20 |
 | landing | Pilot | Landing · 360 pattern | 15 |
+| combat | Pilot | GAU-8 · another aircraft | 12 |
+| combat | Pilot | AIM-9 Sidewinder | 15 |
 | combat | Pilot | GAU-8 gun run | 15 |
-| combat | Pilot | AIM-9 Sidewinder | 12 |
+| combat | Pilot | Defend · beat a radar missile | 18 |
 | shutdown | Pilot | Shutdown | 30 |
 
-From Chuck's DCS A-10C guide, Parts 4-6 and 10.
+From Chuck's DCS A-10C guide, Parts 4-6, 10 and 11.
 
 ### F-15E Strike Eagle
 

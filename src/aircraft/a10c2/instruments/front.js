@@ -12,7 +12,8 @@
    goes dark, and one photographed in it is brighter elsewhere.
    ============================================================ */
 import { art } from './front.art.js';
-import { captions, cmsc, frontLts, hud, mfcd, rwrScope, uhfWindow, AMBER } from './glass.js';
+import { captions, cmsc, frontLts, mfcd, rwrScope, uhfWindow, AMBER } from './glass.js';
+import { combiner, country } from './combiner.js';
 import * as own from '../systems.js';
 
 const view = 'front', RAD = Math.PI / 180;
@@ -394,12 +395,13 @@ const toned = (g, ink) => ({ ...g, draw(c, d, A) {
 } });
 
 export const gauges = [
+  country({ id: 'outside_front', view, art, cam: { x: 893, y: 153, deg: 32, lean: 1 }, glass: [{ poly: [[694, -4], [1088, -4], [1077, 148], [725, 146]], fill: 'rgba(38,46,86,.10)' }] }),
   asi, adi, alt, vvi,
   rwrScope({ id: 'rwrG', view, name: 'RADAR WARNING SCOPE (RWR)', art, face: 'rwr' }),
   toned(cmsc({ id: 'cmscG', view, name: 'CMSC DISPLAY' }), 'rgba(24,40,24,.17)'),
   mfcd({ id: 'mfcdRG', view, name: 'RIGHT MFCD', side: 'R' }),
   mfcd({ id: 'mfcdL_front', view, side: 'L', deco: true }),
-  toned(hud({ id: 'hudG_front', view, deco: true, art, face: 'hud' }), 'rgba(67,182,255,.38)'),
+  toned(combiner({ id: 'hudG_front', view, deco: true, art, eye: { x: 893, y: -211, k: .88 }, edge: [[697, 0], [1088, 0], [1080, 147], [899, 146], [898, 125], [889, 108], [872, 99], [845, 98], [826, 101], [811, 109], [809, 146], [724, 143]] }), 'rgba(67,182,255,.38)'),
   frontLts({ id: 'frontLts_front', view, deco: true, art, face: 'gun' }), master,
   uhfWindow({ id: 'uhfRpt_front', view, deco: true, ink: 'rgb(208,211,208)' }),
   sai, hsi, ittD('L', IL, 0, 0), ittD('R', IR, 149.4, 4), fanD('L', FL, 0, 0), fanD('R', FR, 148.8, 3.3, 155.4, 3.8), hydD('L', HL, 0, 0), hydD('R', HR, 88.9, 2), fuel,

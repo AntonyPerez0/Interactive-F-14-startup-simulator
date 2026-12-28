@@ -17,6 +17,8 @@
      chase                                      you are behind him with the gun: the page shows its stick (core/app.js). `trigger` is the switch that Space presses
      stick: { x, y, idle }                      what it asks for, -1 to 1: right, and pull; and the seconds since it was let go
 
+     bore                                       for a gun that points up or down: the degrees from the nose (the cam of outside.js) up to where its rounds start
+
    In the systems file:
      state: () => ({ fight: fightState() })
      tick(sim, dt, real) { fightTick(sim.S, dt, real); … }
@@ -163,7 +165,7 @@ export const timeTo = (r, vm = 3380, slow = .36) => -Math.log(Math.max(.05, 1 - 
 export function bullet(S, T, vm = 3380) {
   const a = S.air, V = Math.max(200, a.tas * 1.688), b = a.bank * RAD, w = 32.2 * Math.tan(clamp(b, -1.35, 1.35)) / V;       // how fast you turn, rad/s
   const up = w * Math.sin(b), side = w * Math.cos(b), behind = T * (1 - V / (2 * (vm + V))) / RAD, g = 16.1 * T / (vm * .85) / RAD;
-  return { x: -side * behind + g * Math.sin(b), y: -up * behind - g * Math.cos(b) };
+  return { x: -side * behind + g * Math.sin(b), y: -up * behind - g * Math.cos(b) + (S.fight && S.fight.bore || 0) };
 }
 /* the gun as a whole, once a frame while somebody is there to be shot at. `on` is the trigger with everything armed. Rounds that go where he is hit him:
    `need` of them bring him down, a third of that and he smokes. Off him they miss, so the trigger alone is no use. */
