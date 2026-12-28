@@ -21,7 +21,8 @@ const server = createServer(async (q, a) => {
   } catch { a.writeHead(404); a.end(); }
 }).listen(0);
 await mkdir(dir, { recursive: true });
-const ids = ac.grips.flatMap(g => Object.entries(g.at).flatMap(([k, a]) => [k, ...Object.keys(a.with || {})]));
+/* one button can be two controls, for two checklists: the first will do */
+const ids = ac.grips.flatMap(g => Object.entries(g.at).filter(([, a], i, l) => l.findIndex(([, b]) => b.x === a.x && b.y === a.y && b.r === a.r) === i).flatMap(([k, a]) => [k, ...Object.keys(a.with || {})]));
 /* a checklist whose seat has them, and one that has as many of them as there are */
 const proc = ac.procedures.filter(p => p.meta.phase === 'combat')[0] || ac.procedures[0];
 const browser = await chromium.launch();

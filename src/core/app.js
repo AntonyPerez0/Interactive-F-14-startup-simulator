@@ -1334,8 +1334,9 @@ function stepMoved() {
     else if (V.guided && inHand()) frameSwitch(c, st);
   }
   if (waits || looked || !lookIds(st).length || inHand()) return;
-  // the levers are out and one of them is wanted: they stay until it has been moved
-  if (!docked && (controlOf(sw) || {}).tray && V.tray && !V.tray.classList.contains('shut') && K.wants()) return;
+  // the levers are out and one of them is wanted: they stay until it has been moved, and one that comes back by itself may be wanted again
+  const lever = controlOf(sw) || {};
+  if (!docked && lever.tray && V.tray && !V.tray.classList.contains('shut') && (K.wants() || lever.kind === 'push' || lever.spring)) return;
   looked = true;
   lookAt(st);
 }
