@@ -1206,7 +1206,8 @@ window.addEventListener('keydown', e => {
    corner, or the arrow keys, with Space for the trigger (S.fight.trigger names the control). Whoever leaves it alone is flown by the trainer. */
 const fly = { x: 0, y: 0, keys: new Set(), pad: null, fire: false, up: false };
 const ARROWS = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };        // down is pull, as on the real one
-const chasing = () => !menu.isOpen && !!(sim.S.fight && sim.S.fight.chase);
+const windows = new Set(ac.gauges.filter(g => g.name === 'OUTSIDE').map(g => g.view));             // the photos he can be seen from
+const chasing = () => !menu.isOpen && !!(sim.S.fight && sim.S.fight.chase) && windows.has(V.view);
 const elsewhere = e => !!(e.target.closest && e.target.closest('button, a, input, [role=tab], #comms, #rail, #dock'));
 window.addEventListener('keydown', e => {
   if (!chasing() || e.ctrlKey || e.metaKey || e.altKey || !$('#helppanel').hidden || elsewhere(e)) return;
@@ -1221,10 +1222,13 @@ window.addEventListener('blur', () => { fly.keys.clear(); fly.fire = false; fly.
   pad.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); pad.setPointerCapture(e.pointerId); pad.focus({ preventScroll: true }); at(e); });
   pad.addEventListener('pointermove', e => { if (fly.pad) at(e); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => pad.addEventListener(t, () => { fly.pad = null; }));
+  const shoot = $('#flyfire'), hold = on => { fly.fire = on; shoot.classList.toggle('on', on); };
+  shoot.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); shoot.setPointerCapture(e.pointerId); hold(true); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => shoot.addEventListener(t, () => hold(false)));
 }
 function flyFrame(dt) {
   const on = chasing();
-  if (on !== fly.up) { fly.up = on; $('#flystick').classList.toggle('gone', !on); if (!on) { fly.keys.clear(); fly.fire = false; fly.pad = null; } }
+  if (on !== fly.up) { fly.up = on; $('#flystick').classList.toggle('gone', !on); $('#flyfire').classList.toggle('gone', !sim.S.fight?.trigger); if (!on) { fly.keys.clear(); fly.fire = false; fly.pad = null; } }
   if (!on) return;
   const F = sim.S.fight, want = fly.pad || [...fly.keys].reduce((a, k) => [a[0] + ARROWS[k][0], a[1] + ARROWS[k][1]], [0, 0]), ease = fly.pad ? 1 : Math.min(1, dt * 7);
   fly.x += (want[0] - fly.x) * ease; fly.y += (want[1] - fly.y) * ease;
