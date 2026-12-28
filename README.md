@@ -161,10 +161,14 @@ From Chuck's DCS F-4E guide, Parts 4-6 and 11.
 | startup | Pilot | Cold start | 56 |
 | takeoff | Pilot | Taxi and takeoff | 35 |
 | landing | Pilot | Landing · straight in | 30 |
-| combat | Pilot | R-60 · with the radar | 27 |
+| combat | Pilot | GSh-23 · the pipper | 16 |
+| combat | Pilot | R-3S · without the radar | 19 |
+| combat | Pilot | R-60 · with the radar | 28 |
+| combat | Pilot | R-3R · keep the lock | 27 |
+| combat | Pilot | Defend · the four lamps | 10 |
 | shutdown | Pilot | Shutdown | 28 |
 
-From Chuck's DCS MiG-21bis guide, Parts 3 to 10.
+From Chuck's DCS MiG-21bis guide, Parts 3 to 11.
 <!-- jets:end -->
 
 ## Sources

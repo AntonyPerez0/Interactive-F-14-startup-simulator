@@ -66,8 +66,8 @@ const FLAPS = ['flapUp', 'flapTo', 'flapLand'];
 const flaps = deco({ id: 'flaps_lfront', name: 'FLAPS', x: 0, y: 960, w: 330, h: 120, data: S => Object.fromEntries(FLAPS.map(k => [k, S.sw[k]])),
   draw(c, d, A) { FLAPS.forEach(k => { if (d[k] === 'in') { A.face(k); A.put(k + 'C', { dx: 4, dy: 13 }); } }); }, read: S => FLAPS.find(k => S.sw[k] === 'in') || 'none' });
 
-/* The photo has the red cover of the JATO button up and channel 1 in the window: the other two pictures of this wall have the cover shut and channel 8 */
-const agree = deco({ id: 'agree_lfront', name: 'JATO COVER AND CHANNEL', x: 268, y: 626, w: 800, h: 290, data: () => ({}), draw(c, d, A) { A.face('guard'); A.face('channel'); }, read: () => 'shut' });
+/* The photo has channel 1 in the window: the other two pictures of this wall have channel 8 */
+const agree = deco({ id: 'agree_lfront', name: 'CHANNEL', x: 268, y: 626, w: 800, h: 290, data: () => ({}), draw(c, d, A) { A.face('channel'); }, read: () => '08' });
 
 /* where each cut-out of the throttle belongs: how far it lies from its place on the sheet they were cut from */
 const STAND = { off: [243, 629], past: [-30, 568], taxi: [-253, 470], lnd: [-503, 431], final: [-864, 422], mil: [632, -7], afb: [272, -1] };

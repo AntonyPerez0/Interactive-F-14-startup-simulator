@@ -1,2 +1,6 @@
-{"controls":{"fuelAdj":{"box":[1200,889,54,48],"angles":[-85,-41]}},
- "gauges":["rpm","egt","hyd","fuelG","warnL","leftL","fuelL","oilLt"]}
+{
+ "controls": {
+  "fuelAdj": {"box": [1200, 889, 54, 48], "angles": [-85, -41]}
+ },
+ "gauges": ["rpm", "egt", "hyd", "fuelG", "warnL", "leftL", "fuelL", "oilLt", "radar_engine"]
+}

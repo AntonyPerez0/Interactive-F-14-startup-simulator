@@ -15,7 +15,7 @@
    ============================================================ */
 import { art } from './front.art.js';
 import { angleOf } from '../../kit/dials.js';
-import { LENS, fuelLts, gearLts, leftLts, lens, radar, sight, sightWindows, warnLts } from './glass.js';
+import { LENS, fuelLts, gearLts, leftLts, lens, radar, rwr, sight, sightWindows, view as out, warnLts } from './glass.js';
 import * as own from '../systems.js';
 
 const view = 'front', RAD = Math.PI / 180;
@@ -77,6 +77,9 @@ const hyd = deco('hyd', 'HYDRAULIC PRESSURE', [1170, 1054, 30, 26], { data: S =>
 /* the white needle on the missiles' scale of the sight. It swings about a point far under the scales */
 const RANGE = [[0, -22.7], [1, -19], [3, -11.4], [5, 0], [7, 11.1], [9, 21.7]];
 const aspRng = deco('aspRng', 'MISSILE RANGE', [886, 452, 104, 36], { data: S => ({ a: r1(angleOf(RANGE, own.aspKm(S))) }), smooth: { a: 4 }, draw(c, d, A) { if (Math.abs(d.a + 22.7) < .2) return; A.face('aspRng'); A.put('aspRng', { rot: d.a + 22.7 }); } });
+/* the red one above it, for the gun, turns with it */
+const RED = [[400, -26], [800, -12.9], [1200, 0], [1600, 13.1], [2000, 26]];
+const aspRed = deco('aspRed', 'GUN RANGE', [876, 422, 124, 36], { data: S => ({ a: r1(angleOf(RED, own.aspRange(S))) }), smooth: { a: 4 }, draw(c, d, A) { if (d.a < -25.9) return; A.face('aspRed'); A.put('aspRed', { rot: d.a + 26 }); } });
 
 /* ---------------- the horizon ----------------
    A tape on a drum, white above and black below, behind a window. `Y` is where the drum brings each degree, measured on three photos of
@@ -186,12 +189,12 @@ const gear = deco('gear', 'GEAR LEVER AND LIGHTS', [430, 924, 138, 156], { data:
 const flapsOut = gearLts(gl('flapsOut', 'FLAPS OUT', { legs: [], win: [, [[486.5, 1052], [510, 1038], [487.5, 1063.5], [510.5, 1051.5]]] }));
 
 export const gauges = [
-  sight(gl('asp', 'SIGHT GLASS', { art, face: 'asp' })), ...sua,
-  ...levers, asi, alt, gear, flapsOut, tasM, rpm, egt, fuelG, aoa, gG, aru, cone, da200, ralt, hyd, aspRng, kpp, npp,
+  out({ view, art }), sight({ ...gl('asp', 'SIGHT GLASS', { art }), deco: false }), ...sua,
+  ...levers, asi, alt, gear, flapsOut, tasM, rpm, egt, fuelG, aoa, gG, aru, cone, da200, ralt, hyd, aspRng, aspRed, kpp, npp,
   sightWindows(gl('windows', 'SIGHT WINDOWS', { art, face: 'darkWin' })),
   lens(gl('sight', 'SIGHT LAMPS', { items: [{ ...LENS.sight_front[0], at: [759.9, 444.8, 8.5, 8.5, 70] }, LENS.sight_front[1]] })), only('egress', 'EGRESS', [1012, 425, 33, 33], 'darkEgress', S => S.caution.egress), only('atc', 'ATC RESP', [1250, 546, 31, 31], 'darkAtc', S => S.caution.atcResp),
   bulb('r60', 'R-60 LAMP', 'r60', [1107.4, 702.9, 12], 'lit62'), bulb('sorc', 'SORC', 'sorc', [785.2, 757.3, 20], 'litSorc'), bulb('oil', 'OIL', 'oilLt', [1214.6, 835, 13], 'litOil'), bulb('gyro', 'GYROS', 'cage', [1170.8, 1047.3, 13], 'litGyro'), bulb('arrest', 'ARREST', 'arrest', [675.8, 926, 12], 'litArrest'),
   lens(gl('seal', 'CANOPY LIGHT', { items: LENS.seal_front })),
   clean(warnLts(gl('warn', 'WARNING LIGHTS'))), clean(leftLts(gl('left', 'LIGHTS LEFT OF THE EGT DIAL'))), clean(fuelLts(gl('fuel', 'FUEL LIGHTS'))),
-  scope(radar(gl('radar', 'RADAR SCREEN'))),
+  scope(radar({ ...gl('radar', 'RADAR SCREEN'), deco: false })), rwr(gl('rwr', 'WARNING RECEIVER')),
 ];

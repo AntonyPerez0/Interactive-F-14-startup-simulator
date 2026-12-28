@@ -83,7 +83,7 @@ export const wheel = (A, ch, [x, y]) => {
 const IFF = LENS.iff_rfront.filter(i => i.k !== 'iffTr');
 const only = f => (o, ...a) => f({ view, deco: true, ...o }, ...a);
 export const gauges = [
-  burning(lens({ id: 'radLts', view, name: 'RADAR PANEL LAMPS', items: LENS.rad_rfront }), LENS.rad_rfront, art, { radLow: [771.2, 734.8, 14, 11.4, 12] }),
+  burning(lens({ id: 'radLts', view, deco: true, name: 'RADAR PANEL LAMPS', items: LENS.rad_rfront }), LENS.rad_rfront, art, { radLow: [771.2, 734.8, 14, 11.4, 12] }),
   wall, rpm, egt, fuel, air, hyd,
   only(warnLts)({ id: 'warn_rfront' }), only(leftLts)({ id: 'left_rfront', art, face: 'leftL' }), only(fuelLts)({ id: 'fuel_rfront', art, face: 'fuelL' }),
   burning(only(lens)({ id: 'oil_rfront', items: LENS.oil_rfront }), LENS.oil_rfront, art, { oilLt: [189.6, 316.4, 19.5, 30.5, 12] }),

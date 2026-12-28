@@ -8,13 +8,14 @@
 
    The photos were taken in the air, or in a lamp test, with a good deal alight. A word that
    is lit in the photo is painted over in the colour of its dark window, lit or not, so
-   nothing shows through. Where there is a landscape behind the glass, at the gunsight, only
-   a clean cut-out can take it off: `face`, laid down first. Every function takes one.
+   nothing shows through; or a clean cut-out is laid down first: `face`. Every function takes one.
+   What is behind the gunsight's glass is painted afresh: see WHAT IS OUTSIDE.
 
    Corners are top left, top right, bottom left, bottom right, in photo pixels, fitted to the
    edges of the windows in each photo, most of them within a pixel.
    ============================================================ */
-import { FUEL, GEAR, LEFT, STORES, WARN, gearSays, radarPicture, radarSays, says, sightPicture, sightSays } from '../systems.js';
+import { FUEL, GEAR, LEFT, STORES, WARN, aspAngle, aspBase, gearSays, radarPicture, radarSays, rwrLit, rwrSays, says, sightPicture, sightSays } from '../systems.js';
+import { outside } from '../../kit/outside.js';
 
 const RAD = Math.PI / 180, W = 1920, H = 1080;
 export const INK = { green: ['#dcffd8', 'rgba(26,170,30,', '#06160a'], red: ['#ff2412', 'rgba(190,20,6,', '#120505'], yellow: ['#fbf01c', 'rgba(120,112,0,', '#0d0c04'] };      // the letters, what glows round them, and the glass behind
@@ -58,10 +59,11 @@ const ABC = {
   X: [6, '0,0 6,10', '6,0 0,10'], Y: [6, '0,0 3,4.8 6,0', '3,4.8 3,10'], Z: [5.4, '0,0 5.4,0 0,10 5.4,10'],
   0: [5.6, '~2.8,0 5.6,0 5.6,10 2.8,10', '~2.8,0 0,0 0,10 2.8,10'], 1: [2, '0,1.8 2,0 2,10'], 2: [5, '~.2,2.6 .4,0 4.8,-.4 4.9,2.8 4.8,5 2,7 0,10', '0,10 5,10'], 3: [4.8, '~.2,1.6 1,-.2 4.6,-.4 4.6,2.4 4.6,4.6 2.6,4.8 1.8,4.8', '~1.8,4.8 4.9,4.8 5.2,9.8 2.4,10 .8,10 0,8.4'],
   4: [5.6, '4.2,10 4.2,0 0,7 5.6,7'], 5: [4.8, '4.4,0 1,0 .5,4.4', '~.5,4.4 2,3.6 5,4 5,7 5,10 1.4,10.8 0,8.6'], 6: [5.2, '3.8,0 .8,4.8', '~2.6,3.8 -.8,4 -.8,10 2.6,10 6,10 6,4 2.6,3.8'], 7: [5, '0,0 5,0 1.6,10'], 8: [5, '~2.5,4.7 -.2,4.6 -.2,0 2.5,0 5.2,0 5.2,4.6 2.5,4.7', '~2.5,4.7 -.8,4.9 -.8,10 2.5,10 5.8,10 5.8,4.9 2.5,4.7'], 9: [5.2, '1.4,10 4.4,5.2', '~2.6,6.2 6,6 6,0 2.6,0 -.8,0 -.8,6 2.6,6.2'],
-  '\u00b0': [1.8, '~.9,0 1.9,0 1.9,2 .9,2 -.1,2 -.1,0 .9,0'], ' ': [1.4],
+  '-': [3.4, '0,5.4 3.4,5.4'], '.': [.4, '0,8.8 0,10'], '\u00b0': [1.8, '~.9,0 1.9,0 1.9,2 .9,2 -.1,2 -.1,0 .9,0'], ' ': [1.4],
 };
 const POINTS = Object.fromEntries(Object.entries(ABC).map(([k, [w, ...runs]]) => [k, { w, runs: runs.map(r => ({ bent: r[0] === '~', p: r.replace('~', '').split(' ').map(q => q.split(',').map(Number)) })) }]));
 /* x, y is the middle of the word, h the height of its letters. Wider than `most`, and it is squeezed */
+const broad = (s, h, thick, gap = 3.5) => ([...s].reduce((n, t) => n + POINTS[t].w + gap, -gap) + thick) * h / (10 + thick);
 function words(c, s, x, y, h, { ink = '#fff', thick = 2.35, gap = 3.5, most, lean = 1 } = {}) {
   const wide = [...s].reduce((n, t) => n + (POINTS[t] || POINTS[' ']).w + gap, -gap) + thick, k = h / (10 + thick), kx = Math.min(k * lean, most ? most / wide : 9);
   c.save(); c.translate(x - (wide - thick) / 2 * kx, y - 5 * k); c.strokeStyle = ink; c.lineWidth = thick * (k + kx) / 2; c.lineJoin = 'round'; c.lineCap = 'butt';
@@ -182,6 +184,7 @@ export const LENS = {
   arrest_main: [{ k: 'arrest', w: 'ARREST', n: 3, at: [687, 601, 13, 13] }], arrest_front: [{ k: 'arrest', w: 'ARREST', n: 3, at: [677, 921, 8, 8] }],
   sight_sight: [{ k: 'lnch', w: 'LNCH', dots: 1, at: [656.5, 498.5, 17, 18, 70] }, { k: 'lockLt', w: 'LOCK', ink: 'green', at: [891, 569.5, 13, 13] }, { k: 'egress', w: 'EGRESS', dots: 1, at: [1206, 489, 22, 23, 90], lit: 1 }],
   sight_front: [{ k: 'lnch', w: 'LNCH', dots: 1, at: [763, 443, 9, 9, 70] }, { k: 'lockLt', w: 'LOCK', ink: 'green', at: [876, 477, 6, 6] }, { k: 'egress', w: 'EGRESS', dots: 1, at: [1028.2, 441.4, 12.6, 12, 90], lit: 1 }],
+  ready_sight: [{ k: 'gunReady', w: 'READY', n: 3, ink: 'green', at: [50.5, 875.5, 15, 15] }],
   r60_sight: [{ k: 'r60', w: '62', n: 3, ink: 'green', at: [1375, 1050, 16, 16, 30] }], r60_front: [{ k: 'r60', w: '62', n: 3, ink: 'green', at: [1106, 700, 9, 9, 30] }], r60_main: [{ k: 'r60', w: '62', n: 3, ink: 'green', at: [1639, 141, 16, 16, 30] }],
   sua_sight: [{ k: 'sua', w: 'ANGLE OF ATTACK', bar: 1, at: [693, 232, 26, 17] }, { k: 'sua', w: '', bar: 1, at: [1335, 230, 27, 17] }], sua_front: [{ k: 'sua', w: 'ANGLE OF ATTACK', bar: 1, at: [765.5, 297.5, 15, 9], lit: 1 }, { k: 'sua', w: '', bar: 1, at: [1101.5, 296.5, 15, 9], lit: 1 }],
   seal_lfront: [{ k: 'sealLt', w: 'CANOPY', at: [1437, 12, 17, 9], band: [[1419, 3], [1423, 12], [1431, 18], [1443, 20.5], [1453, 19], [1452, 12], [1440, 10.5], [1429, 6]] }],
@@ -253,13 +256,13 @@ export function lens(g) {
    `on`, two colours, is laid down in place of the light: a view gives clear ones where its `face` has the light in it.
    ============================================================ */
 export const SCOPE = {
-  engine: { q: [[555, 294.2], [779.2, 292.7], [560.8, 515.4], [785, 512.7]], off: ['rgb(24,17,34)', 'rgb(27,22,36)'], base: ['rgb(34,25,30)', 'rgb(38,35,45)'], red: .11, print: '172,102,62', ink: .4, mark: '#bcc41c', haze: .72, ghost: 0 },
+  engine: { q: [[555, 294.2], [779.2, 292.7], [560.8, 515.4], [785, 512.7]], base: ['rgb(52,39,12)', 'rgb(46,34,11)'], red: .12, print: '196,138,112', ink: 1, mark: '#dcd816', ghost: .22, tube: [[397, 138], [909, 582]], plates: [[[503.2, 344.4], [520.2, 344.2], [508, 410.7], [524.4, 410.3]], [[508.3, 432.1], [524.6, 431.8], [512.7, 498.5], [529.6, 498.1]]] },
   main: { q: [[1312, 492.5], [1479.7, 498.5], [1293, 650.8], [1456.9, 660.3]], off: ['rgb(30,8,8)', 'rgb(16,7,7)'], base: ['rgb(50,28,9)', 'rgb(47,27,9)'], red: .145, print: '176,124,94', ink: 1, mark: '#e0dc14', ghost: .3, n: 3 },
-  front: { q: [[1007.9, 850.6], [1096.4, 850], [1010.2, 938], [1098.7, 936.9]], base: ['rgb(33,18,7)', 'rgb(30,17,7)'], red: .105, print: '164,112,84', ink: .9, mark: '#dcd816', ghost: 0 },
+  front: { q: [[1007.9, 850.6], [1096.4, 850], [1010.2, 938], [1098.7, 936.9]], base: ['rgb(33,18,7)', 'rgb(30,17,7)'], red: .105, print: '164,112,84', ink: .9, mark: '#dcd816', ghost: 0, plates: [[[988.3, 871], [995.4, 871], [988.5, 896.8], [995.6, 896.8]], [[988.5, 905.4], [995.6, 905.4], [988.7, 932.4], [995.8, 932.4]]] },
 };
 const LIT = [[66, 4], [420, 0], [478, 57], [477, 470], [470, 478], [34, 490], [1, 450], [-3, 74]];                // the lit square, its corners cut
 const kmY = km => 437 - 12.6 * km, degX = a => 240 + a * 8.6;
-const markX = km => km <= 5 ? km * 19.2 : km <= 10 ? 96 + (km - 5) * 12.8 : Math.min(220, 160 + (km - 10) * 6);       // where the locked picture has its 5 and its 10
+const markX = km => km <= 5 ? km * 19.2 : km <= 10 ? 96 + (km - 5) * 12.8 : Math.min(250, 160 + (km - 10) * 17);       // where the locked picture has its 5 and its 10
 function scale(c, ink) {                                                    // what is printed on the glass
   c.strokeStyle = c.fillStyle = ink; c.lineWidth = 3.4; c.lineCap = 'butt';
   const w = (s, x, y) => words(c, s, x, y, 19.5, { ink, thick: 1.75, gap: 2.8, lean: 1.3 });
@@ -309,23 +312,32 @@ function picture(c, d, ink, haze = 1) {
       else { bar(x, y, 28, 7); if (d.up >= 0) bar(x, y - 14, 7, 15); if (d.up <= 0) bar(x, y + 14, 7, 15); }
     }
   }
+  /* As seen ahead, and one figure round his mark: ticks and gap are centred on it, and it all goes up, down and sideways together.
+     The ticks are how far he is, by the printed 5 and 10; the gap between the long lines is how far the missile reaches now. The lines do not lean with the jet */
   if (d.st === 'lock') {
-    const x = 240 + d.az * 10, y = 243 - d.el * 14, r = markX(d.rng);
-    c.save(); c.translate(240, y); c.rotate(-d.bank * RAD);                  // the horizon reaches a little over the edge, as in DCS
-    bar(-181, 0, 182, 8.5); bar(181, 0, 182, 8.5); bar(-r, -14, 5, 28); bar(r, -14, 5, 28);
-    c.restore(); bar(x, y, 33, 8.5); bar(x, y - 18, 8, 22);
+    const x = 240 + d.az * 10, y = 243 - d.el * 14, r = markX(d.rng), gap = markX(d.gap), to = (a, b) => b - a > 3 && bar((a + b) / 2, y, b - a, 8.5);
+    to(-37, x - gap); to(x + gap, 517); bar(x - r, y - 14, 5, 34); bar(x + r, y - 14, 5, 34);
+    bar(x, y, 33, 8.5); bar(x, y - 18, 8, 22);
   }
+}
+/* LNCH and HR, left of the square: the missile that needs the radar may go, and its head is ready */
+function plate(c, q, letters) {
+  lay(c, q, 20, 80, k => {
+    k.save(); k.shadowColor = 'rgba(255,80,16,.9)'; k.shadowBlur = 9; k.fillStyle = '#ff5a14'; k.fillRect(0, 0, 20, 80); k.restore();
+    letters.forEach(([t, y]) => words(k, t, 10, y, 13, { ink: '#1c0502', thick: 1.7, most: 12 }));
+  });
 }
 export function radar(g) {
   const s = { ...SCOPE[g.view], ...g }, m = homography(s.q, 480, 480), n = s.n || 1;
   /* the lamps of the screen itself: a red ring for EGRESS, and SW OFF RADAR under it when the alcohol is gone */
   const ring = m.at(580, 210), foot = m.at(330, 552), big = Math.hypot(s.q[1][0] - s.q[0][0], s.q[1][1] - s.q[0][1]) / 480;
-  return record(g, 'RADAR SCREEN', [...LIT.map(p => m.at(...p)), [ring[0] + 36 * big, ring[1]], [foot[0], foot[1] + 20 * big], m.at(480, 560), m.at(-34, 120), m.at(-34, 420)], {
+  return record(g, 'RADAR SCREEN', [...LIT.map(p => m.at(...p)), [ring[0] + 36 * big, ring[1]], [foot[0], foot[1] + 20 * big], m.at(480, 560), m.at(-40, 120), m.at(-40, 420), ...(s.tube || []), ...(s.plates || []).flat().map(([x, y]) => [x < m.at(0, 0)[0] ? x - 8 : x + 8, y])], {
     data: S => { const d = radarPicture(S); delete d.sweep; return d; },       // the beam cannot be seen in DCS
     draw(c, d, A) {
       const up = d.st !== 'off' && d.st !== 'stby', plain = t => k => { const f = k.createLinearGradient(0, 0, 480, 480); f.addColorStop(0, t[0]); f.addColorStop(1, t[1]); k.fillStyle = f; k.fillRect(-40, -40, 560, 560); };
       c.save();
       if (g.face) A.face(g.face);
+      if (s.plates) { if (d.lnch) plate(c, s.plates[0], [['L', 11], ['N', 30], ['C', 50], ['H', 69]]); if (d.hr) plate(c, s.plates[1], [['H', 27], ['R', 50]]); }
       if (up || !g.face && s.off) lay(c, s.q, 480, 480, k => {
         k.save(); path(k, LIT); k.clip(); if (!up) plain(s.off)(k); else if (g.on) plain(g.on)(k); else shine(k, s); k.restore();
         if (up) { k.save(); if (d.st !== 'lock') { path(k, LIT); k.clip(); } picture(k, d, s.mark, s.haze); k.restore(); }
@@ -340,25 +352,61 @@ export function radar(g) {
 }
 
 /* ============================================================
-   THE GUNSIGHT      sight({ id, view, name, deco, face, art })
+   WHAT IS OUTSIDE      view({ view, art })
+   The sky, the ground and whoever is there, painted by kit/outside.js in the windows that tools/instruments/mig21/win-<view>.png cuts out.
+   `cam` is the middle of the net's cross, and how many pixels are a degree: its ring of 60 thousandths is 103.4 wide in `sight`, 1.72 to a thousandth.
+   With the clouds the photo loses what was drawn over them, and that is put back here: the glass, a violet one with a clear edge that throws a
+   faint ring of light, the thin rim over it, the edge it stands on, and the little vanes on the boom in front of the nose.
+   ============================================================ */
+export const CAM = { sight: { x: 982.8, y: 282.7, deg: 30 }, front: { x: 919.4, y: 244.8, deg: 21.15 } };
+const PANE = {
+  sight: { mid: [1018, 330], k: 1, ring: [1018, 299, 126], rim: ['rgb(74,64,54)', 'rgb(112,99,84)'],
+    outer: [[794, 236], [796, 205], [803, 180], [815, 158], [835, 135], [860, 112], [900, 84.5], [940, 67.5], [980, 59], [1020, 56], [1060, 58], [1100, 66], [1140, 81.5], [1175, 103], [1200, 125], [1222, 157], [1235, 190], [1239.5, 215], [1240, 236]],
+    inner: [[1238, 236], [1237, 215], [1230, 190], [1215, 160], [1195, 137], [1165, 113], [1130, 93], [1090, 78], [1050, 71], [1020, 69], [990, 70], [945, 77.5], [905, 92], [870, 113], [840, 138], [820, 160], [805.5, 183], [798.5, 205], [796, 236]],
+    foot: [[828, 380], [826, 449], [1175, 449], [1204, 380]], sill: [[826, 449.6], [1175, 449.6], [1175, 451.6], [826, 451.6]], light: 'rgba(196,186,172,.75)',
+    vanes: [[1062.6, 392, 1060.6, 414]], ink: 'rgba(214,202,206,.9)' },
+  front: { mid: [936, 363], k: .508, ring: [936, 333, 65], rim: ['rgb(46,62,78)', 'rgb(74,92,108)'],
+    outer: [[822.5, 312], [823, 290], [826, 280], [832, 269], [843, 257], [856, 247], [872, 238], [890, 231], [910, 226], [937, 224], [962, 226], [985, 231], [1002, 237], [1017, 246], [1030, 257], [1039, 268], [1045, 279], [1048.4, 290], [1049, 312]],
+    inner: [[1047.6, 312], [1047, 292], [1043, 281], [1035, 270], [1024, 259], [1010, 249], [995, 241], [975, 235], [955, 231.5], [937, 230.5], [920, 231], [900, 234], [880, 240], [862, 249.5], [848, 259], [836, 270], [829, 281], [825, 290], [824, 312]],
+    foot: [[838, 380], [838, 411], [1034, 411], [1036, 380]], vanes: [[950, 348.6, 966, 352], [979, 353, 993, 348.8], [973.4, 336, 972, 350]], ink: 'rgba(30,30,44,.92)' },
+};
+/* a line, or a ring, as an outline to be filled */
+const thin = ([x, y, X, Y], w) => { const l = Math.hypot(X - x, Y - y) * 2 / w, u = (Y - y) / l, v = (x - X) / l; return [[x + u, y + v], [X + u, Y + v], [X - u, Y - v], [x - u, y - v]]; };
+const hoop = ([x, y, r], w) => [r + w / 2, r - w / 2].flatMap((q, n) => Array.from({ length: 61 }, (_, i) => { const t = (n ? 60 - i : i) * 6 * RAD; return [x + Math.cos(t) * q, y + Math.sin(t) * q]; }));
+/* a curve through all the points, five to a gap */
+const curve = P => P.flatMap((b, i) => { const a = P[i - 1] || b, c = P[i + 1], d = P[i + 2] || c; return !c ? [b] : [0, .2, .4, .6, .8].map(t => [0, 1].map(n => .5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t * t + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t ** 3))); });
+export function view({ view, art }) {
+  const p = PANE[view], [x, y] = p.mid, tint = c => { const f = c.createRadialGradient(x, y, 195 * p.k, x, y, 262 * p.k); f.addColorStop(0, 'rgb(180,173,229)'); f.addColorStop(.55, 'rgb(206,206,228)'); f.addColorStop(1, 'rgb(250,252,246)'); return f; };
+  const rim = c => { const f = c.createLinearGradient(p.outer[0][0], 0, p.outer.at(-1)[0], 0); [[0, 1], [.12, 1], [.3, 0], [.7, 0], [.9, 1], [1, 1]].forEach(([at, i]) => f.addColorStop(at, p.rim[i])); return f; };
+  return outside({ id: 'out_' + view, view, art, cam: CAM[view], sky: S => S.air.alt > 5000 ? 'land' : 'low', gun: { from: [0, -5], vm: 2346, colour: [255, 150, 96] },
+    glass: [{ poly: [...p.inner.slice().reverse(), ...p.foot.slice().reverse()], fill: tint, mode: 'multiply' }, { poly: hoop(p.ring, 4 * p.k), fill: 'rgba(236,236,255,.08)' }, { poly: [...curve(p.outer), ...curve(p.inner)], fill: rim },
+      ...(p.sill ? [{ poly: p.sill, fill: p.light }] : []), ...p.vanes.map(v => ({ poly: thin(v, 1.7), fill: p.ink }))] });
+}
+
+/* ============================================================
+   THE GUNSIGHT      sight({ id, view, name, deco, art })
    The fixed net and the pipper, thrown on the slanted glass. Drawn in the pixels of the photo `sight` from the middle of the
-   cross, where 17 are 10 thousandths. `at` and `k` are that middle and the scale in another photo; `clip` is the edge of the glass.
-   It is light on glass, and what is behind shines through: `ink` is the net and the pipper at the middle of their knobs, measured against the photo with the
-   net taken off. Greenish yellow before the brown clouds of `sight`, nearly white before the violet ones of `front`.
-   Take the burned-in one off with a `face`: there are clouds behind it.
+   cross, where 17.2 are 10 thousandths. `at` and `k` are that middle and the scale in another photo; `clip` is the edge of the glass.
+   It is light on glass, and what is behind shines through: `ink` is the net, the leaves of the pipper and the dot in its middle, as in the guide's pages 185 to 194.
+   What it shows is sightPicture in the systems file: { net, pip, x, y, ring }, x and y in degrees from the cross, right and up.
    ============================================================ */
 export const SIGHT = {
-  sight: { at: [982.8, 282.7], k: 1, ink: ['246,252,134', '244,242,112'], clip: [[826, 450], [812, 253], [797, 230], [810, 180], [847, 123], [900, 83], [963, 67], [1020, 65], [1077, 70], [1137, 90], [1187, 127], [1220, 180], [1238, 227], [1220, 253], [1203, 407], [1163, 450]] },
-  front: { at: [919.4, 244.8], k: .705, ink: ['214,222,196', '232,234,196'], clip: [[840, 412], [830, 307], [824, 299], [832, 277], [851, 257], [882, 241], [905, 234], [935, 232], [962, 234], [989, 240], [1024, 257], [1043, 277], [1049, 299], [1043, 307], [1034, 407]] },
+  sight: { at: [CAM.sight.x, CAM.sight.y], k: 1, clip: [[826, 450], [812, 253], [797, 230], [810, 180], [847, 123], [900, 83], [963, 67], [1020, 65], [1077, 70], [1137, 90], [1187, 127], [1220, 180], [1238, 227], [1220, 253], [1203, 407], [1163, 450]] },
+  front: { at: [CAM.front.x, CAM.front.y], k: .705, clip: [[840, 412], [830, 307], [824, 299], [832, 277], [851, 257], [882, 241], [905, 234], [935, 232], [962, 234], [989, 240], [1024, 257], [1043, 277], [1049, 299], [1043, 307], [1034, 407]] },
 };
-const GLOW = [0, .26, .45, .68], DOT = [0, .5, .86, 1];                       // dark, and three places of a knob
-function net(c) {
+const INK_NET = '238,246,156', LEAF = '255,250,186', SPOT = '252,244,40', MIL = 1.72;
+const GLOW = [0, .3, .62, .95], DOT = [0, .55, .9, 1];                       // dark, and three places of a knob
+function net(c, wide) {
   const both = f => { f(1); f(-1); }, tick = (y, w) => line(c, [-w, y], [w, y]);
-  line(c, [0, -78], [0, 8]); tick(-69, 5); tick(-34, 5);
-  both(s => { line(c, [s * 34, 0], [s * 17, 0]); line(c, [s * 34, -6], [s * 34, 6]); line(c, [s * 68, -6], [s * 68, 6]); });
-  for (const y of [19.5, 40]) { line(c, [-4.5, y - 4.5], [4.5, y + 4.5]); line(c, [4.5, y - 4.5], [-4.5, y + 4.5]); }     // the two crosses, 11.5 and 26.5 thousandths under the middle
-  for (const y of [34, 51]) for (const [a, b] of [[-10, -5], [5, 10]]) line(c, [a, y], [b, y]);
-  line(c, [0, 28], [0, 34]); line(c, [0, 51], [0, 170]); for (const [y, w] of [[68, 10], [85, 5], [102, 9], [119, 5], [136, 9], [153, 5]]) tick(y, w);
+  c.lineWidth = wide * 1.35;                                                 // the cross in the middle is heavier than the rest
+  line(c, [0, -34], [0, 8.5]); both(s => { line(c, [s * 34, 0], [s * 26, 0]); line(c, [s * 20, 0], [s * 8.5, 0]); line(c, [s * 34, -5.5], [s * 34, 5.5]); });
+  for (const y of [16.8, 34, 51]) both(s => line(c, [s * 5, y], [s * 9.5, y]));
+  line(c, [0, 15.5], [0, 25]); line(c, [0, 32], [0, 40]);
+  c.lineWidth = wide * .7;
+  for (const [y, w] of [[19.4, 6], [40.8, 3.2]]) { line(c, [-w, y - w], [w, y + w]); line(c, [w, y - w], [-w, y + w]); }     // the two crosses, 11.5 and 26.5 thousandths under the middle
+  c.lineWidth = wide;
+  line(c, [0, -78], [0, -34]); tick(-69, 5); tick(-34, 5); both(s => line(c, [s * 68, -6], [s * 68, 6]));
+  line(c, [0, 51], [0, 170]); for (const [y, w] of [[68, 10], [85, 5], [102, 9], [119, 5], [136, 9], [153, 5]]) tick(y, w);
   const dash = (r, a, b) => both(s => { c.beginPath(); for (let i = 0; i <= 6; i++) { const t = (a + (b - a) * i / 6) * RAD; c[i ? 'lineTo' : 'moveTo'](s * Math.cos(t) * r, Math.sin(t) * r); } c.stroke(); });
   dash(103.4, -9, 9); dash(103.4, 17, 27); dash(103.4, 35, 43); dash(103.4, 51, 61); dash(103.4, 68, 76);       // the ring of 60, and part of the one of 100
   dash(167, 51, 58); dash(167, 67, 75); dash(167, 82, 87);
@@ -366,20 +414,22 @@ function net(c) {
     line(c, at(84, 68), at(120, 66)); line(c, at(152, 68), at(176, 67));       // the marks for wings of 8, 12 and 15 metres at 400 m
     line(c, [s * 36, 36], [s * 129, 128]); for (const [x, y, h] of [[48, 48, 2.4], [61, 60, 2.4], [98, 97, 4], [120, 119, 13]]) line(c, [s * (x - h / 1.4), y + h / 1.4], [s * (x + h / 1.4), y - h / 1.4]); });
 }
-function ringOf(c) {                                                         // eight leaves round a point, each leaning a little, as if they turned
-  c.beginPath(); c.arc(0, 0, 2.1, 0, 7); c.fill();
-  for (let i = 0; i < 8; i++) { c.save(); c.rotate(i * 45 * RAD); c.translate(17.6, 0); c.rotate(18 * RAD); c.beginPath(); c.moveTo(-4.8, 0); c.quadraticCurveTo(-1, -2.6, 4.8, 0); c.quadraticCurveTo(1, 2.6, -4.8, 0); c.closePath(); c.fill(); c.restore(); }
+/* a dot in eight leaves, r from it to the middle of each. The leaves are pushed out by a plate that turns, so that they go round a little as the ring grows */
+function ringOf(c, r, a) {
+  const go = -Math.max(-6, Math.min(26, (r / MIL - 10.2) * 3.3));
+  c.fillStyle = `rgba(${LEAF},${a})`;
+  for (let i = 0; i < 8; i++) { c.save(); c.rotate((i * 45 + go) * RAD); c.translate(r, 0); c.rotate(16 * RAD); path(c, [[-4.5, 0], [-.6, -2], [.6, -2], [4.5, 0], [.6, 2], [-.6, 2]]); c.fill(); c.restore(); }
+  c.fillStyle = `rgba(${SPOT},${a})`; c.beginPath(); c.arc(0, 0, 2.7, 0, 7); c.fill();
 }
 export function sight(g) {
   const s = { ...SIGHT[g.view], ...g };
   return record(g, 'SIGHT GLASS', s.clip, {
-    data: sightPicture, smooth: { x: 4, y: 4 },
-    draw(c, d, A) {
-      if (g.face) A.face(g.face);
+    data: sightPicture, smooth: { x: 4, y: 4, ring: 3 },
+    draw(c, d) {
       if (!d.net && !d.pip) return;
       c.save(); path(c, s.clip); c.clip(); c.translate(...s.at); c.scale(s.k, s.k); c.lineCap = 'round';
-      if (d.net) for (const [wide, a] of [[4.2, .28], [2.1, .8]]) { c.strokeStyle = `rgba(${s.ink[0]},${GLOW[d.net] * a})`; c.lineWidth = wide; net(c); }       // a soft edge and a core
-      if (d.pip) { c.translate(d.x, d.y); c.fillStyle = `rgba(${s.ink[1]},${DOT[d.pip]})`; ringOf(c); }
+      if (d.net) for (const [wide, a] of [[4.2, .3], [2.2, .85]]) { c.strokeStyle = `rgba(${INK_NET},${GLOW[d.net] * a})`; net(c, wide); }       // a soft edge and a core
+      if (d.pip) { c.translate(d.x * CAM.sight.deg, -d.y * CAM.sight.deg); ringOf(c, d.ring * MIL, DOT[d.pip]); }
       c.restore();
     },
     read: sightSays,
@@ -392,6 +442,56 @@ export function sightWindows(g) {
   return record({ deco: true, ...g }, 'SIGHT WINDOWS', q.flat(), {
     data: S => ({ on: S.power && S.sw.sightPwr === 'on' ? 1 : 0 }),
     draw(c, d, A) { if (g.face && !d.on) A.face(g.face); else if (!d.on) q.forEach(p => lay(c, p, 50, 72, k => { k.fillStyle = 'rgb(34,9,8)'; k.beginPath(); k.roundRect(0, 0, 50, 72, 6); k.fill(); })); },
+  });
+}
+/* The two wheels at its sides, his wings on the left and the angle on the right, and what is then in the red windows. Only in `sight`. The photo stands at
+   7 m and 0 degrees; anywhere else the wheels are laid down blank and lettered afresh. WHEEL and TURN: how far round each mark is, degrees (guide pages 184, 192) */
+const WHEEL = [[6.8, -2.8], [7, 0], [8, 16.1], [9, 29.7], [10, 40.8], [11, 51.9], [12, 62.7], [13, 70.5], [14, 78.3], [15, 86.3], [16, 93]], TURN = [['0', 0], ['G-12.7', 6.4], ['GUN', 13.7], ['S-5M', 20.8], ['S-5K', 28], ['S-24', 35.4]];
+const between = (T, v) => { const i = Math.max(1, Math.min(T.length - 1, T.findIndex(p => p[0] >= v))), [a, b] = [T[i - 1], T[i]]; return a[1] + (b[1] - a[1]) * (v - a[0]) / (b[0] - a[0]); };
+export function aspWheels(g) {
+  const up = t => 688 - 67 * Math.sin((t - 3.4) * RAD), dim = t => .5 + .5 * Math.max(0, Math.cos((t - 3.4) * RAD)), PALE = '196,190,172';
+  const pane = (c, x, y, w, h, fill, paint) => { c.save(); c.beginPath(); c.roundRect(x, y, w, h, 7); c.clip(); const f = c.createLinearGradient(0, y, 0, y + h); fill.forEach(([a, k]) => f.addColorStop(a, k)); c.fillStyle = f; c.fillRect(x, y, w, h); paint(); c.restore(); };
+  return { id: g.id, view: g.view, kind: 'inst', deco: true, name: 'BASE AND ANGLE', x: 774, y: 620, w: 490, h: 135, art: g.art,
+    data: S => ({ b: aspBase(S), a: aspAngle(S), on: S.power && S.sw.sightPwr === 'on' ? 1 : 0 }), smooth: { b: 5, a: 5 },
+    draw(c, d, A) {
+      const RED = '#e0241c';
+      if (d.b !== 7) {
+        const at = between(WHEEL, d.b); A.face('wheelL'); c.lineCap = 'butt';
+        for (const [m, t] of WHEEL) { const u = t - at; if (Math.abs(u) > 78) continue; const y = up(u), s = Math.max(0, 692 - y) / 62, x = 800.3 + 4.4 * s ** 1.6; c.strokeStyle = `rgba(${PALE},${dim(u)})`; c.lineWidth = .8 + .7 * dim(u); line(c, [x + (m < 7 ? 5.3 : 0), y], [x + 13, y]);
+          if (m >= 7 && m !== 11 && m !== 13 && m !== 15) { c.save(); c.translate(790 + 2.5 * s, y); c.scale(1, Math.max(.35, Math.cos((u - 3.4) * RAD))); words(c, String(m), 0, 0, 6.6, { ink: `rgba(${PALE},${dim(u)})`, thick: 1.6 }); c.restore(); } }
+        c.save(); c.translate(781.5, up(11 - at)); c.rotate(-Math.PI / 2); words(c, 'BASE 300M', 0, 0, 4.6, { ink: `rgba(${PALE},.75)`, thick: 1.5, most: 37 }); c.restore();
+        if (d.on) pane(c, 844.6, 646.6, 51, 72.6, [[0, 'rgb(62,12,10)'], [.45, 'rgb(38,7,6)'], [.7, 'rgb(74,8,6)'], [.88, 'rgb(150,16,11)'], [1, 'rgb(172,20,14)']], () => {
+          const v = 9.46 + 1.6 * (d.b - 7), y = n => 692 + (v - Math.min(n, 13)) * 15.5 - Math.max(0, n - 13) * 11.4 + Math.max(0, v - 13) * -4.1; c.strokeStyle = RED; c.lineWidth = 1.3;
+          for (let n = Math.floor(v) - 4; n < v + 6; n += .5) { if (n % 1 && n > 13) continue; line(c, [n % 1 ? 872 : 864, y(n)], [880.6, y(n)]); if (n % 2 === 1) words(c, String(n), 855.5, y(n), 8.8, { ink: RED, thick: 1.4, lean: .95 }); }
+          c.fillStyle = '#ff2a20'; path(c, [[880.6, 692], [896, 688], [896, 696]]); c.fill(); });
+      }
+      if (d.a !== 0) {
+        const at = d.a / .68 * 13.7; A.face('wheelR');
+        for (const [w, t] of TURN) { const u = at - t, y = up(u); c.strokeStyle = `rgba(${PALE},${dim(u)})`; c.lineWidth = 1.3; line(c, [1225, y], [1233.4, y]); words(c, w, 1237 + broad(w, 5.8, 1.5) / 2, y, 5.8, { ink: `rgba(${PALE},${dim(u)})`, thick: 1.5 }); }
+        if (d.on) pane(c, 1143.6, 646.8, 51.4, 72.6, [[0, 'rgb(84,24,17)'], [.6, 'rgb(84,20,14)'], [.86, 'rgb(150,20,14)'], [1, 'rgb(176,22,15)']], () => {
+          c.strokeStyle = RED; c.lineWidth = 1.2; for (let n = 0; n <= 12; n++) { const v = n / 4, y = 692 + (v - d.a) * 24; line(c, [1161.8, y], [n % 4 ? n % 2 ? 1167.6 : 1172 : 1178, y]); if (n % 4 === 0) words(c, String(v), 1182.8, y, 8.8, { ink: RED, thick: 1.4, lean: .95 }); }
+          c.fillStyle = '#ff2a20'; path(c, [[1161.6, 692], [1144, 688], [1144, 696]]); c.fill(); });
+      }
+    } };
+}
+
+/* ============================================================
+   THE WARNING RECEIVER, SPO-10      rwr({ id, view, name, deco, art })
+   The dial with the little jet right of the sight, nose up. Of the eight glasses the four clear ones are its lamps by day: front left,
+   front right, rear left, rear right. The dark red ones between them are for the night. LAMPS: the middle of each, and its radius.
+   ============================================================ */
+export const LAMPS = { sight: { at: [[1402, 690], [1492, 691], [1402, 740.5], [1491, 741]], r: 7 }, front: { at: [[1121, 536], [1163, 536], [1121, 560], [1164, 560]], r: 3.6 } };
+export function rwr(g) {
+  const { at, r } = LAMPS[g.view];
+  return record(g, 'WARNING RECEIVER (RWR)', at.flatMap(([x, y]) => [[x - r * 4, y - r * 4], [x + r * 4, y + r * 4]]), {
+    data: S => ({ lit: rwrLit(S) }),
+    draw(c, d) {
+      if (d.lit < 0) return;
+      const [x, y] = at[d.lit], f = c.createRadialGradient(x, y, 0, x, y, r * 3.6);
+      [[0, 'rgba(255,214,120,.75)'], [.3, 'rgba(255,190,80,.42)'], [1, 'rgba(255,170,60,0)']].forEach(([p, k]) => f.addColorStop(p, k)); c.fillStyle = f; c.fillRect(x - r * 4, y - r * 4, r * 8, r * 8);
+      const b = c.createRadialGradient(x, y, 0, x, y, r); [[0, '#fffdf2'], [.55, '#fff0bc'], [.85, '#ffcf70'], [1, 'rgba(230,140,40,.6)']].forEach(([p, k]) => b.addColorStop(p, k)); c.fillStyle = b; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    },
+    read: rwrSays,
   });
 }
 

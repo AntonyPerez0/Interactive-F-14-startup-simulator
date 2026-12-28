@@ -7,9 +7,11 @@
      outside({ id, view, cam:{ x, y, deg }, sky:'land' | 'sea' | 'low' | S => …, art, windows:'win', glass:[{ poly, fill }], S fight })
 
    cam      the pixel of the photo that the nose of the jet points at (the gun cross), and the pixels to a degree. THE SAME the HUD uses.
+            `lean`, if the photo itself leans: degrees clockwise
    windows  the cut-out that is solid where there is a window (tools/make-windows.py makes it), or a list of outlines
    sky      null for a jet that paints its own outside: then only the others are drawn, over it
    fight    S => S.fight, or a function that says it in the words of kit/fight.js, for a jet that keeps its man elsewhere
+   glass    what lies over the view: outlines and their colour. `fill` may be c => a gradient, and `mode` 'multiply' is for glass that is tinted
    gun      { from:[x, y] ft right and up of the eye, vm, rate, colour } for the tracers
    What it draws depends only on the state, so it can be looked at from any moment on.
    ============================================================ */
@@ -25,9 +27,11 @@ const PER = 28, SKIES = {
   sea: { src: 'assets/sky/sea-1.webp', w: 1145, h: 1050, up: 640, top: [26, 48, 92], foot: [30, 66, 104], haze: [170, 194, 206], even: true },
   low: { src: 'assets/sky/low-1.webp', w: 790, h: 1080, up: 495, top: [150, 176, 205], foot: [92, 84, 66], haze: [196, 208, 216] },
 };
+/* a jet may bring a sky of its own, and then name it: the same figures */
+export const addSky = (name, s) => { SKIES[name] = s; };
 let seen = 0;                                                                 // goes up when a picture has come, so that it is painted again
 function skyOf(name) {
-  const s = SKIES[name];
+  const s = SKIES[name] || SKIES.land;
   if (!s.img && typeof Image !== 'undefined') {
     s.img = new Image(); s.img.onload = () => { s.ok = true; seen++; }; s.img.onerror = () => { s.img = null; };
     s.img.src = /^data:/.test(s.src) ? s.src : new URL(s.src, document.baseURI || 'http://x/').href;
@@ -119,6 +123,33 @@ const TYPES = {
     twice(F, [[-13, 2, -.4], [-19, 7, -.6], [-22, 7, -.6], [-20, 2, -.4]], d, b);
     flat(F, [[-9, 0, 1.4], [-18, 0, 7.8], [-21, 0, 7.8], [-20, 0, 1]], d, d);
     return { fire: [[-20, 1, 0, .85], [-20, -1, 0, .85]], span: 26.7 };
+  },
+  /* H-6 or Tu-16: 33 m of swept wing, and an engine in the root of each */
+  h6(F) {
+    const a = [168, 172, 172], b = [184, 190, 192], d = [148, 154, 156];
+    body(F, [[60, .6, .6], [57, 2.6, 2.6], [50, 4, 4.2], [30, 4.1, 4.2], [-20, 4, 4.1], [-46, 2.6, 2.8], [-58, 1.5, 1.6]], a, b, 12);
+    body(F, [[55, .3, .3, 2.6], [52, 1.9, 1.4, 3.6], [45, 1.6, 1, 4]], [44, 56, 66], a, 8);
+    for (const s of [-1, 1]) { body(F, [[25, 2, 2.2, -.4, s * 5.6], [20, 2.5, 2.7, -.4, s * 5.9], [-8, 2.4, 2.5, -.3, s * 5.9], [-24, 1.7, 1.7, -.2, s * 6.4]], a, b, 10); body(F, [[2, .8, .9, -.4, s * 21], [-8, 1.5, 1.5, -.5, s * 21], [-24, .6, .6, -.4, s * 21]], a, b, 8); }
+    twice(F, [[20, 4, -.4], [4, 21, .2], [-17, 54, .6], [-24, 54, .6], [-13, 21, .2], [-12, 4, -.4]], a, b);
+    twice(F, [[-40, 1.8, 2.4], [-53, 19, 2.8], [-58.5, 19, 2.8], [-53, 1.8, 2.4]], d, b);
+    flat(F, [[-34, 0, 3], [-54, 0, 23], [-62, 0, 23], [-57, 0, 2]], d, d);
+    return { fire: [], span: 108 };
+  },
+  /* a straight, high wing with a pod at each tip, an engine at either side of the body: green and brown, pale blue below */
+  su25(F) {
+    const a = [96, 112, 76], b = [128, 166, 190], c = [116, 92, 80];
+    body(F, [[25, .2, .3, -.3], [23, .9, 1, -.2], [16, 1.8, 2.2, .1], [8, 2, 2.5, .3], [-3, 1.9, 2.2, .3], [-13, 1.4, 1.6, .7], [-25, .4, .6, 1.1]], a, b);
+    body(F, [[16, .2, .2, 2], [13, 1.05, 1.1, 2.5], [9, 1.05, 1.2, 2.8], [0, .6, .6, 2.4]], [52, 62, 66], a, 8);
+    for (const s of [-1, 1]) {
+      body(F, [[9, 1.2, 1.4, .2, s * 3.1], [4, 1.6, 1.8, .1, s * 3.2], [-9, 1.5, 1.6, .3, s * 3.1], [-18, 1.05, 1.1, .6, s * 2.8]], c, b);
+      body(F, [[2, .2, .2, .7, s * 23.3], [-.5, .55, .55, .7, s * 23.3], [-7, .5, .5, .7, s * 23.3], [-9, .15, .15, .7, s * 23.3]], a, b, 6);
+      for (const y of [9, 13, 17]) body(F, [[2, .1, .1, -.7, s * y], [.5, .35, .35, -.7, s * y], [-6, .35, .35, -.7, s * y]], [150, 154, 150], [150, 154, 150], 6);
+    }
+    twice(F, [[5, 2.8, 1.3], [2.4, 12, 1], [-6, 12, 1], [-6.2, 2.8, 1.3]], a, b);
+    twice(F, [[2.4, 12, 1], [-.8, 23, .7], [-6, 23, .7], [-6, 12, 1]], c, b);
+    twice(F, [[-17, 1.2, 1.4], [-20.5, 7.7, 1.6], [-24, 7.7, 1.6], [-23.5, 1.2, 1.4]], c, b);
+    flat(F, [[-11, 0, 2], [-19, 0, 9.6], [-24, 0, 9.6], [-23, 0, 1.4]], a, a);
+    return { fire: [[-18, 2.8, .6, 1], [-18, -2.8, .6, 1]], span: 47 };
   },
   /* a big one: Tu-95 or Il-76, for the shots that are meant for bombers */
   bomber(F) {
@@ -281,16 +312,16 @@ export function outside({ id = 'outside', view, cam, sky = 'land', art = null, w
       return d;
     },
     draw(c, d, A) {
-      const s = d.name ? SKIES[d.name] : null, haze = s ? s.haze : [180, 200, 212];
+      const s = d.name ? SKIES[d.name] || SKIES.land : null, haze = s ? s.haze : [180, 200, 212];
       c.save();
       if (Array.isArray(windows)) { c.beginPath(); windows.forEach(P => { P.forEach(([u, v], i) => i ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath(); }); c.clip('evenodd'); }
-      c.save(); c.translate(cam.x, cam.y); c.rotate(-d.bank * RAD);
+      c.save(); c.translate(cam.x, cam.y); c.rotate(((cam.lean || 0) - d.bank) * RAD);
       if (s) paintSky(c, s, cam, d);
       d.foes.slice().sort((a, b) => b.rng - a.rng).forEach(f => { c.save(); foe(c, cam, d, f, haze); c.restore(); });
       d.shots.forEach(o => missile(c, cam, d, o, haze));
       c.restore();
-      if (d.gun) tracers(c, cam, d, gun);
-      for (const g of glass) { c.fillStyle = g.fill; c.beginPath(); g.poly.forEach(([u, v], i) => i ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath(); c.fill(); }
+      if (d.gun) { c.save(); if (cam.lean) { c.translate(cam.x, cam.y); c.rotate(cam.lean * RAD); c.translate(-cam.x, -cam.y); } tracers(c, cam, d, gun); c.restore(); }
+      for (const g of glass) { if (g.mode) c.globalCompositeOperation = g.mode; c.fillStyle = typeof g.fill === 'function' ? g.fill(c) : g.fill; c.beginPath(); g.poly.forEach(([u, v], i) => i ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath(); c.fill(); c.globalCompositeOperation = 'source-over'; }
       if (!Array.isArray(windows)) { c.globalCompositeOperation = 'destination-in'; A.put(windows); c.globalCompositeOperation = 'source-over'; }
       c.restore();
     } };
