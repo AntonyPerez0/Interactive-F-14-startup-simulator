@@ -19,7 +19,16 @@ OUT  = ROOT / 'dist' / 'trainer.html'
 
 IMPORT_RE = re.compile(
     r"^\s*import\s+(?:(?P<ns>\*\s+as\s+\w+)|(?P<named>\{[^}]*\})|(?P<def>\w+))"
-    r"\s+from\s+'(?P<spec>[^']+)';?\s*$", re.M)
+    r"\s+from\s+'(?P<spec>[^']+)';?[ \t]*(?://[^\n]*)?$", re.M)
+# `export * from './x.js';` and `export { a, b as c } from './x.js';`, and without the `from` for what is the module's own
+AGAIN_RE = re.compile(
+    r"^[ \t]*export\s+(?:(?P<all>\*)|\{(?P<named>[^}]*)\})"
+    r"(?:\s+from\s+'(?P<spec>[^']+)')?;?[ \t]*(?://[^\n]*)?$", re.M)
+
+
+def pairs(named):
+    """[(what it is called there, what it is called here)] of `a, b as c`"""
+    return [tuple((n.split(' as ') * 2)[:2]) for n in (re.sub(r'\s+', ' ', w).strip() for w in named.split(',')) if n]
 
 
 def resolve(spec, importer):
@@ -35,7 +44,8 @@ def collect(entry, seen=None, order=None):
     if entry in seen:
         return order
     seen.add(entry)
-    for m in IMPORT_RE.finditer(entry.read_text()):
+    src = entry.read_text()
+    for m in [*IMPORT_RE.finditer(src), *(a for a in AGAIN_RE.finditer(src) if a.group('spec'))]:
         collect(resolve(m.group('spec'), entry), seen, order)
     order.append(entry)
     return order
@@ -64,12 +74,37 @@ def more_on_line(rest):
     return re.findall(r',\s*([A-Za-z_$][\w$]*)\s*=(?![=>])', flat)
 
 
+def later(m, there, dep):
+    """What is imported from a module that comes after this one is looked up when it is called. That only does for functions."""
+    src, out = there.read_text(), []
+    for a, b in pairs((m.group('named') or '').strip('{} ')):
+        if not re.search(r'(?:function\*?\s+%s\s*\(|(?:const|,)\s+%s\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>)' % (re.escape(a), re.escape(a)), src):
+            sys.exit('%s is imported in a circle, and it is not a function: %s' % (a, there.relative_to(ROOT)))
+        out.append('const %s = (...a) => %s.%s(...a);' % (b, dep, a))
+    if not out:
+        sys.exit('a module imported whole in a circle: ' + str(there.relative_to(ROOT)))
+    return ' '.join(out)
+
+
 def transform(path):
     src = path.read_text()
-    names = set()
+    names, passed = set(), {}               # what it exports itself, and what it only hands on: { name: the code for it }
+
+    def again(m):
+        if not m.group('spec'):
+            passed.update({b: a for a, b in pairs(m.group('named'))})
+            return ''
+        dep = resolve(m.group('spec'), path)
+        for a, b in ([(n, n) for n in EXPORTS[dep] if n != 'default'] if m.group('all') else pairs(m.group('named'))):
+            passed[b] = '%s.%s' % (modname(dep), a)
+        return ''
+    src = AGAIN_RE.sub(again, src)
 
     def imp(m):
-        dep = modname(resolve(m.group('spec'), path))
+        there = resolve(m.group('spec'), path)
+        dep = modname(there)
+        if there not in EXPORTS:               # two modules that import each other: this one is evaluated first
+            return later(m, there, dep)
         if m.group('ns'):
             return 'const %s = %s;' % (m.group('ns').split()[-1], dep)
         if m.group('named'):
@@ -90,10 +125,12 @@ def transform(path):
         names.update(more_on_line(src[m.end():].split('\n', 1)[0]))
     for m in re.finditer(r'^\s*export\s+(?:async\s+)?function\*?\s+([A-Za-z_$][\w$]*)', src, re.M):
         names.add(m.group(1))
-    EXPORTS[path] = names
+    passed = {n: v for n, v in passed.items() if n not in names}         # its own name wins over one handed on
+    EXPORTS[path] = names | set(passed)
     src = re.sub(r'^(\s*)export\s+', r'\1', src, flags=re.M)
 
     fields = ', '.join(('default: __default' if n == 'default' else n) for n in sorted(names))
+    fields = ', '.join([f for f in [fields] if f] + ['%s: %s' % (n, v) for n, v in sorted(passed.items())])
     return ('\n/* ===== %s ===== */\nconst %s = (function () {\n%s\nreturn { %s };\n})();\n'
             % (path.relative_to(ROOT), modname(path), src, fields))
 
@@ -102,12 +139,12 @@ def verify(mods):
     """Every name a module imports must actually be exported by its dependency."""
     bad = []
     for m in mods:
-        for im in IMPORT_RE.finditer(m.read_text()):
-            if not im.group('named'):
+        src = m.read_text()
+        for im in [*IMPORT_RE.finditer(src), *AGAIN_RE.finditer(src)]:
+            if not im.group('named') or not im.group('spec'):
                 continue
             dep = resolve(im.group('spec'), m)
-            wanted = [w.strip().split(' as ')[0].strip()
-                      for w in im.group('named').strip('{} ').split(',') if w.strip()]
+            wanted = [a for a, _ in pairs(im.group('named').strip('{} '))]
             for w in wanted:
                 if w not in EXPORTS.get(dep, set()):
                     bad.append('%s imports %s from %s, which does not export it'
