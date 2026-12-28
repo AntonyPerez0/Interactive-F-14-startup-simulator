@@ -4,22 +4,24 @@
    GO are the lit ones of the photo; behind them is the dark glass.
    ============================================================ */
 import { art } from './gear.art.js';
+import { text } from '../../../core/glyphs.js';
 
 const live = S => !!S.power && S.sw.cmdsMode !== 'off';
-const LOAD = { chaff: 60, flare: 60 };
 /* a dispenser that is switched off shows nothing */
 const loaded = (S, id) => live(S) && S.sw[id] === 'on';
 
 const count = {
   id: 'cmdsCount', view: 'gear', kind: 'inst', name: 'CMDS CHAFF AND FLARE COUNTERS', x: 992, y: 494, w: 128, h: 86, art,
-  data: S => ({ ch: loaded(S, 'cmdsChaff') ? LOAD.chaff : -1, fl: loaded(S, 'cmdsFlare') ? LOAD.flare : -1 }),
+  data: S => ({ ch: loaded(S, 'cmdsChaff') ? S.cm.ch : -1, fl: loaded(S, 'cmdsFlare') ? S.cm.fl : -1 }),
   draw(c, d, A) {
     A.face('ch'); A.face('fl');
     const two = (x, y) => { A.put('six', { dx: x - 1028.5, dy: y - 525.3 }); A.put('zero', { dx: x + 19.8 - 879, dy: y + 9 - 452.6 }); };
-    if (d.ch > 0) two(1008.7, 516.4);
-    if (d.fl > 0) two(1086.6, 551.8);
+    /* any other figure than the sixty it starts with is written, in the same light */
+    const some = (v, x, y) => { c.save(); c.translate(x, y); c.rotate(24.5 * Math.PI / 180); c.strokeStyle = '#1cf52a'; [...String(v).padStart(2, '0')].forEach((s, i) => text(c, s, i * 21.7 - 4.5, -8.5, { h: 17, w: 9, width: 2.7 })); c.restore(); };
+    if (d.ch >= 0) d.ch === 60 ? two(1008.7, 516.4) : some(d.ch, 1008.7, 516.4);
+    if (d.fl >= 0) d.fl === 60 ? two(1086.6, 551.8) : some(d.fl, 1086.6, 551.8);
   },
-  read: S => !live(S) ? 'off' : `chaff ${loaded(S, 'cmdsChaff') ? LOAD.chaff : 'off'}, flares ${loaded(S, 'cmdsFlare') ? LOAD.flare : 'off'}`,
+  read: S => !live(S) ? 'off' : `chaff ${loaded(S, 'cmdsChaff') ? S.cm.ch : 'off'}, flares ${loaded(S, 'cmdsFlare') ? S.cm.fl : 'off'}`,
 };
 
 const status = {

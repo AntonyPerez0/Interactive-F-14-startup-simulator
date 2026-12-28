@@ -2,85 +2,164 @@
    F-16C · THE GLASS
    The pages of the two MFDs and the lines of the data entry display, for every
    photo they can be seen in. A photo gives the corners of the glass; the page is
-   drawn on a square of 480 (or lines of 25 letters) and laid into them.
+   drawn on a square of 480 (or lines of 25 letters) and laid into them. The radar and stores pages
+   were measured on the pictures of pages 531 to 570 of Chuck's guide. `big` is how much larger the
+   letters are where the glass is small.
    ============================================================ */
-import { insStatus, mfd as mfdOn, ded as dedOn } from '../systems.js';
+import { insStatus, mfd as mfdOn, ded as dedOn, mode, typeOf, left, station, round, armed, radarOn, target, zone, countdowns, steering, inbound, TYPES, GUN, seeker, fromBull } from '../systems.js';
+import { azOf, elOf, aspect, closure } from '../../kit/fight.js';
+import { text } from '../../../core/glyphs.js';
 
-const RAD = Math.PI / 180, INK = '#dfe6f2', BLUE = '#4a63d8', CYAN = '#5ab4e6';
+const RAD = Math.PI / 180, INK = '#e4e6ea', BLUE = '#2d74d6', CYAN = '#37c6dc', GOLD = '#e2cf56', GREEN = '#35b552', PINK = '#a02cb0';
 const letters = px => `700 ${px}px "DejaVu Sans Mono","Roboto Mono",Menlo,Consolas,monospace`;
 /* corners: top left, top right, bottom left, of the glass, in the photo */
 const onto = (c, [[x, y], [rx, ry], [bx, by]], w, h) => c.transform((rx - x) / w, (ry - y) / w, (bx - x) / h, (by - y) / h, x, y);
 const boxOf = ([[x, y], [rx, ry], [bx, by]]) => { const X = [x, rx, bx, rx + bx - x], Y = [y, ry, by, ry + by - y], x0 = Math.floor(Math.min(...X)), y0 = Math.floor(Math.min(...Y));
   return { x: x0, y: y0, w: Math.ceil(Math.max(...X)) - x0, h: Math.ceil(Math.max(...Y)) - y0 }; };
-function word(c, s, x, y, { px = 19, ink = INK, box = false, align = 'center' } = {}) {
-  c.font = letters(px); c.textAlign = align; c.textBaseline = 'middle';
-  if (box) { const w = c.measureText(s).width + 6; c.fillStyle = ink; c.fillRect(x - w / 2, y - px * .6, w, px * 1.15); c.fillStyle = '#05060d'; } else c.fillStyle = ink;
-  c.fillText(s, x, y);
-}
 const line = (c, ...p) => { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); };
+let BIG = 1;                                              // set for the page that is being drawn
+/* x, y the middle of it, or of its left or right end */
+function word(c, s, x, y, { h = 14.5, ink = INK, box = false, align = 'center', frame = false } = {}) {
+  s = String(s).trim() ? String(s) : ''; if (!s) return;
+  const H = h * BIG, w = H * (BIG > 1 ? .56 : .64), gap = H * (BIG > 1 ? .2 : .26), wide = s.length * (w + gap) - gap, x0 = align === 'left' ? x : align === 'right' ? x - wide : x - wide / 2;
+  c.save(); if (box) { c.fillStyle = ink; c.fillRect(x0 - 3, y - H / 2 - 3, wide + 6, H + 6); }
+  c.strokeStyle = box ? '#05060a' : ink; text(c, s, x0, y - H / 2, { h: H, w, gap, width: H * (BIG > 1 ? .135 : .115) });
+  if (frame) { c.lineWidth = 1.6; c.strokeRect(x0 - 3.5, y - H / 2 - 3.5, wide + 7, H + 7); } c.restore();
+}
 /* the five words along the top and the bottom, where the buttons are */
-const COL = [96, 166, 236, 306, 376];
+const COL = [94, 167, 239, 311, 383];
 const row = (c, y, list) => list.forEach((s, i) => s && word(c, s.replace('*', ''), COL[i], y, { box: s[0] === '*' }));
+/* the frame round the page the stick works, broken where there is a word */
+function frame(c, on) {
+  c.strokeStyle = INK; c.lineWidth = 1.8;
+  const L = [[19, 20, 66, 20], [122, 20, 140, 20], [195, 20, 208, 20], [270, 20, 282, 20], [340, 20, 356, 20], [412, 20, 459, 20], [459, 20, 459, 455], [19, 455, 66, 455], [122, 455, 144, 455], [188, 455, 208, 455], [268, 455, 280, 455], [338, 455, 354, 455], [412, 455, 459, 455], [19, 20, 19, 96], [19, 170, 19, 218], [19, 256, 19, 290], [19, 326, 19, 336], [19, 436, 19, 455]];
+  if (on) L.forEach(([a, b, x, y]) => line(c, [a, b], [x, y]));
+}
+const tri = (c, x, y, w, h) => { c.beginPath(); c.moveTo(x, y - h / 2); c.lineTo(x + w / 2, y + h / 2); c.lineTo(x - w / 2, y + h / 2); c.closePath(); c.stroke(); };
+
+/* ---------------- the radar page ---------------- */
+const X0 = 237, PER = 3.67, FOOT = 420, TALL = 363;        // straight ahead, a degree, no range, and the whole scale
+function radarData(S) {
+  const R = S.r, m = mode(S), acm = m === 'dgft', b = target(S), on = radarOn(S), z = zone(S), k = steering(S), scale = acm ? b && b.rng < 5 ? 5 : 10 : R.rng, one = v => Math.round(v * 10) / 10;
+  const d = { live: on ? 1 : 0, off: S.sw.fcrPwr === 'on' ? 0 : 1, acm: acm ? { 20: '20', 60: '60', bore: 'BORE', norad: '20' }[R.sub] : '', mode: R.mode.toUpperCase(), rng: scale, az: R.stt || acm ? 6 : R.bug >= 0 && R.mode === 'tws' ? 2 : R.az, bar: R.bug >= 0 && R.mode === 'tws' && !R.stt ? 3 : acm && R.sub === 'bore' ? 1 : 4,
+    bull: 0, soi: R.soi === 'fcr' || acm ? 1 : 0, bank: Math.round(S.air.bank), pitch: Math.round(S.air.pitch), rdy: armed(S) && m !== 'nav' ? 1 : 0, stt: R.stt ? 1 : 0, foes: [] };
+  { const f = b ? fromBull(S, azOf(S, b), b.rng) : acm ? fromBull(S) : fromBull(S, R.cur.x, R.cur.r); d.bull = String(f.brg).padStart(3, '0') + ' ' + Math.round(f.nm); }      // where the cursor is from the bullseye, or he
+  const lim = d.az === 2 ? 25 : d.az * 10, wave = Math.abs((S.t / 1.3 + 1) % 4 - 2) - 1;
+  d.ant = !on ? 0 : b ? one(azOf(S, b)) : Math.round(wave * lim / 2) * 2; d.elev = b && on ? one(elOf(S, b) - 0) : 0; d.mid = b && R.mode === 'tws' && !R.stt ? Math.round(azOf(S, b)) : 0;
+  if (!on) return d;
+  if (!acm && !R.stt) { const up = Math.tan(5.4 * RAD) * R.cur.r * 6.076; d.cur = [one(R.cur.x), one(R.cur.r), Math.max(0, Math.round(S.air.alt / 1000 + up)), Math.round(S.air.alt / 1000 - up)]; }
+  S.fight.foes.forEach((f, i) => {
+    const p = R.p[i], bug = i === R.bug; if (f.gone !== null || !(p || bug)) return;
+    d.foes.push({ x: one(bug ? azOf(S, f) : p.az), r: one(bug ? f.rng : p.r), a: Math.round((bug ? f.alt : p.alt) / 1000), k: bug ? 'bug' : R.mode === 'rws' || p.n < 2 ? 'hit' : p.sys ? 'sys' : 'track', shot: inbound(S, i) ? (inbound(S, i).t < inbound(S, i).go || Math.floor(S.t * 3) % 2 ? 1 : 0) : 0 });
+  });
+  if (b) { const hdg = ((b.hdg % 360) + 360) % 360; Object.assign(d, { say: [String(Math.round(aspect(S, b) / 10)), String(Math.round(hdg / 10) * 10 % 360).padStart(3, '0'), String(Math.round(b.v / 10) * 10), Math.round(closure(S, b)) + 'K'], close: Math.round(closure(S, b) / 10) * 10, at: one(b.rng) }); }
+  if (z) d.zone = [z.aero, z.turn, z.pit || 0, z.min].map(one);
+  if (k) d.steer = [k.big, Math.round(k.x * 20) / 20];
+  d.left = countdowns(S);
+  return d;
+}
+function fcr(c, d) {
+  frame(c, d.soi);
+  row(c, BIG > 1 ? 28 : 31, d.off ? ['OFF', '', 'NORM', 'OVRD', 'CNTL'] : [d.acm ? 'ACM' : 'CRM', d.acm || d.mode, 'NORM', 'OVRD', 'CNTL']);
+  row(c, BIG > 1 ? 455 : 444, ['SWAP', '*FCR', 'FLCS', 'TEST', 'DCLT']);
+  const G = BIG > 1 ? 11.5 : 8, lead = BIG > 1 ? 32 : 26;
+  const cy = r => FOOT - Math.min(1, r / d.rng) * TALL, cx = a => X0 + a * PER;
+  if (!d.acm) { c.strokeStyle = INK; c.lineWidth = 1.7; tri(c, 38, 110, 24, 15); c.save(); c.translate(0, 312); c.scale(1, -1); tri(c, 38, 156, 24, 15); c.restore(); }
+  word(c, d.rng, 38, 133);
+  c.strokeStyle = CYAN; c.lineWidth = 1.7;
+  for (let i = 0; i < 6; i++) line(c, [63, 129 + i * 36.2], [i === 3 ? 84 : 77, 129 + i * 36.2]);
+  const e = 238 - d.elev * 1.5; line(c, [57, e - 6], [57, e + 6]); line(c, [47, e], [57, e]);
+  word(c, 'A', lead, 238 - G); word(c, d.az, lead, 238 + G); word(c, d.bar, lead, 308 - G); word(c, 'B', lead, 308 + G); word(c, d.bull, 24, 346, { align: 'left', h: BIG > 1 ? 11.5 : 13 }); word(c, 'M4', 24, 370, { align: 'left', h: 13 });
+  word(c, 'CONT', 456, 119, { align: 'right' });
+  c.strokeStyle = GREEN; c.lineWidth = 1.8; for (const y of [134, 242, 349]) line(c, [446, y], [457, y]);
+  c.strokeStyle = CYAN; c.lineWidth = 1.7; for (let i = -3; i <= 3; i++) line(c, [cx(i * 10), 418], [cx(i * 10), 430]);
+  line(c, [cx(d.ant) - 6, 433], [cx(d.ant) + 6, 433]); line(c, [cx(d.ant), 433], [cx(d.ant), 443]);
+  line(c, [26, 425], [34, 425], [38, 434], [43, 419], [47, 434], [51, 425], [59, 425]); line(c, [38, 410], [38, 442]);
+  word(c, 'ALL', 92, 426, { h: BIG > 1 ? 11.5 : 13 }); if (d.rdy) word(c, 'RDY', X0, BIG > 1 ? 421 : 423, { h: BIG > 1 ? 12.5 : 14.5 });
+  /* the horizon, and the edges of the search */
+  c.save(); c.translate(X0, 245 + d.pitch * .8); c.rotate(-d.bank * RAD); c.strokeStyle = BLUE; c.lineWidth = 1.8; line(c, [-110, 7], [-110, 0], [-20, 0]); line(c, [20, 0], [110, 0], [110, 7]); c.restore();
+  if (!d.live) return;
+  if (!d.stt && !d.acm && d.az < 6) { c.strokeStyle = CYAN; c.lineWidth = 1.8; for (const s of [-1, 1]) line(c, [cx(d.mid + s * (d.az === 2 ? 25 : d.az * 10)), 57], [cx(d.mid + s * (d.az === 2 ? 25 : d.az * 10)), 418]); }
+  for (const f of d.foes) {
+    const x = cx(f.x), y = cy(f.r);
+    if (f.k === 'hit') { c.fillStyle = c.strokeStyle = '#f4f4f4'; c.fillRect(x - 5, y - 5, 10, 10); c.lineWidth = 2; line(c, [x, y], [x, y + 13]); continue; }
+    c.strokeStyle = c.fillStyle = GOLD; c.lineWidth = 1.8;
+    if (f.k === 'track') c.fillRect(x - 6, y - 6, 12, 12); else c.strokeRect(x - 6, y - 6, 12, 12);
+    line(c, [x, y + (f.k === 'bug' ? 11 : 6)], [x, y + 17]);
+    if (f.shot) c.fillRect(x - 6, y - 12, 12, 6);
+    if (f.k === 'bug') { c.beginPath(); c.arc(x, y, 12, 0, 7); c.stroke(); c.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { c.save(); c.translate(x, y); c.rotate(i * 90 * RAD); c.beginPath(); c.moveTo(0, 0); c.lineTo(-4.4, -7.5); c.lineTo(4.4, -7.5); c.closePath(); c.fill(); c.restore(); } }
+    word(c, f.a, x, y + 26, { ink: GOLD });
+  }
+  if (d.cur) { const x = cx(d.cur[0]), y = cy(d.cur[1]); c.strokeStyle = INK; c.lineWidth = 1.8; line(c, [x - 14, y - 13], [x - 14, y + 13]); line(c, [x + 14, y - 13], [x + 14, y + 13]); word(c, String(d.cur[2]).padStart(2, '0'), x + 19, y - 12, { align: 'left', h: 13 }); word(c, String(Math.max(0, d.cur[3])).padStart(2, '0'), x + 19, y + 13, { align: 'left', h: 13, ink: CYAN }); }
+  if (d.steer) { c.strokeStyle = INK; c.lineWidth = 1.8; const R = 56 * d.steer[0]; c.beginPath(); c.arc(X0, 241, R, 0, 7); c.stroke(); c.beginPath(); c.arc(X0 + d.steer[1] * 13, 247, 4.2, 0, 7); c.stroke(); }
+  const Y2 = BIG > 1 ? 54 : 51;
+  if (d.say) { word(c, d.say[0], 76, Y2, { align: 'right', h: 12.5 }); word(c, d.say[1], 94, Y2, { align: 'left', h: 12.5 }); word(c, d.say[2], 317, Y2, { h: 12.5 }); word(c, d.say[3], 440, Y2, { align: 'right', h: 12.5 }); }
+  if (d.zone) {
+    const [aero, turn, pit, min] = d.zone, y = r => 349 - Math.min(1, r / d.rng) * 215, x = 417; c.strokeStyle = INK; c.lineWidth = 1.8;
+    line(c, [x, y(aero)], [x, y(turn)]); c.strokeRect(x, y(turn), 16, Math.max(1, y(min) - y(turn))); c.beginPath(); c.moveTo(x + 3, y(aero)); c.lineTo(x + 15, y(aero) - 5); c.lineTo(x + 15, y(aero) + 5); c.closePath(); c.stroke();
+    if (pit) { c.beginPath(); c.arc(x, y(pit), 4.5, 0, 7); c.stroke(); }
+    const v = y(d.at); line(c, [x - 11, v - 6], [x - 3, v], [x - 11, v + 6]); word(c, d.close, x - 15, v, { align: 'right', h: 12.5 });
+    d.left.forEach((s, i) => word(c, s, x + 7, 364 + i * (BIG > 1 ? 21 : 17), { h: 13 }));
+  }
+}
+
+/* ---------------- the stores page ---------------- */
+function storesData(S) {
+  const m = mode(S), k = typeOf(S), q = TYPES[k], n = station(S), w = S.w, gun = m === 'aam' && w.gun, side = L => L.map(i => w.load[i] ? w.load[i] === k ? i : 'M' : '-').join('');
+  return { m: { aam: gun ? 'GUN' : 'AAM', dgft: 'DGFT', msl: 'MSL' }[m], gun: gun ? 1 : 0, eegs: gun || m === 'dgft' ? 1 : 0, rounds: String(Math.ceil((GUN - S.fight.gun.fired) / 10)).padStart(2, '0'), n: left(S).length, name: q.name, heat: q.group === 'MRM' ? 0 : 1,
+    spot: w.spot.toUpperCase(), los: w.los.toUpperCase(), cool: w.cool ? 'COOL' : 'WARM', at: n, l: side([1, 2, 3]), r: side([7, 8, 9]), rdy: armed(S) ? 1 : 0 };
+}
+function sms(c, d) {
+  row(c, 34, [d.m, d.eegs ? 'EEGS' : '', d.heat && !d.gun ? d.spot : '', 'INV', '']);
+  row(c, 446, ['SWAP', '*SMS', d.m === 'DGFT' ? '' : 'HSD', '', 'S-J']);
+  if (d.eegs) { word(c, 'SCOR', 26, 95, { align: 'left' }); word(c, 'OFF', 26, 95 + 19 * BIG, { align: 'left' }); word(c, d.rounds + 'GUN', 454, 100, { align: 'right' }); if (d.rdy) word(c, 'RDY', X0, d.gun ? 100 : 400); }
+  if (d.gun) return;
+  word(c, d.los, 26, 172, { align: 'left' });
+  word(c, d.n + d.name, 454, 172, { align: 'right' });
+  if (d.heat) word(c, d.cool, 454, 236, { align: 'right' });
+  [...d.l].forEach((s, i) => word(c, s, 36 + i * 25 * (BIG > 1 ? 1.25 : 1), 376, { frame: d.at === i + 1 }));
+  [...d.r].forEach((s, i) => word(c, s, 446 - (2 - i) * 25 * (BIG > 1 ? 1.25 : 1), 376, { frame: d.at === i + 7 }));
+}
 
 const PAGES = {
-  fcr(c, d) {
-    row(c, 28, ['CRM', 'RWS', 'NORM', 'OVRD', 'CNTL']);
-    row(c, 454, ['SWAP', '*FCR', 'TEST', 'DTE', 'DCLT']);
-    c.strokeStyle = INK; c.lineWidth = 2;
-    c.strokeRect(36, 44, 408, 392);
-    [['\u25b3', 104], ['40', 128], ['\u25bd', 152], ['A', 226], ['3', 248], ['4', 300], ['B', 322]].forEach(([s, y]) => word(c, s, 20, y));
-    const x = 60 + (d.sweep < 20 ? d.sweep : 40 - d.sweep) * 18;
-    c.strokeStyle = CYAN; line(c, [x, 424], [x, 436]);
-    if (d.rng) {
-      const y = 436 - Math.min(1, d.rng / 40) * 392, tx = 262;
-      c.fillStyle = INK; c.fillRect(tx - 7, y - 7, 14, 14);
-      if (d.lock) { c.strokeStyle = INK; c.beginPath(); c.arc(tx, y, 17, 0, 7); c.stroke(); line(c, [tx, y - 17], [tx, y - 34]); word(c, '12', tx, y + 30, { px: 16 }); word(c, '450', 330, 62, { px: 17 }); }
-    }
-    c.strokeStyle = INK; line(c, [236, 240], [236, 252]); line(c, [244, 240], [244, 252]);
-  },
+  fcr, sms,
   dte(c, d) {
-    row(c, 28, ['', '', 'LOAD', '', '']);
-    row(c, 454, ['SWAP', 'FCR', 'TEST', '*DTE', 'DCLT']);
+    row(c, 34, ['', '', 'LOAD', '', '']);
+    row(c, 446, ['SWAP', 'FCR', 'TEST', '*DTE', 'DCLT']);
     word(c, d.load ? 'LOAD COMPLETE' : 'DTC READY', 240, 100);
     ['MPD', 'COMM', 'INV', 'PROF', 'CMDS', 'STPT'].forEach((s, i) => word(c, s, i % 2 ? 330 : 150, 170 + Math.floor(i / 2) * 70, { box: d.load }));
   },
   hsd(c, d) {
-    row(c, 28, ['DEP', 'DCPL', 'NORM', '', 'CNTL']);
-    row(c, 454, ['SWAP', 'SMS', '*HSD', '', 'DCLT']);
-    [['\u25b3', 104], ['60', 128], ['\u25bd', 152]].forEach(([s, y]) => word(c, s, 22, y));
-    word(c, 'XMT', 446, 92, { px: 17 }); word(c, d.tndl ? 'TNDL' : 'OFF', 446, 112, { px: 17 });
-    word(c, 'FR', 452, 300); word(c, 'ON', 452, 322);
-    c.save(); c.translate(240, 300);
-    c.strokeStyle = BLUE; c.lineWidth = 1.6;
-    for (const r of [60, 120, 180]) { c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); }
-    c.rotate(-d.hdg * RAD);
-    line(c, [0, -180], [0, -194]);
-    const P = [[-20, 70], [70, -60], [-54, -104], [-26, -188]];
-    c.strokeStyle = INK; c.lineWidth = 2; line(c, ...P);
-    c.fillStyle = INK; P.forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill(); });
-    c.restore();
-    c.strokeStyle = CYAN; c.lineWidth = 2; line(c, [240, 288], [240, 318]); line(c, [228, 300], [252, 300]);
-    line(c, [240, 300], [66, 190]); line(c, [240, 300], [414, 190]);
-  },
-  sms(c, d) {
-    row(c, 28, ['AAM', '', 'INV', '', 'CNTL']);
-    row(c, 454, ['SWAP', '*SMS', 'HSD', '', 'DCLT']);
-    word(c, 'SLAVE', 40, 200, { px: 17 }); word(c, d.wpn, 440, 200, { px: 17 }); word(c, (4 - d.shots) + ' ' + d.wpn, 420, 120, { px: 17 });
-    word(c, d.arm ? 'RDY' : 'SAF', 240, 404, { box: d.arm });
-    word(c, '51 GUN', 60, 100, { px: 17 });
-    [[2, 110, 330], [8, 370, 330], [1, 70, 360], [9, 410, 360]].slice(0, Math.max(1, 4 - d.shots)).forEach(([n, x, y], i) => word(c, String(n), x, y, { box: i === 0 }));
+    row(c, 31, ['DEP', 'DCPL', 'NORM', 'MSG', 'CNTL']);
+    row(c, 446, ['SWAP', 'SMS', '*HSD', '', 'DCLT']);
+    c.save(); c.translate(240, 322); c.lineWidth = 1.8; c.strokeStyle = PINK;
+    c.save(); c.beginPath(); c.rect(-240, -270, 480, 412); c.clip(); for (const r of [94, 188, 282]) { c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); } c.restore();
+    c.save(); c.rotate(-d.hdg * RAD); line(c, [0, -94], [0, -106]);
+    const P = [[-20, 40], [60, -50], [-54, -94], [-26, -170]]; c.strokeStyle = c.fillStyle = INK; line(c, ...P); P.forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); }); c.restore();
+    c.strokeStyle = CYAN; if (d.scan) { c.beginPath(); c.arc(0, 0, 188, (-90 - d.scan) * RAD, (-90 + d.scan) * RAD); c.stroke(); for (const s of [-1, 1]) line(c, [0, 0], [s * 188 * Math.sin(d.scan * RAD), -188 * Math.cos(d.scan * RAD)]); }
+    line(c, [-11, 0], [11, 0]); line(c, [0, -8], [0, 22]); c.restore();
+    c.strokeStyle = INK; c.lineWidth = 1.7; tri(c, 38, 112, 32, 17); c.save(); c.translate(0, 320); c.scale(1, -1); tri(c, 38, 160, 32, 17); c.restore(); word(c, '30', 38, 136);
+    word(c, 'XMT', 454, 92, { align: 'right' }); word(c, d.tndl ? 'TNDL' : 'OFF', 454, 92 + 18 * BIG, { align: 'right' });
+    word(c, 'FR', 454, 312, { align: 'right' }); word(c, 'ON', 454, 312 + 18 * BIG, { align: 'right' });
   },
 };
-/* ---------------- a multifunction display ---------------- { id, view, side:'l'|'r', name, corners } */
+/* ---------------- a multifunction display ---------------- { id, view, side:'l'|'r', name, corners, big } */
+const pageOf = (S, side) => side === 'l' ? S.did.osbDte !== undefined && !(S.did.osbFcr > S.did.osbDte) ? 'dte' : 'fcr' : mode(S) !== 'nav' ? 'sms' : 'hsd';
+const says = {
+  fcr(S) { const R = S.r, m = mode(S), b = target(S), n = S.fight.foes.filter((f, i) => R.p[i] && f.gone === null).length;
+    return `FCR page, ${S.sw.fcrPwr !== 'on' ? 'off' : S.sw.rfSw === 'silent' ? 'silent' : m === 'dgft' ? 'ACM ' + { 20: '20', 60: '60', bore: 'BORE', norad: '20, not radiating' }[R.sub] : R.mode.toUpperCase() + `, ${R.rng} nm`}` + (b ? `, ${R.stt ? 'locked' : 'bugged'} at ${b.rng.toFixed(1)} nm` : n ? `, ${n} contact${n > 1 ? 's' : ''}` : ''); },
+  sms(S) { const q = TYPES[typeOf(S)], g = mode(S) === 'aam' && S.w.gun; return g ? `SMS page, GUN, ${Math.ceil(GUN - S.fight.gun.fired)} rounds` : `SMS page, ${left(S).length} ${q.name}, station ${station(S)}, ${S.w.los.toUpperCase()}` + (seeker(S) ? `, ${S.w.spot.toUpperCase()}, ${S.w.cool ? 'COOL' : 'WARM'}` : ''); },
+  dte: S => 'DTE page' + (S.load ? ', loaded' : ''),
+  hsd: S => 'HSD page' + (S.tndl ? ', TNDL' : ''),
+};
 export const mfd = g => ({ id: g.id, view: g.view, kind: 'inst', name: g.name, deco: g.deco, art: g.art, ...boxOf(g.corners),
   data(S) {
     if (!mfdOn(S)) return { on: 0 };
-    const dte = S.did.osbDte !== undefined && !(S.did.osbFcr > S.did.osbDte), p = g.side === 'l' ? dte ? 'dte' : 'fcr' : S.bogey ? 'sms' : 'hsd';
-    const d = { on: 1, p };
-    if (p === 'fcr') Object.assign(d, { sweep: Math.floor(S.t * 6) % 40, rng: S.bogey ? Math.round(S.bogey.rng * 5) / 5 : 0, lock: S.bogey && S.bogey.lock ? 1 : 0 });
+    const p = pageOf(S, g.side), d = { on: 1, p };
+    if (p === 'fcr') Object.assign(d, radarData(S));
     if (p === 'dte') d.load = S.load ? 1 : 0;
-    if (p === 'hsd') Object.assign(d, { hdg: Math.round(S.air.hdg), tndl: S.tndl ? 1 : 0 });
-    if (p === 'sms') Object.assign(d, { wpn: S.wpn, shots: S.shots, arm: S.sw.masterArm === 'arm' ? 1 : 0 });
+    if (p === 'hsd') Object.assign(d, { hdg: Math.round(S.air.hdg), tndl: S.tndl ? 1 : 0, scan: radarOn(S) ? S.r.az * 10 : 0 });
+    if (p === 'sms') Object.assign(d, storesData(S));
     return d;
   },
   draw(c, d) {
@@ -89,14 +168,14 @@ export const mfd = g => ({ id: g.id, view: g.view, kind: 'inst', name: g.name, d
     c.beginPath(); c.roundRect(0, 0, 480, 480, g.round ?? 26); c.clip();
     const s = c.createLinearGradient(0, 0, 480, 480);
     s.addColorStop(0, d.on ? '#121633' : '#0d0f13'); s.addColorStop(1, d.on ? '#070918' : '#050607');
-    c.fillStyle = s; c.fillRect(0, 0, 480, 480);
-    if (d.on) PAGES[d.p](c, d);
+    c.fillStyle = g.ground || s; c.fillRect(0, 0, 480, 480);
+    if (d.on) { BIG = g.big || 1; PAGES[d.p](c, d); BIG = 1; }
     c.restore();
   },
-  read: S => !mfdOn(S) ? 'dark' : { l: S.did.osbDte !== undefined && !(S.did.osbFcr > S.did.osbDte) ? 'DTE page' + (S.load ? ', loaded' : '') : 'FCR page' + (S.bogey ? `, target at ${S.bogey.rng.toFixed(0)} nm${S.bogey.lock ? ', locked' : ''}` : ''), r: S.bogey ? `SMS page, ${S.wpn}` : 'HSD page' + (S.tndl ? ', TNDL' : '') }[g.side],
+  read: S => mfdOn(S) ? says[pageOf(S, g.side)](S) : 'dark',
 });
 
-/* ---------------- the data entry display ----------------  { id, view, name, corners } : five lines of 25 */
+/* ---------------- the data entry display ----------------  { id, view, name, corners, rows } : five lines of 25, or the three of them that have anything on the first page */
 const two = n => String(Math.floor(n)).padStart(2, '0');
 const clock = S => { const t = 55800 + S.t; return `${two(t / 3600 % 24)}:${two(t / 60 % 60)}:${two(t % 60)}`; };
 const LINES = {
@@ -104,6 +183,7 @@ const LINES = {
   ins: S => [`  INS ${two(S.tm.align.t / 60)}.${Math.floor(S.tm.align.t % 60 / 6)}/${insStatus(S)} ${S.tm.align.ok ? 'RDY' : ''}`, '  LAT *N 41\u00b055.7\'*', '  LNG  E 41\u00b051.8\'', '  SALT     59FT', '  THDG  070.0\u00b0   G/S   0'],
   time: S => ['     TIME      ' + (S.tm.gps.ok ? 'GPS SYSTEM' : ''), ' SYSTEM   ' + clock(S), ' HACK     00:00:00', ' DELTA TOS 00:00:00', ' MM/DD/YY  06/01/16'],
   list: () => ['         LIST        1', ' 1DEST 2BNGO 3VIP  RINTG', ' 4NAV  5MAN  6INS  EDLNK', ' 7CMDS 8MODE 9VRP  0MISC', ''],
+  man: S => ['     MAN          1 \u2195', ` WSPAN *${(S.w.key || String(S.w.wspan)).padStart(3)}FT*`, '     MBAL', '   RNG  12000FT', '   TOF   10.0SEC'],
   dlnk: S => ['       NET STATUS     1', ` GPS TIME  ${S.gpsTime ? 'ON' : 'OFF'}`, ' NTR       OFF', ' MISSION CH    ', ` SYNC      ${S.gpsTime && S.tm.sync.ok ? 'FINE' : 'COARSE'}`],
   iff: S => [' IFF  ' + (S.sw.iffMaster === 'norm' ? 'ON  ' : 'STBY') + '  STAT', ' M1 :42  M4 :  (6)', ' M2 :6174 MC (5)  ', ' M3 :7000 OUT (7)', ''],
 };
@@ -112,7 +192,7 @@ export const ded = g => ({ id: g.id, view: g.view, kind: 'inst', name: g.name, d
   draw(c, d) {
     c.save();
     onto(c, g.corners, 500, 170);
-    c.fillStyle = d.s === null ? '#0a0c0d' : '#10160f'; c.fillRect(0, 0, 500, 170);
+    if (!g.bare) { c.fillStyle = d.s === null ? '#0a0c0d' : '#10160f'; c.fillRect(0, 0, 500, 170); }
     if (d.s !== null) d.s.split('\n').forEach((s, i) => { c.font = letters(30); c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = '#c6e23c';
       [...s].forEach((ch, k) => ch !== ' ' && c.fillText(ch, 8 + k * 19.6, 20 + i * 33)); });
     c.restore();

@@ -3,9 +3,12 @@
    What each switch does. The jet fuel starter turns the engine to
    about a quarter speed, the throttle gives it fuel, and the lights go
    out one after another as the generators come up. Figures are from
-   Chuck's F-16C guide, parts 4 and 7.
+   Chuck's F-16C guide, parts 4 and 7. What is shot at, and with what, is in combat.js.
    ============================================================ */
 import { makeSystems } from '../kit/systems.js';
+import { fightState } from '../kit/fight.js';
+import * as fight from './combat.js';
+export * from './combat.js';
 
 const E = S => S.eng.E;
 const engineAir = S => E(S).lit && S.sw.airSource === 'norm';         // what cools the avionics
@@ -14,6 +17,9 @@ export const ded = S => avionics(S, 'ufcSw') && S.sw.mmcSw === 'on';
 export const mfd = S => avionics(S, 'mfdSw');
 const flcsTest = S => S.power && S.sw.flcsPwrTest === 'test';
 const lampTest = S => S.power && S.sw.malIndTest === 'in';
+
+/* a figure keyed in for the wingspan */
+const type = (S, d) => { S.w.key = (S.w.key + d).slice(-2); };
 
 /* INS status on the data entry display: 99 at the start, 10 when it is finished */
 export const insStatus = S => S.tm.align.ok ? 10 : Math.max(20, Math.round((99 - 89 * S.tm.align.t / S.tm.align.need) / 10) * 10 || 20);
@@ -51,7 +57,8 @@ export const sys = makeSystems({
     flcsPwrTest: { to: 'norm', after: 7 },
     jfsSw: { to: 'off', after: .1, when: S => E(S).n2 >= 55 },
     flcsBit: { to: 'off', after: .1, when: S => S.tm.bit.ok },
-    dms: { to: 'centre', after: 1.2 }, tms: { to: 'centre', after: 1.2 }, dcs: { to: 'centre', after: 1.2 }, cursor: { to: 'centre', after: 2 },
+    dms: { to: 'centre', after: 1.2 }, tms: { to: 'centre', after: 1.2 }, dcs: { to: 'centre', after: 1.2 }, cms: { to: 'centre', after: 1.2 }, cursor: { to: 'centre', after: 2 },
+    trigger: { to: 'out', after: .5 },                                       // a press is a burst of a second: combat.js
     /* above 85 % the parking brake lets go by itself */
     parkBrake: { to: 'antiskid', after: .1, when: S => S.sw.parkBrake === 'park' && E(S).n2 > 85.5 },
   },
@@ -85,30 +92,43 @@ export const sys = makeSystems({
   },
   warn: ['mainGen', 'stbyGen', 'engine', 'hydOil', 'elecSys', 'sec', 'canopyLt', 'equipHot', 'seatNot', 'fuelLow'],
   master: { on: ['elecSys', 'sec', 'equipHot', 'fuelLow'], reset: 'masterCaution' },
-  state: () => ({ nws: false, ded: 'cni', bogey: null, shots: 0, wpn: 'A120B', boresight: false, tndl: false, gpsTime: false, load: false }),
+  state: () => ({ nws: false, ded: 'cni', tndl: false, gpsTime: false, load: false, fight: fightState(), ...fight.arms() }),
   on: {
-    nwsBtn(sim, to) { if (to === 'in') sim.S.nws = sim.S.air.ias < 45; },
+    nwsBtn(sim, to) { if (to !== 'in') return; if (sim.S.air.ias < 45) sim.S.nws = true; else { sim.S.nws = false; fight.step(sim.S); } },
     insKnob(sim, to) { if (to !== 'off') sim.S.ded = 'ins'; },
     dcs(sim, to) { if (to === 'rtn') sim.S.ded = 'cni'; },
-    icpTime(sim, to) { if (to !== 'in') return; if (sim.S.ded === 'dlnk') sim.S.gpsTime = true; else sim.S.ded = 'time'; },
+    icpTime(sim, to) { if (to !== 'in') return; if (sim.S.ded === 'dlnk') sim.S.gpsTime = true; else if (sim.S.ded === 'man') type(sim.S, '6'); else sim.S.ded = 'time'; },
     icpList(sim, to) { if (to === 'in') sim.S.ded = 'list'; },
-    icpEntr(sim, to) { if (to === 'in' && sim.S.ded === 'list') sim.S.ded = 'dlnk'; },
+    icpEntr(sim, to) { const S = sim.S; if (to !== 'in') return; if (S.ded === 'list') S.ded = 'dlnk'; else if (S.ded === 'man' && S.w.key) { S.w.wspan = +S.w.key; S.w.key = ''; } },
+    icp5(sim, to) { if (to !== 'in') return; if (sim.S.ded === 'list') { sim.S.ded = 'man'; sim.S.w.key = ''; } else if (sim.S.ded === 'man') type(sim.S, '5'); },
+    icp3(sim, to) { if (to === 'in' && sim.S.ded === 'man') type(sim.S, '3'); },
+    icpRcl(sim, to) { if (to === 'in') sim.S.w.key = ''; },
     icpIff(sim, to) { if (to === 'in') sim.S.ded = 'iff'; },
     osbXmt(sim, to) { if (to === 'in') sim.S.tndl = true; },
     osbLoad(sim, to) { if (to === 'in') sim.S.load = true; },
-    osbMsl(sim, to) { if (to === 'in') sim.S.wpn = 'A120C'; },
-    icpAa(sim, to) { if (to === 'in' && !sim.S.bogey) sim.S.bogey = { rng: 34, lock: false }; },
-    tms(sim, to) { if (to === 'up' && sim.S.bogey) { sim.S.bogey.lock = true; sim.S.bogey.n = (sim.S.bogey.n || 0) + 1; } },
-    weaponRelease(sim, to) {
-      if (to !== 'in') return;
-      if (sim.S.sw.masterArm !== 'arm') { sim.emit('Nothing leaves the rail: MASTER ARM is not at ARM.', 'warn'); return; }
-      if (sim.S.bogey && sim.S.bogey.lock) { sim.S.shots++; sim.emit('Fox three.', 'good'); }
-    },
+    /* the same switch in two photos is one switch */
+    masterArm(sim, to) { sim.set('hudArm', to); }, hudArm(sim, to) { sim.set('masterArm', to); },
+    icpAa(sim, to) { if (to === 'in') sim.set('hudAa', 'in'); },
+    ...Object.fromEntries(['List', 'Time', 'Entr', 'Rcl'].map(k => ['hud' + k, (sim, to) => { if (to === 'in') sim.set('icp' + k, 'in'); }])),
+    osbMsl(sim, to) { if (to === 'in') sim.set('hudMsl', 'in'); }, osbSlave(sim, to) { if (to === 'in') sim.set('hudSlave', 'in'); },
+    hudAa(sim, to) { if (to === 'in') sim.S.w.aa = !sim.S.w.aa; },
+    osbAam(sim, to) { if (to === 'in' && fight.mode(sim.S) === 'aam') sim.S.w.gun = !sim.S.w.gun; },
+    hudMsl(sim, to) { if (to === 'in' && fight.round(sim.S)) fight.nextType(sim.S); },
+    hudSlave(sim, to) { const w = sim.S.w; if (to === 'in' && fight.round(sim.S)) { w.los = w.los === 'slave' ? 'bore' : 'slave'; w.free = false; } },
+    osbSpot(sim, to) { const w = sim.S.w; if (to === 'in' && fight.seeker(sim.S)) w.spot = w.spot === 'spot' ? 'scan' : 'spot'; },
+    osbCool(sim, to) { const w = sim.S.w; if (to === 'in' && fight.seeker(sim.S)) w.cool = !w.cool; },
+    osbRngDn(sim, to) { if (to === 'in') fight.scale(sim.S, -1); }, osbRngUp(sim, to) { if (to === 'in') fight.scale(sim.S, 1); },
+    osbAz(sim, to) { if (to === 'in') sim.S.r.az = { 6: 3, 3: 1, 1: 6 }[sim.S.r.az]; },
+    dms(sim, to) { if (to === 'down') sim.S.r.soi = 'fcr'; if (to === 'up') sim.S.r.soi = 'hud'; },
+    tms: fight.tms, tmsR(sim, to) { if (to === 'in') fight.tms(sim, 'right'); }, tmsRl(sim, to) { if (to === 'in') fight.tms(sim, 'rightl'); }, cursor: fight.slew, cms: fight.dispense,
+    uncageBtn(sim, to) { if (to === 'in') fight.uncage(sim); },
+    trigger(sim, to) { if (to === 'in') fight.squeeze(sim); },
+    weaponRelease(sim, to) { if (to === 'in') fight.release(sim); },
   },
-  tick(sim, dt) {
-    const b = sim.S.bogey;
-    if (b) b.rng = Math.max(6, b.rng - dt * (b.lock ? .28 : .05));
-  },
+  tick: fight.fight,
+  seeker: S => S.fight.foes.length ? fight.tone(S) : null,
+  marks: fight.marks,
+  ready(sim) { sim.S.sw.hudArm = sim.S.sw.masterArm = sim.S.sw.masterArm !== 'off' ? sim.S.sw.masterArm : sim.S.sw.hudArm; fight.scene(sim); },
   radio: {
     chocksOut(sim) { sim.S.chocks = false; sim.emit('Chocks are clear.', 'good'); },
     helmet(sim) { sim.S.hmcs = true; sim.emit('Helmet sight fitted.', 'good'); },
@@ -122,7 +142,7 @@ export const sys = makeSystems({
   running: {
     ejectLever: 'armed', mainPwr: 'main', jfsSw: 'off', throttle: 'idle', engFeed: 'norm', airSource: 'norm', canopySw: 'down', parkBrake: 'park',
     mmcSw: 'on', stStaSw: 'on', mfdSw: 'on', ufcSw: 'on', gpsSw: 'on', rightHdpt: 'on', fcrPwr: 'on', rdrAlt: 'stby', comm1Vol: 'on', comm2Vol: 'on', uhfFunc: 'both', hudSym: 'on', cni: 'ufc',
-    insKnob: 'nav', midsLvt: 'on', iffMaster: 'norm', saiCage: 'uncaged', storesConfig: 'cat1', oxySupply: 'on', oxyDiluter: 'norm', rwrPower: 'on', cmdsRwr: 'on', cmdsJmr: 'on', cmdsChaff: 'on', cmdsFlare: 'on', cmdsMode: 'semi', cmdsPrgm: '1', hmcsInt: 'inc',
+    insKnob: 'nav', rfSw: 'norm', midsLvt: 'on', iffMaster: 'norm', saiCage: 'uncaged', storesConfig: 'cat1', oxySupply: 'on', oxyDiluter: 'norm', rwrPower: 'on', cmdsRwr: 'on', cmdsJmr: 'on', cmdsChaff: 'on', cmdsFlare: 'on', cmdsMode: 'semi', cmdsPrgm: '1', hmcsInt: 'inc',
     gearHandle: 'down', masterLt: 'norm', antiColl: 'on', posLt: 'steady', wingTailLt: 'brt',
   },
   flight: { gearHandle: 'up', throttle: 'mid', parkBrake: 'antiskid', probeHeat: 'on', rdrAlt: 'on' },

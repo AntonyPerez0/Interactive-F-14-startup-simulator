@@ -58,10 +58,17 @@ add another. Switch positions in a cold jet that the source does not show are a 
 | startup | Pilot | Cold start | 58 |
 | takeoff | Pilot | Taxi and takeoff | 22 |
 | landing | Pilot | Landing · overhead break | 16 |
-| combat | Pilot | AIM-120C · single target | 16 |
+| combat | Pilot | Gun · without radar | 15 |
+| combat | Pilot | Gun · with radar lock | 11 |
+| combat | Pilot | AIM-9M · without radar | 16 |
+| combat | Pilot | AIM-9M · with radar lock | 13 |
+| combat | Pilot | AIM-9X · with the helmet | 15 |
+| combat | Pilot | AIM-120C · single target | 22 |
+| combat | Pilot | AIM-120C · two targets | 21 |
+| combat | Pilot | Defend · beat a radar missile | 15 |
 | shutdown | Pilot | Shutdown | 22 |
 
-From Chuck's DCS F-16C guide, Parts 4-6 and 11.
+From Chuck's DCS F-16C guide, Parts 4-6 and 9-12.
 
 ### A-10C II Warthog
 
