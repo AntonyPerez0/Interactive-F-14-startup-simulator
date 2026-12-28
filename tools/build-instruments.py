@@ -148,7 +148,7 @@ if __name__ == '__main__':
     ap.add_argument('--check', action='store_true'); ap.add_argument('--only', help='aircraft/area')
     ap.add_argument('--sheet'); ap.add_argument('--zoom', type=float, default=3)
     o = ap.parse_args()
-    files = [(f.parent.name, f) for f in sorted(SPECS.glob('*/*.json')) if not o.only or f'{f.parent.name}/{f.stem}' == o.only]
+    files = [(f.parent.name, f) for f in sorted(SPECS.glob('*/*.json')) if not f.name.endswith('.src.json') and (not o.only or f'{f.parent.name}/{f.stem}' == o.only)]      # win-*.src.json are for make-windows.py
     if not files: sys.exit('no such area')
     if o.sheet: preview(*files[0], o.sheet, o.zoom); sys.exit()
     with ProcessPoolExecutor(min(4, os.cpu_count() or 1, len(files))) as pool:
