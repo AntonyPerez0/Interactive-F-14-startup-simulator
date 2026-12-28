@@ -1231,6 +1231,7 @@ function flyFrame(dt) {
   if (on !== fly.up) { fly.up = on; $('#flystick').classList.toggle('gone', !on); $('#flyfire').classList.toggle('gone', !sim.S.fight?.trigger); if (!on) { fly.keys.clear(); fly.fire = false; fly.pad = null; } }
   if (!on) return;
   const F = sim.S.fight, want = fly.pad || [...fly.keys].reduce((a, k) => [a[0] + ARROWS[k][0], a[1] + ARROWS[k][1]], [0, 0]), ease = fly.pad ? 1 : Math.min(1, dt * 7);
+  $('#flyfire').classList.toggle('cue', !K.completed && K.target() === F.trigger);
   fly.x += (want[0] - fly.x) * ease; fly.y += (want[1] - fly.y) * ease;
   for (const k of ['x', 'y']) if (Math.abs(fly[k]) < .02) fly[k] = 0;
   F.stick.x = fly.x; F.stick.y = fly.y;
@@ -1275,6 +1276,7 @@ function cueMoved(tgt) {
   if (V.guided && c && !c.tray && K.astray() && !viewsOf(c).includes(V.view)) frameSwitch(c);
   if (c && KB.open) KB.clear([c, ...[].concat(K.current().ctx || []).map(gaugeOf)].filter(Boolean).map(r => V.nodes[r.id] || V.gnodes[r.id]), true);
   if (!V.guided || !c || !c.tray) return;
+  if (!docked && chasing() && c.id === sim.S.fight.trigger) { V.shutTray(true); return; }      // the Fire button is beside the stick, and the levers would cover him
   /* A way out of a mistake can need a lever nobody thought this procedure had. */
   if (!V.nodes['tray:' + c.id]) V.buildTray(K.touches().add(c.id));
   V.shutTray(false);

@@ -65,7 +65,7 @@ or any of them would rather they were not here, contact the site owner and they 
 - **Mirage 2000C** (RAZBAM module), from Chuck's DCS Mirage 2000C guide, Parts 3 to 9 and 13. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 - **JF-17 Thunder** (Deka Ironwork module), from Chuck's DCS JF-17 Thunder guide, Parts 3 to 8, 11 and 12. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 - **F-4E Phantom II** (Heatblur module), from Chuck's DCS F-4E guide, Parts 4-6 and 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
-- **MiG-21bis Fishbed** (Magnitude 3 module), from Chuck's DCS MiG-21bis guide, Parts 3 to 10. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
+- **MiG-21bis Fishbed** (Magnitude 3 module), from Chuck's DCS MiG-21bis guide, Parts 3 to 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 <!-- jets:end -->
 
 ### The moving switches and instruments

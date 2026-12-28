@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-bb103a66';
+const CACHE = 'dcs-trainer-2d7e7c24';
 const SHELL = [
   "./assets/a10c2/cdu-1.jpg",
   "./assets/a10c2/cdu-1.webp",
@@ -505,16 +505,16 @@ const SHELL = [
   "./assets/mig21/engine-1.webp",
   "./assets/mig21/front-1.jpg",
   "./assets/mig21/front-1.webp",
-  "./assets/mig21/inst-engine-762a1ce8.webp",
-  "./assets/mig21/inst-front-6f98b039.webp",
+  "./assets/mig21/inst-engine-64a472ba.webp",
+  "./assets/mig21/inst-front-77582867.webp",
   "./assets/mig21/inst-lchute-59afe0cb.webp",
-  "./assets/mig21/inst-lcon-3d594bb7.webp",
-  "./assets/mig21/inst-lfront-77050af4.webp",
+  "./assets/mig21/inst-lcon-c0bbbdc9.webp",
+  "./assets/mig21/inst-lfront-8e72bfcf.webp",
   "./assets/mig21/inst-main-e9ecd981.webp",
   "./assets/mig21/inst-ped-43aa57fe.webp",
   "./assets/mig21/inst-rcon-94028827.webp",
   "./assets/mig21/inst-rfront-8b5ae7b8.webp",
-  "./assets/mig21/inst-sight-7a622814.webp",
+  "./assets/mig21/inst-sight-bc95018b.webp",
   "./assets/mig21/lchute-1.jpg",
   "./assets/mig21/lchute-1.webp",
   "./assets/mig21/lcon-1.jpg",
@@ -527,12 +527,12 @@ const SHELL = [
   "./assets/mig21/parts-front-1-704c7674.webp",
   "./assets/mig21/parts-lchute-1-92360546.webp",
   "./assets/mig21/parts-lcon-1-0246607b.webp",
-  "./assets/mig21/parts-lfront-1-d08b5bce.webp",
+  "./assets/mig21/parts-lfront-1-f457b645.webp",
   "./assets/mig21/parts-main-1-0cdcbf4a.webp",
   "./assets/mig21/parts-ped-1-746bd75c.webp",
   "./assets/mig21/parts-rcon-1-282c42b8.webp",
   "./assets/mig21/parts-rfront-1-0cfaaacc.webp",
-  "./assets/mig21/parts-sight-1-fdbda3b5.webp",
+  "./assets/mig21/parts-sight-1-a13cd51e.webp",
   "./assets/mig21/ped-1.jpg",
   "./assets/mig21/ped-1.webp",
   "./assets/mig21/rcon-1.jpg",
@@ -885,6 +885,7 @@ const SHELL = [
   "./src/aircraft/m2000/instruments/start.js",
   "./src/aircraft/m2000/parts.js",
   "./src/aircraft/m2000/systems.js",
+  "./src/aircraft/mig21/combat.js",
   "./src/aircraft/mig21/index.js",
   "./src/aircraft/mig21/instruments/engine.art.js",
   "./src/aircraft/mig21/instruments/engine.js",

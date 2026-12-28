@@ -13,8 +13,10 @@
    ============================================================ */
 import { makeSystems } from '../kit/systems.js';
 import { clamp } from '../../core/sim.js';
+import { E, on, ac, acGen, has, height, metres, airborne, onWheels, locked, radarUp } from './combat.js';
+import * as fight from './combat.js';
+export * from './combat.js';                 // the radar, the sight, the weapons, and who is out there
 
-const E = S => S.eng.E, on = (S, id) => S.sw[id] === 'on';
 const toward = (v, to, by) => v + clamp(to - v, -by, by);
 const pressed = f => (sim, to) => { if (to === 'in') f(sim, sim.S); };
 const r1 = v => Math.round(v * 10) / 10;
@@ -25,16 +27,13 @@ export const FULL = 3340, BELLY = 490;                                      // l
 export const PRESSURE = 760;                                                // mm of mercury, in the altimeter's window
 
 /* ---------------- metric ---------------- */
-export const kmh = S => S.air.ias * 1.852, height = S => Math.max(0, S.air.alt - S.air.ground) * .3048, metres = S => S.air.alt * .3048, sink = S => S.air.vs * .00508;
+export const kmh = S => S.air.ias * 1.852, sink = S => S.air.vs * .00508;
 export const kmhShown = S => { const v = kmh(S); return v < 90 ? 0 : v < 110 ? (v - 90) * 5.5 : v; };             // the needle only leaves the 0 at a hundred
 export const kt = km => km / 1.852, asKmh = v => Math.round(v * 1.852) + ' km/h';
 export const asM = m => Math.round(m) + ' m';
-const airborne = S => height(S) > 4, onWheels = S => height(S) < 1.5, standing = S => onWheels(S) && S.air.ias < 3;
+const standing = S => onWheels(S) && S.air.ias < 3;
 
 /* ---------------- where the current comes from ---------------- */
-const acGen = S => E(S).lit && E(S).n2 >= 47 && on(S, 'acGen');
-export const ac = S => S.power && (acGen(S) || on(S, 'inv1') || on(S, 'inv2'));                  // the gyros, the radio aids and the radar want this
-export const has = (S, id) => S.power && on(S, id);                         // on the main panel, switched on, and there is current for it
 const HEAVY = ['gyro1', 'gyro2', 'conePwr', 'hydPump', 'trimPwr', 'arcPwr', 'radAlt', 'rsbnPwr', 'fdsPwr', 'apPwr', 'apPitch', 'irHeat', 'sightPwr', 'srzoPwr'];
 const load = S => HEAVY.filter(id => on(S, id)).length + (S.sw.radarMode === 'off' ? 0 : 2);
 const TOO_MUCH = 5;                                                         // of those while the starter turns, and the start breaks off
@@ -105,56 +104,6 @@ export function marker(S) {
 export const BEEP = { outer: { hz: 3000, on: .38, off: .12 }, inner: { hz: 3000, on: .09, off: .08 } };
 export const markerTone = S => S.power && on(S, 'arcPwr') && BEEP[marker(S)] || null;
 
-/* ---------------- radar and sight ---------------- */
-export const radarLit = S => ac(S) && S.sw.radarMode === 'on';
-export const radarUp = S => radarLit(S) && S.tm.radar.ok;                   // three minutes at STANDBY at least, or there is no cue on the screen
-export const locked = S => S.lock && radarUp(S);
-const az = S => S.bogey ? S.bogey.brg - S.air.hdg : 0;                        // degrees off the nose, + to the right
-const above = S => S.bogey ? S.bogey.alt - metres(S) : 0;                     // m
-const el = S => S.bogey ? Math.atan2(above(S), S.bogey.rng * 1000) * 180 / Math.PI : 0;
-export const cued = S => S.cue && !!S.bogey && radarUp(S) && Math.abs(S.tdc - S.bogey.rng) < 1;
-export const centred = S => Math.abs(az(S)) < 3;
-export const inCircle = S => locked(S) && Math.abs(az(S)) < 1.5 && Math.abs(el(S)) < 1;
-export const range = S => S.bogey ? S.bogey.rng : 0;                          // km
-export const lockNeeds = S => locked(S) ? '' : S.sw.radarMode !== 'on' ? 'radarMode' : !S.tm.radar.ok ? '' : !cued(S) ? S.cue ? '' : 'twistGrip' : 'radLock';
-/* the scope's own numbers. `st`: off, stby, warm (ON too early: a picture without a cue), search, lock */
-export function radarPicture(S) {
-  const st = !ac(S) || S.sw.radarMode === 'off' ? 'off' : S.sw.radarMode === 'stby' ? 'stby' : !S.tm.radar.ok ? 'warm' : locked(S) ? 'lock' : 'search';
-  const d = { st, swoff: st !== 'off' && S.cool <= 0 ? 1 : 0, egress: 0, interf: 0, lnch: 0, hr: 0 }, b = S.bogey;       // LNCH and HR on the screen are for missiles that need the radar
-  if (st === 'off' || st === 'stby') return d;
-  d.clutter = S.sw.radarLow === 'low' ? 0 : (S.sw.radarLow === 'comp' ? .4 : 1) * (metres(S) < 1500 ? 2 : 1);      // what comes back from the ground: over 1500 m only a strip at the foot
-  d.sweep = Math.floor(S.t * 5) % 15;                                         // three seconds from side to side
-  if (st === 'warm') return d;
-  d.tdc = r1(S.tdc);
-  if (st === 'search') return Object.assign(d, b && !b.dead && Math.abs(az(S)) <= 30 && b.rng <= 30 ? { seen: 1, az: r1(az(S)), rng: r1(b.rng), up: Math.sign(Math.round(above(S) / 300)), iff: S.iff > 0 ? 1 : 0 } : { seen: 0 });
-  return Object.assign(d, { az: r1(clamp(az(S), -14, 14)), el: r1(clamp(el(S), -8, 8)), rng: r1(b.rng), bank: Math.round(S.air.bank), egress: b.rng < 1.4 ? 1 : 0 });
-}
-export function radarSays(S) {
-  const d = radarPicture(S);
-  return { off: 'dark', stby: 'standby, no picture', warm: 'a picture without a cue: not warm yet' }[d.st]
-    || (d.st === 'lock' ? `locked at ${d.rng.toFixed(1)} km, blip ${inCircle(S) ? 'in the circle' : 'outside the circle'}`
-      : 'search' + (!d.seen ? ', nothing there' : d.iff ? `, one line at ${d.rng.toFixed(0)} km: not a friend` : `, contact at ${d.rng.toFixed(0)} km, ${Math.abs(d.az) < 3 ? 'on the centre line' : Math.abs(d.az).toFixed(0) + '\u00b0 ' + (d.az > 0 ? 'right' : 'left')}`) + (cued(S) ? ', cue on it' : '')) + (d.swoff ? ', SW OFF RADAR' : '');
-}
-/* the gunsight's glass. 0 dark, 1 to 3 how bright. The pipper hangs still at MSL; at GYRO it trails behind the turn, in thousandths */
-const BRT = { min: 1, mid: 2, max: 3 };
-export function sightPicture(S) {
-  const live = has(S, 'sightPwr'), gyro = S.sw.sightMsl === 'gyro' && airborne(S);
-  return { net: live && on(S, 'netSw') ? BRT[S.sw.netBrt] : 0, pip: live && on(S, 'pipper') ? BRT[S.sw.pipperBrt] : 0,
-    x: gyro ? Math.round(clamp(-S.air.bank * .9, -45, 45)) : 0, y: gyro ? Math.round(clamp((S.air.g - 1) * 40, -10, 60)) : 0 };
-}
-export const sightSays = S => { const d = sightPicture(S), how = n => ['', ', dim', '', ', bright'][n];
-  return !d.net && !d.pip ? 'dark' : [d.net ? 'net' + how(d.net) : '', d.pip ? 'pipper' + how(d.pip) + (S.sw.sightMsl === 'msl' ? ', fixed' : ', free') : ''].filter(Boolean).join(' and '); };
-export const sightLit = S => has(S, 'sightPwr');                            // the red windows for BASE and ANGLE
-/* the needle on the missiles' scale, 1 to 9 km, and the little dial left of the sight, which has 2 to 5. Without a lock both rest at the left */
-export const aspKm = S => has(S, 'sightPwr') && locked(S) ? clamp(S.bogey.rng, 1, 9) : 0;
-
-/* ---------------- the R-60 ---------------- */
-const IR = /^ir/;
-export const shotNeeds = S => !on(S, 'irHeat') ? 'irHeat' : !on(S, 'mslArm') ? 'mslArm' : !on(S, 'pyl12') ? 'pyl12' : !on(S, 'sightPwr') ? 'sightPwr' : S.sw.masterMode !== 'air' ? 'masterMode' : !IR.test(S.sw.wpnSel) ? 'wpnSel' : S.sw.mslType !== 'ir' ? 'mslType' : '';
-const SEES = 4;                                                             // km: what the guide calls effective
-/* It looks for heat by itself: the radar only shows the way */
-export const sees = S => S.power && !shotNeeds(S) && !S.shots && !!S.bogey && S.bogey.rng <= SEES && Math.abs(az(S)) < 8;
-
 /* ---------------- the lamps ---------------- words, colour and order as they are in the cockpit */
 export const WARN = [['engStart', 'ENGINE|START', 'red'], ['dispTk', 'DISP TK|EMPTY', 'red'], ['afb', 'AFB'], ['afb2', 'SECOND|AFB'], ['dcGenLt', 'DC|GEN', 'red'], ['acGenLt', 'AC|GEN', 'red'], ['fire', 'FIRE', 'red'], ['nozzle', 'NOZZLE|OPEN'], ['boosterLt', 'BOOSTER|PRESSURE', 'yellow'], ['hydLt', 'HYDRAULIC|PRESSURE', 'yellow']];      // a row at a time
 export const LEFT = [['marker', 'MARKER', 'red'], ['coneOut', 'INLET|CONE OUT'], ['stabOn', 'STABILIZER|ON'], ['trimLt', 'TRIM|NEUTRAL']];
@@ -194,7 +143,6 @@ export const sys = makeSystems({
     radio: { need: 5, run: S => has(S, 'radioPwr'), clear: S => !has(S, 'radioPwr') },
     crank: { need: 75, run: S => S.on.starter, clear: S => !S.on.starter },
     radar: { need: 180, run: S => ac(S) && S.sw.radarMode !== 'off', clear: S => S.radarOff > 60 },      // and it stays warm for a minute
-    hit: { need: S => 9 * (S.rate || 1), run: S => S.shots > 0, clear: S => !S.shots },
   },
   hyd: { main: ['E', 210], booster: ['E', 200] },
   gear: S => S.legs > .5, gearTime: 7,
@@ -226,7 +174,9 @@ export const sys = makeSystems({
     green: lamp(S => S.gear === 1), red: lamp(S => S.gear === 0),
     gearWarn: lamp(S => S.gear === 0 && S.flaps > 0), flapsOut: lamp(S => S.flaps > 0), airbrake: never,
     stab: lamp(S => S.stab),
-    lnch: S => sees(S), r60: S => sees(S), lockLt: S => has(S, 'sightPwr') && locked(S), egress: S => has(S, 'sightPwr') && locked(S) && range(S) < 1.4,
+    lnch: fight.sees, r60: S => fight.sees(S) && fight.typeOf(S) === 'r60', lockLt: S => has(S, 'sightPwr') && locked(S),
+    /* not only for a collision: in DCS it burns for as long as the sight has neither a range nor a missile that sees (17 pictures, pages 162 to 267) */
+    egress: S => has(S, 'sightPwr') && !fight.sees(S) && (!locked(S) || fight.range(S) < .8),
     alk1: never, alk2: never,                                               // 55-1 and 55-2, for a missile we do not carry
     sua: aoaWarn,
     ub1: never, ub2: never, ub3: never, ub4: never, podsA: never, jatoL: never, jatoR: never,
@@ -234,16 +184,16 @@ export const sys = makeSystems({
     radErr: never, radLow: lamp(S => S.sw.radarMode !== 'off' && S.sw.radarLow !== 'off'), radBeam: never,
     iffTr: S => has(S, 'srzoPwr'), iffCod: never, iffDec: S => has(S, 'srzoPwr') && S.iff > 0,
     atcResp: S => ac(S) && on(S, 'atcPwr'), rsbnLt: S => ac(S) && on(S, 'rsbnPwr') && height(S) > 200,        // a signal, once it is up in the air
-    gunReady: never, armed: never, rwrF: never,
+    gunReady: fight.gunReady,
   },
-  warn: ['engStart', 'dispTk', 'dcGenLt', 'acGenLt', 'boosterLt', 'hydLt', 'oilLt', 'sorc', 'cage', 'gearWarn', 'marker', 'fuel450', 'egress'],
+  warn: ['engStart', 'dispTk', 'dcGenLt', 'acGenLt', 'boosterLt', 'hydLt', 'oilLt', 'sorc', 'cage', 'gearWarn', 'marker', 'fuel450'],
 
   state: () => ({
     gas: 0, volts: 0, charge: 4.4, gpu: false, abort: false, fp: 0, disp: 200, aux: 0,
     thr: 'off', lev: 'neutral', legs: 1, trim: 0, push: 0, cone: 0, aru: 450,
     lean: { 1: 1, 2: 1 }, card: 190, off: 130, slew: false, stab: false,
     air13: 13, aux13: 13, brake: 0, canopy: 1, chute: 'in', cleared: '', beacon: '',
-    radarOff: 99, cool: 37 * 60, tdc: 3, cue: false, lock: false, iff: 0, bogey: null, shots: 0, smoke: 0,
+    radarOff: 99, ...fight.arms(),
   }),
 
   on: {
@@ -317,30 +267,23 @@ export const sys = makeSystems({
     radIff: pressed((sim, S) => {
       if (!radarUp(S)) return sim.emit('Nothing to ask: the radar is not searching.', 'warn');
       if (locked(S)) return sim.emit('It only asks before the lock.', 'warn');
-      if (!has(S, 'srzoPwr')) return sim.emit('No question goes out: SRZO is off.', 'warn');
-      S.iff = 8 * (S.rate || 1);
+      if (!has(S, 'srzoPwr') || !has(S, 'typ81')) return sim.emit(`No question goes out: ${has(S, 'srzoPwr') ? 'TYP.81' : 'SRZO'} is off.`, 'warn');
+      S.iff = 4 * (S.rate || 1);                                              // the answer is there while the button is held, and here a moment longer
     }),
     twistGrip: pressed((sim, S) => {
       if (!radarUp(S)) return sim.emit('There is no cue to move: the radar is not searching.', 'warn');
-      if (!S.bogey || S.bogey.dead) return sim.emit('Nothing there to put it over.', 'warn');
+      if (!S.fight.foes.length || fight.down(S)) return sim.emit('Nothing there to put it over.', 'warn');
       S.cue = true;
     }),
     radLock: pressed((sim, S) => {
       if (locked(S)) return;
-      if (!radarUp(S) || !S.bogey || S.bogey.dead) return sim.emit('The radar has nothing to lock.', 'warn');
-      if (!cued(S)) return sim.emit('The cue is not over him: turn the twist grip first.', 'warn');
-      if (!centred(S)) return sim.emit('He is outside the narrow rectangle: turn the jet towards him first.', 'warn');
+      if (!radarUp(S) || !S.fight.foes.length || fight.down(S)) return sim.emit('The radar has nothing to lock.', 'warn');
+      if (!fight.cued(S)) return sim.emit('The cue is not over him: turn the twist grip first.', 'warn');
+      if (!fight.centred(S)) return sim.emit('He is outside the narrow rectangle: turn the jet towards him first.', 'warn');
       S.lock = true;
     }),
     radReset: pressed((sim, S) => { S.lock = S.cue = false; }),
-    wpnRel: pressed((sim, S) => {
-      if (S.sw.wpnSafety !== 'open') return sim.emit('The red cover is down over the button.', 'warn');
-      if (S.shots) return sim.emit(S.tm.hit.ok ? 'He is down already.' : 'One is on its way. Wait.', 'warn');
-      if (onWheels(S)) return sim.emit('Not on the ground.', 'warn');
-      if (shotNeeds(S)) return sim.emit(NOT[shotNeeds(S)], 'warn');
-      if (!sees(S)) return sim.emit('No tone and no LNCH light: the missile does not see him yet. Closer than 4 km.', 'warn');
-      S.shots = 1; S.smoke = 6 * (S.rate || 1); sim.emit('Missile away.', 'good');
-    }),
+    wpnRel: pressed(fight.release), gunLoad: pressed(fight.reload), trigger: pressed(fight.squeeze), asoBtn: pressed(fight.dispense),
   },
 
   tick(sim, dt, real) {
@@ -389,15 +332,7 @@ export const sys = makeSystems({
     /* radar: alcohol cools it, and boils away for as long as it is warm */
     S.radarOff = L.radarMode === 'off' || !ac(S) ? Math.min(99, S.radarOff + dt) : 0;
     if (ac(S) && L.radarMode !== 'off') S.cool = Math.max(0, S.cool - used * (L.radarMode === 'on' ? 1.65 : 1));
-    if (!radarUp(S)) S.lock = S.cue = false;
-    S.iff = Math.max(0, S.iff - dt); S.smoke = Math.max(0, S.smoke - dt);
-    /* somebody to shoot at, once the jet is up where he flies: ahead, a little to the right and higher, going the same way but a good deal slower */
-    if (!S.bogey && metres(S) > 3500 && S.air.ias > 250) S.bogey = { rng: 14, brg: Math.round(S.air.hdg) + 12, alt: 5000, dead: false };
-    const b = S.bogey;
-    if (b && !S.shots) b.rng = locked(S) ? toward(b.rng, 2, .17 * dt) : toward(b.rng, Math.min(b.rng, 12), .02 * dt);
-    if (b && S.tm.hit.ok && !b.dead) { b.dead = true; sim.emit('Hit. He goes down burning.', 'good'); }
-    if (b && b.dead) b.alt = Math.max(0, b.alt - 120 * dt);                     // and sinks out of the circle
-    S.tdc = toward(S.tdc, S.cue && b && !b.dead ? b.rng : 3, 9 * dt);
+    fight.fight(sim, dt, real);
   },
 
   radio: {
@@ -427,16 +362,18 @@ export const sys = makeSystems({
       fuel: up ? metres(S) > 3500 ? 2400 : 1500 : back ? 1250 : FULL - 60, air13: up ? 12.4 : back ? 11.2 : 12.8, cool: up ? 25 * 60 : back ? 12 * 60 : 33 * 60, chute: back ? 'gone' : 'in' });
     S.on.starter = false;
     S.gas = gas(S); E(S).n2 = IDLE + (TOP - IDLE) * S.gas; E(S).egt = 390 + 310 * S.gas;
-    for (const k of ['crank', 'hit']) Object.assign(S.tm[k], none);
+    Object.assign(S.tm.crank, none);
     if (L.radarMode === 'off') Object.assign(S.tm.radar, none);
+    fight.scene(sim);
   },
   /* What there is to hear. A jack without pressure stays put and makes no noise */
   hear: S => ({
     avionics: S.power ? .12 + load(S) * .045 : 0, air: S.power && E(S).n2 > 45 && S.canopy === 0 ? 1 : 0, cart: S.gpu ? 1 : 0, canopy: S.canopy,
     flaps: S.hyd.main > 60 ? S.flaps : null, gear: S.hyd.main > 60 ? S.gear : null, brake: null,
   }),
-  /* the R-60 in the headset: a rough growl while it looks, a clean tone when it sees something hot */
-  seeker: S => !S.power || shotNeeds(S) || S.shots || !S.bogey || !airborne(S) ? null : sees(S) ? 'lock' : 'growl',
+  /* a heat seeker in the headset: a rough growl while it looks, a clean tone when it sees something hot. An R-3R says nothing until its head is ready */
+  seeker: S => airborne(S) ? fight.tone(S) : null,
+  marks: fight.marks,
 
   running: {
     inv1: 'on', inv2: 'on', battHeat: 'on', battSw: 'on', dcGen: 'on', acGen: 'on', pump1: 'on', pump3: 'on', pumpDisp: 'on', radioPwr: 'on', radioVol: 'mid', radioCh: TOWER, fireExt: 'on', apuSw: 'on', throttleLock: 'unlocked', throttle: 'past',
@@ -446,9 +383,6 @@ export const sys = makeSystems({
   },
   flight: { throttle: 'mil', navLights: 'normal' },
 });
-
-/* why nothing leaves the rail */
-const NOT = { irHeat: 'The missiles are cold: IR-SAR HEAT is off.', mslArm: 'MSL RKT LNCH is off: nothing leaves the rail.', pyl12: 'The R-60s hang on pylons 1 and 2, and those have no power.', sightPwr: 'SIGHT is off.', masterMode: 'The AIR / GND switch is at GND.', wpnSel: 'The weapon knob is not at IR-SAR.', mslType: 'The missile switch is not at IR.' };
 
 /* The three flap buttons: one stays down until the next is pushed, or until it is pushed again */
 function flap(id) {

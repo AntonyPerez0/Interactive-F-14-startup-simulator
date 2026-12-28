@@ -6,7 +6,7 @@
 
    The photo was taken in the air, in a lamp test. What is under a needle, and every dark window,
    comes from other pictures of the same panel laid over this one: engine-clean, engine-alt and
-   engine-low in tools/photos/mig21. So a word or a lamp that is lit is the photo itself, and one
+   engine-low in tools/photos/mig21, and the tube of the radar from engine-scope. So a word or a lamp that is lit is the photo itself, and one
    that is out is a cut-out. `marks` are the middles of the printed marks in photo pixels.
 
    The panel is seen at a slant: a needle turns on its own plane, `lie`, the matrix that makes a
@@ -89,10 +89,8 @@ const radLow = deco({ id: 'radLow_engine', name: 'LOW ALT LAMP', x: 1622, y: 786
 /* the red dots in the radar's buttons at the top edge: out until the radar is ON */
 const dots = deco({ id: 'dots_engine', name: 'LIGHTS OF THE RADAR BUTTONS', x: 440, y: 0, w: 490, h: 36, data: S => ({ on: own.radarLit(S) ? 1 : 0 }), draw(c, d, A) { if (!d.on) A.face('btns'); } });
 
-/* with the picture on the screen is the photo's own, its printing and yellow bars taken out, because glass.js draws them; without it the lit square is gone */
-const SCREEN = { id: 'radar_engine', view, name: 'RADAR SCREEN', deco: true, art };
-const shut = radar({ ...SCREEN, face: 'radarOff' }), open = radar({ ...SCREEN, face: 'radarOn', on: ['rgba(0,0,0,0)', 'rgba(0,0,0,0)'] });
-const screen = { ...shut, draw(c, d, A) { (d.st === 'off' || d.st === 'stby' ? shut : open).draw(c, d, A); } };
+/* the tube with a black glass, as with the sun behind you: tools/instruments/mig21/engine-scope.py. Under way glass.js draws the lit square, its printing and the picture */
+const screen = radar({ id: 'radar_engine', view, name: 'RADAR SCREEN', art, face: 'tube' });
 
 /* climb and turn. The yellow needle leans as many degrees of bank as the marks over it say: 15, 30 and 45 */
 const VSI = [191, 273.3], TURN = [206.5, 381.5];

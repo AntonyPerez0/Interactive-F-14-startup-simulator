@@ -549,7 +549,7 @@ body.docked:not(.nolog) #toast{display:none}     /* they are under the photo alr
 #flysays{margin:0;padding:6px 9px;border-radius:3px;background:rgba(16,20,24,.78);color:var(--white);font-size:13px;font-weight:600;text-align:right}
 #flysays small{display:block;font-weight:400;color:var(--txt);font-size:12px}
 #flyfire{width:58px;height:58px;border-radius:50%;pointer-events:auto;touch-action:none;background:#8f1f1a;color:#fff;font-weight:700;font-size:13px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3),0 2px 6px rgba(0,0,0,.5)}
-#flyfire:active,#flyfire.on{background:#d2392f}#flyfire.gone{display:none}
+#flyfire:active,#flyfire.on{background:#d2392f}#flyfire.gone{display:none}#flyfire.cue{box-shadow:0 0 0 3px var(--cue),0 2px 6px rgba(0,0,0,.5)}
 #stage:has(#zoompad) #flystick{bottom:66px}
 @media (max-width:760px),(max-height:480px){#flysays{display:none}#flypad{width:96px;height:96px}}
 #stage #zoompad{position:absolute;right:10px;bottom:10px;z-index:24}

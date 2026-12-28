@@ -1,21 +1,7 @@
 {
  "controls": {
-  "canopy": {
-   "box": [
-    910,
-    122,
-    78,
-    88
-   ]
-  },
-  "pitotSel": {
-   "box": [
-    1318,
-    684,
-    96,
-    90
-   ]
-  }
+  "canopy": {"box": [910, 122, 78, 88]},
+  "pitotSel": {"box": [1318, 684, 96, 90]}
  },
- "gauges": []
+ "gauges": ["radar_front", "asp_front"]
 }

@@ -73,6 +73,9 @@ export const gauges = [
   /* the lower dial: at 0 in a dead jet, at 4 with current, as in the picture beside this one */
   { id: 'oxygen_lcon', view: 'lcon', kind: 'inst', deco: true, name: 'OXYGEN', art, x: 1560, y: 715, w: 100, h: 125, data: S => ({ on: S.power ? 1 : 0 }),
     draw(c, d, A) { if (d.on) A.face('oxy4'); else A.put('oxy0', { dy: 300 }); }, read: S => S.power ? '4' : '0' },
+  /* the red cover of the chaff and flare button, worked in the picture beside this one: tools/instruments/mig21/lcon-cover.py */
+  { id: 'cover_lcon', view: 'lcon', kind: 'inst', deco: true, name: 'CHAFF AND FLARE COVER', art, x: 1512, y: 794, w: 190, h: 134,
+    data: S => ({ up: S.sw.asoCover === 'open' ? 1 : 0 }), draw(c, d, A) { if (d.up) A.face('cover'); }, read: S => S.sw.asoCover },
   { id: 'throttle_lcon', view: 'lcon', kind: 'inst', deco: true, name: 'THROTTLE', art, x: 980, y: 455, w: 920, h: 485,
     data: S => ({ at: lean(S), lock: S.sw.throttleLock === 'locked' ? 1 : 0 }), smooth: { at: 7 },
     draw(c, d, A) {
