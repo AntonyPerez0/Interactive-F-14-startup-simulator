@@ -40,8 +40,10 @@ for (const ac of aircraft.filter(a => a.grips && (!process.argv[2] || a.id === p
   ok('and is there once', Object.entries(seen).filter(([, k]) => k.length > 1).map(([id, k]) => `${id} on ${k.join(' and ')}`));
   ok('a hat has every place it goes to, but the one it springs back to', each(({ at, own }) => own && own.states.length > 2 &&
     own.states.filter(s => !(at.to || {})[s] && !(own.spring && s === own.init)).join(', ')));
+  ok('and so has another control on the same hat', each(({ at }) => Object.entries(at.with || {}).filter(([id, d]) => { const c = control(id); if (!c) return true;
+    return typeof d === 'object' && !Array.isArray(d) ? c.states.some(s => !d[s] && !(c.spring && s === c.init)) || Object.keys(d).some(s => !c.states.includes(s)) : c.states.length > 2; }).map(([id]) => id).join(', ')));
   ok('a hat goes only where it can, and no two places are one', each(({ at, own }) => {
-    const dirs = [...Object.values(at.to || {}), ...Object.values(at.with || {}).map(d => [].concat(d)[0])];
+    const dirs = [...Object.values(at.to || {}), ...Object.values(at.with || {}).flatMap(d => typeof d === 'object' && !Array.isArray(d) ? Object.values(d) : [].concat(d)[0])];
     return Object.keys(at.to || {}).filter(s => !own || !own.states.includes(s)).join(', ') || dirs.filter((d, i) => !DIR.test(d) || dirs.indexOf(d) !== i).join(', ');
   }));
   /* and put together, as the page does */

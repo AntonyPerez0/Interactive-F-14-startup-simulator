@@ -1,0 +1,2 @@
+{ "stick":    { "from": "mig21-p70.jpg", "crop": [590, 90, 1180, 640], "lift": 1.2 },
+  "throttle": { "from": "mig21-p60.jpg", "crop": [820, 180, 1280, 640], "lift": 1.2 } }

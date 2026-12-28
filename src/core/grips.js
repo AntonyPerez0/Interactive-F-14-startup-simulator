@@ -10,9 +10,9 @@
          tms:     { x, y, r, tag:'r', to:{ up:'n', upl:'nn' }, with:{ tmsR:['e', 'RIGHT'] } } } }
 
    x, y and r are in pixels of the guide's screenshot, of which `crop` is shown. `tag` is
-   the side its name is on: l, r, t or b; `name` a shorter one. `to` says where each place
+   the side its name is on: l, r, t or b, and `nudge:[x, y]` moves it from there; `name` is a shorter one. `to` says where each place
    lies: n, s, e, w, c for pressed in, and nn, ss, ee, ww further out (held longer).
-   `with` puts other controls on the same hat, by id: a side, or a side and a word. The
+   `with` puts other controls on the same hat, by id: a side, a side and a word, or for one with places of its own what `to` is. The
    key is a control, or any word if all of the hat is in `with`. `over`: on top of a bigger ring.
    ============================================================ */
 
@@ -26,21 +26,25 @@ export function createGrips({ ac, el, legend, placard }) {
     const box = pic.getBoundingClientRect();
     if (!box.width) return;                                   // folded away: when it is seen
     const EDGE = 3, by = (a, b, lo, hi) => a < lo + EDGE ? lo + EDGE - a : b > hi - EDGE ? hi - EDGE - b : 0;
-    const move = (n, rs) => {
+    const move = (n, rs, [dx, dy] = [0, 0]) => {
       const [l, r, t, b] = [Math.min(...rs.map(q => q.left)), Math.max(...rs.map(q => q.right)), Math.min(...rs.map(q => q.top)), Math.max(...rs.map(q => q.bottom))];
-      n.style.translate = Math.round(by(l, r, box.left, box.right)) + 'px ' + Math.round(by(t, b, box.top, box.bottom)) + 'px';
+      n.style.translate = Math.round(dx + by(l + dx, r + dx, box.left, box.right)) + 'px ' + Math.round(dy + by(t + dy, b + dy, box.top, box.bottom)) + 'px';
     };
     hats.filter(h => h.pic === pic).forEach(h => {
       h.cap.style.translate = '';
-      if (h.cap.offsetWidth) move(h.cap, [h.cap.getBoundingClientRect()]);
+      if (h.cap.offsetWidth) move(h.cap, [h.cap.getBoundingClientRect()], h.nudge.map(v => v * box.width / h.wide));
       if (!h.isOpen) return;
       /* the middle one, where it can be pressed in, stands on the switch, and the others round that */
-      const ps = [...h.gate.children], w = Math.max(...ps.map(d => d.offsetWidth)), t = Math.max(...ps.map(d => d.offsetHeight));
-      const mid = ps.some(d => d.classList.contains('p-c')), r = h.ring.offsetWidth / 2;
+      const ps = [...h.gate.children], dir = d => (/ p-(.)/.exec(' ' + d.className) || [])[1], far = d => d.classList.contains('far'), GAP = 3;
+      const mid = ps.find(d => dir(d) === 'c'), r = h.ring.offsetWidth / 2, tall = Math.max(...ps.map(d => d.offsetHeight));
+      const beside = mid ? Math.max(mid.offsetWidth / 2, ps.some(d => 'we'.includes(dir(d))) ? 0 : r) : r, over = mid || ps.some(d => 'we'.includes(dir(d))) ? Math.max(mid ? 0 : r, tall / 2) : r;
       h.gate.style.translate = '';
-      h.gate.style.setProperty('--dx', (mid ? w + 3 : r + w / 2 + 3) + 'px'); h.gate.style.setProperty('--dy', (mid ? t + 3 : r + t / 2 + 3) + 'px');
-      h.gate.style.setProperty('--w', w + 3 + 'px'); h.gate.style.setProperty('--h', t + 3 + 'px');
-      h.box.classList.toggle('mid', mid);
+      h.box.classList.toggle('mid', !!mid);
+      ps.forEach(d => {
+        const k = dir(d), w = d.offsetWidth, near = far(d) && ps.find(q => dir(q) === k && !far(q)), out = near ? GAP + ('we'.includes(k) ? near.offsetWidth : tall) : 0;
+        const x = beside + GAP + w / 2 + out, y = over + GAP + tall / 2 + out;
+        d.style.left = ({ w: -x, e: x }[k] || 0) + 'px'; d.style.top = ({ n: -y, s: y }[k] || 0) + 'px';
+      });
       move(h.gate, ps.map(d => d.getBoundingClientRect()));
     });
   };
@@ -74,7 +78,7 @@ export function createGrips({ ac, el, legend, placard }) {
     ring.appendChild(el('span', 'sr', { textContent: g.name + ', ' }));
     ring.appendChild(cap);
     box.appendChild(ring); pic.appendChild(box);
-    const h = { key, box, ring, cap, pic, gate: null, isOpen: false }, levers = [];
+    const h = { key, box, ring, cap, pic, gate: null, isOpen: false, away: new Set(), nudge: at.nudge || [0, 0], wide: W }, levers = [];
     const lever = (c, kind, handle, spots) => {
       handle.appendChild(handle._value = el('b', 'sr'));
       nodes['tray:' + c.id] = handle;
@@ -89,14 +93,17 @@ export function createGrips({ ac, el, legend, placard }) {
     const gate = h.gate = el('div', 'petals');
     gate.setAttribute('role', 'group'); gate.setAttribute('aria-label', name);
     ring.dataset.hat = key; ring.setAttribute('aria-expanded', 'false');
-    if (own) lever(own, 'modes', ring, own.states.map(st => {
-      if (!(at.to || {})[st]) return el('button', 'det');             // a sprung one goes back there by itself: nothing to press
-      const d = petal(gate, at.to[st], legend(own, st), name + ': ' + legend(own, st));
-      d.dataset.lever = own.id; d.dataset.to = st;
+    const places = (c, to) => lever(c, 'modes', ring, c.states.map(st => {
+      if (!to[st]) return el('button', 'det');                       // a sprung one goes back there by itself: nothing to press
+      const d = petal(gate, to[st], legend(c, st), (c.name || name) + ': ' + legend(c, st));
+      d.dataset.lever = c.id; d.dataset.to = st;
       return d;
     }));
+    if (own) places(own, at.to || {});
     more.forEach(c => {
-      const [dir, words] = [].concat(at.with[c.id]), d = petal(gate, dir, words || placard(c, c.states.at(-1)), c.name);
+      const how = at.with[c.id];
+      if (!Array.isArray(how) && typeof how === 'object') { places(c, how); return; }      // one with places of its own
+      const [dir, words] = [].concat(how), d = petal(gate, dir, words || placard(c, c.states.at(-1)), c.name);
       d.dataset.tray = c.id;
       lever(c, 'press', d, []);
     });
@@ -124,7 +131,8 @@ export function createGrips({ ac, el, legend, placard }) {
     open: ring => open(ring ? hats.find(h => h.ring === ring) : null),
     paint(l, v) {
       const away = v !== (l.c.init ?? l.c.states[0]);
-      if (l.handle === l.hat.ring) l.hat.box.classList.toggle('in', away); else l.handle.classList.toggle('on', away);
+      if (l.handle !== l.hat.ring) { l.handle.classList.toggle('on', away); return; }
+      l.hat.away[away ? 'add' : 'delete'](l.c.id); l.hat.box.classList.toggle('in', l.hat.away.size > 0);      // two controls can be on one
     },
     /* What to ring for a step that wants this one. It opens for it, once: who shuts it has shut it. */
     cue(l, go) {
