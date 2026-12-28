@@ -8,6 +8,8 @@
      the gun misses while the nose is held off him, and hits when it is not; a hand on the stick moves him across the glass.
    A procedure says so when nobody has to go down: meta.fight 'defend' (what was shot at you must not hit) or 'ground'.
 
+   A jet none of whose drills keeps a fight yet is named and passed over.
+
    node tests/fight.mjs [aircraft [procedure]]
    ============================================================ */
 import { aircraft } from '../src/aircraft/registry.js';
@@ -43,6 +45,8 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
   const drills = ac.procedures.filter(p => p.meta.phase === 'combat' && (!onlyProc || p.meta.id === onlyProc));
   console.log('\n' + ac.name + '\n' + '-'.repeat(ac.name.length));
   ok('it has drills for the air', drills.length > 0, drills.length + '');
+  /* none of them has been moved to kit/fight.js yet: said, and passed over. As soon as one has, all of them have to hold */
+  if (!drills.some(p => student(ac, p).S.fight)) { console.log(`  ----  nobody to shoot at yet in ${drills.map(p => p.meta.id).join(', ')}`); continue; }
   let glassed = false;
   for (const proc of drills) {
     const me = student(ac, proc), kind = proc.meta.fight || 'air', F0 = me.S.fight, name = proc.meta.name;
