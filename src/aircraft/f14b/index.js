@@ -9,6 +9,7 @@ import { controls } from './controls.js';
 import { gauges } from './gauges.js';
 import * as systems from './systems.js';
 import { parts } from './parts.js';
+import { grips } from './grips.js';
 import { sound } from './sound.js';
 
 import * as pilotStart  from './procedures/pilot-start.js';
@@ -48,6 +49,7 @@ export default {
     rioArm: ['rioC', 'rioR'] },     // the armament panel shows in both, and in the centre the TID is beside it
 
   controls,
+  grips,
   parts,
   gauges,
   sound,

@@ -21,7 +21,7 @@ where the photo had a second copy of the front panel.
 
 The F-14B **HUD** view is joined from DCS screenshots in **Chuck's** F-14B guide (pages 47, 48
 and 407, [Chuck's Guides](https://chucksguides.com)) and the front panel's picture:
-`tools/instruments/f14b/hud-photo.py`.
+`tools/instruments/f14b/hud-photo.py`. The stick and the throttles under the photo are from pages 56 and 65 of the same guide.
 
 ### F/A-18C cockpit views
 
