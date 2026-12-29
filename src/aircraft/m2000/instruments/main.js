@@ -153,6 +153,7 @@ const hsi = inst({ id: 'hsi', name: 'HSI', x: 1350, y: 228, w: 260, h: 250,
    half a pixel. A degree on it is .905 of one. Without the INS it rests level, north ahead. */
 const BALL = { x: 588.85, y: 44.67, r: 132.33, deep: .0669, yaw: -.17519, pit: .1565, rol: -.01224, k: .90543, lean: .03346, off: -.847 };
 const HOLE = [567.3, 57.4, 97.3, 106.4, 122.6 * RAD], NOSE = [564.9, 66.4];
+/* (the view `fight` shows the ball whole: so it is painted higher up than this photo reaches) */
 const adi = inst({ id: 'adi_main', name: 'MAIN HORIZON', deco: true, x: 440, y: 0, w: 236, h: 160,
   data: S => { const on = own.adiOn(S); return { p: on ? r1(clamp(S.air.pitch, -50, 50)) : 0, b: on ? r1(S.air.bank) : 0, h: on ? r1(S.air.hdg) : Math.round(S.air.hdg / 360) * 360 }; }, smooth: { p: 6, b: 6, h: 7 },
   draw(c, d) {
@@ -161,7 +162,7 @@ const adi = inst({ id: 'adi_main', name: 'MAIN HORIZON', deco: true, x: 440, y: 
     const on = (h, l) => { h = (h - d.h - BALL.off) * RAD; l *= BALL.k * RAD; const w = Z(BALL.rol, Y(BALL.yaw, X(BALL.pit, Z(d.b * RAD, X(d.p * BALL.k * RAD, [cos(l) * sin(h), sin(l), cos(l) * cos(h)]))))), k = BALL.r / (1 - w[2] * BALL.deep), y = -w[1] * k; return [BALL.x + w[0] * k + y * BALL.lean, BALL.y + y, w[2]]; };
     const run = (P, w, ink) => { c.strokeStyle = ink; c.lineWidth = w; c.beginPath(); let up = 1; for (const [x, y, z] of P) { if (z < .06) { up = 1; continue; } up ? c.moveTo(x, y) : c.lineTo(x, y); up = 0; } c.stroke(); };
     c.save(); c.beginPath(); c.ellipse(...HOLE, 0, 7); c.clip(); c.lineCap = 'butt';
-    { const g = c.createRadialGradient(563, 26, 2, 563, 26, 120); [[0, '196,204,205'], [.13, '172,186,193'], [.34, '142,159,172'], [.7, '116,136,154'], [1, '92,108,122']].forEach(([k, v]) => g.addColorStop(k, `rgb(${v})`)); c.fillStyle = g; c.fillRect(440, 0, 260, 170); }
+    { const g = c.createRadialGradient(563, 26, 2, 563, 26, 120); [[0, '196,204,205'], [.13, '172,186,193'], [.34, '142,159,172'], [.7, '116,136,154'], [1, '92,108,122']].forEach(([k, v]) => g.addColorStop(k, `rgb(${v})`)); c.fillStyle = g; c.fillRect(440, -60, 260, 230); }
     /* the ground, from the horizon down, whichever way down is */
     const hz = []; for (let a = -90; a <= 90; a += 3) { const p = on(d.h + a, 0); if (p[2] > 0) hz.push(p); }
     const down = [sin(d.b * RAD) * -1, cos(d.b * RAD)], far = ([x, y], s) => [x + down[0] * 320 + down[1] * s * 160, y + down[1] * 320 - down[0] * s * 160];
@@ -180,12 +181,12 @@ const adi = inst({ id: 'adi_main', name: 'MAIN HORIZON', deco: true, x: 440, y: 
     }
     run(hz, 5.5, 'rgb(231,229,221)');
     /* the shade the rim throws on it, and the hand for the bank, which rolls with the ball */
-    { const g = c.createRadialGradient(570, 58, 78, 567, 62, 106); g.addColorStop(0, 'rgba(14,15,17,0)'); g.addColorStop(1, 'rgba(14,15,17,.2)'); c.fillStyle = g; c.fillRect(440, 0, 260, 170); }
+    { const g = c.createRadialGradient(570, 58, 78, 567, 62, 106); g.addColorStop(0, 'rgba(14,15,17,0)'); g.addColorStop(1, 'rgba(14,15,17,.2)'); c.fillStyle = g; c.fillRect(440, -60, 260, 230); }
     c.save(); c.translate(...NOSE); c.rotate(-d.b * RAD); fill(c, [[-5.3, 65.6], [10.9, 65.9], [4.4, 85.6], [4.2, 90], [2.8, 90], [2.6, 85.6]], 'rgb(228,227,220)'); c.restore();
     c.restore();
     /* on the glass: the wire that carries it, two bars, a dot and the post over it */
     c.lineCap = c.lineJoin = 'round'; stroke(c, [[511.6, 68.6], [512, 73.4], [508, 75.6], [490, 78.6], [466, 80.6]], 1.4, 'rgba(24,24,25,.9)'); stroke(c, [[541.8, 70], [542.6, 76.6], [545, 78.2], [585, 78.8], [588, 77.4], [588.7, 70.8]], 1.4); stroke(c, [[565, 70], [565.1, 78.2]], 1.3);
-    c.lineCap = 'butt'; stroke(c, [[564.6, -4], [564.5, 62]], 3.4, 'rgb(229,224,215)'); stroke(c, [[566.7, -4], [566.5, 62]], .9, 'rgba(120,88,72,.75)');
+    c.lineCap = 'butt'; stroke(c, [[564.6, -60], [564.5, 62]], 3.4, 'rgb(229,224,215)'); stroke(c, [[566.7, -60], [566.5, 62]], .9, 'rgba(120,88,72,.75)');
     fill(c, [[508, 61.4], [543.4, 62.6], [543.4, 69.2], [508.2, 67.4]], 'rgb(226,222,213)'); fill(c, [[586, 62.3], [626.3, 62.2], [626.3, 68.4], [586, 69.4]]); c.beginPath(); c.arc(564.4, 66.4, 3.2, 0, 7); c.fill();
   },
   read: own.adiSays });

@@ -27,7 +27,8 @@ and 407, [Chuck's Guides](https://chucksguides.com)) and the front panel's pictu
 
 The stick and the throttles under the photo are DCS screenshots from pages 43 and 26 of **Chuck's** F/A-18C guide.
 Those of the other jets are from his guides too: F-16C pages 59 and 24, AV-8B pages 42 and 21, A-10C pages 60 and 67,
-MiG-21bis pages 70 and 60, F-4E pages 68 and 72, and 92 for the back seat's hand control.
+MiG-21bis pages 70 and 60, F-4E pages 68 and 72, and 92 for the back seat's hand control,
+Mirage 2000C pages 61, 206 and 288.
 
 The three Hornet views (front panel, left console, right console) are
 screenshots of the **DCS World** F/A-18C cockpit, taken by the site owner.
@@ -40,6 +41,9 @@ with what stood on its glass taken off (`tools/instruments/fa18c/hud-photo.py`).
 
 The F-4E **Gunsight & Scope** view is joined from several pictures of Chuck's F-4E guide, with what was lit in them
 taken off (`tools/instruments/f4e/hud-photo.py`).
+
+The Mirage 2000C **HUD & Displays** view is joined from pages 19, 38 and 40 of Chuck's Mirage 2000C guide, with what was lit
+in them taken off (`tools/instruments/m2000/hud-photo.py`).
 
 The first three replaced an earlier set of views cut from a cockpit layout drawing of
 unestablished origin, resolving the concern recorded here previously. The
@@ -76,7 +80,7 @@ or any of them would rather they were not here, contact the site owner and they 
 - **A-10C II Warthog** (Eagle Dynamics module), from Chuck's DCS A-10C guide, Parts 4-6, 10 and 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 - **F-15E Strike Eagle** (RAZBAM module), from Chuck's DCS F-15E guide, Parts 4-6 and 10-12. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 - **AV-8B Harrier II** (RAZBAM module), from Chuck's DCS AV-8B guide, Parts 3 to 7 and 10. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
-- **Mirage 2000C** (RAZBAM module), from Chuck's DCS Mirage 2000C guide, Parts 3 to 9 and 13. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
+- **Mirage 2000C** (RAZBAM module), from Chuck's DCS Mirage 2000C guide, Parts 3 to 10 and 13. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 - **JF-17 Thunder** (Deka Ironwork module), from Chuck's DCS JF-17 Thunder guide, Parts 3 to 8 and 11 to 13. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 - **F-4E Phantom II** (Heatblur module), from Chuck's DCS F-4E guide, Parts 3-6, 10-12 and 19. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)
 - **MiG-21bis Fishbed** (Magnitude 3 module), from Chuck's DCS MiG-21bis guide, Parts 3 to 11. Pictures: DCS screenshots from Chuck's Guides (chucksguides.com)

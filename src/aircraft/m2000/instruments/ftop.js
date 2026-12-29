@@ -225,11 +225,17 @@ const PANES = [[[821,0], [821,99], [822,100], [828,100], [829,101], [832,100], [
 const land = lookout({ id: 'outside_ftop', view: 'ftop', cam: [960, 540, 1833, 10.4], windows: PANES, box: [0, 0, 1920, 944],
   over: { data: () => ({}), draw(c) { c.save(); c.globalCompositeOperation = 'multiply'; path(c, PANES[0]); c.fillStyle = 'rgb(201,208,221)'; c.fill(); c.restore(); } } });
 
+/* The gun sight's switch and the wingspan knob are worked in the photo `fight`. Here they stand as they do there: the photo has CCLT, and the knob's white mark at 15 */
+const ENV = { 7: -92, 11: -62, 15: -28, 25: 50, 33: 112, 40: 178 };
+const sight = inst({ ...deco, id: 'sight_ftop', name: 'CCLT / PRED', x: 950, y: 698, w: 56, h: 62, data: S => ({ pred: S.sw.fSight === 'pred' ? 1 : 0 }), draw(c, d, A) { if (d.pred) { const p = art.sprites.pred; A.put('pred', { dx: 976.8 - p[6], dy: 723.8 - p[7] }); } }, read: S => S.sw.fSight.toUpperCase() });
+const env = inst({ ...deco, id: 'env_ftop', name: 'ENV', x: 858, y: 696, w: 60, h: 62, data: S => ({ v: S.sw.fEnv }),
+  draw(c, d, A) { if (d.v === '15') return; A.face('env'); const a = ENV[d.v] * Math.PI / 180, u = Math.sin(a), v = -Math.cos(a); c.strokeStyle = '#e4e2da'; c.lineWidth = 1.9; c.beginPath(); c.moveTo(887.6 + u * 18, 727 + v * 18); c.lineTo(887.6 + u * 24.5, 727 + v * 24.5); c.stroke(); }, read: S => S.sw.fEnv + ' m' });
+
 export const gauges = [
   land,
   aoaStrip({ id: 'aoaG', view: 'ftop', name: 'ANGLE OF ATTACK' }),
   adi({ id: 'adi', name: 'MAIN HORIZON' }),
   panneLts({ ...deco, id: 'panne_ftop' }), repeater({ ...deco, id: 'repeater_ftop', face: 'radio' }), rwr({ ...deco, id: 'rwr_ftop', face: 'rwr' }),
   engLts({ ...deco, id: 'engLts_ftop', face: 'pc' }), fuelFlow({ ...deco, id: 'ff_ftop', face: 'ff' }), fuelPanel({ ...deco, id: 'fuelQ_ftop', face: 'fuel' }),
-  n1, tt7, vsi, asi, alt, sadi, hsi, bingo,
+  n1, tt7, vsi, asi, alt, sadi, hsi, bingo, sight, env,
 ];
