@@ -159,7 +159,7 @@ const looks = S => {
 const EASE = { pitch: 7, bank: 7, turn: 7, strip: 1.5 }, SAYS = S => S.air.alt > 9000 ? 'the plain, far below' : own.airborne(S) ? 'fields and villages' : 'the airfield';
 /* The one the missiles are for: a jet far off, and then the hit and the smoke. What the HUD draws goes round the same place, so he does not turn with the horizon. c's middle is the cross */
 const FOE = { hit: 9, bx: 6, by: 6 };
-const foe = S => { const b = S.bogey, a = S.air; return a.alt > 9000 && b ? { bx: r2(off180(b.brg - a.hdg)), by: r2(Math.atan2(b.alt - a.alt, b.rng * 6076) / RAD - a.pitch), big: r2(clamp(4 / b.rng, .2, 4)), shot: S.gone ? 1 : S.fly ? Math.max(.01, r2(S.tm.hit.t / S.tm.hit.need)) : 0, hit: S.gone ? 1 : 0, gone: S.gone ? r2(clamp((S.rt - S.goneAt) / 5, 0, 1)) : 0 } : {}; };
+const foe = S => { const f = own.man(S), a = S.air, m = own.inFlight(S), hit = f && f.gone !== null; return a.alt > 9000 && f ? { bx: r2(off180(f.brg - a.hdg)), by: r2(Math.atan2(f.alt - a.alt, f.rng * 6076) / RAD - a.pitch), big: r2(clamp(4 / f.rng, .2, 4)), shot: hit ? 1 : m ? Math.max(.01, r2(m.t / m.tof)) : 0, hit: hit ? 1 : 0, gone: hit ? r2(clamp(f.gone / 5, 0, 1)) : 0 } : {}; };
 /* your missile: a glare low at the left (page 370), and then the thin trail it leaves on the way to him */
 function trail(c, d, x, y) {
   const X0 = -190, Y0 = 330, u = 1 - (1 - d.shot) ** 4, X = X0 + (x - X0) * u, Y = Y0 + (y - Y0) * u, R = Math.max(9, 110 * (1 - u)), a = Math.max(.7, 1 - d.shot * 1.5) * (1 - ramp(d.gone, .05, .6)); if (a < .01) return;

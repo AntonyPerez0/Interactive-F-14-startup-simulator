@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-008660a9';
+const CACHE = 'dcs-trainer-b82d08c2';
 const SHELL = [
   "./assets/a10c2/cdu-1.jpg",
   "./assets/a10c2/cdu-1.webp",
@@ -443,12 +443,18 @@ const SHELL = [
   "./assets/icons/dial2-512.png",
   "./assets/icons/dial2-apple.png",
   "./assets/icons/dial2-maskable-512.png",
+  "./assets/jf17/fight-1.jpg",
+  "./assets/jf17/fight-1.webp",
   "./assets/jf17/front-1.jpg",
   "./assets/jf17/front-1.webp",
   "./assets/jf17/gear-1.jpg",
   "./assets/jf17/gear-1.webp",
+  "./assets/jf17/grip-front.webp",
+  "./assets/jf17/grip-stick.webp",
+  "./assets/jf17/grip-throttle.webp",
   "./assets/jf17/hud-1.jpg",
   "./assets/jf17/hud-1.webp",
+  "./assets/jf17/inst-fight-ff1af7ec.webp",
   "./assets/jf17/inst-front-ea429ecf.webp",
   "./assets/jf17/inst-gear-4f2b298c.webp",
   "./assets/jf17/inst-hud-ee2bdc9c.webp",
@@ -463,6 +469,7 @@ const SHELL = [
   "./assets/jf17/lcon-1.webp",
   "./assets/jf17/lquart-1.jpg",
   "./assets/jf17/lquart-1.webp",
+  "./assets/jf17/parts-fight-1-db84ab56.webp",
   "./assets/jf17/parts-front-1-14e25aff.webp",
   "./assets/jf17/parts-gear-1-31e22a30.webp",
   "./assets/jf17/parts-lcon-1-8b82eff2.webp",
@@ -890,7 +897,11 @@ const SHELL = [
   "./src/aircraft/fa18c/sound.js",
   "./src/aircraft/fa18c/systems.js",
   "./src/aircraft/fa18c/ufc.js",
+  "./src/aircraft/jf17/combat.js",
+  "./src/aircraft/jf17/grips.js",
   "./src/aircraft/jf17/index.js",
+  "./src/aircraft/jf17/instruments/fight.art.js",
+  "./src/aircraft/jf17/instruments/fight.js",
   "./src/aircraft/jf17/instruments/front.art.js",
   "./src/aircraft/jf17/instruments/front.js",
   "./src/aircraft/jf17/instruments/gear.art.js",
@@ -913,6 +924,7 @@ const SHELL = [
   "./src/aircraft/jf17/instruments/warn.art.js",
   "./src/aircraft/jf17/instruments/warn.js",
   "./src/aircraft/jf17/parts.js",
+  "./src/aircraft/jf17/power.js",
   "./src/aircraft/jf17/systems.js",
   "./src/aircraft/kit/dials.js",
   "./src/aircraft/kit/fight.js",

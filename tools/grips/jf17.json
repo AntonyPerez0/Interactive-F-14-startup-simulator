@@ -1,0 +1,3 @@
+{ "stick":    { "from": "grip-stick-back-p59.jpg", "crop": [30, 40, 630, 650], "lift": 1.4 },
+  "front":    { "from": "grip-stick-left-p59.jpg", "crop": [130, 200, 560, 620], "lift": 1.6 },
+  "throttle": { "from": "grip-throttle-all-p52.jpg", "crop": [190, 380, 830, 890], "lift": 1.4 } }

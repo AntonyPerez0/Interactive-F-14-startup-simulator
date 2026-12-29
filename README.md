@@ -155,11 +155,15 @@ From Chuck's DCS Mirage 2000C guide, Parts 3 to 9 and 13.
 | startup | Pilot | Cold start | 68 |
 | takeoff | Pilot | Taxi and takeoff | 29 |
 | landing | Pilot | Landing · overhead | 28 |
+| combat | Pilot | Gun · LCOS sight | 18 |
+| combat | Pilot | Gun · SS sight | 18 |
 | combat | Pilot | PL-5E II | 13 |
-| combat | Pilot | SD-10 | 21 |
+| combat | Pilot | SD-10 · radar lock | 24 |
+| combat | Pilot | SD-10 · no lock | 16 |
+| combat | Pilot | Defend · radar missile | 15 |
 | shutdown | Pilot | Shutdown | 18 |
 
-From Chuck's DCS JF-17 Thunder guide, Parts 3 to 8, 11 and 12.
+From Chuck's DCS JF-17 Thunder guide, Parts 3 to 8 and 11 to 13.
 
 ### F-4E Phantom II
 

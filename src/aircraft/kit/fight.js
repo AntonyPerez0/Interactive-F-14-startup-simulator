@@ -105,7 +105,7 @@ export function run(s, t) {
 export function launchAt(S, f, { kind = 'r27', tof = 14 } = {}) {
   const e = elOf(S, f), c = Math.cos(e * RAD) * f.rng * FT, b = f.brg * RAD;
   const s = { kind, t: 0, tof, at_me: true, hit: true, beat: null, burn: BURN[kind] || 6, bank: 0, foe: S.fight.foes.indexOf(f), brg: f.brg, from: [c * Math.cos(b), c * Math.sin(b), f.rng * FT * Math.sin(e * RAD)], me: [0, 0, 0] };
-  S.fight.shots.push(s); return s;
+  S.fight.shots = S.fight.shots.filter(o => o.t < o.tof + 30).slice(-7); S.fight.shots.push(s); return s;
 }
 /* degrees off the beam of where it comes from: 0 with it exactly abeam */
 export const offBeam = (S, s) => { const v = shotAt(s, s.t).map((x, i) => x - s.me[i]); return Math.abs(90 - Math.abs(off180(Math.atan2(v[1], v[0]) / RAD - S.air.hdg))); };

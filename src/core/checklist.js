@@ -220,7 +220,7 @@ export function createChecklist(sim, ac) {
       if (cur && cur.ack && !done[this.curStep]) {
         const hold = cur.hold ?? this.ackHold;
         if (!this.paused) this.readT += dtReal;
-        if (this.waiting(cur) || this.moved() || !arrived(S)) this.ackT = 0;
+        if (this.waiting(cur) || this.moved() || this.owes(cur) || !arrived(S)) this.ackT = 0;
         else if (hold > 0 || this.said) {
           if (!this.paused) this.ackT += dtReal;
           if (this.said || this.left(cur) <= 0) { this.tick(this.curStep); this.ackT = 0; }
@@ -333,7 +333,9 @@ export function createChecklist(sim, ac) {
     idle() { const st = this.current(); return !!st && !this.completed && !!this.waiting(st) && !this.wants() && !this.tooSoon(); },
 
     /* Yours to say when it is done: not while something has to be put right. */
-    flown() { const st = this.current(); return !!(st && st.ack && !this.completed && !this.moved() && !this.waiting(st)); },
+    flown() { const st = this.current(); return !!(st && st.ack && !this.completed && !this.moved() && !this.waiting(st) && !this.owes(st)); },
+    /* Something has to come `first`: what the step tells you to look at is not there yet. */
+    owes(st) { return !!(st.first && st.first(sim.S)); },
 
     /* You say a flown step is done. If the jet is not there yet it hurries. */
     confirm() {
