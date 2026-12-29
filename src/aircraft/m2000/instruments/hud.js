@@ -154,7 +154,7 @@ const NEAR = [[751, 122], [855, 75.5], [872, 70], [905, 65.8], [956, 64.6], [101
 const outside = { id: 'outside_hud', view, kind: 'inst', name: 'OUTSIDE', deco, art, x: 0, y: 0, w: 1920, h: 1080,
   data(S) {
     const a = S.air, d = { ...looks(S), y: noseAt({ m: own.hudMode(S) }) }; if (d.on !== 'high') return d;
-    const b = S.bogey; Object.assign(d, { shot: S.fly ? 1 : 0, hit: S.gone ? 1 : 0, gone: S.gone ? 1 : 0 });                         // and he with them
+    const b = own.man(S), down = own.gone(S) ? 1 : 0; Object.assign(d, { shot: own.flying(S) ? 1 : 0, hit: down, gone: down });                         // and he with them
     return b && a.scene === 'mag' ? { ...d, bx: r2(off180(b.brg - a.hdg)), by: r2(Math.atan2(b.alt - a.alt, b.rng * 6076) / RAD), big: Math.round(80 / b.rng) / 1000 } : d;
   },
   smooth: { ...EASE, y: 4, shot: 3, hit: 9, gone: .65, bx: 6, by: 6 },

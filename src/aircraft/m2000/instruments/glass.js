@@ -60,6 +60,16 @@ function sunk(c, q, on, paint, words) {
   const [x, y] = middle(q); c.save(); c.translate(x, y + .6); c.scale(.93, .93); c.translate(-x, -y); paint(); if (!words) { c.fillStyle = 'rgba(0,0,0,.28)'; path(c, four(q)); c.fill(); } c.restore();
 }
 const record = (g, name, edge, rest, by) => ({ id: g.id, view: g.view, kind: 'inst', name: g.name || name, deco: g.deco, art: g.art, ...frame(edge, by), ...rest });
+/* The photo `fight` (tools/instruments/m2000/hud-photo.py) is two of the others in one, so what they have measured holds there too: its glass and the top of its panel are
+   those of `hud`, .92 as big, its main panel is that of `main`, seen flat. `lie` is how the main panel lies round a place, for a dial that has a drawing of its own */
+const MAIN = [.514843, -.0867454, 457.389, .00543073, .39623, 736.046, 1.692e-5, -9.71147e-5];
+export const SEAT = {
+  hud: ([x, y]) => [x * .92 + 76.8, (y - 54) * .92],
+  main: ([x, y]) => { const [a, b, u, d, e, v, g, k] = MAIN, z = g * x + k * y + 1; return [(a * x + b * y + u) / z, (d * x + e * y + v) / z]; },
+  lie: (x, y) => { const [a, b, , d, e, , g, k] = MAIN, z = g * x + k * y + 1, [X, Y] = SEAT.main([x, y]), m = [(a - X * g) / z, (d - Y * g) / z, (b - X * k) / z, (e - Y * k) / z]; return [...m, X - m[0] * x - m[2] * y, Y - m[1] * x - m[3] * y]; },
+};
+/* everything of `s` that is a place, taken there; `more` is what is not, or is better otherwise */
+const seen = (to, s, more) => { const go = v => !Array.isArray(v) ? v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, go(q)])) : v : v.length === 2 && typeof v[0] === 'number' ? to(v) : v.map(go); return { ...go(s), ...more }; };
 const rect = (x, y, X, Y) => [[x, y], [X, y], [x, Y], [X, Y]];
 
 /* ---------------- letters made of strokes ----------------
@@ -103,6 +113,8 @@ function print(c, s, x, y, { w, h, gap = w * .42, thick = h * .13, most }) {
   c.stroke();
 }
 
+export { print as letters };
+
 /* ---------------- figures on little wheels ---------------- painted, white, thin and round, on a grid 4 wide and 6 high */
 const FIGURE = {
   0: c => { c.moveTo(3.9, 3); c.ellipse(2, 3, 1.9, 3, 0, 0, 7); }, 1: c => { c.moveTo(2, 0); c.lineTo(2, 6); }, 2: c => { c.moveTo(.2, 1.7); c.bezierCurveTo(.3, -.6, 3.8, -.6, 3.7, 1.8); c.bezierCurveTo(3.6, 3, 1.4, 4.4, .1, 6); c.lineTo(3.8, 6); },
@@ -125,7 +137,7 @@ const glow = (k, on, by) => { k.shadowColor = on || 'transparent'; k.shadowBlur 
    d D bottom, e f left, g G middle, i l the post, h j k m the slanting ones */
 const BAR = { a: [0, 0, .5, 0], A: [.5, 0, 1, 0], b: [1, 0, 1, .5], c: [1, .5, 1, 1], d: [0, 1, .5, 1], D: [.5, 1, 1, 1], e: [0, .5, 0, 1], f: [0, 0, 0, .5], g: [0, .5, .5, .5], G: [.5, .5, 1, .5], h: [0, 0, .5, .5], i: [.5, 0, .5, .5], j: [1, 0, .5, .5], k: [0, 1, .5, .5], l: [.5, .5, .5, 1], m: [1, 1, .5, .5] };
 const SEVEN = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgecd', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g' }, LONG = { a: [0, 0, 1, 0], d: [0, 1, 1, 1], g: [0, .5, 1, .5] };
-const SIXTEEN = { A: 'aAbcefgG', B: 'aAbcdDilG', D: 'aAbcdDil', F: 'aAefg', G: 'aAcdDefG', L: 'dDef', M: 'bcefhj', O: 'aAbcdDef', P: 'aAbefgG', R: 'aAbefgGm', T: 'aAil', 0: 'aAbcdDefjk', 3: 'aAbcdDgG', 5: 'aAcdDfgG' };
+const SIXTEEN = { E: 'aAefgdD', N: 'bcefhm', V: 'efjk', A: 'aAbcefgG', B: 'aAbcdDilG', D: 'aAbcdDil', F: 'aAefg', G: 'aAcdDefG', L: 'dDef', M: 'bcefhj', O: 'aAbcdDef', P: 'aAbefgG', R: 'aAbefgGm', T: 'aAil', 0: 'aAbcdDefjk', 3: 'aAbcdDgG', 5: 'aAcdDfgG' };
 function bars(k, s, x, y, w, h, { ink = GREEN, thick = h * .1, gap = thick * .85, table = SEVEN, lean = 0 } = {}) {      // x, y the middle of a figure
   k.strokeStyle = ink; k.lineCap = 'round'; k.beginPath();
   for (const b of table[s] || '') { const [u, v, U, V] = table === SEVEN && LONG[b] || BAR[b], Y = y + (v - .5) * h, X = x + (u - .5) * w - lean * (Y - y), dy = (V - v) * h, dx = (U - u) * w - lean * dy, l = Math.hypot(dx, dy), e = Math.min(.42, gap / l); k.moveTo(X + dx * e, Y + dy * e); k.lineTo(X + dx * (1 - e), Y + dy * (1 - e)); }
@@ -231,6 +243,7 @@ export const PCAS = {
   pit: { glass: [21, 21, 21], u: [[626, 411.5], [838, 408], [631, 430.5], [837, 428]], l: [[631, 460], [839, 457], [637, 475], [839, 473]], ub: [[648.7, 443.3], [691.7, 443], [733.3, 442.5], [776.7, 442], [815.8, 441.7]], lb: [[655.8, 488.3], [697.5, 488], [738.3, 487.5], [779, 486], [819, 485]], s: .44 },
   lfwd: { glass: [15, 15, 15], l: [[1400, -194], [2169.6, 171.9], [1387.6, -125.3], [2157.1, 240.9]], lb: [null, [1612, 42], [1762, 113], null, null], s: 1.72, turn: 24, clip: [[1706, 0], [1920, 0], [1920, 126], [1706, 23]] },
 };
+PCAS.fight = seen(SEAT.main, PCAS.main, { s: .525, lamp: .82 });      // the letters in the buttons bigger than life: they are what is looked for
 export const pca = g => { const s = PCAS[g.view], B = [...(s.ub || []), ...s.lb].filter(Boolean).flatMap(([x, y]) => [[x - 26 * s.s, y - 15 * s.s], [x + 26 * s.s, y + 15 * s.s]]); return record(g, 'WEAPON PANEL', [...(s.u || []), ...(s.clip || s.l), ...B], {
   data: S => ({ ...own.pcaPicture(S), in: g.view === 'pit' ? '' : [...(s.ub || []), ...s.lb].map(p => p ? pushed([p]) : 0).join('') }),
   draw(c, d, A) {
@@ -238,7 +251,7 @@ export const pca = g => { const s = PCAS[g.view], B = [...(s.ub || []), ...s.lb]
     const row = (q, w, start) => { c.save(); if (s.clip) { path(c, s.clip); c.clip(); }
       if (!g.face) lay(c, q, 475, 39, k => { k.fillStyle = rgb(s.glass); start.forEach((x, i) => { if (x) { k.save(); k.globalAlpha *= .5; k.fillRect(x - 20, 1.5, 84, 36); k.restore(); k.fillRect(x - 18.5, 3, 80, 33); } }); });
       lay(c, q, 475, 39, k => { glow(k, GLOW, 5); w.forEach((t, i) => [...t].forEach((ch, n) => bars(k, ch, (start[i] || 0) + n * PITCH, 20, 15, 23, { ink: '#1ce03a', thick: 2.8, gap: 2.3, table: SIXTEEN }))); }); c.restore(); };
-    const lamps = (b, w, from) => b.forEach((p, i) => { const t = w[i]; if (!p || !t || !t.trim()) return; sunk(c, [p], +(d.in || '')[from + i], () => { c.save(); c.translate(...p); c.rotate((s.turn || 0) * RAD); c.scale(s.s, s.s); const o = { w: 6.6, h: 11.6, thick: 1.8 }, say = (ch, x) => { glow(c, 'rgba(255,130,0,.7)', 4); shine(c, ch, x, 0, o, '#ffc22a', '#c06a00'); }; if (t[0] !== ' ') say(t[0], t.length > 1 ? -9 : 0); if (t[1]) say(t[1], 10); c.restore(); }, 1); });
+    const lamps = (b, w, from) => b.forEach((p, i) => { const t = w[i]; if (!p || !t || !t.trim()) return; sunk(c, [p], +(d.in || '')[from + i], () => { c.save(); c.translate(...p); c.rotate((s.turn || 0) * RAD); c.scale(s.lamp || s.s, s.lamp || s.s); const o = { w: 6.6, h: 11.6, thick: 1.8 }, say = (ch, x) => { glow(c, 'rgba(255,130,0,.7)', 4); shine(c, ch, x, 0, o, '#ffc22a', '#c06a00'); }; if (t[0] !== ' ') say(t[0], t.length > 1 ? -9 : 0); if (t[1]) say(t[1], 10); c.restore(); }, 1); });
     if (s.u) { row(s.u, d.u, WU); lamps(s.ub, d.us, 0); } row(s.l, d.l, WL); lamps(s.lb, d.ls, s.ub ? 5 : 0);
   },
   read: own.pcaSays,
@@ -258,6 +271,7 @@ export const PPAS = {
   pit: { k: .52, t: 1, amber: '#d8762c', dim: '#b8692e', under: '#6a3410', win: { mis: [[1136, 422], [1150, 422], [1135, 445], [1149, 445]], aut: [[1157, 422], [1171, 422], [1156, 445], [1170, 445]], mag: [[1181, 422], [1194, 422], [1180, 444], [1193, 444]], par: [[1201, 457], [1215, 457], [1200, 477], [1214, 477]] }, glass: [36, 48, 44], clean: true, fig: [[1168, 453], [1192.5, 453], [1165.5, 488], [1190, 488]], figGlass: [38, 50, 46],
     p: [1143.5, 428], mis: [1142.5, 440], aut: [1164, 428], gp: [1188, 428], mag: [1187, 440], par: [1207.5, 472], tot: [1208, 462], f: [[1173.9, 461.3], [1183.2, 461], [1173.2, 477.5], [1182.2, 477.5]], fw: 6, fh: 11 },
 };
+PPAS.fight = seen(SEAT.main, PPAS.main, { k: .92, fw: 7.6, fh: 13.8, thin: 1.1 });
 export const ppa = g => { const s = PPAS[g.view]; return record(g, 'MISSILE PANEL', [...Object.values(s.win).flat(), ...s.fig], {
   data: S => ({ ...own.ppaPicture(S), in: g.view === 'pit' ? '' : ['aut', 'par'].filter(k => pushed(s.win[k])).join() }),
   draw(c, d, A) {
@@ -280,14 +294,28 @@ export const RWRS = {
   pit: { glass: [43, 59, 60], ring: [1184.5, 180.8, 25.8, 27], x: [1184.3, 180.5, 6.3, 1.4], lamps: [[1137, 273.8], [1149.3, 273.8], [1161.5, 273.8], [1174, 273.5], [1187, 273.3]], r: 2, hole: [50, 54, 56], dark: true },
   main: { glass: [58, 90, 84], ring: [1520, -38.4, 61.4, 61.4], lamps: [[1413.3, 172], [1443.3, 172.5], [1473, 172.8], [1502.8, 173], [1533.3, 173]], r: 5.4, hole: [62, 66, 70] },
 };
-export const rwr = g => { const s = RWRS[g.view], [x, y, a, b] = s.ring; return record(g, 'RADAR WARNING', [[x - a - 4, Math.max(0, y - b - 4)], [x + a + 4, y + b + 4], ...s.lamps.flatMap(([u, v]) => [[u - 9, v - 9], [u + 9, v + 9]])], {
+RWRS.fight = { ...seen(SEAT.hud, RWRS.hud), ink: 'rgb(72,186,184)', ring: [...SEAT.hud(RWRS.hud.ring), 29.3, 28.5], x: [...SEAT.hud(RWRS.hud.x), 7.4, 1.6], lamps: RWRS.main.lamps.map(SEAT.main), r: 3.2 };
+/* Who is out there (page 299): a letter with a v under it, a ^ over it, a box round it. As high as life, a tenth of the glass, but half as
+   high again in `fight`, where the drill reads it. In PCM the word stands where the cross was (303) */
+function symbols(c, d, s, view) {
+  const [x, y, a] = s.ring, R = a / .41, h = R * (view === 'fight' ? .15 : .1), w = d.who; c.save(); glow(c, GLOW, 3); c.strokeStyle = '#48f05c'; c.lineCap = 'round';
+  if (w) {
+    const u = x + Math.sin(w.a * RAD) * w.r * R, v = y - Math.cos(w.a * RAD) * w.r * R, k = h * .42; c.lineWidth = h * .13;
+    const hat = way => line(c, [u - k, v + way * h * .86], [u, v + way * h * 1.14], [u + k, v + way * h * .86]);
+    words(c, w.t, u, v, { w: h * .8, h, thick: h * .13 }); if (w.v) hat(1); if (w.up) hat(-1); if (w.box) { c.lineWidth = h * .09; c.strokeRect(u - h * .64, v - h * .72, h * 1.28, h * 1.44); }
+  }
+  if (d.pcm) words(c, 'PCM', s.x[0], s.x[1], { w: h * .74, h, p: h * .98 });
+  c.restore();
+}
+export const rwr = g => { const s = RWRS[g.view], [x, y, a, b] = s.ring; return record(g, 'RADAR WARNING', [...(s.x ? [[x - a / .41, Math.max(0, y - b / .41)], [x + a / .41, y + b / .41]] : [[x - a - 4, Math.max(0, y - b - 4)], [x + a + 4, y + b + 4]]), ...s.lamps.flatMap(([u, v]) => [[u - 9, v - 9], [u + 9, v + 9]])], {
   data: own.rwrPicture,
   draw(c, d, A) {
     if (g.face) A.face(g.face);
     c.save(); if (s.clip) { path(c, s.clip); c.clip(); }
     const oval = () => { c.beginPath(); c.ellipse(x, y, a, b, 0, 0, 7); c.stroke(); }, cross = by => { const [u, v, l] = s.x; line(c, [u - l - by, v], [u + l + by, v]); line(c, [u, v - l - by], [u, v + l + by]); };
     if (!g.face && !d.on) { c.lineCap = 'butt'; c.strokeStyle = rgb(s.glass); c.lineWidth = Math.max(4, a * .1); oval(); if (s.x) { c.lineWidth = s.x[3] + 3; cross(1.5); } }
-    if (d.on && g.face) { c.strokeStyle = s.ink || 'rgb(60,190,188)'; c.lineWidth = Math.max(1, a * .034); oval(); if (s.x) { glow(c, GLOW, 3); c.strokeStyle = '#38e44a'; c.lineWidth = s.x[3]; cross(0); } }
+    if (d.on && g.face) { c.strokeStyle = s.ink || 'rgb(60,190,188)'; c.lineWidth = Math.max(1, a * .034); oval(); if (s.x) { glow(c, GLOW, 3); c.strokeStyle = '#38e44a'; c.lineWidth = s.x[3]; if (!d.pcm) cross(0); } }
+    if (d.on && s.x) symbols(c, d, s, g.view);
     c.restore();
     s.lamps.forEach(([u, v], i) => {
       const lit = [d.v, d.br, d.da, d.d2m, d.ll][i];
@@ -305,6 +333,7 @@ export const ENGS = {
   engine: { glass: [50, 64, 63], pc: [[811, 130], [868.5, 130], [811, 188], [868.5, 188]], de: [933.4, 175, 11.8] }, ftop: { glass: [38, 52, 52], pc: [[1602.5, 698], [1645, 698], [1602.5, 741], [1645, 741]], de: [1692, 727, 7.4] },
   hud: { glass: [25, 38, 37], clean: true, pc: [[1346, 802], [1374.5, 802], [1346, 829.5], [1374.5, 829.5]], de: [1401, 818.7, 5.2] }, pit: { glass: [47, 59, 61], clean: true, pc: [[1278, 157.5], [1300, 157.5], [1277, 180.5], [1299, 180.5]], de: [1322, 174.4, 5] },
 };
+ENGS.fight = { ...seen(SEAT.hud, ENGS.hud), de: [...SEAT.hud(ENGS.hud.de), 4.8] };
 export const engLts = g => { const s = ENGS[g.view], [x, y, r] = s.de; return record(g, 'PC AND DEMAR', [...s.pc, [x - r * 2, y - r * 2], [x + r * 2, y + r * 2]], {
   data: S => ({ pc: S.caution.pc ? 1 : 0, de: S.caution.demar ? 1 : 0 }),
   draw(c, d, A) {
@@ -318,6 +347,7 @@ export const engLts = g => { const s = ENGS[g.view], [x, y, r] = s.de; return re
   read: own.engLtsSay,
 }); };
 export const PANNES = { ftop: [[600, 516.3], [643.7, 516], [600, 559.7], [643.7, 559.7]], hud: [[675.5, 680], [703.7, 680], [675.5, 704], [703.7, 704]], pit: [[720.3, 47], [744, 47], [721.5, 72], [746, 72]] };
+PANNES.fight = PANNES.hud.map(SEAT.hud);
 export const panneLts = g => { const q = PANNES[g.view]; return record(g, 'PANNE', q, {
   data: S => ({ y: S.caution.panneY ? 1 : 0, r: S.caution.panneR ? 1 : 0, in: g.view === 'ftop' ? pushed(q) : 0 }),
   draw(c, d, A) { if (g.face) A.face(g.face); if (d.y || d.r) sunk(c, q, d.in, () => lay(c, q, 44, 44, k => [d.y && ['#fff2a0', '#ffd94a', '#c8860e', '#2c1c00'], d.r && ['#ff8468', '#f23a26', '#9c140c', '#300400']].forEach((p, i) => { if (!p) return; const y = i * 22.6 + .5, f = k.createRadialGradient(22, y + 10.5, 2, 22, y + 10.5, 25); [0, 1, 2].forEach(n => f.addColorStop(n / 2, p[n])); k.fillStyle = f; k.fillRect(1, y, 42, 20.6); k.strokeStyle = p[3]; print(k, 'PANNE', 22, y + 10.3, { w: 5.2, h: 10.4, thick: 1.5, gap: 1 }); }))); },
@@ -368,6 +398,7 @@ export const FLOWS = { engine: { glass: [35, 38, 37], q: [[1050, 352], [1118, 35
   ftop: { glass: [17, 28, 27], q: [[1773, 862], [1827, 862], [1773, 892], [1827, 892]], f: [[1783, 875.4], [1799.4, 875.4], [1815.8, 875.4]], w: 8.2, h: 19.2, ink: '#4a8a48', thick: .07 },
   hud: { glass: [9, 13, 11], q: [[1459.5, 907], [1494, 907], [1459.5, 926.5], [1494, 926.5]], f: [[1464.6, 916.7], [1475.5, 916.7], [1486, 916.7]], w: 5.8, h: 12, ink: '#357c3a', thick: .08 },
   pit: { glass: [18, 26, 22], q: [[1357.5, 248.5], [1390, 248.5], [1355, 265], [1387, 265]], f: [[1364.3, 256.4], [1372.8, 256.4], [1381.3, 256.4]], w: 5.6, h: 11.2, lean: .12, ink: '#54c468', thick: .13 } };
+FLOWS.fight = seen(SEAT.hud, FLOWS.hud, { glass: [15, 20, 18], w: 5.8, h: 12, ink: '#46c85a', thick: .1 });
 export const fuelFlow = g => { const s = FLOWS[g.view]; return record(g, 'FUEL FLOW', s.q, {
   data: S => ({ t: own.flowPicture(S) }),
   draw(c, d, A) { if (g.face) A.face(g.face); else pane(c, s.q, rgb(s.glass), .6); c.save(); glow(c, GLOW, s.h * .2); [...d.t].forEach((t, i) => { c.save(); c.translate(...s.f[i]); c.transform(1, 0, -(s.lean || 0), 1, 0, 0); bars(c, t, 0, 0, s.w, s.h, { ink: s.ink, thick: s.h * s.thick, gap: s.h * .1 }); c.restore(); }); c.restore(); },
@@ -377,6 +408,7 @@ export const fuelFlow = g => { const s = FLOWS[g.view]; return record(g, 'FUEL F
 export const FUELS = { engine: { glass: [86, 88, 84], j: [[828.5, 635], [887, 631]], t: [[934, 631], [990, 627]], w: 7.6, h: 13.6, thick: 2.35, ink: '#e0e1dc' }, main: { glass: [70, 72, 69], j: [[1707.6, 382.6], [1763.3, 381.4]], t: [[1807.6, 384.2], [1861.4, 383.2]], w: 7.6, h: 12.3, thick: 1.9, ink: '#c9cdc8' },
   ftop: { glass: [55, 56, 58], j: [[1613.3, 1075.2], [1657.3, 1074.2]], t: [[1694, 1074.4], [1735.7, 1071]], w: 5.5, h: 10.9, thick: 1.95 }, hud: { glass: [36, 36, 35], j: [[1345, 1040.3], [1374.3, 1040.3]], t: [[1399.3, 1039.5], [1427.5, 1039.5]], w: 4.1, h: 6.9, thick: 1.3, ink: '#83837e' },
   pit: { glass: [52, 55, 54], j: [[1258, 358], [1279.3, 357]], t: [[1298.3, 356.8], [1319.8, 357]], w: 3.2, h: 5.7, thick: 1.25, ink: '#a3a8a5' } };
+FUELS.fight = seen(SEAT.main, FUELS.main, { w: 4.4, h: 7.2, thick: 1.3 });
 export const fuelPanel = g => { const s = FUELS[g.view]; return record(g, 'JAUG AND DETOT', [...s.j, ...s.t].flatMap(([x, y]) => [[x - s.w * 1.2, y - s.h], [x + s.w * 1.2, Math.min(H, y + s.h)]]), {
   data: S => { const { jaug, detot } = own.fuelPicture(S); return { j: jaug.slice(0, 3), t: detot.slice(0, 3) }; },
   draw(c, d, A) { if (g.face) A.face(g.face); const o = { ink: s.ink, glass: g.face ? undefined : rgb(s.glass), thick: s.thick }; counter(c, d.j, ...s.j, s.w, s.h, o); counter(c, d.t, ...s.t, s.w, s.h, o); },
@@ -398,6 +430,7 @@ export const radio = g => { const s = RADIOS[g.view], lit = g.view === 'lfwd', e
   },
   read: own.radioSays,
 }); };
+RADIOS.two.fight = seen(SEAT.hud, RADIOS.two.hud, { glass: [16, 19, 18], p: 7.5, w: 5.4, h: 8.4, ink: '#4fae48' });
 export const repeater = g => { const s = RADIOS.two[g.view]; return record(g, 'RADIO REPEATER', s.q, {
   data: own.repeater,
   draw(c, d, A) { if (g.face) A.face(g.face); else pane(c, s.q, rgb(s.glass), .8); c.save(); glow(c, GLOW, 3); dotted(c, d.a, ...s.a, s.p, s.w, s.h, s.ink); dotted(c, d.b, ...s.b, s.p, s.w, s.h, s.ink); c.restore(); },
@@ -426,10 +459,11 @@ export const VTBS = {
   hud: { glass: [2, 3, 3], ink: '#5fd060', q: [[851, 992], [1084, 992], [853, 1236], [1082, 1236]], clip: [[852, 996.5], [1083, 996.5], [1082, 1080], [852, 1080]] },
   pit: { glass: [15, 15, 16], ink: '#a8f0a8', q: [[881, 328], [1058, 328], [881, 505], [1055, 502]], clip: [[882, 331], [1061, 330], [1058, 502], [882, 506]], tiny: true },
 };
+VTBS.fight = seen(SEAT.main, VTBS.main, { big: 1.42 });                      // its letters a good deal bigger than life, or a phone would not show them
 const HOME = [197, 334], FAR = 277;
-function page(c, d) {
-  const T = (s, x, y, o) => words(c, s, x, y, { w: 5.7, h: 9, p: 7.3, thick: 1.3, ...o }), L = { align: 'left' }, away = (az, r) => [HOME[0] + Math.sin(az * RAD) * r, HOME[1] - Math.cos(az * RAD) * r];
-  c.lineWidth = 1.35;
+function page(c, d, big = 1) {
+  const T = (s, x, y, o) => { const q = { w: 5.7, h: 9, p: 7.3, thick: 1.3, ...o }; for (const k of ['w', 'h', 'p', 'thick']) q[k] *= big; words(c, s, x, y, q); }, up = big > 1 ? 1 : 0, L = { align: 'left' }, away = (az, r) => [HOME[0] + Math.sin(az * RAD) * r, HOME[1] - Math.cos(az * RAD) * r];
+  c.lineWidth = 1.35 * big;
   /* the end of the range, and the marks at 30 and 60 degrees. With a lock the arc goes, and the figure stands beside the line through him (pages 215 to 217) */
   const cut = 36; if (!d.lock) { c.beginPath(); c.arc(...HOME, FAR, (-90 - cut) * RAD, (-90 + cut) * RAD); c.stroke(); line(c, [197, 57], [197, 73]); } T(String(d.scale), d.lock ? 197 + d.cx * 4.4 + 19 : 201, 82);
   for (const [a, k] of [[30, 1], [30, .75], [30, .5], [30, .24], [60, .5], [60, .24]]) for (const s of [-a, a]) { const r = FAR * k; line(c, away(s, r - 9), away(s, r + (k === 1 ? 0 : 8))); }
@@ -438,8 +472,8 @@ function page(c, d) {
   /* heading along the foot */
   c.save(); c.beginPath(); c.rect(52, 324, 300, 44); c.clip(); for (let a = Math.ceil((d.hdg - 46) / 10) * 10; a <= d.hdg + 46; a += 10) { const x = 197 + (a - d.hdg) * 3.45, big = a % 30 === 0; line(c, [x, 330], [x, big ? 346 : 338]); if (big && x > 96) T(String(((a + 360) % 360) / 10).padStart(2, '0'), x, 357); } c.restore();
   line(c, [197, 340], [191.5, 350], [202.5, 350], [197, 340]);
-  T(String(d.ias), 66, 366, L); T(d.mach, 66, 379, L); T(String(d.alt), 336, 371);
-  if (d.wp) { T('01', 97, 305); T(d.wp, 97, 318); }
+  T(String(d.ias), 66, 366 - 3 * up, L); T(d.mach, 66, 379, L); T(String(d.alt), 336, 371 + 6 * up);
+  if (d.wp) { T('01', 97, 305 - 3 * up); T(d.wp, 97, 318); }
   if (d.p) T('P', 302, 71);
   T('6', 341, 79); T('7', 362, 79);
   if (d.ant) {
@@ -451,25 +485,34 @@ function page(c, d) {
   }
   const R = r => Math.min(1.04, r / d.scale) * FAR;
   if (d.mr !== undefined) { const [x, y] = away(d.mx, R(d.mr)); line(c, [x - 15, y], [x - 5, y]); line(c, [x + 5, y], [x + 15, y]); line(c, [x, y - 15], [x, y - 5]); line(c, [x, y + 5], [x, y + 15]); T(String(Math.round(d.mr)), x - 34, y - 4, { w: 7.8, h: 12, p: 10, thick: 1.5 }); T(String(d.top), x + 25, y - 19); T(String(d.low), x + 25, y + 21); }
-  if (d.cx !== undefined && !d.lock) { const [x, y] = away(d.cx, R(d.cr)); c.lineWidth = 1.7; line(c, [x - 7, y - 11], [x, y], [x + 7, y - 11]); T(String(d.cm), x + 20, y - 2); }
+  if (d.cx !== undefined && !d.lock) { const [x, y] = away(d.cx, R(d.cr)); c.lineWidth = 1.7 * big; const v = d.cd ? -1 : 1; line(c, [x - 7, y - 11 * v], [x, y], [x + 7, y - 11 * v]); T(String(d.cm), x + 20, y - 2); }
+  /* the way he flies, an arrow from between his bars, longer the faster he is, with the aspect at its tip; and over it all his Mach, his heading, how fast you close, his height */
+  const flies = (x, y, h, m, asp) => { const a = (h - d.hdg) * RAD, u = x + Math.sin(a) * m * 47, v = y - Math.cos(a) * m * 47, wing = k => [u - Math.sin(a + k) * 6 * big, v + Math.cos(a + k) * 6 * big]; line(c, [x, y], [u, v]); line(c, wing(.5), [u, v], wing(-.5)); T(String(asp), u + 23, Math.max(42, v + 2)); };
+  const top = (m, h, vr, alt) => { const small = { w: 4.4, h: 7, p: 5.8, thick: 1.15 }, n = String(vr); T(m, 80, 22); T('RB', 136, 22, small); T(h, 162, 22); T(n, 236 - (n.length - 3) * 3.65 * big, 22); T('VR', 262, 22, small); T(String(alt), 318, 22); };
   if (d.lock) {
-    const [x, y] = away(d.cx, R(d.cr)); c.lineWidth = 1.5; line(c, HOME, away(d.cx, FAR * 1.13)); line(c, [x - 9, y - 12], [x - 9, y + 12]); line(c, [x + 9, y - 12], [x + 9, y + 12]); T(String(Math.round(d.cr)), x - 29, y, { w: 7.8, h: 12, p: 10, thick: 1.5 }); T('0', x + 23, y + 34);
+    const [x, y] = away(d.cx, R(d.cr)); c.lineWidth = 1.5 * big; line(c, HOME, away(d.cx, Math.min(FAR * 1.13, 300 / Math.cos(d.cx * RAD)))); line(c, [x - 9, y - 12], [x - 9, y + 12]); line(c, [x + 9, y - 12], [x + 9, y + 12]); T(d.cr < 10 ? d.cr.toFixed(1) : String(Math.round(d.cr)), x - 29, y, { w: 7.8, h: 12, p: 10, thick: 1.5 }); flies(x, y, +d.th, +d.tm, d.asp);
     if (d.far) for (const [r, l] of [[d.far, 7], [d.sure, 13], [1.3, 7]]) { const [u, v] = away(d.cx, R(r)); line(c, [u, v], [u + l, v]); }      // how far the Super 530D reaches: at most, whatever he does, and at least
-    T(d.tm, 80, 22); T('RB', 136, 22, { w: 4.4, h: 7, p: 5.8, thick: 1.15 }); T(d.th, 162, 22); T(String(d.vr), 236, 22); T('VR', 262, 22, { w: 4.4, h: 7, p: 5.8, thick: 1.15 }); T(String(d.ta), 318, 22); T(d.type, 304, 314, { w: 5, h: d.type[0] === '*' ? 9 : 12, p: 7.1 }); if (d.pick === 'PID') T(d.pick, 340, 298);
+    top(d.tm, d.th, d.vr, d.ta); T(d.type, 304, 314, { w: 5, h: d.type[0] === '*' ? 9 : 12, p: 7.1 }); if (d.pick === 'PID') T(d.pick, 340, 298);
     { const [u, v] = away(15, FAR * .72); line(c, [u - 15, v], [u - 5, v]); line(c, [u + 5, v], [u + 15, v]); line(c, [u, v - 15], [u, v - 5]); line(c, [u, v + 5], [u, v + 15]); }      // the marker, left standing
     if (d.iff) { if (d.iff < 2) c.setLineDash([4, 4]); c.beginPath(); c.arc(...HOME, FAR * .97, (d.cx - 96) * RAD, (d.cx - 84) * RAD); c.stroke(); c.setLineDash([]); }      // the question: dashed until it is out, then whole (page 216)
   }
-  if (d.sx !== undefined) { c.save(); c.strokeStyle = '#ffd83a'; const x = 197 + d.sx * 3.45, y = 193.5 - d.sy * 2.7; line(c, [x - 2, 326], [x - 2, 338]); line(c, [x + 2, 326], [x + 2, 338]); line(c, [38, y - 2], [52, y - 2]); line(c, [38, y + 2], [52, y + 2]); c.restore(); }      // where the Magic looks, in yellow
+  /* the ghost, all in yellow: where he would be had he flown on, his bars broken, and RAZ at the lower left, which would wipe it out (pages 174 and 175) */
+  if (d.gr !== undefined) {
+    c.save(); c.strokeStyle = '#ffd83a'; top(d.gm, d.gh, d.gv, d.ga); T('RAZ', 37, 379);
+    if (Math.abs(d.gx) < 70 && d.gr < d.scale) { const [x, y] = away(d.gx, R(d.gr)); c.lineWidth = 1.5 * big; for (const s of [-9, 9]) for (const q of [-12, -5, 2, 9]) line(c, [x + s, y + q], [x + s, y + q + 3.5]); flies(x, y, +d.gh, +d.gm, d.gasp); }
+    c.restore();
+  }
+  if (d.sx !== undefined) { c.save(); c.strokeStyle = '#ffd83a'; const x = 197 + d.sx * 3.45, y = 193.5 - d.sy * 2.7; c.lineWidth *= 1.5; line(c, [x, 318], [x, 338]); line(c, [38, y], [56, y]); c.restore(); }      // where the Magic looks, in yellow (page 227)
 }
 let pad;
 const r1 = v => Math.round(v * 10) / 10;
 export const vtb = g => { const s = VTBS[g.view]; return record(g, 'RADAR SCREEN', s.clip, {
-  data: S => { const d = own.vtbPicture(S); return d.lock && own.rings(S) ? { ...d, far: r1(own.reach(S)), sure: r1(own.sure(S)) } : d; }, smooth: { hdg: 8, pitch: 6, bank: 6, cx: 4, cr: 4, mx: 6, mr: 6 },
+  data: S => { const d = own.vtbPicture(S), z = own.zone(S); return d.lock && own.rings(S) ? { ...d, far: r1(z.far), sure: r1(z.sure) } : d; }, smooth: { hdg: 8, pitch: 6, bank: 6, cx: 4, cr: 4, mx: 6, mr: 6, gx: 4, gr: 4 },
   draw(c, d, A) {
     if (g.face) A.face(g.face);
     c.save(); path(c, s.clip); c.clip(); if (!g.face) { c.fillStyle = rgb(s.glass); c.fillRect(0, 0, W, H); }
     if (d.on) {
-      const k = Math.max(1, Math.min(3, Math.hypot(s.q[1][0] - s.q[0][0], s.q[1][1] - s.q[0][1]) / 400 * (c.getTransform().a || 1) * 1.2)), size = Math.ceil(400 * k), ink = n => { n.strokeStyle = n.fillStyle = s.ink; glow(n, 'rgba(0,140,40,.9)', 2.4 * k); page(n, d); };
+      const k = Math.max(1, Math.min(3, Math.hypot(s.q[1][0] - s.q[0][0], s.q[1][1] - s.q[0][1]) / 400 * (c.getTransform().a || 1) * 1.2)), size = Math.ceil(400 * k), ink = n => { n.strokeStyle = n.fillStyle = s.ink; glow(n, 'rgba(0,140,40,.9)', 2.4 * k); page(n, d, s.big); };
       pad ||= canvas(size, size);
       if (!pad) lay(c, s.q, 400, 400, ink);
       else { if (pad.width !== size) pad.width = pad.height = size; const n = pad.getContext('2d'); n.setTransform(1, 0, 0, 1, 0, 0); n.clearRect(0, 0, size, size); n.setTransform(k, 0, 0, k, 0, 0); ink(n); glow(n); spread(c, s.q, 400, 400, pad, 0, 5); }
@@ -488,12 +531,57 @@ export const vtb = g => { const s = VTBS[g.view]; return record(g, 'RADAR SCREEN
    ============================================================ */
 export const HUD = { x: 957, deg: 22, glass: [[777, 135], [870, 98], [913, 94], [1024, 94], [1060, 100], [1158, 137], [1155, 170], [1138, 170], [1127, 277], [1120, 516], [1006, 516], [1006, 506], [931, 506], [931, 516], [812, 516], [805, 277], [794, 170], [779, 170]] };
 export const noseAt = d => ({ sol: 190, app: 100 })[d.m] || 262;
+/* What it shows with a weapon up. x to the right and y up in degrees of the gun cross, as measured on the pictures of pages 165 to 169, 215 to 218, 225 to 243 */
+function weapons(c, d, { X, N, D, T, Rt, Lt }) {
+  const P = (x, y) => [X + x * D, N - y * D], can = d.m === 'can', word = (s, x, y, o) => T(s, ...P(x, y), o);
+  word(d.wpn, -5.76, -3.65); word(d.g + 'G', -5.36, -4.3);
+  if (d.m !== '530') {                                                       // the way the Magic looks: up and down, or to both sides
+    const [x, y] = P(-4.77, -3.48), flat = d.wpn === 'MAV'; c.save(); c.translate(x, y); if (flat) c.rotate(90 * RAD); line(c, [0, -6], [0, 6]); for (const s of [-1, 1]) line(c, [-2.6, s * 3.2], [0, s * 6.2], [2.6, s * 3.2]); c.restore();
+  }
+  if (!can) for (const [t, there, x] of [['G', d.g1, -2.8], ['D', d.d1, 2.83]]) if (there) { word(t, x, -8.84); if (d.ready) ring(c, ...P(x, -8.84), 9.2); }
+  if (d.box4) for (const u of [-1, 1]) for (const v of [-1, 1]) line(c, P(u * 2.27, v * 3.02), P(u * 3.42, v * 3.02), P(u * 3.42, v * 1.87));
+  /* where the radar looks close in: four arcs round the cross, a broken line down the middle, or a word */
+  if (d.cc === 'bore') for (const q of [0, 90, 180, 270]) { c.beginPath(); c.arc(X, N, 1.72 * D, (q - 26) * RAD, (q + 26) * RAD); c.stroke(); }
+  else if (d.cc === 'vert') { for (let y = 5.6; y > -7.6; y -= .5) line(c, P(0, y), P(0, y - .27)); line(c, P(-.47, -7.87), P(.47, -7.87)); }
+  else if (d.cc) { word(d.cc.toUpperCase(), 5.5, -3.25); if (d.cc !== 'svi') { c.setLineDash([7, 5]); line(c, P(-7.2, -5.45), P(7.2, -5.45)); c.setLineDash([]); } }
+  if (can) gunMarks(c, d, { P, D, word });
+  const wedge = ([x, y], w, h, up) => { const [u, v] = P(x, y), foot = v + 1.45 * D / 3 - up * D; line(c, [u - w * D / 2, foot], [u, foot - h * D], [u + w * D / 2, foot], [u - w * D / 2, foot]); };
+  if (d.lock) {
+    if (d.box) { if (d.see) { wedge(d.box, 1.7, 1.45, 0); if (d.cue) wedge(d.box, 1.1, .91, .19); } else { const [u, v] = P(...d.box); for (const h of d.cue ? [.875, .6] : [.875]) c.strokeRect(u - h * D, v - h * D, 2 * h * D, 2 * h * D); } if (d.iff) line(c, P(d.box[0] - .87, d.box[1] - 1.15), P(d.box[0] + .87, d.box[1] - 1.15)); }
+    word(String(d.asp), can ? .05 : 0, -7.25); c.strokeRect(...P(2.42, -3.2), 2.13 * D, .72 * D); word(String(d.vr), 4.42, -3.56, Rt);
+    /* how far he is: miles, and closer than two of them hundreds of meters on a scale two miles long. With the gun it goes inside 1200 m */
+    const y = v => -9.15 + 5.63 * Math.min(1, v / d.scale), far = !can || d.r0 >= 1200;
+    if (far) { line(c, P(5.13, -3.52), P(4.83, -3.52), P(4.83, -9.15), P(5.13, -9.15)); const a = y(d.rng); line(c, P(5.25, a + .25), P(4.87, a), P(5.25, a - .25)); word(d.rs, 5.34, a, { ...Lt, w: 5, h: 7.4, p: 6.6 }); }
+    if (!can) {
+      ring(c, ...P(0, -5.38), 1.24 * D); if (d.ring === 2) ring(c, ...P(0, -5.38), 1.47 * D); if (d.dir) { const [u, v] = P(d.dir[0], -5.38 + d.dir[1]); c.strokeRect(u - 3.3, v - 3.3, 6.6, 6.6); } if (d.tir) word('TIR', 0, -7.95);
+      if (far) for (const [v, l] of [[d.far, .28], [d.sure, .6], [d.near, .28]]) { const q = v > d.scale ? -3.05 : y(v); line(c, P(4.83 - l, q), P(4.83, q)); }
+      /* seconds it would fly, over each one that still hangs there, and over the place of the one that left the seconds it has to go (page 218) */
+      if (d.tof !== '') for (const [k, there, x] of [['g', d.g1, -2.8], ['d', d.d1, 2.83]]) { const v = d.shot ? d.side === k ? d.tof : there ? d.next : '' : there ? d.tof : ''; if (v !== '') word(String(v), x, -8.05); }
+    }
+  } else if (d.see) ring(c, ...P(...d.see), .86 * D);
+}
+/* the gun: the line of tracers with two dots running down it, his wingspan at 300 and 600 m, the rounds on their way, and with the radar on him the ring that is his range */
+function gunMarks(c, d, { P, D, word }) {
+  const L = d.tr.line; let i = L.findIndex(p => Math.hypot(...p) >= 1.15); if (i < 0) i = L.length - 1;
+  const a = i ? L[i - 1] : [0, 0], b = L[i], la = Math.hypot(...a), k = (1.15 - la) / Math.max(.01, Math.hypot(...b) - la); line(c, P(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k), ...L.slice(i).map(p => P(...p)));
+  line(c, P(0, -.49), P(L[1][0] * .3, -.6));
+  for (const p of d.tr.dots) if (Math.hypot(...p) > .6) spot(c, ...P(...p), .1 * D);
+  for (const [x, y, half] of d.tr.bars || []) line(c, P(x - half, y), P(x + half, y));
+  for (const [x, y] of d.tr.salvo || []) { const [u, v] = P(x, y); c.beginPath(); c.moveTo(u - 2.6, v - 2); c.lineTo(u + 2.6, v - 2); c.lineTo(u, v + 3); c.closePath(); c.fill(); }
+  word(String(d.n), -1.5, -8.9); word(String(d.n), 1.52, -8.9);
+  if (d.dom) word('DOM', .1, -8);
+  if (!d.aim) return;
+  const [x, y] = P(...d.aim), R = 1.14 * D, at = (deg, r) => [x + Math.sin(deg * RAD) * r, y - Math.cos(deg * RAD) * r], turn = m => Math.max(0, Math.min(1200, m)) * .3;
+  for (const q of [0, 90, 180, 270]) line(c, at(q, R), at(q, R + .24 * D));
+  c.beginPath(); c.arc(x, y, R, -90 * RAD, (turn(d.r0) - 90) * RAD); c.stroke();
+  const q = turn(d.r5); line(c, at(q - 9, R + .36 * D), at(q, R + .02 * D), at(q + 9, R + .36 * D));      // where he will be in five seconds
+}
 export const hud = g => record(g, 'HUD', HUD.glass, {
-  data: own.hudPicture, smooth: { hdg: 8, pitch: 7, bank: 7, vv: 6, chev: 4, bx: 6, by: 6, rng: 4 },
+  data: own.hudPicture, smooth: { hdg: 8, pitch: 7, bank: 7, vv: 6, chev: 4 },
   draw(c, d, A) {
     if (g.face) A.face(g.face);
     if (!d.on) return;
-    const { x: X, deg: D } = HUD, N = noseAt(d), k = c, T = (s, x, y, o) => words(k, s, x, y, { w: 7, h: 11, p: 9, thick: 1.35, ...o }), big = { w: 9.4, h: 14.4, p: 12 }, Rt = { align: 'right' }, Lt = { align: 'left' };
+    const { x: X, deg: D } = HUD, N = g.nose || noseAt(d), k = c, T = (s, x, y, o) => words(k, s, x, y, { w: 7, h: 11, p: 9, thick: 1.35, ...o }), big = { w: 9.4, h: 14.4, p: 12 }, Rt = { align: 'right' }, Lt = { align: 'left' };
     c.save(); path(c, HUD.glass); c.clip(); c.strokeStyle = c.fillStyle = HUDGREEN; glow(c, 'rgba(0,110,62,.75)', 2.6); c.lineWidth = 1.5; c.lineCap = 'round';      // a deeper green round every line: over cloud and sand it would be lost without
     /* horizon and ladder, about the nose */
     c.save(); c.translate(X, N); c.rotate(-d.bank * RAD); if (d.ins) {
@@ -501,7 +589,7 @@ export const hud = g => record(g, 'HUD', HUD.glass, {
       for (let v = -20; v <= 30; v += 5) { const y = Y(v); if (!v || Math.abs(y) > 420) continue; for (const s of [-1, 1]) { if (v > 0) line(c, [s * 27, y], [s * 80, y], [s * 80, y + 9]); else { line(c, [s * 80, y - 9], [s * 80, y], [s * 70, y]); line(c, [s * 60, y], [s * 49, y]); line(c, [s * 40, y], [s * 28, y]); } if (v % 10 === 0) T(String(Math.abs(v)), s * 91, y - (v > 0 ? -5 : 5), { w: 6, p: 8 }); } }
     } c.restore();
     /* speed, heading, height: they stand a little over the cross, and lower for the approach */
-    const hy = d.m === 'app' ? N + 77 : N - 57, fight = d.m === 'mag' || d.m === '530' || d.m === 'can', ty = d.m === 'mag' || d.m === 'can' ? N + 42 : hy, cents = String(d.alt % 100).padStart(2, '0'), tops = String(Math.floor(d.alt / 100) || '');
+    const hy = d.m === 'app' ? N + 77 : N - 57, fight = d.m === 'mag' || d.m === '530' || d.m === 'can', ty = d.m === 'mag' || d.m === 'can' ? N + 40 : hy, cents = String(d.alt % 100).padStart(2, '0'), tops = String(Math.floor(d.alt / 100) || '');
     T(String(d.ias), X - 86, ty, { ...big, ...Rt }); if (d.mach && d.m !== 'app') T(d.mach, X - 84, ty + 17, Rt);
     T(tops, X + 116, ty, { ...big, ...Rt }); T(cents, X + 127, ty + 2, Lt); if (d.h) T(d.h + ' H', X + 144, ty + 17, { ...Rt, p: 8.4 });
     if (d.ins) { c.save(); c.beginPath(); c.rect(X - 56, hy - 14, 112, 34); c.clip(); for (let a = Math.ceil((d.hdg - 20) / 5) * 5; a <= d.hdg + 20; a += 5) { const x = X + (a - d.hdg) * 3.2; if (a % 10) spot(c, x, hy + 15, 1); else { line(c, [x, hy + 10], [x, hy + 16]); T(String(((a + 360) % 360) / 10).padStart(2, '0'), x, hy, { w: 7.4, p: 9.4 }); } } c.restore(); }
@@ -522,18 +610,7 @@ export const hud = g => record(g, 'HUD', HUD.glass, {
       if (d.rw) { const [near, far, a, b, side] = d.rw, hz = N + d.pitch * D, x = X + side * D; line(c, [x - a * D, hz + near * D], [x - b * D, hz + far * D], [x + b * D, hz + far * D], [x + a * D, hz + near * D], [x - a * D, hz + near * D]); c.setLineDash([9, 7]); line(c, [x, hz + 4], [x, 510]); c.setLineDash([]); const q = hz + 3 * D; c.strokeRect(x - 9.5, q - 9.5, 19, 19); }
       if (d.low >= 0) { const q = N + (d.pitch + 3) * D, e = N + (d.pitch + (d.rw ? d.rw[0] : 99)) * D; let y = d.rw && Math.abs(q - my - 24) < 17 ? q + 18 : my + 24; if (Math.abs(e - y) < 10) y = e + 12; T(String(d.low), X, y); }      // clear of the square and of the near end
     }
-    if (fight) {
-      const y = d.m === '530' ? N + 82 : ty + 41; T(d.wpn, X - 122, y); if (d.m === 'mag') { line(c, [X - 103, y - 6], [X - 103, y + 6]); line(c, [X - 105.5, y - 3.4], [X - 103, y - 6.4], [X - 100.5, y - 3.4]); line(c, [X - 105.5, y + 3.4], [X - 103, y + 6.4], [X - 100.5, y + 3.4]); } T(d.g + 'G', X - 115, y + 13);
-      const gy = d.m === '530' ? N + 200 : N + 197; [['G', d.g1, -59], ['D', d.d1, 62]].forEach(([t, there, x]) => { if (there) { T(t, X + x, gy); if (d.ready) ring(c, X + x, gy, 8.4); } });
-      if (d.see) ring(c, X + d.bx * D, N - d.by * D, 21);
-      if (d.lock) {
-        const cy = N + 125, rx = X + 107, top = N + 73, foot = N + 208, on = v => foot - (foot - top) * Math.min(1, v / d.scale);
-        ring(c, X, cy, 27); if (d.ring === 2) ring(c, X, cy, 31.5); if (d.box && d.bx !== undefined) { c.strokeRect(X + d.bx * D - 19, N - d.by * D - 19, 38, 38); if (d.iff) line(c, [X + d.bx * D - 19, N - d.by * D + 25], [X + d.bx * D + 19, N - d.by * D + 25]); } c.strokeRect(X - 3, cy - 1, 6, 6);
-        T('180', X, cy + 41); if (d.tir) T('TIR', X, cy + 55); T(String(d.vr), X + 78, N + 82); c.strokeRect(X + 53, N + 72, 50, 19);
-        line(c, [rx + 8, top], [rx, top], [rx, foot], [rx - 7, foot]); c.lineWidth = 2.4; line(c, [rx - 8, on(d.far)], [rx, on(d.far)]); c.lineWidth = 1.5; line(c, [rx - 8, on(d.sure)], [rx, on(d.sure)]); const a = on(d.rng); line(c, [rx + 9, a - 5], [rx + 2, a], [rx + 9, a + 5]); T(String(Math.round(d.rng)), rx + 12, a, { ...Lt, w: 5.6, h: 9, p: 7.2 });
-        if (!d.shot) { if (d.g1) T(String(d.tof), X - 59, gy - 16); if (d.d1) T(String(d.tof), X + 62, gy - 16); } else T(String(d.tof), X + (d.side === 'g' ? -59 : 62), gy - 16);
-      }
-    }
+    if (fight) weapons(c, d, { X, N, D, T, Rt, Lt });
     c.restore();
   },
   read: own.hudSays,

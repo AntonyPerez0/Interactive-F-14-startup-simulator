@@ -205,16 +205,17 @@ export function createAudio(profile, lines = {}) {
   const SEEKER = { growl: 0.90, lock: 0.036, held: 0.036 };       // narrow noise needs far more than a tone to be as loud
   /* And a radar warning receiver, for a jet whose guide says how it beeps: twice for somebody new, on and on
      when he tracks you, faster when he guides a missile. Beeps a second; the pitch is ours. Or, for the ALR-46 of the Phantom, only once each: `three` beeps in a
-     second and a half for somebody new, and `seven` in the same time, at 1 kHz, for a launch. */
-  const WARNS = { heard: 0, three: 0, seven: 0, tracks: 2.5, guides: 7 }, ONCE = { heard: [2, .22, 1180, .13], three: [3, .5, 1180, .16], seven: [7, .21, 1000, .1] };      // how many, seconds from one to the next, Hz, how long each
+     second and a half for somebody new, and `seven` in the same time, at 1 kHz, for a launch.
+     The Mirage's, all at 1 kHz: half a second for somebody new, the same chopped 25 times a second when he locks you, and that again every second while he guides a missile. */
+  const WARNS = { heard: 0, three: 0, seven: 0, tracks: 2.5, guides: 7, vcmNew: 0, vcmLock: 0, vcmShot: 25 }, ONCE = { heard: [2, .22, 1180, .13], three: [3, .5, 1180, .16], seven: [7, .21, 1000, .1], vcmNew: [1, 0, 1000, .5], vcmLock: [12, .04, 1000, .03] };      // how many, seconds from one to the next, Hz, how long each
   function startWarning(kind) {
     const g = ctx.createGain(), from = [];
     if (!WARNS[kind]) { const [n, gap, freq, dur] = ONCE[kind]; for (let i = 0; i < n; i++) blip({ freq, type: 'triangle', dur, peak: .1, delay: i * gap }); }
     else {
-      const o = ctx.createOscillator(), { lfo, gate } = chopper(WARNS[kind]);
-      o.type = 'triangle'; o.frequency.value = 1180; g.gain.value = 0;
-      o.connect(gate).connect(g).connect(master);
-      from.push(o, lfo); from.forEach(n => n.start());
+      const o = ctx.createOscillator(), { lfo, gate } = chopper(WARNS[kind]), halves = kind === 'vcmShot' ? chopper(1) : null;
+      o.type = 'triangle'; o.frequency.value = halves ? 1000 : 1180; g.gain.value = 0;
+      (halves ? o.connect(gate).connect(halves.gate) : o.connect(gate)).connect(g).connect(master);
+      from.push(o, lfo, ...(halves ? [halves.lfo] : [])); from.forEach(n => n.start());
       ramp(g.gain, .05, .1);
     }
     growl = { kind, from, g };

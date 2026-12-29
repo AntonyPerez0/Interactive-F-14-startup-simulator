@@ -7,9 +7,14 @@
    where it stands, on the keys of the PCN, and eight minutes of peace. Figures, and which light is on
    when, are from Chuck's Mirage 2000C guide, parts 3 to 9 and 13: its pictures on pages 28, 39, 40, 74
    to 92, 136, 164, 214 to 227 and 374 show the cockpit at every stage. Fuel is in kilograms.
+   What is shot at, and with what, is in combat.js.
    ============================================================ */
 import { makeSystems } from '../kit/systems.js';
 import { clamp } from '../../core/sim.js';
+import { aspect, azOf, closure, glass } from '../kit/fight.js';
+import * as fight from './combat.js';
+import { bus, airborne, blink, mode, inAir, radarOn, emitting, contact, locked, man, alive, gone, range, left, scale, sees, rings, tir, zone, type, impact, flying, flight, tracer, marks, cue, dom, inDrum } from './combat.js';
+export * from './combat.js';
 
 const E = S => S.eng.E, on = (S, id) => S.sw[id] === 'on';
 const toward = (v, to, by) => v + clamp(to - v, -by, by);
@@ -20,6 +25,12 @@ export const on360 = v => ((v % 360) + 360) % 360;
 const off180 = v => ((v + 540) % 360 + 360) % 360 - 180;
 const WAY = 180 / Math.PI;
 
+/* The same switch in two photos is one switch: its name on the main panel, and its name on the photo `fight`. Whichever is moved takes the other with it, and if the jet puts
+   the one back, the other goes back too. A drill's set-up names the first; its steps name the one that is in their picture */
+export const TWINS = { masterArm: 'fArm', pca530: 'f530', missileSel: 'fSel', s530Salvo: 'fPar', s530Fire: 'fAut' };
+const twinned = on => { for (const [a, b] of Object.entries(TWINS)) { const was = on[a], same = sim => { sim.S.sw[b] = sim.S.sw[a]; }; on[a] = (sim, to) => { if (was) was(sim, to); same(sim); }; on[b] = (sim, to) => { sim.set(a, to); same(sim); }; } return on; };
+const follow = S => { for (const a in TWINS) S.sw[TWINS[a]] = S.sw[a]; };
+
 /* ---------------- numbers that several pictures share ---------------- one place for each */
 export const RUNWAY = 250, STAND = 160;                                      // the runway, and the taxiway to it
 export const INSIDE = 3165, OUTSIDE = 990;                                   // kg, from the sign-out sheet on page 87: its own tanks, and the one under the belly
@@ -29,11 +40,10 @@ export const COARSE = 240, ALIGN = 480;                                      // 
 const REACH = 5000;                                                          // ft: as high as the radar altimeter sees
 
 /* where each checklist finds the jet: fuel, the page of the kneeboard, and how far the next point is */
-const SCENE = { to: { kb: 2, fuel: 4010, wpd: 34, wpb: 262 }, lnd: { kb: 3, fuel: 1720, wpd: 3.4, wpb: 250 }, mag: { kb: 4, fuel: 2850, wpd: 41, wpb: 330 }, s530: { kb: 5, fuel: 3420, wpd: 58, wpb: 118 }, shut: { kb: 1, fuel: 1480, wpd: .3, wpb: 250 } };
+const SCENE = { to: { kb: 2, fuel: 4010, wpd: 34, wpb: 262 }, lnd: { kb: 3, fuel: 1720, wpd: 3.4, wpb: 250 }, mag: { kb: 4, fuel: 2850, wpd: 41, wpb: 330 }, magr: { kb: 4, fuel: 2850, wpd: 41, wpb: 330 }, s530: { kb: 5, fuel: 3420, wpd: 58, wpb: 118 }, gun: { kb: 6, fuel: 2850, wpd: 41, wpb: 330 }, gunr: { kb: 6, fuel: 2850, wpd: 41, wpb: 330 }, def: { kb: 7, fuel: 2900, wpd: 52, wpb: 90 }, shut: { kb: 1, fuel: 1480, wpd: .3, wpb: 250 } };
 
 /* ---------------- height, speed, attitude ---------------- */
 export const height = S => Math.max(0, S.air.alt - S.air.ground);
-export const airborne = S => height(S) > 1;
 const onWheels = S => !airborne(S), standing = S => onWheels(S) && S.air.ias < 3;
 /* kt a second at most, on the wheels: at idle it only rolls to the runway */
 const push = S => S.sw.toeBrakes === 'held' || S.sw.parkBrake === 'up' ? 0 : S.sw.throttle === 'ab' ? 99 : S.sw.throttle === 'mil' ? 6 : S.air.ias < 20 ? 2 : 0;
@@ -58,12 +68,8 @@ export const flowSays = S => S.power ? `${Math.round(flow(S))} kg/min` : 'dark';
 
 /* ---------------- what has power ----------------
    The battery feeds the caution panel, the radios, the engine dials and the fuel flow. The rest waits for an alternator */
-export const bus = S => S.power && E(S).gen;
 export const hudOn = S => bus(S) && S.sw.hudPower !== 'off';
 export const vtbOn = S => bus(S) && on(S, 'vtbPower');
-export const radarOn = S => bus(S) && S.sw.radarPower !== 'off';
-const emitting = S => radarOn(S) && S.sw.radarPower === 'em' && S.tm.radar.ok;
-export const blink = S => Math.floor(S.rt * 3) % 2 === 0;                    // by your clock, however fast the jet's runs
 
 /* ---------------- hydraulics ---------------- bars */
 const pressure = S => S.hyd.a >= 195 && S.hyd.b >= 195;
@@ -148,39 +154,12 @@ export const testNeeds = S => S.wiped ? pressure(S) ? '' : startNeeds(S) : 'wipe
 export const offNeeds = S => S.sw.throttle === 'off' ? '' : stopNeeds(S);
 export const jx = S => r2(S.jx).toFixed(2);
 
-/* ---------------- what is in front of the guns ---------------- */
-export const mode = S => !bus(S) ? '' : S.sw.cnm === 'mag' ? 'mag' : S.sw.cnm === 'can' ? 'can' : S.sw.pca530 === 'on' ? '530' : S.sw.pcaApp === 'on' ? 'app' : 'nav';
-const inAir = m => m === 'mag' || m === '530' || m === 'can';
-const az = S => S.bogey ? off180(S.bogey.brg - S.air.hdg) : 0, el = S => S.bogey ? Math.atan2(S.bogey.alt - S.air.alt, S.bogey.rng * 6076) * WAY : 0;
-export const range = S => S.bogey ? S.bogey.rng : 0;                         // nm
-const left = (S, k) => 2 - S.used[k];
-/* ---- the Magic: it cools for 34 s after the start, and then looks as soon as it is selected */
-export const looksOut = S => mode(S) === 'mag' && S.tm.mag.ok && !S.fly && !S.gone && left(S, 'mag') > 0 && airborne(S);
-export const sees = S => looksOut(S) && !!S.bogey && S.bogey.rng <= 2.7 && Math.abs(az(S)) < 1.6;
-export const onCross = S => !!S.bogey && Math.abs(az(S)) < .9;
-/* ---- the radar and the Super 530D */
-export const contact = S => emitting(S) && !!S.bogey && S.tm.sweep.ok && Math.abs(az(S)) < 58;
-export const locked = S => S.lock && emitting(S) && !!S.bogey;
-/* it reaches 10 nm at sea level and 23 at 40,000 ft if he flies straight on, and about three quarters of that whatever he does */
-export const reach = S => 10 + 13 * clamp(S.air.alt / 40000, 0, 1);
-export const sure = S => reach(S) * .75;
-const flight = r => along([[4, 7], [12, 19], [16, 28], [25, 45]], r);        // seconds, from the pictures on pages 215 to 218
-const CIRCLE = 5.7;                                                          // degrees: the ring hangs that far under the nose
-export const inRing = S => locked(S) && Math.abs(az(S)) < 1.6 && Math.abs(el(S) - (S.air.pitch - CIRCLE)) < 3;
-export const rings = S => mode(S) !== '530' || !locked(S) || S.gone ? 0 : S.bogey.rng <= reach(S) ? 2 : 1;
-export const tir = S => rings(S) === 2 && S.bogey.rng <= sure(S) && inRing(S) && S.sw.masterArm === 'arme';
-export const type = S => S.iff.done && S.bogey && S.bogey.rng < 35 ? 'MIG-21' : '********';
-export const impact = S => S.fly ? Math.max(0, Math.ceil(S.tof * (1 - S.tm.hit.t / S.tm.hit.need))) : 0;
-/* why the trigger does nothing, or '' : the switch that stands in the way comes first */
-export function shotNeeds(S, k) {
-  if (S.fly || S.gone) return '';
-  if (S.sw.cnm !== (k === 'mag' ? 'mag' : 'neutral')) return 'cnm';
-  if (S.sw.masterArm !== 'arme') return 'masterArm';
-  if (k === 'mag') return '';
-  if (S.sw.pca530 !== 'on') return 'pca530';
-  return lockNeeds(S);
-}
-export const lockNeeds = S => S.sw.radarPower !== 'em' ? 'radarPower' : S.lock ? '' : S.sw.vtbPower !== 'on' ? 'vtbPower' : S.marker ? 'tdc' : 'tdcSlew';
+/* What a fight needs, the switch to see to next, or '' : power and the HUD first, then what is in the list (combat.js) */
+export const live = S => bus(S) ? S.sw.hudPower === 'off' ? 'hudPower' : '' : startNeeds(S) || (on(S, 'alt1') || on(S, 'alt2') ? '' : 'alt1');
+/* and while there is nothing to press: the engine is on its way back. For a drill with the radar: or that is */
+export const pause = S => !bus(S) && !live(S) ? 'The engine picks up again.' : '';
+export const warms = S => pause(S) || fight.warming(S);
+export const need = (S, list) => live(S) || fight.lacks(S, list);
 
 /* ---------------- the lights ---------------- words and order as they are in the cockpit
    The caution panel, a column at a time from the left, counted from the top; 1 is red, 0 yellow, '' a blank window */
@@ -211,8 +190,9 @@ export function pcaPicture(S) {
   const us = [...none], ls = [...none], air = inAir(m);
   if (air) us[0] = 'S'; else if (m === 'app') us[2] = 'S';
   if (m === 'mag' && S.tm.mag.ok && left(S, 'mag')) ls[0] = ' P';
-  if (S.sw.pca530 === 'on') ls[1] = 'S' + (S.tm.s530.ok && left(S, 's530') ? 'P' : '');
-  return { u: air ? ['RDO', 'POL', 'TAF', 'ARR', ''] : ['TOP', 'POL', 'APP', 'RD', 'OBL'], l: ['MAG', '530', 'RP', '', ''], us, ls };
+  if (m === '530') ls[1] = 'S' + (S.tm.s530.ok && left(S, 's530') ? 'P' : '');
+  if (m === 'can') us[S.canRate === 'len' ? 3 : 4] = 'S';                     // the gun (pages 235 and 240): how fast it fires
+  return { u: m === 'can' ? ['RDO', '', 'TAF', 'LEN', 'RAP'] : m === 'mag' ? ['RDO', 'POL', 'TAF', '', ''] : air ? ['RDO', 'POL', 'TAF', 'ARR', ''] : ['TOP', 'POL', 'APP', 'RD', 'OBL'], l: [S.sw.fMag === 'mav' ? 'MAV' : 'MAG', '530', 'RP', '', ''], us, ls };
 }
 export const pcaSays = S => { const d = pcaPicture(S), lit = [...d.u.map((w, i) => d.us[i].trim() && `${d.us[i].trim()} under ${w}`), ...d.l.map((w, i) => d.ls[i].trim() && `${[...d.ls[i].trim()].join(' and ')} under ${w}`)].filter(Boolean); return !d.u[0] ? 'dark' : lit.join(', ') || d.u.filter(Boolean).join(' ') + ', nothing selected'; };
 /* and the one beside the HSI, PPA: P blinks while a missile warms up */
@@ -223,9 +203,17 @@ export const vuhf = S => S.power && S.sw.vuhfMode !== 'o' ? S.sw.vuhfMode.toUppe
 export const repeater = S => ({ a: S.power && S.sw.uhfMode !== 'ar' ? '********' : '', b: vuhf(S) });
 export const radioSays = S => vuhf(S).replace(/ +/g, ' ') || 'dark';
 /* the radar warning scope, and the row of lamps under it */
-export const rwrPicture = S => ({ on: bus(S) && S.sw.rwrSw !== 'off' ? 1 : 0, v: S.caution.ewV ? 1 : 0, br: S.caution.ewBr ? 1 : 0, da: S.caution.ewDa ? 1 : 0, d2m: S.caution.ewD2m ? 1 : 0, ll: S.caution.ewLl ? 1 : 0 });
-export const rwrSays = S => { const d = rwrPicture(S), w = [d.v && 'V', d.br && 'BR', d.da && 'DA', bus(S) && S.sw.mlwsSw !== 'off' && (S.tm.d2m.ok ? 'D2M' : 'D2M blinks'), d.ll && 'LL'].filter(Boolean); return (d.on ? 'nobody looks at you' : 'dark') + (w.length ? ', ' + w.join(', ') : ''); };
+/* `who`: a, where he is, degrees from your nose, and r, how dangerous: 0 the middle, 1 the edge of the glass, the printed ring at .41 (page 296). The v under him says that he has you
+   locked, the ^ over him a missile, and then both blink (299). A box: he is being jammed (303) */
+const DANGER = { search: .8, track: .3, guide: .28 };
+function rwrWho(S) { const w = fight.hears(S); if (!w) return null; const f = man(S), on = blink(S) ? 1 : 0, shot = w === 'guide'; return { t: { mig29: 'M' }[f.type] || 'U', a: Math.round(azOf(S, f)), r: DANGER[w], v: w === 'track' || shot && on ? 1 : 0, up: shot && on ? 1 : 0, box: fight.jamming(S) ? 1 : 0 }; }
+export const rwrPicture = S => ({ on: bus(S) && S.sw.rwrSw !== 'off' ? 1 : 0, pcm: bus(S) && S.sw.ewMode === 'pcm' && S.sw.jammerSw !== 'off' ? 1 : 0, who: rwrWho(S), v: S.caution.ewV ? 1 : 0, br: S.caution.ewBr ? 1 : 0, da: S.caution.ewDa ? 1 : 0, d2m: S.caution.ewD2m ? 1 : 0, ll: S.caution.ewLl ? 1 : 0 });
+export const rwrSays = S => { const d = rwrPicture(S), w = [d.v && 'V', d.br && 'BR', d.da && 'DA', bus(S) && S.sw.mlwsSw !== 'off' && (S.tm.d2m.ok ? 'D2M' : 'D2M blinks'), d.ll && 'LL'].filter(Boolean); return (!d.on ? 'dark' : !d.who ? 'nobody looks at you' : `${d.who.t} at ${(Math.round(on360(d.who.a) / 30) + 11) % 12 + 1} o'clock` + ({ track: ', inside the ring, a v under it: locked', guide: ', a v and a ^ blink: a missile' }[fight.hears(S)] || ', outside the ring: looking') + (d.who.box ? ', boxed: jammed' : '')) + (d.pcm ? ', PCM' : '') + (w.length ? ', ' + w.join(', ') : ''); };
 
+/* The lamps at the right of the glass: LL blinks while a decoy goes out, EM (chaff) and IR (flares) blink when 12 or 6 are left and stay lit when there are none (page 290).
+   S.decoys: how many of each there are, 120 and 16 (page 291), and for how many more seconds the dispenser is at work */
+export const decoyPicture = S => { const d = S.decoys, on = bus(S) && S.sw.decoyMode !== 'off', low = (n, few) => on && (n <= 0 || n <= few && blink(S)) ? 1 : 0; return { ll: on && d.out > 0 && blink(S) ? 1 : 0, em: low(d.em, 12), ir: low(d.ir, 6) }; };
+export const decoySays = S => { const d = S.decoys, w = [d.out > 0 && 'LL blinks', d.em <= 12 && (d.em <= 0 ? 'EM, no chaff left' : 'EM blinks, little chaff left'), d.ir <= 6 && (d.ir <= 0 ? 'IR, no flares left' : 'IR blinks, few flares left')].filter(Boolean); return bus(S) && S.sw.decoyMode !== 'off' && w.length ? w.join(', ') : 'dark'; };
 /* ---------------- dials ---------------- */
 export const hdgShown = S => navOk(S) ? r1(on360(S.air.hdg)) : 0;
 /* heading card, the bearing and the distance to the next point, and a red flag where there is nothing to show */
@@ -254,11 +242,22 @@ export function hudPicture(S) {
   else if (m === 'nav') Object.assign(d, { wp: Math.round(S.wpd), err: r1(clamp(off180(S.wpb - a.hdg), -8, 8)) });
   else if (m === 'app') Object.assign(d, { low: up && ra && h < 300 ? Math.round(h / 10) * 10 : -1, rw: runway(S) });
   else {
-    const b = S.bogey && !S.gone, who = m === 'mag' ? 'mag' : 's530', n = left(S, who);
-    Object.assign(d, { wpn: { mag: 'MAG', 530: '530', can: 'CAN' }[m], g1: m !== 'can' && (n === 2 || n === 1 && S.side === 'd') ? 1 : 0, d1: m !== 'can' && (n === 2 || n === 1 && S.side === 'g') ? 1 : 0, ready: S.sw.masterArm === 'arme' && S.tm[who].ok ? 1 : 0, shot: S.fly ? 1 : 0, hit: S.gone ? 1 : 0 });
-    if (b && Math.abs(az(S)) < 12) Object.assign(d, { bx: r1(az(S)), by: r1(el(S) - a.pitch), big: r1(clamp(9 / S.bogey.rng, .6, 6)) });
-    if (m === 'mag') d.see = sees(S) ? 1 : 0;
-    if (m === '530' && locked(S)) Object.assign(d, { lock: 1, box: S.gone ? 0 : 1, iff: S.iff.now ? 1 : 0, rng: r1(S.bogey.rng), vr: S.closing, ring: rings(S), tir: tir(S) && !S.fly ? 1 : 0, far: r1(reach(S)), sure: r1(sure(S)), near: 2, tof: S.fly ? impact(S) : Math.round(flight(S.bogey.rng)), side: S.fly ? S.side : '', scale: scale(S) });
+    const who = m === 'mag' ? 'mag' : 's530', r = S.rails[who], K = marks(S), f = man(S), nm = range(S), at = p => [r2(p.x), r2(p.y)], L = locked(S);
+    Object.assign(d, { wpn: { mag: S.sw.fMag === 'mav' ? 'MAV' : 'MAG', 530: '530', can: 'CAN' }[m], g1: m !== 'can' && r.includes('g') && (S.tm[who].ok || blink(S)) ? 1 : 0, d1: m !== 'can' && r.includes('d') && (S.tm[who].ok || blink(S)) ? 1 : 0, ready: S.sw.masterArm === 'arme' && S.tm[who].ok ? 1 : 0, shot: flying(S) ? 1 : 0, hit: gone(S) ? 1 : 0 });
+    if (K.sees) d.see = at(K.sees);
+    if (m === 'mag' && !d.see && S.mg.narrow) d.box4 = 1;
+    if (S.r.cc && !L) d.cc = S.r.cc;
+    if (L) {
+      const short = nm < 2;
+      Object.assign(d, { lock: 1, vr: fight.closing(S), rng: r2(nm), rs: short ? String(Math.round(nm * 18.52)) : nm < 10 ? nm.toFixed(1) : String(Math.round(nm)), scale: short ? 2 : scale(S), asp: fight.facing(S), iff: S.iff.now ? 1 : 0 });
+      if (K.box) d.box = at(K.box);
+    }
+    if (m === 'can') {
+      Object.assign(d, { can: 1, n: inDrum(S), tr: tracer(S) });
+      if (K.pipper) d.aim = at(K.pipper);
+      if (L && alive(f)) Object.assign(d, { r0: Math.round(fight.meters(S)), r5: Math.round(fight.meters(S) - fight.closing(S) * 1852 / 3600 * 5), cue: cue(S) ? 1 : 0, dom: dom(S) ? 1 : 0 });
+    /* `dir`, the small square in the ring: in the middle with the cross on him for the Magic (page 232), with the ring on him for the 530 (217) */
+    } else if (L) { const z = zone(S), s = flying(S); Object.assign(d, { ring: rings(S), tir: tir(S) ? 1 : 0, far: r1(z.far), sure: r1(z.sure), near: z.near, tof: m !== '530' ? '' : s ? impact(S) : Math.round(flight(nm)), side: s ? S.side : '', next: m === '530' && s && alive(f) ? Math.round(flight(nm)) : '' }); if (alive(f)) { const g = glass(S, f); d.dir = m === 'mag' ? [r2(clamp(g.x * .65, -5, 5)), r2(clamp(g.y * .1, -5, 5))] : [r2(clamp(g.x * .3, -5, 5)), r2(clamp((g.y + 5.38) * .1 - .3, -5, 5))]; } }
   }
   return d;
 }
@@ -275,32 +274,36 @@ export function hudSays(S) {
   const all = `${d.ias} kt, ${d.alt} ft, heading ${three(Math.round(d.hdg) % 360)}\u00b0`;
   if (d.m === 'sol') return `${all}, ${d.jx} g in the box` + (d.t ? `, the T ${Math.abs(T_UNDER - S.air.pitch) < 1.2 ? 'on the horizon' : S.air.pitch > T_UNDER ? 'over it' : 'under it'}` : '');
   if (d.m === 'app') return `approach: ${all}, marker and chevrons ${Math.abs(S.air.aoa - BRACKET) < 1.3 ? 'in the brackets' : 'outside the brackets'}` + (d.rw ? ', runway drawn' : '');
-  if (d.m === 'mag') return `MAG: ${all}, ` + (d.hit ? 'hit' : d.shot ? 'fired' : d.see ? 'a circle on him' : S.tm.mag.ok ? 'looking' : 'cooling') + (d.ready && !d.shot ? ', G and D ready' : '');
-  if (d.m === '530') return `530: ${all}` + (d.hit ? ', hit' : d.lock ? `, box, ${d.rng.toFixed(0)} nm, ${d.ring === 2 ? 'two rings' : 'one ring'}${d.tir ? ', TIR' : ''}${d.shot ? `, impact in ${d.tof} s` : ''}` : ', no lock');
+  const who = d.lock ? `, ${d.see ? 'triangle' : 'square'} on him${d.cue ? ', doubled: shoot' : ''}, closing ${d.vr} kt, ${d.rng < 2 ? d.rs + '00 m' : d.rs + ' nm'}` : d.see ? ', a circle on him' : '', cc = { bore: ', four arcs round the cross', vert: ', a dashed line down the middle', svi: ', SVI', bah: ', BAH', ba2: ', BA2' }[d.cc] || '';
+  if (d.can) return `CAN: ${all}, ${d.n} and ${d.n} rounds, line of tracers${d.tr.bars ? ', wingspan bars' : ''}${cc}${who}${d.dom ? ', DOM' : ''}${d.tr.salvo ? ', firing' : ''}` + (d.hit ? ', hit' : '');
+  if (d.m === 'mag') return `${d.wpn}: ${all}, ` + (d.hit ? 'hit' : d.shot ? 'fired' : d.lock || d.see ? (who + cc).slice(2) : S.tm.mag.ok ? 'looking' + cc : 'cooling') + (d.ready && !d.shot ? ', G and D ready' : '');
+  if (d.m === '530') return `530: ${all}` + (d.hit ? ', hit' : d.lock ? `, box, ${d.rng.toFixed(0)} nm, ${d.ring === 2 ? 'two rings' : 'one ring'}${d.tir ? ', TIR' : ''}${d.shot ? `, impact in ${d.tof} s` : ''}` : ', no lock' + cc);
   return `navigation: ${all}`;
 }
 
 /* ---------------- the radar screen (VTB) ---------------- */
-export const scale = S => !S.bogey ? 40 : S.bogey.rng > 36 ? 80 : S.bogey.rng > 17.5 || !S.lock ? 40 : 20;
 /* where the marker stands: on its own, or on him */
-const markerAt = S => S.marker && contact(S) ? [az(S), S.bogey.rng] : [12, scale(S) * .75];
+const markerAt = S => S.r.marker && contact(S) ? [azOf(S, man(S)), range(S)] : [12, scale(S) * .75];
+const machOf = f => (f.v / 661.5 / Math.sqrt(1 - 6.876e-6 * f.alt)).toFixed(1);
 export function vtbPicture(S) {
   if (!vtbOn(S)) return { on: 0 };
-  const a = S.air, w = S.sw.radarPower, warm = S.tm.radar.ok, ant = radarOn(S) && warm && (w === 'sil' || w === 'em'), c = contact(S), L = locked(S), d = { on: 1, hdg: Math.round(hdgShown(S)), ias: Math.round(a.ias), mach: a.mach.toFixed(1), alt: Math.round(a.alt / 100), pitch: r1(navOk(S) ? a.pitch : 0), bank: r1(navOk(S) ? a.bank : 0), scale: scale(S),
+  const a = S.air, w = S.sw.radarPower === 'sil' && emitting(S) ? 'em' : S.sw.radarPower, f = man(S), warm = S.tm.radar.ok, ant = radarOn(S) && warm && (w === 'sil' || w === 'em'), c = contact(S), L = locked(S), d = { on: 1, hdg: Math.round(hdgShown(S)), ias: Math.round(a.ias), mach: a.mach.toFixed(1), alt: Math.round(a.alt / 100), pitch: r1(navOk(S) ? a.pitch : 0), bank: r1(navOk(S) ? a.bank : 0), scale: scale(S),
     p: radarOn(S) && (w === 'pch' || !warm) && (warm || blink(S)) ? 1 : 0, sil: ant && w === 'sil' ? 1 : 0, em: ant && w === 'em' ? 1 : 0, ant: ant ? 1 : 0, wp: navOk(S) ? `${Math.round(S.wpd)}/${three(Math.round(on360(S.wpb)) % 360)}` : '', pick: S.sw.sttTws.toUpperCase() };
   if (ant && !L) { const [x, r] = markerAt(S); Object.assign(d, { mx: r1(x), mr: r1(r), top: Math.round(a.alt / 1000 + r * .53), low: Math.round(a.alt / 1000 - r * .43), sweep: Math.floor(S.rt * .8) % 2 }); }
-  if (c && !S.gone) Object.assign(d, { cx: r1(az(S)), cr: r1(S.bogey.rng), cm: S.closing > 0 ? Math.round(S.closing / 61) : 0 });
-  if (L) Object.assign(d, { lock: 1, cx: r1(az(S)), cr: r1(S.bogey.rng), vr: S.closing, tm: S.bogey.mach.toFixed(1), th: three(S.bogey.hdg), ta: Math.round(S.bogey.alt / 100), type: type(S), iff: S.iff.now ? S.iff.t > 1 ? 2 : 1 : 0 });
-  if (mode(S) === 'mag' && sees(S)) Object.assign(d, { sx: r1(az(S)), sy: r1(el(S) - a.pitch) });
+  if (c) Object.assign(d, { cx: r1(azOf(S, f)), cr: r1(f.rng), cm: Math.abs(Math.round(fight.closing(S) / 61)), cd: aspect(S, f) < 90 ? 1 : 0 });
+  if (L) Object.assign(d, { lock: 1, cx: r1(azOf(S, f)), cr: r1(f.rng), vr: fight.closing(S), tm: machOf(f), th: three(on360(Math.round(f.hdg))), ta: Math.round(f.alt / 100), type: type(S), asp: 180 - fight.facing(S), iff: S.iff.now ? S.iff.t > 1 ? 2 : 1 : 0 });
+  if (sees(S)) { const g = glass(S, f); Object.assign(d, { sx: r1(g.x), sy: r1(g.y) }); }
+  /* and after a lock, in yellow, where he would be now (pages 174 and 175) */
+  if (S.r.ghost && !L && ant) { const g = S.r.ghost; Object.assign(d, { gx: r1(azOf(S, g)), gr: r2(g.rng), gv: closure(S, g), gm: machOf(g), gh: three(on360(Math.round(g.hdg))), ga: Math.round(g.alt / 100), gasp: 180 - Math.round(aspect(S, g) / 5) * 5 }); }
   return d;
 }
 export function vtbSays(S) {
   const d = vtbPicture(S);
   if (!d.on) return 'dark';
-  const w = !radarOn(S) ? 'radar off' : !S.tm.radar.ok ? 'P blinks, the radar warms up' : S.sw.radarPower === 'pch' ? 'P, the radar is warm' : d.sil ? 'SIL, ready and silent' : '';
-  if (w) return w;
-  if (d.lock) return `locked: H at ${d.cr.toFixed(0)} nm, closing ${d.vr} kt, ${d.ta}00 ft, ${d.type === '********' ? 'type unknown' : d.type}` + (d.pick === 'PID' ? ', PID' : '');
-  return `searching, ${d.cr ? `a V at ${d.cr.toFixed(0)} nm` : 'nobody'}, ${d.pick}`;
+  const w = !radarOn(S) ? 'radar off' : !S.tm.radar.ok ? 'P blinks, the radar warms up' : S.sw.radarPower === 'pch' ? 'P, the radar is warm' : d.sil ? 'SIL, ready and silent' : '', heat = (d.sx === undefined ? '' : ', two yellow marks: the Magic has him') + (d.gr === undefined ? '' : ', a yellow ghost where he would be now');
+  if (w) return w + heat;
+  if (d.lock) return `locked: two bars at ${d.cr < 10 ? d.cr.toFixed(1) : d.cr.toFixed(0)} nm, closing ${d.vr} kt, ${d.ta}00 ft, ${d.type === '********' ? 'type unknown' : d.type}` + (d.pick === 'PID' ? ', PID' : '') + heat;
+  return `searching${S.r.cc ? ', close combat' : ''}, ${d.cr ? `a V at ${d.cr.toFixed(0)} nm` : 'nobody'}, ${d.pick}` + heat;
 }
 
 const lamp = f => S => S.power && !!f(S), never = () => false;
@@ -336,7 +339,6 @@ export const sys = makeSystems({
     pa: { need: 12, run: S => paRuns(S) && S.wiped && pressure(S), clear: S => S.sw.paTest === 'off' },
     cdve: { need: S => S.sw.cdveTest === 'long' ? 40 : 14, run: S => cdveRuns(S) && S.wiped && pressure(S), clear: S => S.sw.cdveTest === 'off' },
     cold: { need: 16, run: S => (paRuns(S) || cdveRuns(S)) && !(S.wiped && pressure(S)), clear: S => !(paRuns(S) || cdveRuns(S)) },
-    hit: { need: S => (S.tof || 8) * Math.max(1, S.rate || 1), run: S => S.fly, clear: S => !S.fly && !S.gone },       // your seconds, however fast the clock runs
   },
   align: 'align',
   hyd: { a: ['E', 280], b: ['E', 280] },
@@ -355,17 +357,17 @@ export const sys = makeSystems({
     diravLt: lamp(S => on(S, 'dirav') && onWheels(S) && S.hyd.b > 100), brakeA: lamp(S => S.ab > .05), frein: lamp(S => S.sw.toeBrakes === 'held' && S.gear === 1 && S.hyd.a > 100), gearDn: lamp(S => S.gear === 1), gearMv: lamp(S => S.gear > 0 && S.gear < 1),
     testRed: lamp(S => paRuns(S) && !S.tm.pa.ok || cdveRuns(S) && !S.tm.cdve.ok), testGreen: lamp(S => paRuns(S) && (S.tm.pa.ok || S.tm.pa.t > 0) || cdveRuns(S) && S.tm.cdve.ok),
     /* under the radar warning scope */
-    ewV: S => bus(S) && S.sw.ewMode === 'vei', ewBr: S => bus(S) && S.sw.ewMode === 'pcm' && S.sw.jammerSw !== 'off', ewDa: S => bus(S) && S.sw.rwrSw !== 'off', ewD2m: S => bus(S) && S.sw.mlwsSw !== 'off' && (S.tm.d2m.ok || blink(S)), ewLl: S => bus(S) && S.sw.decoyMode !== 'off',
+    ewV: S => bus(S) && S.sw.jammerSw !== 'off', ewBr: S => bus(S) && S.sw.jammerSw !== 'off' && S.sw.ewMode === 'pcm' || fight.jamming(S), ewDa: S => bus(S) && S.sw.rwrSw !== 'off', ewD2m: S => bus(S) && S.sw.mlwsSw !== 'off' && (S.tm.d2m.ok || blink(S)), ewLl: S => bus(S) && S.sw.decoyMode !== 'off',
   },
   warn: [...RED, ...YELLOW, 'ep', 'park'],
   master: { on: [...RED, ...YELLOW], reset: 'panne' },
   state: () => ({
-    rt: 0, go: false, gts: 0, reserve: 0, cut: false, loose: false, up: false, over: 0, thr: 'idle', canopy: 1, ab: 0, trim: 0, wiped: false, detot: INSIDE, lox: 5, dip: 0, jx: 0, v0: 0, chute: 'in', knob: 0, cooled: 99,
+    rt: 0, go: false, gts: 0, reserve: 0, cut: false, loose: false, up: false, over: 0, thr: 'idle', canopy: 1, ab: 0, trim: 0, wiped: false, detot: INSIDE, lox: 5, jx: 0, v0: 0, chute: 'in', knob: 0, cooled: 99,
     pcn: { wp: '00', prep: false, pad: '' }, entry: {}, val: false, wpd: 12, wpb: 82,
-    bogey: null, closing: 0, lock: false, marker: false, iff: { now: false, done: false, t: 0 }, used: { mag: 0, s530: 0 }, side: '', pull: 0, fly: false, tof: 0, gone: false, away: false, cleared: '',
+    away: false, cleared: '', ...fight.arms(),
   }),
 
-  on: {
+  on: twinned({
     /* ---------- throttle ---------- */
     throttle(sim, to) {
       const S = sim.S, was = S.thr, back = (v, why) => { S.sw.throttle = v; S.thr = v; sim.emit(why, 'warn'); };
@@ -447,53 +449,33 @@ export const sys = makeSystems({
       S.val = true;
     }),
     /* ---------- weapon panels and the stick ---------- */
-    pcaApp(sim, to) { const S = sim.S; if (to === 'on' && inAir(mode(S))) { S.sw.pcaApp = 'off'; sim.emit('The word over it is TAF now. CMD switch AFT first, and it says APP.', 'warn'); } else if (to === 'on' && !bus(S)) { S.sw.pcaApp = 'off'; sim.emit('The panel is dark.', 'warn'); } },
-    pca530(sim, to) { const S = sim.S; if (to !== 'on') return; if (!bus(S)) { S.sw.pca530 = 'off'; return sim.emit('The panel is dark.', 'warn'); } if (S.sw.cnm !== 'neutral') { S.sw.pca530 = 'off'; return sim.emit('The switch on the throttle comes first: this panel only counts with that at NEUTRAL.', 'warn'); } S.sw.pcaApp = 'off'; },
+    pcaApp(sim, to) { const S = sim.S; if (to === 'on' && inAir(mode(S))) { S.sw.pcaApp = 'off'; sim.emit(`The word over it is TAF now. ${S.sw.cnm === 'neutral' ? 'Press 530 once more' : 'The weapon switch on the throttle to NEUTRAL'} first, and it says APP.`, 'warn'); } else if (to === 'on' && !bus(S)) { S.sw.pcaApp = 'off'; sim.emit('The panel is dark.', 'warn'); } },
+    pca530(sim, to) { const S = sim.S; if (to !== 'on') return; if (S.sw.cnm !== 'neutral') sim.emit('This button only counts with the switch on the throttle at NEUTRAL.', 'warn'); S.sw.pcaApp = 'off'; },
     masterArm(sim, to) { if (to === 'arme' && onWheels(sim.S)) sim.emit('Not on the ground.', 'warn'); },
-    cmdAft: pressed((sim, S) => { if (S.sw.cnm !== 'neutral') return sim.emit('The switch on the throttle still holds a weapon: NEUTRAL first.', 'warn'); if (S.sw.pca530 === 'on') sim.set('pca530', 'off'); }),
-    cmdIn: pressed((sim, S) => {
-      if (!S.lock) return sim.emit('Nothing is locked.', 'warn');
-      S.lock = S.marker = false;
-      if (S.fly) { S.fly = false; sim.emit('You let go of him: the missile has nothing left to follow. Lock him again for the other one.', 'warn'); if (!left(S, 's530')) { S.used.s530 = 0; S.side = ''; } }
-    }),
-    tdcSlew: pressed((sim, S) => { if (!vtbOn(S)) return sim.emit('The radar screen is dark.', 'warn'); if (S.lock) return sim.emit('He is locked already.', 'warn'); if (!emitting(S)) return sim.emit('Nothing to put it on: the radar is not at EM.', 'warn'); S.marker = true; }),
-    tdc: pressed((sim, S) => {
-      if (S.lock) return;
-      if (!emitting(S)) return sim.emit('Nothing to lock: the radar is not at EM.', 'warn');
-      if (!S.marker) return sim.emit('The marker is not on him. Move it there first.', 'warn');
-      if (!contact(S)) return sim.emit('Nobody there yet. Give the antenna a moment.', 'warn');
-      S.lock = true;
-    }),
-    sttTws(sim, to) { if (to === 'pid' && sim.S.lock) sim.emit('PID is the looser lock. It cannot guide a Super 530D: back to PIC, or the trigger does it for you.', 'warn'); },
+    cmdFwd: pressed(sim => fight.cmd(sim, 'fwd')), cmdAft: pressed(sim => fight.cmd(sim, 'aft')), cmdIn: pressed(sim => fight.cmd(sim, 'in')),
+    tdcSlew: pressed(fight.slew), tdc: pressed(fight.press), magSearch: pressed(fight.search), magSlave: pressed(fight.slave),
+    decoyRel: pressed(sim => fight.dispense(sim, false)), panicBtn: pressed(sim => fight.dispense(sim, true)),
+    jammerBtn: pressed((sim, S) => { if (!bus(S) || S.sw.jammerSw === 'off') return sim.emit('The jammer is off: the BR switch, on the right console, is at A.', 'warn'); S.jam = !S.jam; }),
+    gunArm(sim, to) { if (to === 'up' && onWheels(sim.S)) sim.emit('Not on the ground.', 'warn'); },
+    sttTws(sim, to) { if (to === 'pid' && sim.S.r.lock) sim.emit('PID is the looser lock. It cannot guide a Super 530D: back to PIC, or the trigger does it for you.', 'warn'); },
     iffBtn: pressed((sim, S) => {
       if (onWheels(S)) return sim.emit('On the ground this button steers the nosewheel.', 'warn');
+      if (fight.dark(S)) return sim.emit(fight.dark(S), 'warn');
       if (S.sw.iffPower === 'off') return sim.emit('The interrogator is off: its knob is behind the PCN.', 'warn');
+      if (fight.mute(S)) return sim.emit(fight.mute(S), 'warn');
       if (!contact(S)) return sim.emit('Nobody on the radar to ask.', 'warn');
       if (S.iff.now) return;
       Object.assign(S.iff, { now: true, t: 0 });
     }),
-    trigger: pressed((sim, S) => {
-      const m = mode(S), say = t => sim.emit(t, 'warn');
-      if (onWheels(S)) return say('Not on the ground.');
-      if (!inAir(m)) return say('No weapon is selected.');
-      if (S.sw.masterArm !== 'arme') return say('Nothing leaves the rail: the master arm switch is down.');
-      if (m === 'can') return say('That is the gun, and he is too far away for it.');
-      if (S.gone) return say('He is down already.');
-      if (S.pull > 0) return;
-      if (S.fly) return say('One is on its way. Wait.');
-      if (m === 'mag' && !sees(S)) return say('The missile does not see him yet. Bring him under the cross.');
-      if (m === '530') {
-        if (!locked(S)) return say('No lock: this missile follows your radar.');
-        if (S.bogey.rng > reach(S)) return say(S.sw.s530Fire === 'aut' ? 'He is out of reach, so the jet holds it back. Wait for the second ring.' : 'With AUT dark it would go now, and fall short. We keep it for you: wait for the second ring.');
-        if (S.sw.s530Fire === 'aut' && !tir(S)) return say(inRing(S) ? 'With AUT lit the jet waits for TIR. So do you.' : 'The jet waits: bring the box into the ring.');
-      }
-      if (m === '530' && S.sw.sttTws !== 'pic') S.sw.sttTws = 'pic';                    // pulling the trigger makes a firm lock of a loose one (page 218)
-      S.pull = m === 'mag' ? .7 : 2;
-    }),
-  },
+    trigger1: pressed(fight.halfway), trigger: pressed(fight.trigger),
+    /* the gun, on the weapon panel of the photo `fight`: with it selected the fourth and the fifth button choose how fast it fires (page 235). MAG turns to MAV and back by itself: S.sw.fMag */
+    fLen: pressed((sim, S) => { if (mode(S) === 'can') S.canRate = 'len'; else sim.emit(bus(S) ? 'LEN is only there while the gun is selected.' : 'The panel is dark.', 'warn'); }),
+    fRap: pressed((sim, S) => { if (mode(S) === 'can') S.canRate = 'rap'; else sim.emit(bus(S) ? 'RAP is only there while the gun is selected.' : 'The panel is dark.', 'warn'); }),
+  }),
 
   tick(sim, dt, real) {
     const S = sim.S, L = S.sw, e = E(S), a = S.air, C = S.caution;
+    follow(S);
     S.rt += real;
     /* The kit burns what the engine takes at sea level; higher up it is less. And on a fast clock the tanks run down as at 1x: reading takes as long as ever */
     const used = real > 0 ? Math.min(dt, real) : dt, burnt = e.ff / 3600 * thin(S) * used;
@@ -529,24 +511,7 @@ export const sys = makeSystems({
     const land = a.scene === 'lnd', out = Math.abs(off180(a.hdg - RUNWAY)) > 90, near = !land ? 3 : onWheels(S) ? .1 : out ? 2.4 : S.away ? Math.max(.2, a.alt / 318) : .2;
     if (land && out) S.away = true;
     if (navOk(S) && a.ias > 30) { S.wpd = toward(S.wpd, near, a.tas / 3600 * dt); if (land) S.wpb = a.hdg + toward(off180(S.wpb - a.hdg), out ? -90 : 0, 14 * dt); }
-    /* ---------- somebody to shoot at ---------- */
-    if (!S.bogey && airborne(S)) S.bogey = a.scene === 'mag' ? { rng: 3.5, brg: a.hdg + 13, alt: a.alt + 340, hdg: a.hdg + 13, mach: .6 } : a.scene === 's530' ? { rng: 53, brg: a.hdg - 6, alt: 22100, hdg: 297, mach: .9 } : null;
-    const b = S.bogey;
-    if (b) {
-      const far = a.scene === 'mag' ? sees(S) || S.fly ? 1.6 : 2.4 : S.fly ? 5 : !S.lock ? 41 : inRing(S) ? 9.5 : S.iff.done ? 18 : 29;      // no nearer than this until you are ready for him
-      const v = a.scene === 'mag' ? .05 : .318;
-      if (!S.gone) b.rng = Math.max(Math.min(b.rng, far), b.rng - v * clamp((b.rng - far) / 1.5, 0, 1) * dt);
-      if (a.scene === 's530') S.closing = 1145;
-      if (S.gone) b.alt = Math.max(0, b.alt - 180 * dt);
-    }
-    if (S.lock && !emitting(S)) { S.lock = S.marker = false; if (S.fly) { S.fly = false; sim.emit('Without the radar the missile is lost.', 'warn'); if (!left(S, 's530')) { S.used.s530 = 0; S.side = ''; } } }
-    if (S.iff.now) { S.iff.t += real; if (!contact(S) || S.gone) S.iff.now = false; else if (S.iff.t > 2 && b.rng < 35) { S.iff.now = false; S.iff.done = true; } }      // it asks until it knows
-    S.dip = Math.max(0, S.dip - dt);
-    if (S.pull > 0 && (S.pull -= real) <= 0) {
-      S.pull = 0; const k = mode(S) === 'mag' ? 'mag' : 's530';
-      if (inAir(mode(S)) && (k === 'mag' ? b : locked(S))) { S.side = S.used[k] ? S.side === 'd' ? 'g' : 'd' : L.missileSel === 'g' ? 'g' : 'd'; S.used[k]++; S.fly = true; S.tof = k === 'mag' ? 6 : flight(b.rng); S.tm.hit.t = 0; S.tm.hit.ok = false; S.dip = 3; sim.emit('Missile away.', 'good'); }
-    }
-    if (S.tm.hit.ok && S.fly) { S.fly = false; S.gone = true; sim.emit('Hit. He goes down burning.', 'good'); }
+    fight.tick(sim, dt, real);
 
     C.panneR = S.power && RED.some(k => C[k] && !S.ack[k]); C.panneY = S.power && YELLOW.some(k => C[k] && !S.ack[k]);
   },
@@ -580,8 +545,8 @@ export const sys = makeSystems({
     Object.assign(S, { fuel: w.fuel, detot: w.fuel, wpd: w.wpd, wpb: w.wpb, kb: { open: false, page: w.kb }, thr: L.throttle, canopy: 0, ab: L.airbrake === 'out' ? 1 : 0, reserve: 280, up: true, over: 0, wiped: true, cooled: 0, chocks: false, val: true, entry: { lat: true, lon: true, alt: true }, pcn: { wp: '20', prep: false, pad: '' },
       gear: up && L.gearLever === 'up' ? 0 : 1, v0: S.air.ias, lox: 4.6, cleared: S.air.scene === 'shut' ? 'land' : '' });
     E(S).n2 = IDLE + (100 - IDLE) * LEVER[L.throttle]; E(S).gen = true;
-    for (const k of ['crank', 'sweep', 'pa', 'cdve', 'cold', 'hit']) Object.assign(S.tm[k], none);
-    S.on.start = false;
+    for (const k of ['crank', 'sweep', 'pa', 'cdve', 'cold']) Object.assign(S.tm[k], none);
+    S.on.start = false; follow(S); fight.scene(sim);
   },
 
   /* What there is to hear. Without hydraulic pressure nothing moves and nothing makes a noise */
@@ -589,14 +554,15 @@ export const sys = makeSystems({
     avionics: S.power ? .2 + (hudOn(S) ? .2 : 0) + (vtbOn(S) ? .25 : 0) + (radarOn(S) ? .2 : 0) + (uniOn(S) ? .15 : 0) : 0, air: bus(S) && S.canopy === 0 ? 1 : 0,
     starter: S.gts, canopy: S.canopy, flaps: null, gear: S.hyd.a > 100 ? S.gear : null, brake: S.hyd.a > 100 ? S.ab : null,
   }),
-  /* the Magic in the headset: a growl while it looks, a tone when it sees something hot */
-  seeker: S => !looksOut(S) || S.pull > 0 ? null : sees(S) ? 'lock' : 'growl',
+  /* the Magic in the headset: nothing while it looks, a tone when it has somebody (page 230). And the warning scope */
+  seeker: S => mode(S) === 'mag' && sees(S) && !(S.pull > 0) ? 'lock' : fight.warning(S),
+  marks,
 
   running: {
     fbwGain: 'norm', gLimiter: 'aa', spinSw: 'norm', pelles: 'auto', souris: 'auto', becs: 'auto', vuhfMode: 'ff', uhfMode: 'm', chuteLever: 'forward', parkBrake: 'up', bingoSel: '12', canopy: 'closed', canopyLock: 'forward',
     battSw: 'on', trSw: 'on', alt1: 'on', alt2: 'on', avSon: 'on', epSw: 'on', ignSel: 'g', coupeFeu: 'open', pumpL: 'on', pumpR: 'on', starterPump: 'on', starterCover: 'open', throttle: 'idle',
     insMode: 'nav', insOp: 'n', pcnParam: 'drlt', hudPower: 'on', vtbPower: 'on', radarPower: 'sil', radAltPower: 'on', hudAlt: 'h', hsiMode: 'nav', ewMode: 'vei', jammerSw: 'on', rwrSw: 'on', mlwsSw: 'on', decoyMode: 'sa', decoyProg: '1',
-    pitotHeat: 'on', capSec: 'on', sbyAdiKnob: 'uncaged', iffPower: 'sect', jvnSw: 'n', missileSel: 'auto', s530Salvo: 'par', s530Fire: 'aut', cnm: 'neutral', dirav: 'off', airbrake: 'in', toeBrakes: 'released', pedals: 'centre',
+    pitotHeat: 'on', capSec: 'on', sbyAdiKnob: 'uncaged', iffPower: 'sect', jvnSw: 'n', missileSel: 'auto', s530Salvo: 'par', s530Fire: 'aut', gunArm: 'down', fSel: 'auto', fPar: 'par', fAut: 'aut', cnm: 'neutral', dirav: 'off', airbrake: 'in', toeBrakes: 'released', pedals: 'centre',
   },
   flight: { gearLever: 'up', throttle: 'cruise', parkBrake: 'down' },
 });

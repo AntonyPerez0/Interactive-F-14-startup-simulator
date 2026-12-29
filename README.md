@@ -142,11 +142,15 @@ From Chuck's DCS AV-8B guide, Parts 3 to 7 and 10.
 | startup | Pilot | Cold start | 60 |
 | takeoff | Pilot | Taxi and takeoff | 21 |
 | landing | Pilot | Landing · overhead | 29 |
-| combat | Pilot | Magic II | 12 |
-| combat | Pilot | Super 530D | 24 |
+| combat | Pilot | Gun · without radar | 13 |
+| combat | Pilot | Gun · with radar lock | 18 |
+| combat | Pilot | Magic II · without radar | 13 |
+| combat | Pilot | Magic II · with radar lock | 15 |
+| combat | Pilot | Super 530D | 25 |
+| combat | Pilot | Defend · beat a radar missile | 17 |
 | shutdown | Pilot | Shutdown | 17 |
 
-From Chuck's DCS Mirage 2000C guide, Parts 3 to 9 and 13.
+From Chuck's DCS Mirage 2000C guide, Parts 3 to 10 and 13.
 
 ### JF-17 Thunder
 
