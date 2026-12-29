@@ -138,6 +138,9 @@ export const DISPLAYS = {
     r: { q: [[1125.6, 487], [1348, 487], [1117, 767], [1329, 767]], glass: [[42, 43, 53], [34, 34, 41], [32, 32, 35]], small: 1, green: '#1ec640' } },
   hud: { l: { q: [[117.5, 990], [592, 992], [152, 1720], [620, 1725]], clip: [[118, 993], [553, 993], [557.5, 1012], [562, 1080], [122, 1080]], glass: [[18, 18, 21], [17, 17, 19], [17, 17, 19]], green: '#26c23c' },
     r: { q: [[1324, 990], [1811.5, 996], [1300, 1722], [1780, 1728]], clip: [[1381, 998], [1812, 999], [1808, 1080], [1371, 1080]], glass: [[20, 20, 24], [19, 19, 21], [19, 19, 21]], green: '#26c23c' } },
+  fight: { l: { q: [[290.2, 573.8], [614.7, 570.4], [321.5, 976], [631.8, 969.9]] },
+    c: { q: [[710.4, 814.8], [1019.2, 809.6], [716.5, 1215.8], [1021.8, 1207.7]], clip: [[710.4, 814.8], [1019.2, 809.6], [1021.4, 1080], [714.4, 1080]] },
+    r: { q: [[1103.1, 564.9], [1415.4, 561.6], [1096.6, 961.1], [1393.7, 954.7]] } },
   gear: { l: { q: [[1547, -978.4], [2220.5, -799.9], [1259, -34.4], [1932.5, 144.2]], clip: [[1398, 0], [1920, 0], [1920, 138], [1605, 54.5]], glass: [[35, 34, 32], [35, 34, 32], [35, 34, 32]] } },
 };
 const F = { w: 6, h: 9.8, p: 8.7, thick: 1.85 }, SM = { w: 4.5, h: 6.8, p: 6.1, thick: 1.45 }, TINY = { w: 3.6, h: 5.4, p: 4.8, thick: 1.25 }, BIG = { w: 16.5, h: 25, p: 22, thick: 3.9 }, MIDDLING = { w: 11.5, h: 18.6, p: 16.6, thick: 2.9 };
@@ -173,13 +176,24 @@ const UPPER = {
     [['SN: C257BEC6', 133.5], ['JF-17-412', 175], ['[111]  P       #001', 189], ['RD93-1442431', 254], ['SIGNED BY: CHIEF', 302]].forEach(([s, y]) => say(k, s, 88, y, { align: 'left' }));
   },
   sms(k, { sms: d }) {
-    const pl = d.wpn === 'PL5';
+    const gun = d.gun, one = gun || d.wpn === 'PL5', X = { align: 'left' };       // the gun has the page of the PL-5, with its own word in it (page 376)
     if (!d.on) return words(k, 'SMS OFF', 238, 200, MIDDLING);
-    top(k, [d.wpn ? pl ? 'A/A1' : 'A/A2' : '', 'FEED', '', '', 'LOAD']); say(k, 'GUN', 12, DY[1], { align: 'left' }); if (d.wpn && d.blink) say(k, d.wpn + ' ON', 470, DY[1], { align: 'right' });
-    wings(k, d, 62, true); say(k, pl ? 'A/A PROG1' : 'A/A PROG2', 240, pl ? 224 : 147.5);
-    if (pl) { k.lineWidth = 2; k.strokeRect(128, 243, 112, 77); k.strokeRect(240, 243, 112, 154); line(k, [240, 320], [352, 320]); cell(k, 128, 243, 'WPN', 'PL5'); cell(k, 240, 243, 'LIMITER', '0.5'); cell(k, 240, 320, 'GUN SIGHT', 'LCOS'); arrow(k, 58, 282, -1); arrow(k, 422, 282, 1); arrow(k, 422, 359, 1); }
-    else { table(k, 128, 166, 224, 77, 3); cell(k, 128, 166, 'PREP MODE', 'AUTO'); cell(k, 240, 166, 'TGT TYPE', 'SML'); cell(k, 128, 243, 'WPN', 'SD10'); cell(k, 240, 243, 'LIMITER', '0.5'); cell(k, 128, 320, 'MSL BIT', 'OFF'); cell(k, 240, 320, 'GUN SIGHT', 'LCOS'); for (const y of [205, 282, 359]) { arrow(k, 58, y, -1); arrow(k, 422, y, 1); } }
+    top(k, [d.wpn ? one ? 'A/A1' : 'A/A2' : '', 'FEED', '', '', 'LOAD']); say(k, 'GUN', 12, DY[1], X); if (d.wpn && d.blink) say(k, d.wpn + ' ON', 470, DY[1], { align: 'right' });
+    k.lineWidth = 2.4; if (gun) k.strokeRect(4.5, DY[1] - 9.5, 33, 19); if (d.feed) k.strokeRect(122, 3, 41, 18.5);
+    wings(k, d, 62, true); say(k, one ? 'A/A PROG1' : 'A/A PROG2', 240, one ? 224 : 147.5);
+    if (one) {
+      k.lineWidth = 2; k.strokeRect(128, 243, 112, 77); k.strokeRect(240, 243, 112, 154); line(k, [240, 320], [352, 320]); cell(k, 128, 243, 'WPN', gun ? 'GUN' : 'PL5'); cell(k, 240, 243, 'LIMITER', d.limiter); cell(k, 240, 320, 'GUN SIGHT', d.sight);
+      if (!d.menu) { arrow(k, 58, 282, -1); arrow(k, 422, 282, 1); arrow(k, 422, 359, 1); }
+      else { k.lineWidth = 2; if (d.menu === 'lim') k.strokeRect(243.5, 247.5, 103, 68.5); else k.strokeRect(243.5, 324.5, 103, 68); (d.menu === 'lim' ? ['OFF', '0.2', '0.5'] : ['LCOS', 'SSLC', 'SS']).forEach((w, i) => say(k, w, 12, DY[2 + i], X)); }
+    }
+    else { table(k, 128, 166, 224, 77, 3); cell(k, 128, 166, 'PREP MODE', 'AUTO'); cell(k, 240, 166, 'TGT TYPE', 'SML'); cell(k, 128, 243, 'WPN', 'SD10'); cell(k, 240, 243, 'LIMITER', d.limiter); cell(k, 128, 320, 'MSL BIT', 'OFF'); cell(k, 240, 320, 'GUN SIGHT', d.sight); for (const y of [205, 282, 359]) { arrow(k, 58, y, -1); arrow(k, 422, y, 1); } }
     ready(k, d);
+  },
+  /* page 389. OFF, TYPE1 and FWD are there in the guide's picture; what they do it does not say */
+  cmbt(k, { sms: d, oesp: o }) {
+    top(k, ['CMBT', 'FEED', '', '', 'LOAD']); say(k, 'GUN', 12, DY[1], { align: 'left' }); wings(k, d, 62); if (!o.on) return;
+    k.lineWidth = 2.4; line(k, [5, 165], [475, 165]); left(k, ['', '', o.mode, o.type, o.prog]); right(k, ['', '', 'OFF', 'TYPE1', 'FWD']);
+    for (const [s, x, n, low] of [['FLARE', 162.5, o.fl, 8], ['CHAFF', 316.5, o.ch, 10]]) { say(k, s, x, 221); k.lineWidth = 2.2; k.strokeRect(x - 22.5, 239, 45, 99.5); line(k, [x - 22.5, 302], [x + 22.5, 302]); say(k, n, x, 269); say(k, low, x, 321); }
   },
   ins(k, { ins: d }) {
     say(k, 'INS', 31, 14); words(k, 'INS', 238, 52, MIDDLING); if (d.mode) say(k, d.mode, 238, 91);
@@ -197,16 +211,16 @@ const UPPER = {
 const ready = (k, d) => { ink(k, GREEN); say(k, d.word, 194, 406.5); if (d.not) { k.lineWidth = 1.5; line(k, [183, 400], [206, 413]); line(k, [183, 413], [206, 400]); } };
 /* the jet from the front with what hangs under it; `whole` with the words, as on the page of its own */
 function wings(k, d, y, whole) {
-  k.lineWidth = 2; ring(k, 240, y, 21); say(k, '180', 240, y - 2); line(k, [240, y - 38], [240, y - 21]); line(k, [198, y - 20.5], [282, y - 20.5]);
+  k.lineWidth = 2; ring(k, 240, y, 21); say(k, d.rounds, 240, y - 2); line(k, [240, y - 38], [240, y - 21]); line(k, [198, y - 20.5], [282, y - 20.5]);
   line(k, [92, y], [219, y]); line(k, [92, y], [219, y + 6]); line(k, [261, y], [388, y]); line(k, [388, y], [261, y + 6]);
   [[1, 91, 6], [2, 125, 9], [3, 181, 14], [4, 240, 29], [5, 297, 14], [6, 354, 9], [7, 385, 6]].forEach(([n, x, v]) => words(k, n, x, y + v, TINY));
   if (!d.on) return;
   const missile = (x, v) => { spot(k, x, v, 4.6); k.lineWidth = 1.5; line(k, [x - 7.5, v - 7.5], [x + 7.5, v + 7.5]); line(k, [x - 7.5, v + 7.5], [x + 7.5, v - 7.5]); }, tag = (s, x, v) => words(k, s, x, v, SM), next = (x, v) => { k.lineWidth = 1.8; k.strokeRect(x - 10, v - 10, 20, 20); };
   const state = t => d.wpn === t || d.wpn && t === 'SD10' ? d.arm ? 'ARM' : 'ON' : 'OFF';
-  if (d.pl5 > 1) missile(75, y); if (d.pl5 > 0) missile(405, y); tag('PL5', 75, y + 15.5); tag('PL5', 405, y + 15.5);
-  if (d.sd10 > 0) missile(362, y + 33); if (d.sd10 > 1) missile(346, y + 33); if (d.sd10 > 2) missile(117, y + 33); if (d.sd10 > 3) missile(133, y + 33);
+  if (d.load[1]) missile(75, y); if (d.load[7]) missile(405, y); tag('PL5', 75, y + 15.5); tag('PL5', 405, y + 15.5);
+  if (d.load[2]) missile(117, y + 33); if (d.load[2] > 1) missile(133, y + 33); if (d.load[6]) missile(362, y + 33); if (d.load[6] > 1) missile(346, y + 33);      // the one with the square goes first, the inner one
   tag('SD10', 125, y + 56); tag('SD10', 354, y + 56);
-  if (whole) { tag(state('PL5'), 75, y + 27); tag(state('PL5'), 405, y + 27); tag(state('SD10'), 125, y + 67.5); tag(state('SD10'), 354, y + 67.5); if (d.wpn === 'PL5') next(d.pl5 > 1 ? 75 : 405, y); else if (d.wpn) next(d.sd10 > 3 ? 133 : d.sd10 > 2 ? 117 : 346, y + 33); }
+  if (whole) { tag(state('PL5'), 75, y + 27); tag(state('PL5'), 405, y + 27); tag(state('SD10'), 125, y + 67.5); tag(state('SD10'), 354, y + 67.5); if (d.at) next({ 1: 75, 7: 405, 2: d.load[2] > 1 ? 133 : 117, 6: d.load[6] > 1 ? 346 : 362 }[d.at], y + ([1, 7].includes(d.at) ? 0 : 33)); }
 }
 /* the horizon: 3.9 pixels to a degree, a ball cut off at the sides (page 88) */
 const PITCH = { ...F, w: 5.6, h: 8.6, p: 7.9, thick: 1.6 };
@@ -236,47 +250,60 @@ function efis(k, d) {
   say(k, d.src, 11.5, 356, { align: 'left' }); if (d.src === 'NORM') say(k, 'ILS', 470, 357, { align: 'right' }); if (d.align) say(k, 'SHARS ALIGN', 215, 377);
 }
 /* the radar page: left and right are degrees, up is miles */
-const RX = a => 240 + a * 2.985, RY = r => 383 - r * 8.92;
+const RX = a => 240 + a * 2.985, RY = (r, scale = 40) => 383 - r * 357 / scale;
 function radar(k, d) {
   if (d.off) return words(k, 'RDR OFF', 238, 205, { w: 9.5, h: 14.5, p: 12, thick: 2.2 });
   ink(k, GREEN); say(k, d.mode, DX[0], 13); if (d.lock) say(k, 'STT', DX[1], 13); say(k, 'STBY', DX[2], 13); say(k, 'IFF', 287, 13); say(k, 'SIL', DX[3], 13);
   /* in standby STBY and SIL stand in boxes and IFF is struck out, on the air it is the other way round (pages 47 and 142) */
-  if (d.tx) { crossed(k, DX[2], 13, 17); crossed(k, DX[3], 13, 13); } else { crossed(k, 287, 13, 13); k.lineWidth = 1.8; k.strokeRect(DX[2] - 21, 4, 42, 18); k.strokeRect(DX[3] - 17, 4, 34, 18); } say(k, 'CNTL', DX[4], 13);
-  k.lineWidth = 1.8; tri(k, 470, DY[0], 1); say(k, '40', 474, 90, { align: 'right' }); tri(k, 470, DY[1] - 1, -1); say(k, d.wide, 9, 206, { align: 'left' }); upright(k, 'NOR', 13, 269.5); upright(k, d.wide === 25 ? '3BR' : '2BR', 13, 346); say(k, 'HI', 473, 359, { align: 'right' });
-  say(k, String(d.ias).padStart(3, '0'), 66, 395, { align: 'left' }); say(k, String(d.hdg).padStart(3, '0') + '\u00b0', 240, 395); say(k, String(d.alt).padStart(5, '0'), 414, 395, { align: 'right' }); if (d.tx) say(k, (d.wide === 25 ? '3' : '2') + ' HI', 77, 374, { align: 'left' });
+  if (d.bug) { k.lineWidth = 1.8; k.strokeRect(272, 3, 32, 19); } if (d.tx) { crossed(k, DX[2], 13, 17); crossed(k, DX[3], 13, 13); } else { crossed(k, 287, 13, 13); k.lineWidth = 1.8; k.strokeRect(DX[2] - 21, 4, 42, 18); k.strokeRect(DX[3] - 17, 4, 34, 18); } say(k, 'CNTL', DX[4], 13);
+  k.lineWidth = 1.8; tri(k, 470, DY[0], 1); say(k, d.scale, 474, 90, { align: 'right' }); tri(k, 470, DY[1] - 1, -1); const bars = d.acm ? d.mode === 'VT' ? '3' : '4' : d.wide === 25 ? '3' : '2', prf = d.acm ? 'MED' : d.prf; say(k, d.acm ? 5 : d.wide, 9, 206, { align: 'left' }); upright(k, 'NOR', 13, 269.5); upright(k, bars + 'BR', 13, 346); say(k, prf, 473, 359, { align: 'right' });      // in ACM: pages 157 to 161
+  say(k, String(d.ias).padStart(3, '0'), 66, 395, { align: 'left' }); say(k, String(d.hdg).padStart(3, '0') + '\u00b0', 240, 395); say(k, String(d.alt).padStart(5, '0'), 414, 395, { align: 'right' }); if (d.tx) say(k, `${d.bar} ${prf === 'AUTO' ? 'HI' : prf}`, 70, 374, { align: 'left' });      // the bar it is on just now
   ink(k, WHITE); k.lineWidth = 2.9; k.strokeRect(61, 26, 358, 357); k.lineWidth = 2.2;
   for (const a of [-40, -20, 0, 20, 40]) { line(k, [RX(a), 26], [RX(a), a ? 36 : 41]); line(k, [RX(a), 383], [RX(a), a ? 372 : 367]); }
   for (let i = 0; i < 7; i++) line(k, [61, 116 + i * 29.7], [i % 3 ? 71 : 77, 116 + i * 29.7]); for (const y of [116, 205, 294]) line(k, [403, y], [419, y]);
   k.save(); k.translate(240, 205 + clamp(d.pitch, -20, 20) * 4); k.rotate(-d.bank * RAD); line(k, [-88, 6], [-88, 0], [-14, 0]); line(k, [14, 0], [88, 0], [88, 6]); k.restore();
   const fy = 205 - clamp(d.path, -20, 20) * 4; ring(k, 240, fy, 5); line(k, [235, fy], [229, fy]); line(k, [245, fy], [251, fy]); line(k, [240, fy - 5], [240, fy - 11]);      // where you are going
   if (!d.tx) return;
-  if (d.wide === 25 && !d.lock) { k.setLineDash([8, 5]); line(k, [RX(-25), 28], [RX(-25), 381]); line(k, [RX(25), 28], [RX(25), 381]); k.setLineDash([]); }
+  if (d.wide < 60 && !d.lock) { k.setLineDash([12, 3.5]); for (const a of [-d.wide, d.wide]) { const x = RX(clamp(a + (d.bug ? d.x : 0), -60, 60)); line(k, [x, 28], [x, 381]); } k.setLineDash([]); }      // round the bugged man (page 369)
   line(k, [RX(d.sweep) - 7, 372.5], [RX(d.sweep) + 7, 372.5]); line(k, [RX(d.sweep), 372.5], [RX(d.sweep), 383]);
-  k.fillRect(61, 208, 7, 14); line(k, [68, 215], [76, 215]); line(k, [76, 209], [76, 221]); words(k, '0', 84, 215, SM);
-  const mx = RX(d.mx), my = RY(d.mr); k.lineWidth = 1.7; line(k, [mx - 12, my - 13], [mx - 12, my + 13]); line(k, [mx + 12, my - 13], [mx + 12, my + 13]); words(k, '34', mx + 16, my - 15, { ...SM, align: 'left' }); words(k, '19', mx + 16, my + 16, { ...SM, align: 'left' });
+  const cy = 205 - d.el * 2.97; k.fillRect(61, cy - 7, 7, 14); line(k, [68, cy], [76, cy]); line(k, [76, cy - 6], [76, cy + 6]); words(k, d.el, 84, cy, { ...SM, align: 'left' });
+  const mx = RX(d.mx), my = RY(d.mr, d.scale); k.lineWidth = 1.7; line(k, [mx - 12, my - 13], [mx - 12, my + 13]); line(k, [mx + 12, my - 13], [mx + 12, my + 13]); words(k, d.hi, mx + 16, my - 15, { ...SM, align: 'left' }); words(k, d.lo, mx + 16, my + 16, { ...SM, align: 'left' });
   if (!d.seen) return;
-  const x = RX(d.x), y = RY(d.rng);
+  const x = RX(d.x), y = RY(d.rng, d.scale);
   if (d.bug) {
-    ink(k, YOU); k.lineWidth = 2.2; line(k, [x, 26], [x, 383]); ink(k, WHITE); k.lineWidth = 2.2; ring(k, 240, 204.5, d.lock && d.rng <= d.sure ? 177 : 47); spot(k, 240 + d.dotX * 3, 205, 3.6);      // it opens when he cannot get out of the way any more (page 370)
-    ink(k, GREEN); k.lineWidth = 1.8; const br = (r, s) => line(k, [x - 9, RY(r) + s * 4], [x - 9, RY(r)], [x + 9, RY(r)], [x + 9, RY(r) + s * 4]); br(d.far, 1); line(k, [x - 9, RY(d.sure)], [x + 9, RY(d.sure)]); br(d.near, -1);
-    ink(k, WHITE); [[d.rng.toFixed(1) + 'NM', 328], [d.tti, 342], ['+' + d.vr + ' KTS', 356], [d.asp, 370]].forEach(([s, v]) => say(k, s, 410, v, { align: 'right' }));
+    ink(k, YOU); k.lineWidth = 2.2; line(k, [x, 26], [x, 383]); ink(k, WHITE); if (d.ring) { k.lineWidth = 2.2; ring(k, 240, 204.5, d.ring); spot(k, 240 + d.dotX * 3, 205, 3.6); }
+    ink(k, GREEN); k.lineWidth = 1.8; const on = r => r < d.scale, Z = r => RY(r, d.scale), br = (r, s) => line(k, [x - 9, Z(r) + s * 4], [x - 9, Z(r)], [x + 9, Z(r)], [x + 9, Z(r) + s * 4]); if (d.far && on(d.far)) br(d.far, 1); if (d.sure) { if (on(d.sure)) { const v = Z(d.sure); line(k, [x - 9, v], [x + 9, v]); line(k, [x - 9, v - 3], [x - 9, v + 3]); line(k, [x + 9, v - 3], [x + 9, v + 3]); } br(d.near, -1); }
+    ink(k, WHITE); [[d.rng.toFixed(1) + 'NM', 328], [d.tti, 342], [(d.vr < 0 ? '' : '+') + d.vr + ' KTS', 356], [d.asp, 370]].forEach(([s, v]) => say(k, s, 410, v, { align: 'right' })); if (d.off2) say(k, `${d.off2[0]} ${d.off2[1]}\u00b0`, 82, 341, { align: 'left' });
   }
   ink(k, YOU); k.lineWidth = 2.4;
-  if (d.bug) { ring(k, x, y, 9); path(k, [[x - 6, y + 4.5], [x + 6, y + 4.5], [x, y - 6]]); if (d.lock) k.fill(); else k.stroke(); line(k, [x, y - 6], [x, y - 17]); } else { k.fillRect(x - 4.5, y - 4.5, 9, 9); }
-  if (d.bug || d.mx === d.x) words(k, d.ft, x + 17, y + 1, { ...SM, align: 'left' }); else words(k, d.ft, x + 13, y + 8, SM);
+  /* he points where he flies, and so does the square he is before anybody marks him (pages 149, 150 and 367) */
+  k.save(); k.translate(x, y); k.rotate((d.way || 0) * RAD); if (d.bug) { ring(k, 0, 0, 9); path(k, [[-6, 4.5], [6, 4.5], [0, -6]]); k.stroke(); line(k, [0, -6], [0, -17]); } else k.fillRect(-4.5, -4.5, 9, 9); k.restore();
+  words(k, d.ft, x + 11, y + 9, { ...SM, align: 'left' });
 }
 /* the horizontal situation: a compass round the jet */
 function hsd(k, d) {
   const X = 240, Y = 282, at = (a, r) => [X + Math.sin(a * RAD) * r, Y - Math.cos(a * RAD) * r];
   k.save(); k.beginPath(); k.rect(0, 0, 480, SPLIT - 1); k.clip();              // a line to the next point ends where the page does
-  say(k, 'TRU', DX[4], 11); k.lineWidth = 1.8; tri(k, 470, DY[0] - 2, 1); say(k, '30', 474, 91, { align: 'right' }); tri(k, 470, DY[1] - 2, -1); upright(k, 'MAP', 470, 267); if (d.tcn) upright(k, 'TCN', 470, 344); upright(k, d.nav ? 'OPEN' : 'OFF', 11, 107);
+  say(k, 'TRU', DX[4], 11); k.lineWidth = 1.8; tri(k, 470, DY[0] - 2, 1); say(k, '30', 474, 91, { align: 'right' }); tri(k, 470, DY[1] - 2, -1); upright(k, 'MAP', 470, 267); if (d.tcn) upright(k, 'TCN', 470, 344); upright(k, d.rwr ? 'OPEN' : 'OFF', 11, 107);
   if (d.nav) { const n = { align: 'left' }; say(k, d.dist + ' NM', 47, 32.5, n); say(k, String(d.brg).padStart(3, '0') + '\u00b0', 47, 47, n); } else say(k, 'NM', 80, 33);
   k.lineWidth = 2; k.beginPath(); k.arc(X, Y, 232, (-90 - 55.5) * RAD, (-90 + 55.5) * RAD); k.stroke(); k.beginPath(); k.arc(X, Y, 153, 135.6 * RAD, 404.4 * RAD); k.stroke(); ring(k, X, Y, 76.5);
   for (let a = Math.ceil((d.hdg - 54) / 10) * 10; a <= d.hdg + 54; a += 10) { const b = a - d.hdg; line(k, at(b, 232), at(b, 241)); if (!(a % 30) && Math.abs(b) > 7) say(k, String(((a % 360) + 360) % 360), ...at(b, 255)); }
   k.strokeRect(X - 18.5, 13.5, 37, 22); say(k, String(Math.round(d.hdg) % 360).padStart(3, '0'), X, 24.5); line(k, [X, 50], [X, 69]);
   [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([s, a]) => { line(k, at(a - d.hdg, 69), at(a - d.hdg, 83)); say(k, s, ...at(a - d.hdg, 100)); });
   if (d.nav) { const b = d.brg - d.hdg, [x, y] = at(b, 76.5), r = b * RAD, t = (u, v) => [x + u * Math.cos(r) - v * Math.sin(r), y + u * Math.sin(r) + v * Math.cos(r)]; path(k, [t(-6, 0), t(6, 0), t(0, -9)]); k.stroke(); k.lineWidth = 1.2; line(k, [X, Y], at(b, 226)); k.lineWidth = 2; }
-  line(k, [X, Y - 9], [X, Y + 9]); line(k, [X - 9, Y - 1], [X + 9, Y - 1]); line(k, [X - 5, Y + 6], [X + 5, Y + 6]); k.restore();
+  line(k, [X, Y - 9], [X, Y + 9]); line(k, [X - 9, Y - 1], [X + 9, Y - 1]); line(k, [X - 5, Y + 6], [X + 5, Y + 6]);
+  /* who looks at you (384, 385): yellow, far out and plain; red, inside the middle ring and with arms. It goes no lower than y 388, and no farther to the side than its neighbors on page 384 */
+  for (const t of d.t) {
+    if (t.dark) continue; let [x, y] = at(t.az, t.red ? 145 : 219); x = clamp(x, X - 188, X + 188); y = Math.min(y, 388); ink(k, t.red ? '#f03038' : '#f9f950'); k.lineWidth = 2;
+    k.strokeRect(x - 17.5, y - 8.8, 35, 17.5); say(k, t.id, x, y); if (t.red) { line(k, [x - 17.5, y], [x - 27.5, y]); line(k, [x + 17.5, y], [x + 27.5, y]); line(k, [x, y - 8.8], [x, y - 18.5]); line(k, [x, y + 8.8], [x, y + 18.5]); }
+  }
+  /* and the missile (387): brackets, and a hat when it is above you, or one upside down under it */
+  for (const m of d.m) {
+    const [x, y] = at(m.az, 72); ink(k, '#f4343a'); k.lineWidth = 2;
+    for (const s of [-1, 1]) line(k, [x + s * 8.5, y - 10.5], [x + s * 14, y - 10.5], [x + s * 18.5, y - 6], [x + s * 18.5, y + 6], [x + s * 14, y + 10.5], [x + s * 8.5, y + 10.5]);
+    say(k, 'M', x, y); if (m.up) line(k, [x - 10.5, y - m.up * 14], [x, y - m.up * 25], [x + 10.5, y - m.up * 14]);
+  }
+  k.restore();
 }
 /* ---- lower halves ---- */
 const left4 = v => v < 25 ? '#f0281e' : v < 50 ? AMBER : GREEN;                // a tank under half is yellow, under a quarter red (page 85)
@@ -309,6 +336,7 @@ function page(k, d, side, green = '#28d04a') {
   ink(k, '#b9b9c6'); k.lineWidth = 2.2; line(k, [1, SPLIT], [479, SPLIT]);
 }
 const PICTURE = { l: own.leftPicture, c: own.centerPicture, r: own.rightPicture }, SAYS = { l: own.leftSays, c: own.centerSays, r: own.rightSays };
+const says = g => g.view === 'fight' && g.side === 'c' ? S => own.centerSays(S).replace(', asterisk', '') : SAYS[g.side];      // there its foot is under the edge of the photo
 export const mfcd = g => { const s = DISPLAYS[g.view][g.side], K = s.small ? 1.6 : 2.4, round = s.clip || four(s.q); let sheet = null; return record(g, { l: 'LEFT DISPLAY', c: 'CENTER DISPLAY', r: 'RIGHT DISPLAY' }[g.side], round.map(([x, y]) => [clamp(x, 0, W), clamp(y, 0, H)]), {
   data: PICTURE[g.side],
   draw(c, d, A) {
@@ -322,7 +350,7 @@ export const mfcd = g => { const s = DISPLAYS[g.view][g.side], K = s.small ? 1.6
     }
     c.restore();
   },
-  read: SAYS[g.side],
+  read: says(g),
 }, 0); };
 
 /* ============================================================
@@ -334,6 +362,7 @@ export const UFCPS = {
   front: { ink: '#cbe632', y: 12.7, h: 17.4, glass: [24, 62, 30], bar: 'rgba(58,118,62,.55)', l: [[[883.5, 172.5], [1053.5, 172.5], [885.5, 201.5], [1052.5, 201.5]], [[885, 226.7], [1051.3, 226.7], [887.5, 254.6], [1050.5, 254.6]], [[887.7, 278], [1048.7, 278], [890, 305.3], [1046.7, 305.3]], [[889.7, 327.3], [1045.7, 327.3], [891.7, 351.7], [1044, 351.7]]],
     dots: [[1153, 186.7, 0], [1208, 186.7, 0], [1147, 240, 0], [1201.3, 240, 1], [1142, 291, 0], [1194.5, 291, 0], [1136.7, 340, 0], [1187.5, 340, 0]], r: 5, burnt: [3] },
   pit: { ink: '#cde045', y: 12.3, h: 14.4, glass: [40, 44, 27], bar: 'rgba(64,84,40,.4)', small: 1, l: [[[928, 437.5], [1015.5, 437.5], [928, 455], [1015.5, 455]], [[928, 465], [1015, 465], [928, 483], [1015, 483]], [[928, 494], [1015, 494], [928, 510.5], [1015, 510.5]], [[928.5, 520.5], [1014, 520.5], [929, 537], [1013.5, 537]]], dots: [[1092.3, 472.7, 1]], r: 2.4, burnt: [] },
+  fight: { ink: '#d2e640', y: 14, h: 15.8, l: [[[820.3, 501], [945.3, 501], [820.8, 526], [945.3, 526]], [[821.5, 541.3], [946, 541.3], [821.8, 566.3], [946, 566.3]], [[822.5, 582.3], [945.6, 582.3], [823, 606], [945.5, 606]], [[824, 620], [945.3, 620], [824.4, 643.5], [945, 643.5]]], dots: [[1060.3, 552.3, 1]], r: 4, burnt: [] },
   hud: { ink: '#c8e02e', y: 10.4, h: 14.8, glass: [29, 30, 27], bar: 'rgba(44,47,41,.6)', l: [[[895, 990], [1107, 990], [896, 1029], [1105.5, 1029]], [[896.5, 1055], [1105, 1055], [898, 1093], [1103.5, 1093]]], dots: [[1231.2, 1007.7, 0], [1293.6, 1072, 1]], r: 6.2, burnt: [0, 1], dead: ['#58585a', '#454547', '#2c2c2d'], key: '#0d0d0c', clip: [[894, 988], [1108, 988], [1106, 1080], [894, 1080]] },
 };
 const NARROW = 20.4, FIRST = 14.5;
@@ -408,6 +437,7 @@ function caption(k, w, red, small) {
 export const STATS = {
   front: { o: [1325.6, 68.4], c: [52.9, .1], r: [-2.2, 27.4], k: 1, dark: [21, 21, 21], burnt: [0, 1, 2, 3] },
   pit: { o: [1165.7, 399], c: [28.4, 0], r: [-.8, 14.4], k: .55, dark: [22, 20, 23], burnt: [0, 1, 2, 3], small: 1 },
+  fight: { o: [1157, 441.3], c: [39.6, 0], r: [0, 20.3], k: .75, dark: [31, 32, 34], burnt: [] },
   hud: { o: [1407.5, 808.7], c: [60.4, .1], r: [.2, 31], k: 1.12, dark: [18, 20, 19], ghost: 'rgba(74,82,76,.17)', burnt: [0, 3, 13], first: [[1383, 801], [1399, 801], [1413, 813], [1416, 820], [1383, 820]] },
 };
 export const status = g => { const s = STATS[g.view], P = own.STATUS.flatMap((row, v) => row.map(([k, w], u) => ({ k, w, x: s.o[0] + s.c[0] * u + s.r[0] * v, y: s.o[1] + s.c[1] * u + s.r[1] * v, row: v }))).filter((p, i) => !(g.view === 'hud' && (i === 1 || i === 2))), all = own.STATUS.flat(), at = P.map(p => all.findIndex(([, w]) => w === p.w));
@@ -432,6 +462,7 @@ export const status = g => { const s = STATS[g.view], P = own.STATUS.flatMap((ro
 export const MASTERS = {
   front: { q: [[512.8, 77.5], [553, 77.5], [515.3, 122.5], [558.6, 122.5]] },
   pit: { q: [[720, 403], [743.2, 402.6], [721, 426.3], [744.2, 426.3]], glass: [40, 38, 40], around: [[704, 392], [764, 392], [704, 434], [764, 434]], back: [34, 33, 34], small: 1 },
+  fight: { q: [[525.5, 449.5], [563, 449.5], [526.5, 484.3], [563.4, 484.3]] },
   hud: { q: [[468.3, 807.5], [522.5, 807.5], [470, 865.8], [525, 865.8]], clip: [[469, 838.5], [497, 840.5], [505, 823], [523, 812], [526.5, 868], [469, 868]] },
 };
 export const master = g => { const s = MASTERS[g.view]; return record(g, 'MASTER WARNING', s.around || s.clip || s.q, {
@@ -514,6 +545,7 @@ export const oxyBlink = g => { const s = OXYS[g.view]; return record(g, 'OXY BLI
    ============================================================ */
 export const CLOCKS = {
   front: { glass: [44, 58, 42], l: [{ q: [[1652.5, 706.2], [1729, 706.2], [1652, 723.2], [1727, 723.2]], x: [1658.3, 1668.6, 1676.8, 1684.2, 1694.6, 1702.2, 1709.3, 1720.4], y: 715 }, { q: [[1647.2, 739.8], [1722.3, 739.8], [1646.5, 756.4], [1720, 756.4]], x: [1652.2, 1663, 1670.6, 1676.8, 1687, 1694.8, 1702.2, 1713.5], y: 748 }], w: 7.4, h: 12.2, thick: 1.6 },
+  fight: { clean: true, l: [{ q: [[1467, 955], [1531, 955], [1467, 971], [1531, 971]], x: [1472.4, 1481.4, 1487.6, 1493.6, 1504, 1508.6, 1515, 1523.6], y: 962.6 }, { q: [[1465, 984.5], [1529, 984.5], [1465, 1000], [1529, 1000]], x: [1470.4, 1478.8, 1485.2, 1491.6, 1502, 1506.2, 1512.4, 1521.4], y: 992 }], w: 6.2, h: 10.6, thick: 1.5 },
   pit: { clean: true, glass: [40, 41, 33], l: [{ q: [[1379.5, 767.5], [1423, 767.5], [1379.5, 777.5], [1423, 777.5]], x: [1383, 1388.7, 1393, 1397.3, 1403, 1407.3, 1411.6, 1417.3], y: 772.4 }, { q: [[1377, 788.5], [1421, 788.5], [1377, 798], [1421, 798]], x: [1380.6, 1386.3, 1390.6, 1395, 1400.6, 1405, 1409.2, 1415], y: 793.2 }], w: 4, h: 7, thick: 1 },
 };
 export const clock = g => { const s = CLOCKS[g.view]; return record(g, 'CLOCK', s.l.flatMap(l => l.q), {
@@ -546,38 +578,58 @@ export const radio = g => { const s = RADIOS[g.view]; return record(g, 'V/UHF WI
    Drawn where it stands in the photo `hud`; the other one is the same, smaller, round the same cross. The cross is where the nose points,
    and `HUD.deg` pixels are a degree. noseAt(view) gives the cross to whoever paints what is outside: the horizon lies at
    y = cross + pitch * deg, turned by the bank round the marker. Speed and height are instruments of their own, so a step can point at them.
+   In `fight` the posts of the glass stand closer together than the words at its sides do. In DCS they hide the ends of them there (page 233); here `tuck` brings
+   the words in, so many pixels of `hud` to the right, and `up`, so that they can be read. What hangs in the air, the lines, boxes and circles, stays where it is.
    It is light on the glass and not paint: it turns what is behind it green and leaves its blue, so the words are teal before the sky, green over
    grass and pure green over the dark frame (pages 101, 113 and 370). The page lays it on that way; INK is what it looks like by itself.
    ============================================================ */
 export const HUD = { x: 981, y: 322, deg: 29.2 };
 export const HUDS = {
   hud: { at: [981, 322], k: [1, 1], thick: 1.85, clip: [[700, 100], [773, 69], [1166, 69], [1262, 105], [1244, 330], [1236, 600], [1226, 706], [728, 706], [712, 600], [697, 330]] },
+  fight: { at: [872.3, 149.5], k: [.877, .877], thick: 2.05, tuck: { l: 34, r: -72, up: 13, fuel: -10, alt: -27 }, clip: [[657, 0], [665, 40], [674, 96], [677, 160], [680, 215], [684, 270], [691, 297], [688, 325], [691, 345], [692, 372], [1037, 372], [1040, 345], [1041, 300], [1044, 260], [1047, 190], [1048, 96], [1054, 40], [1059, 0]] },
   pit: { at: [959.5, 180], k: [.65, .69], thick: 2.35, clip: [[812, 30], [1106, 30], [1101, 95], [1105, 200], [1105, 226], [1087, 262], [1078, 343], [840, 343], [831, 262], [816, 226], [818, 95]] },
 };
 export const noseAt = view => { const s = HUDS[view]; return { x: s.at[0], y: s.at[1], degX: HUD.deg * s.k[0], degY: HUD.deg * s.k[1] }; };
+const TUCK = { l: 0, r: 0, up: 0, fuel: 0, alt: 0 };
 const INK = 'rgb(112,230,130)', T = { w: 8.2, h: 11, p: 11.7, slash: false };
 const HUDDED = { '.': '\u00b7', ',': '\u201a' };                              // its points sit higher, its commas hang at the next figure
 const lights = c => { const s = c.canvas && c.canvas.style; if (s && s.mixBlendMode !== 'hard-light') s.mixBlendMode = 'hard-light'; };
 const onGlass = (c, s, paint) => { lights(c); fit(c, 1.3); c.save(); path(c, s.clip); c.clip(); c.translate(...s.at); c.scale(...s.k); c.translate(-HUD.x, -HUD.y); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = bold > 1 ? 'rgb(118,248,146)' : INK; c.lineWidth = s.thick * bold; glow(c, 'rgba(78,112,92,.55)', 3); paint(c, (t, x, y, o) => { const w = c.lineWidth; words(c, String(t).replace(/[.,]/g, v => HUDDED[v]), x, y, { ...T, thick: s.thick, align: 'left', ...o }); c.lineWidth = w; }); c.restore(); };
+/* ---- the gun, pages 375 to 379: SS is the line down the glass, bent in a turn, with a bar across it at his range; LCOS a ring with twelve marks round the pipper, an arc that says
+   how far he is, 400 ft a mark, and a triangle that says how fast you close, 200 kt a mark; SSLC is both */
+function sight(k, g, P, D, thick) {
+  const seg = (...p) => line(k, ...p.map(q => P(...q)));
+  k.save(); k.lineWidth = Math.max(thick, .09 * D);
+  if (g.line && g.line.length > 1) { const [x, y] = g.line[0]; seg([x - .34, y - .45], [x - .2, y - .08], [x - .06, y + .05], ...g.line); }
+  if (g.px === undefined) return k.restore();
+  const { px, py } = g, at = (a, r) => { const t = a * RAD; return [px + Math.sin(t) * r, py + Math.cos(t) * r]; };
+  if (g.sight === 'LCOS') seg([0, 0], [px * .965, py + .15]);
+  if (g.sight !== 'LCOS') seg([px - .68, py], [px + .68, py]);
+  if (g.arc === undefined) return k.restore();
+  k.lineWidth = thick; ring(k, ...P(px, py), .155 * D); k.lineWidth = Math.max(thick, .07 * D);
+  for (let a = 0; a < 360; a += 30) seg(at(a, .84), at(a, a % 90 ? 1.19 : 1.29));
+  if (g.arc > 0) { k.save(); k.lineCap = 'butt'; k.lineWidth = .14 * D; k.beginPath(); k.arc(...P(px, py), .87 * D, -Math.PI / 2, (g.arc - 90) * RAD); k.stroke(); k.restore(); }
+  const [tx, ty] = at(g.tri, 1), t = g.tri * RAD, q = (u, v) => [tx + u * Math.cos(t) + v * Math.sin(t), ty - u * Math.sin(t) + v * Math.cos(t)]; k.lineWidth = thick * .9; path(k, [P(...q(0, -.1)), P(...q(-.19, .24)), P(...q(.19, .24))]); k.stroke(); k.restore();
+}
 export const hud = g => { const s = HUDS[g.view]; return record(g, 'HUD', s.clip, {
   data: own.hudPicture,
   draw(c, d, A) {
     if (g.face) A.face(g.face); if (!d.on) return;
     c.save(); if (d.dim) c.globalAlpha *= .5;
     onGlass(c, s, (k, t) => {
-      const X = HUD.x, Y = HUD.y, D = HUD.deg;
+      const X = HUD.x, Y = HUD.y, D = HUD.deg, U = s.tuck || TUCK, T0 = t, L = (v, x, y, o) => T0(v, x + U.l, y - U.up, o), R = (v, x, y, o) => T0(v, x + U.r, y - U.up, o);
       line(k, [X - 8, Y], [X + 8, Y]); line(k, [X, Y - 8], [X, Y + 8]);
-      /* heading, 5.85 pixels to a degree */
-      k.save(); k.beginPath(); k.rect(X - 98, 208, 76, 60); k.rect(X + 22, 208, 76, 60); k.rect(X - 22, 238, 44, 30); k.clip();      // the box hides what goes by behind it
+      /* heading, 5.85 pixels to a degree. In ACM, DGFT, it goes, and so do the lines for up and down (pages 157 to 161, 375 to 379) */
+      if (!d.dgft) { k.save(); k.beginPath(); k.rect(X - 98, 208, 76, 60); k.rect(X + 22, 208, 76, 60); k.rect(X - 22, 238, 44, 30); k.clip();      // the box hides what goes by behind it
       for (let a = Math.ceil((d.hdg - 17) / 5) * 5; a <= d.hdg + 17; a += 5) { const x = X + (a - d.hdg) * 5.85, ten = !(a % 10); line(k, [x, ten ? 239.5 : 241.5], [x, ten ? 248 : 247]); if (ten) t(String(((a % 360) + 360) % 360 / 10).padStart(2, '0'), x, 227, { align: 'center' }); }
-      k.restore(); k.strokeRect(X - 21, 215, 42, 22); t(String(Math.round(d.hdg) % 360).padStart(3, '0'), X, 226, { align: 'center' }); line(k, [X, 249], [X, 264]);
+      k.restore(); k.strokeRect(X - 21, 215, 42, 22); t(String(Math.round(d.hdg) % 360).padStart(3, '0'), X, 226, { align: 'center' }); line(k, [X, 249], [X, 264]); }
       /* the lines for up and down. Those under the horizon are broken, and all point to it */
-      if (d.ok) {
+      if (d.ok && !d.dgft) {
         k.save(); k.translate(X, Y + d.path * -D); k.rotate(-d.bank * RAD); k.translate(-X, -(Y + d.path * -D));
         for (let a = Math.ceil((d.pitch - 14) / 5) * 5; a <= d.pitch + 9; a += 5) {
           const y = Y + (d.pitch - a) * D, up = Math.sign(a); if (y > 700 || y < 74) continue;
           if (!a) { line(k, [X - 156, y], [X - 28, y]); line(k, [X + 23, y], [X + 148, y]); continue; }
-          if (a < 0) k.setLineDash([6.5, 4.5]); line(k, [X - 28, y], [X - 63, y]); line(k, [X + 28, y], [X + 63, y]); k.setLineDash([]); line(k, [X - 63, y], [X - 63, y + up * 7]); line(k, [X + 63, y], [X + 63, y + up * 7]); t(Math.abs(a), X - 71, y + up * 5, { align: 'right' }); t(Math.abs(a), X + 71, y + up * 5);
+          if (a < 0) k.setLineDash([6.5, 4.5]); line(k, [X - 28, y], [X - 63, y]); const cut = U.r && y > 478 && y < 600; line(k, [X + 28, y], [X + (cut ? 43 : 63), y]); k.setLineDash([]); line(k, [X - 63, y], [X - 63, y + up * 7]); if (!cut) line(k, [X + 63, y], [X + 63, y + up * 7]); t(Math.abs(a), X - 71, y + up * 5, { align: 'right' }); if (!cut) t(Math.abs(a), X + 71, y + up * 5);      // where the words are drawn in to it, they would lie on one another
         }
         k.restore();
         /* where you are going */
@@ -591,32 +643,35 @@ export const hud = g => { const s = HUDS[g.view]; return record(g, 'HUD', s.clip
           k.save(); k.translate(X, 462.5); k.rotate(clamp(d.bank, -62, 62) * RAD * -1); path(k, [[-4.3, 121.5], [4.3, 121.5], [8.6, 128.5], [-8.6, 128.5]]); k.stroke(); k.restore();
         }
       }
-      t('\u03b1', 783, 241); t(d.aoa, 843, 241, { align: 'right' }); t('G', 783, 257); t(d.g, 843, 257, { align: 'right' }); t('+' + d.fuel, 1119, 257);
-      t('M ' + d.mach, 753, 487); t(d.arm, d.arm === 'SAFE' ? 790 : 775, 502); t(d.mode, 753, 518); if (d.sub) t(d.sub, 823, 518); t('GM ' + d.gm, 754, 565); if (d.soi) t('*', 789, 541);
-      if (d.td) { t(`RNG ${d.rng} NM`, 1116, 503); t(`+${d.vr} KTS`, 1116, 518); t(d.asp, 1116, 533); if (d.word) t(`${d.word} 00:${String(d.sec).padStart(2, '0')}`, 1116, 550); t(`A${d.wp} ${d.wpd}`, 1116, 566); t(d.time, 1116, 581); } else { const y = d.mode === 'NAV' ? 0 : 14; if (d.dt) t('\u0394T ' + d.dt, 1116, 534 + y); t(`A${d.wp} ${d.wpd}`, 1116, 550 + y); t(d.time, 1116, 565 + y); }
-      if (d.warn) words(k, 'WARN', X, 452, { w: 12, h: 19, p: 16, thick: s.thick * 1.25 }); if (d.shoot) words(k, 'SHOOT', X, 455, { w: 12.5, h: 20, p: 17, thick: s.thick * 1.25 });
+      t('\u03b1', 783, 241); t(d.aoa, 843, 241, { align: 'right' }); t('G', 783, 257); t(d.g, 843, 257, { align: 'right' }); t('+' + d.fuel, 1119 + U.fuel, 257);
+      L('M ' + d.mach, 753, 487); L(d.arm, d.arm === 'SAFE' ? 790 : 775, 502); L(d.mode, 753, 518); if (d.sub) L(d.sub, 823, 518); L('GM ' + d.gm, 754, 565); if (d.soi) L('*', 789, 541);
+      if (d.td) { R(`RNG ${d.rng} NM`, 1116, 503); R(`${d.vr} KTS`, 1116, 518); R(d.asp, 1116, 533); if (d.word) R(`${d.word} 00:${String(d.sec).padStart(2, '0')}`, 1116, 550); R(`A${d.wp} ${d.wpd}`, 1116, 566); R(d.time, 1116, 581); } else { const y = d.mode === 'NAV' ? 0 : 14; if (d.dt) R('\u0394T ' + d.dt, 1116, 534 + y); R(`A${d.wp} ${d.wpd}`, 1116, 550 + y); R(d.time, 1116, 565 + y); }
+      if (d.lch) words(k, 'MSL LCH', X, 455, { w: 12.5, h: 20, p: 16.7, thick: s.thick * 1.25 }); else if (d.warn) words(k, 'WARN', X, 452, { w: 12, h: 19, p: 16, thick: s.thick * 1.25 }); if (d.shoot && !d.lch) words(k, 'SHOOT', X, 455, { w: 12.5, h: 20, p: 17, thick: s.thick * 1.25 });
       const P = (x, y) => [X + x * D, Y - y * D];
       if (d.ring) { ring(k, ...P(0, d.ry), d.ring * D); spot(k, ...P(d.dx, d.dy), 3.4); }
       if (d.td) {
-        const [x, y] = P(d.tx, d.ty), r = 14, e = 5; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) line(k, [x + u * r, y + v * (r - e)], [x + u * r, y + v * r], [x + u * (r - e), y + v * r]); words(k, d.sec, x, y, { w: 7, h: 11.5, p: 9, thick: s.thick * .9, slash: false });
-        if (d.away) { const a = Math.atan2(y - Y, x - X); line(k, [X + Math.cos(a) * 20, Y + Math.sin(a) * 20], [X + Math.cos(a) * 62, Y + Math.sin(a) * 62]); line(k, [X + Math.cos(a - .16) * 52, Y + Math.sin(a - .16) * 52], [X + Math.cos(a) * 62, Y + Math.sin(a) * 62], [X + Math.cos(a + .16) * 52, Y + Math.sin(a + .16) * 52]); }
-        if (d.in === 1) line(k, [x - r - 9.5, y - 4], [x - r - 5, y], [x - r - 9.5, y + 4]); if (d.in === 2) line(k, [x - 4, y + r + 9.5], [x, y + r + 5], [x + 4, y + r + 9.5]);
+        const [x, y] = P(d.tx, d.ty), r = 14, e = 5; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) line(k, [x + u * r, y + v * (r - e)], [x + u * r, y + v * r], [x + u * (r - e), y + v * r]); if (!d.gunned) words(k, d.sec, x, y, { w: 7, h: 11.5, p: 9, thick: s.thick * .9, slash: false });
+        if (d.away !== null) { const a = -d.away * RAD, q = u => [x + Math.cos(a) * u, y + Math.sin(a) * u], tip = Math.min(3.7, (6.6 - Math.abs(d.tx)) / Math.max(.05, Math.abs(Math.cos(a)))) * D, [hx, hy] = q(tip), e = v => [hx - Math.cos(a + v) * 15, hy - Math.sin(a + v) * 15]; line(k, [x, y], [hx, hy]); line(k, e(.6), [hx, hy], e(-.6)); }
+        if (d.in === 1) line(k, [x - r - 9.5, y - 4], [x - r - 5, y], [x - r - 9.5, y + 4]); if (d.in === 2) line(k, [x - 4, y + r + 9.5], [x, y + r + 5], [x + 4, y + r + 9.5]); if (d.in === 3) line(k, [x - 4, y - r - 7], [x, y - r - 2.5], [x + 4, y - r - 7]); if (d.in === 4) line(k, [x + r + 9.5, y - 4], [x + r + 5, y], [x + r + 9.5, y + 4]);
       }
-      if (d.eye) { ring(k, ...P(d.ex, d.ey), 11.5); if (d.eye === 2) spot(k, ...P(d.ex, d.ey), 1.6); }
+      if (d.eye) ring(k, ...P(d.ex, d.ey), 11.4);
+      if (d.acm === 'vt') { k.setLineDash([6, 6]); for (const e of [-1, 1]) line(k, P(e * 5.16, 4.2), P(e * 4.94, -12.8)); k.setLineDash([]); }
+      if (d.acm === 'bs') ring(k, ...P(0, 1.53), 1.94 * D);
+      if (d.gun) sight(k, d.gun, P, D, s.thick * bold);
     });
     c.restore();
   },
   read: own.hudSays,
 }, 0); };
-const tapeRecord = (g, name, pts, data, read, paint) => { const s = HUDS[g.view], to = ([x, y]) => [s.at[0] + (x - HUD.x) * s.k[0], s.at[1] + (y - HUD.y) * s.k[1]]; return record(g, name, pts.map(to), { data, read, draw(c, d) { if (d.on) onGlass(c, s, (k, t) => paint(k, t, d)); } }, 0); };
+const tapeRecord = (g, name, pts, data, read, paint) => { const s = HUDS[g.view], to = ([x, y]) => [s.at[0] + (x - HUD.x) * s.k[0], s.at[1] + (y - HUD.y) * s.k[1]]; return record(g, name, pts.map(to), { data, read, draw(c, d) { if (d.on) onGlass(c, s, (k, t) => paint(k, t, d, s.tuck || TUCK)); } }, 0); };
 export const speedTape = g => tapeRecord(g, 'HUD, AIRSPEED', [[755, 292], [836, 446]], own.speedPicture, own.speedSays, (k, t, d) => {
   k.save(); k.beginPath(); k.rect(755, 297, 64, 60); k.rect(755, 381, 64, 63); k.clip();
   for (let a = Math.ceil((d.ias - 15.5) / 2) * 2; a <= d.ias + 14.5; a += 2) { const y = 369 + (d.ias - a) * 5, ten = !(a % 10); line(k, [815, y], [ten ? 804 : 808, y]); if (ten) t(a / 10, 797, y, { align: 'right' }); }
   k.restore(); k.strokeRect(764, 358, 52, 22); t(Math.round(d.ias), 807, 369, { align: 'right' }); t('C', 824, 364, { w: 7, h: 11.5 });
 });
-export const altTape = g => tapeRecord(g, 'HUD, ALTITUDE', [[1082, 292], [1212, 502]], own.altPicture, own.altSays, (k, t, d) => {
-  k.save(); k.beginPath(); k.rect(1124, 297, 90, 60); k.rect(1124, 381, 90, 63); k.clip();
+export const altTape = g => tapeRecord(g, 'HUD, ALTITUDE', [[1082 + ((HUDS[g.view].tuck || TUCK).r || 0), 292], [1212, 502]], own.altPicture, own.altSays, (k, t, d, U) => {
+  k.save(); k.translate(U.alt, 0); k.save(); k.beginPath(); k.rect(1124, 297, 90, 60); k.rect(1124, 381, 90, 63); k.clip();
   for (let a = Math.ceil((d.alt - 152) / 20) * 20; a <= d.alt + 142; a += 20) { const y = 369 + (d.alt - a) * .51, m = !(a % 100); line(k, [1127, y], [m ? 1137 : 1133, y]); if (m) t(a ? (a / 1000).toFixed(1).replace('.', ',') : '0', 1145, y); }
-  k.restore(); k.strokeRect(1126, 358, 79, 22); t(Math.abs(d.alt) < 1000 ? d.alt : own.feet(d.alt), 1197, 369, { align: 'right' }); t((d.vs < 0 ? '' : '+') + d.vs, 1117, 317, { align: 'right' });
-  if (d.ra) { t('RA', 1116, 487); t(d.ra, 1200, 487, { align: 'right' }); }
+  k.restore(); k.strokeRect(1126, 358, 79, 22); t(Math.abs(d.alt) < 1000 ? d.alt : own.feet(d.alt), 1197, 369, { align: 'right' }); t((d.vs < 0 ? '' : '+') + d.vs, 1117, 317, { align: 'right' }); k.restore();
+  if (d.ra) { t('RA', 1116 + U.r, 487 - U.up); t(d.ra, 1200 + U.r, 487 - U.up, { align: 'right' }); }
 });
