@@ -68,6 +68,7 @@ A step:
 - `call`: a row of `menus` with that `act`.
 - `wait`: code that gives words while the step has to wait, `""` when it can go on. `waitFor(s,'align','Aligning')` counts one of the timers down.
 - `first`: code that gives the id of a switch that has to be put right before this step can go on, or something false.
+- `still`: true if there is nothing to press while `wait` speaks. Without it a switch that is asked for by name in the title is pointed at all the same.
 - `look` things must all be in one picture. `keeps:["parkBrake"]` says it stays as it is from here.
 
 Rules the tests hold you to:

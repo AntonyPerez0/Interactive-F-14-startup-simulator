@@ -1234,9 +1234,11 @@ window.addEventListener('blur', () => { fly.keys.clear(); fly.fire = false; fly.
   shoot.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); shoot.setPointerCapture(e.pointerId); hold(true); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => shoot.addEventListener(t, () => hold(false)));
 }
+/* no longer behind him, or he looks elsewhere: nobody holds the stick, and it goes back to the middle */
+function handsOff() { fly.keys.clear(); fly.fire = false; fly.pad = null; fly.x = fly.y = 0; const T = sim.S.fight && sim.S.fight.stick; if (T) T.x = T.y = 0; }
 function flyFrame(dt) {
   const on = chasing();
-  if (on !== fly.up) { fly.up = on; $('#flystick').classList.toggle('gone', !on); $('#flyfire').classList.toggle('gone', !sim.S.fight?.trigger); if (!on) { fly.keys.clear(); fly.fire = false; fly.pad = null; } }
+  if (on !== fly.up) { fly.up = on; $('#flystick').classList.toggle('gone', !on); $('#flyfire').classList.toggle('gone', !sim.S.fight?.trigger); if (!on) handsOff(); }
   if (!on) return;
   const F = sim.S.fight, want = fly.pad || [...fly.keys].reduce((a, k) => [a[0] + ARROWS[k][0], a[1] + ARROWS[k][1]], [0, 0]), ease = fly.pad ? 1 : Math.min(1, dt * 7);
   $('#flyfire').classList.toggle('cue', !K.completed && K.target() === F.trigger);

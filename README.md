@@ -106,11 +106,18 @@ From Chuck's DCS A-10C guide, Parts 4-6, 10 and 11.
 | startup | WSO | Cold start, back seat | 22 |
 | takeoff | Pilot | Taxi and takeoff | 23 |
 | landing | Pilot | Landing · overhead | 24 |
-| combat | Pilot | AIM-120C · single target | 18 |
+| combat | Pilot | Gun · funnel, no radar | 11 |
+| combat | Pilot | Gun · director sight, radar lock | 16 |
+| combat | Pilot | AIM-9M · without radar | 10 |
+| combat | Pilot | AIM-9P · with a radar lock | 18 |
+| combat | Pilot | AIM-7M · lock to the hit | 16 |
+| combat | Pilot | AIM-120C · single target | 16 |
+| combat | Pilot | AIM-120C · two targets | 23 |
+| combat | Pilot | Defend · beat a radar missile | 9 |
 | combat | WSO | GBU-12 with the targeting pod | 32 |
 | shutdown | Pilot | Shutdown | 25 |
 
-From Chuck's DCS F-15E guide, Parts 4-6, 10 and 11.
+From Chuck's DCS F-15E guide, Parts 4-6 and 10-12.
 
 ### AV-8B Harrier II
 

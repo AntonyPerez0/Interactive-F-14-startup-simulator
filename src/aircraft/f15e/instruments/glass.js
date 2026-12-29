@@ -14,10 +14,11 @@
    fitted to the edges of the glass and to the words that were on it; where a photo shows
    only a part of a display they lie outside the picture.
    ============================================================ */
-import { CHAFF, FIRE, FLARES, MODES, PANEL, RANGE, ROUNDS, STRIP, WARN, engPicture, engSays, fireSays, fuelPicture, fuelSays, hudPicture, hudSays, mpdPicture, mpdSays, panelSays, stripSays, ufcLines, ufcSays, warnSays } from '../systems.js';
+import { FIRE, MODES, PANEL, ROUNDS, STRIP, WARN, engPicture, engSays, fireSays, fuelPicture, fuelSays, hudPicture, hudSays, mpdPicture, mpdSays, panelSays, stripSays, ufcLines, ufcSays, warnSays } from '../systems.js';
+import { AMBER, CAPGREEN, GREEN, HUDGREEN, ORANGE, PALE, RED, line, near, on360, path, ring, solid, words } from './ink.js';
+import { fightSymbols, radarPage, storesPage } from './aa.js';
 
 const RAD = Math.PI / 180, W = 1920, H = 1080;
-export const GREEN = '#17e02c', PALE = '#dedcc2', HUDGREEN = '#5cf7a0', AMBER = '#ffe04a', CAPGREEN = '#2fe08c', ORANGE = '#ff8a1c', RED = '#ff1c08';
 
 /* ---------------- laying a flat sheet into a photo ----------------
    in pieces, each with the lie of its own middle, because a canvas knows no perspective */
@@ -30,7 +31,6 @@ function homography([[x0, y0], [x1, y1], [x3, y3], [x2, y2] = [x1 + x3 - x0, y1 
     const m = [(a - X * g) / z / w, (d - Y * g) / z / w, (b - X * k) / z / h, (e - Y * k) / z / h]; return [...m, X - m[0] * x - m[2] * y, Y - m[1] * x - m[3] * y]; };
   return { at, lie, flat: Math.abs(g) + Math.abs(k) < 1e-6 };
 }
-const path = (c, pts) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); };
 function lay(c, q, w, h, paint, n = 4) {
   const m = homography(q, w, h);
   if (m.flat || n === 1) { c.save(); c.transform(...m.lie(w / 2, h / 2)); paint(c); c.restore(); return; }
@@ -55,21 +55,8 @@ function layPicture(c, q, w, h, paint) {
 const four = q => [q[0], q[1], q[3] || [q[1][0] + q[2][0] - q[0][0], q[1][1] + q[2][1] - q[0][1]], q[2]];      // round the edge
 const frame = (pts, by = 1) => { const X = pts.map(p => p[0]), Y = pts.map(p => p[1]), x = Math.max(0, Math.floor(Math.min(...X) - by)), y = Math.max(0, Math.floor(Math.min(...Y) - by));
   return { x, y, w: Math.min(W, Math.ceil(Math.max(...X) + by)) - x, h: Math.min(H, Math.ceil(Math.max(...Y) + by)) - y }; };
-const line = (c, ...p) => { c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); };
-const ring = (c, x, y, r, a = 0, b = 360) => { c.beginPath(); c.arc(x, y, r, a * RAD, b * RAD); c.stroke(); };
-const solid = (c, ...p) => { path(c, p); c.fill(); };
 const record = (g, name, edge, rest) => ({ id: g.id, view: g.view, kind: 'inst', name: g.name || name, deco: g.deco, art: g.art, ...frame(edge), ...rest });
-const on360 = v => ((v % 360) + 360) % 360, near = v => on360(v + 180) - 180;
 
-/* ---------------- letters made of strokes ----------------
-   on a grid 4 wide and 6 high, two figures to a point */
-const STROKES = {
-  A: '0602204246 0444', B: '00063645443303 3342413000', C: '4130100105163645', D: '00063645413000', E: '40000646 0333', F: '400006 0333', G: '41301001051636454323', H: '0006 4046 0343', I: '1030 2026 1636',
-  J: '4045361605', K: '0006 400346', L: '000646', M: '0600234046', N: '06004640', O: '103041453616050110', P: '06003041423303', Q: '103041453616050110 2446', R: '06003041423303 2346', S: '413010010213334445361605', T: '0040 2026',
-  U: '000516364540', V: '002640', W: '0006234640', X: '0046 4006', Y: '002340 2326', Z: '00400646',
-  0: '103041453616050110 0541', 1: '012026 1636', 2: '01103041420646', 3: '01103041423313 334445361605', 4: '36300444', 5: '400003334445361605', 6: '4130100105163645443303', 7: '004016', 8: '103041423313020110 1304051636454433', 9: '4313020110304145361605',
-  '-': '1333', '\u2014': '0343', '+': '0343 2125', '/': '0640', '.': '2526', ',': '2516', ':': '2122 2425', '\u00b0': '1020211110', '*': '2125 0244 0442', "'": '2021', '%': '0640 0010110100 3545463635', '\u03b1': '4125150402112145', '|': '2026', '(': '30212536', ')': '10212516',
-};
 /* the upfront control's letters: fourteen short bars with gaps between them, which is what gives DCS its 5 with a slanting
    foot and its B like a D. Traced from the photo `wufc`; B, 4, 9, H, J, K, Q and Y are on guide pages 449 and 798.
    a top, b c right, d bottom, e f left, g h middle, i l the post, j k m n the slanting ones. In units of the window, 440 by 31. */
@@ -88,23 +75,6 @@ function type(c, at, s, x) {
     for (const b of LETTER[t] || '') { const [p, q, u, v] = BAR[b], X = x + i * CELL; bar(X + p, q + 4.3, X + u, v + 4.3); }
     i++;
   }
-}
-/* x, y is the middle of the first letter, or of the word, or of the last one; w and h of a letter and p from one to the next.
-   `box` draws a box round the word, `on` fills one behind it */
-function words(c, s, x, y, { w = 5.8, h = 11, p = w * 1.41, ink = GREEN, align = 'center', thick = h * .14, box, on, wide, plain } = {}) {
-  s = String(s);
-  if (wide && p * s.length > wide) { const k = wide / (p * s.length); w *= k; p *= k; }
-  const x0 = align === 'left' ? x : align === 'right' ? x - p * (s.length - 1) : x - p * (s.length - 1) / 2;
-  if (on) { c.fillStyle = on; c.fillRect(x0 - p * .75, y - h * .8, p * (s.length + .5), h * 1.6); }
-  c.strokeStyle = ink; c.lineWidth = thick; c.lineCap = c.lineJoin = 'round';
-  c.beginPath();
-  let i = 0;
-  for (const ch of s) {
-    const X = x0 + i++ * p - w / 2, Y = y - h / 2;
-    for (const run of ((plain && ch === '0' ? STROKES.O : STROKES[ch]) || '').split(' ')) for (let k = 0; k < run.length; k += 2) c[k ? 'lineTo' : 'moveTo'](X + run[k] * w / 4, Y + run[k + 1] * h / 6);
-  }
-  c.stroke();
-  if (box) c.strokeRect(x0 - p * .75, y - h * .8, p * (s.length + .5), h * 1.6);
 }
 /* words printed or lit in a plain sans, x and y their middle. `gap` is room between the letters */
 const SANS = 'Arial, Helvetica, "Liberation Sans", sans-serif';
@@ -135,19 +105,19 @@ const down = (c, s, x, y, o = {}) => { const l = s.split('|'); l.forEach((t, i) 
    ============================================================ */
 const COL = [93, 167, 241, 316, 389], ROW = [88, 161, 235, 308, 382];
 export const MPD = {
-  L: { front: [[199, 178], [602, 178], [229, 576.5], [619.5, 576]], ufc: [[617, 416], [1026, 427], [613, 818], [1017, 833]], gear: [[1445.7, -711.1], [2050.7, -620.8], [1358.8, -16], [1930.7, 143.3]] },
-  R: { front: [[1284, 179], [1685, 179], [1271, 574], [1655, 573.5]], ufc: [[1755.9, 449.6], [2211.4, 457.2], [1726, 871.4], [2171.5, 889.7]] },
-  C: { front: [[784, 669.5], [1107, 669], [789, 967], [1101, 967]], ufc: [[1180.5, 945.5], [1541, 962], [1172.6, 1251.3], [1505, 1279.9]] },
+  L: { front: [[199, 178], [602, 178], [229, 576.5], [619.5, 576]], fight: [[519.3, 580.1], [756.4, 581.7], [518.6, 816], [755.8, 817.9]], ufc: [[617, 416], [1026, 427], [613, 818], [1017, 833]], gear: [[1445.7, -711.1], [2050.7, -620.8], [1358.8, -16], [1930.7, 143.3]] },
+  R: { fight: [[1150.6, 583.4], [1387.6, 585.6], [1152.1, 820.1], [1389.3, 822.2]], front: [[1284, 179], [1685, 179], [1271, 574], [1655, 573.5]], ufc: [[1755.9, 449.6], [2211.4, 457.2], [1726, 871.4], [2171.5, 889.7]] },
+  C: { fight: [[852.8, 877.2], [1051.6, 878.5], [851.8, 1075.7], [1051, 1077.3]], front: [[784, 669.5], [1107, 669], [789, 967], [1101, 967]], ufc: [[1180.5, 945.5], [1541, 962], [1172.6, 1251.3], [1505, 1279.9]] },
   OL: { wfront: [[246, 489], [539, 487], [262, 775], [547, 773]] },
   IL: { wfront: [[633.5, 424], [979.5, 422], [643, 763], [984, 760]] },
   IR: { wfront: [[1080.5, 421], [1422.5, 417], [1082, 758], [1416, 751]], wufc: [[-386.1, -385.7], [292.3, -420.4], [-166.7, 266.5], [388, 160.3]] },
   OR: { wfront: [[1511, 476], [1791, 473], [1503, 757], [1781, 752]], wufc: [[448, -316], [846.5, -352], [514.1, 146.5], [875.2, 73.2]] },
 };
-/* the upfront control and its big knob stand in front of this one */
-const SEEN = { R: { ufc: [[1822, 450], [1795, 456], [1778, 466], [1770, 480], [1770, 490], [1778, 510], [1776, 545], [1773, 558], [1773, 577], [1767, 590], [1756, 600], [1747, 604], [1700, 640], [1700, 900], [1920, 900], [1920, 440]] } };
+/* the upfront control and its big knob stand in front of this one, or its own frame */
+const SEEN = { R: { fight: [[1153.5, 560], [1400, 560], [1400, 830], [1153.5, 830]], ufc: [[1822, 450], [1795, 456], [1778, 466], [1770, 480], [1770, 490], [1778, 510], [1776, 545], [1773, 558], [1773, 577], [1767, 590], [1756, 600], [1747, 604], [1700, 640], [1700, 900], [1920, 900], [1920, 440]] } };
 const small = D => ['C', 'OL', 'OR'].includes(D);
 /* the glass as it is with nothing on it, a little sky in the upper part */
-const DARK = { front: ['rgb(15,18,20)', 'rgb(8,10,9)'], ufc: ['rgb(27,28,27)', 'rgb(11,13,11)'], gear: ['rgb(20,21,22)', 'rgb(18,19,20)'], wfront: ['rgb(16,17,18)', 'rgb(9,9,9)'], wufc: ['rgb(9,10,10)', 'rgb(7,8,8)'] };
+const DARK = { fight: ['rgb(17,19,19)', 'rgb(10,11,11)'], front: ['rgb(15,18,20)', 'rgb(8,10,9)'], ufc: ['rgb(27,28,27)', 'rgb(11,13,11)'], gear: ['rgb(20,21,22)', 'rgb(18,19,20)'], wfront: ['rgb(16,17,18)', 'rgb(9,9,9)'], wufc: ['rgb(9,10,10)', 'rgb(7,8,8)'] };
 
 /* what every page is written with: the ink of that display, and the words at its buttons */
 function pen(c, D, ink) {
@@ -308,11 +278,8 @@ const PAGES = {
   },
   aacmbt(c, d, D) {
     const P = pen(c, D);
-    stores(P, STATIONS(d)); P.left(1, `HIGH|${ROUNDS}P`); P.left(2, 'SAUT|UNK'); P.left(3, 'RAUT|UNK'); P.left(4, '1/1'); P.left(5, d.rdy ? 'MODS' : 'SEL|BIT'); P.right(1, 'TM|PWR'); P.right(4, 'A/G'); P.right(5, 'MENU');
-    P.w('A/G CMBT', 392, 108); P.w('A/A CMBT', 392, 128, { box: d.aa });
-    for (const m of [1, -1]) { const x = v => 240 + m * v; line(c, [x(-44), 62], [x(-196), 226], [x(-180), 300], [x(-66), 294]); }                   // the jet, seen as a plan
-    /* the first missile goes from the left. RDY is over the one that is next */
-    [['120V', 122], ['9M', 178], ['9M', 296], ['120V', 352]].forEach(([s, x], i) => { const m = s === '120V', k = i ? 1 : 0, gone = m && d.left < 2 - k, next = m && d.sel && k === 2 - d.left; if (gone) return; const go = d.rdy && next; P.w(go ? 'RDY' : 'STBY', x, 184, { box: go }); P.w(s, x, 204, { box: next }); });
+    if (d.cft) for (const [x, y] of [[85, 40], [381, 40]]) { P.w('FUEL', x, y - 18); P.w('1', x + (x < 200 ? -10 : 14), y); } else stores(P, STATIONS(d));
+    storesPage(c, d, P);
   },
   agcmbt(c, d, D) {
     const P = pen(c, D);
@@ -322,28 +289,7 @@ const PAGES = {
     d.opts.forEach((s, i) => P.w(s, COL[i], 464));
   },
   /* the air-to-air radar: he is higher up the page the further off he is, and to the side on which he is */
-  aardr(c, d, D) {
-    const P = pen(c, D), X = v => 244 + v * 191, Y = v => 427 - v / d.range * 377, L = 52, T = 50, R = 435, B = 427;
-    P.w(d.hdg, 44, 19); P.w('CHAN A1', 128, 16); P.w('E-1', COL[2], 20); P.w('E-2', COL[3], 20); P.w('E-3', COL[4], 20); P.w(d.range, 455, 35);
-    P.ld(1, 'C|O|R'); lines(c, ['EL', '6'], 18, 162, P.o); lines(c, ['FS', '1'], 20, 234, P.o); lines(c, ['GM', 'ME', 'TD', 'R'], 20, 291, P.o); lines(c, ['S', 'L'], 17, 380, P.o); down(c, 'R|C|D', 469, 312, P.o); P.w('M', 469, 382);
-    if (d.st !== 'on') down(c, [...{ stby: 'STBY', off: 'OFF' }[d.st]].join('|'), 451, 368, P.o);
-    c.strokeRect(L, T, R - L, B - T);
-    for (const i of [1, 2, 3]) { const x = L + (R - L) * i / 4, y = T + (B - T) * i / 4; if (i === 2) { line(c, [x, T], [x, 186]); line(c, [x, 292], [x, B]); line(c, [L - 6, y], [188, y]); line(c, [300, y], [R + 8, y]); } else { line(c, [x, T], [x, B]); line(c, [L - 6, y], [R + 8, y]); } }
-    for (const i of [1, 2, 4, 5]) { line(c, [148 + 32 * i, B], [148 + 32 * i, B - 8]); line(c, [L, 144 + 32 * i], [L - 7, 144 + 32 * i]); }
-    ring(c, L, 152, 5); ring(c, L, 252, 5); ring(c, L, B, 5); ring(c, R, B, 5); line(c, [L + 8, 232], [L, 238], [L + 8, 244]);
-    const s = X((d.sweep < 12 ? d.sweep : 23 - d.sweep) / 11 * 1.8 - .9); line(c, [s - 5, B - 11], [s, B - 2], [s + 5, B - 11]);                 // where the antenna looks
-    c.save(); c.translate(244, 238); c.rotate(-d.bank * RAD); c.translate(0, d.pitch * 1.6); line(c, [-110, 9], [-110, 0], [-24, 0]); line(c, [24, 0], [110, 0], [110, 9]); c.restore();         // the horizon
-    P.w(d.lock ? 'HI' : '3 HI', 66, 412, { align: 'left' }); P.w(`G ${String(d.tas).padStart(3)} ${d.bull}`, 65, 443, { align: 'left', wide: 130 }); P.w('T ' + String(d.tas).padStart(3), 416, 443, { align: 'right' });
-    P.w('HI', 98, 460, { box: 1 }); P.w('RGH', 170, 460); P.w('VCTR', 243, 460); P.w('ENTER', 389, 460); if (d.cmd) for (const x of [134, 206, 280, 352]) line(c, [x, 453], [x, 467]);
-    if (d.acq) { const [a, r] = d.acq, x = X(a), y = Y(r * d.range); line(c, [x - 6, y - 9], [x - 6, y + 9]); line(c, [x + 6, y - 9], [x + 6, y + 9]); P.w('16', x + 24, y - 7); P.w(d.acqAlt, x + 24, y + 7); }
-    if (!d.seen) return;
-    const x = X(d.az), y = Y(d.rng);
-    if (!d.lock) { solid(c, [x - 5, y - 5], [x + 5, y - 5], [x, y + 5]); if (!d.acq) { line(c, [x - 9, y - 10], [x - 9, y + 10]); line(c, [x + 9, y - 10], [x + 9, y + 10]); P.w('24', x + 26, y - 5); } return; }
-    P.w(Math.round(d.rng), 49, 35); P.w(`510 H ${d.brg}`, 74, 35, { align: 'left' });
-    five(c, x, y, 9); line(c, [x, y + 5], [x + 3, y + 26]);                                                                                    // where he is and where he is going
-    c.setLineDash([12, 8]); ring(c, 244, 238, 78); c.setLineDash([]); const [a, b] = d.dot; c.beginPath(); c.arc(244 + a * 78, 238 - b * 78, 3.4, 0, 7); c.fill(); line(c, [244 + a * 78 - 8, 238 - b * 78], [244 + a * 78 + 8, 238 - b * 78]); line(c, [244 + a * 78, 230 - b * 78], [244 + a * 78, 246 - b * 78]);
-    zone(c, R - 7, Y, 1); P.w(d.vc + '>', R - 12, y, { align: 'right' }); P.w(d.alt, L + 26, 238); P.w(d.time.replace(' SEC', ''), 278, 443); if (d.shoot) star(c, 244, B + 1, 8);
-  },
+  aardr(c, d, D) { radarPage(c, d, pen(c, D)); },
   tews(c, d, D) {
     const P = pen(c, D), cx = 238, cy = 239, dim = 'rgba(20,150,40,.9)';
     solid(c, [221, 12], [255, 12], [238, 30]); solid(c, [221, 466], [255, 466], [238, 448]); solid(c, [11, 222], [11, 256], [29, 239]); solid(c, [465, 222], [465, 256], [447, 239]);
@@ -352,9 +298,10 @@ const PAGES = {
     for (const [a, b] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) line(c, [cx + a * 8, cy + b * 8], [cx + a * 15, cy + b * 15]);
     if (d.brg >= 0) arrow(c, cx, cy, 206, d.brg - d.hdg);
     if (d.ics) { P.w('B3   ' + d.ics, 33, 46, { align: 'left' }); P.w('B1.5 ' + d.ics, 33, 61, { align: 'left' }); }
-    if (d.cmd) { P.w('CHF ' + CHAFF, 451, 49, { align: 'right' }); P.w('FLR  ' + FLARES, 451, 63, { align: 'right' }); }
+    if (d.cmd) { P.w('CHF ' + d.ch, 451, 49, { align: 'right' }); P.w('FLR  ' + d.fl, 451, 63, { align: 'right' }); }
     P.ld(1, 'D|C|L'); P.right(1, 'CMD|PFM', { align: 'right' }); down(c, 'G|L|O|B|A|L', 466, 166, P.o); if (d.auto) P.ld(4, 'A|U|T|O'); P.rd(4, 'R|C|D'); P.right(5, 'M'); nav(P, d);
-    for (const t of d.list) { const a = t.brg * RAD, x = cx + Math.sin(a) * 92, y = cy - Math.cos(a) * 92; P.w(t.sym, x, y, BIG); line(c, [x - 13, y - 11], [x, y - 19], [x + 13, y - 11]); }
+    /* a roof over two letters: a radar in the air. It flashes while he guides a missile at you (page 765) */
+    for (const t of d.list) { if (t.off) continue; const a = t.brg * RAD, x = cx + Math.sin(a) * t.r, y = cy - Math.cos(a) * t.r; P.w(t.sym, x, y, { h: 13.5, w: 8.2, p: 11 }); line(c, [x - 13, y + 2], [x - 19, y + 2], [x, y - 18], [x + 19, y + 2], [x + 13, y + 2]); }
   },
   hsi(c, d, D) {
     const P = pen(c, D), cx = 235, cy = 239;
@@ -432,11 +379,6 @@ const PAGES = {
     if (!d.las || d.blink) line(c, [337, 370], [337, 380], [343, 380]);                                                                                 // L, for the laser
   },
 };
-const star = (c, x, y, r) => { for (const a of [0, 60]) { c.save(); c.translate(x, y); c.rotate(a * RAD); path(c, [[0, -r], [r * .87, r / 2], [-r * .87, r / 2]]); c.stroke(); c.restore(); } };
-/* a locked target: five points. The one with six says shoot */
-const five = (c, x, y, r) => { path(c, Array.from({ length: 10 }, (_, i) => { const a = i * 36 * RAD, q = i % 2 ? r * .42 : r; return [x + Math.sin(a) * q, y - Math.cos(a) * q]; })); c.stroke(); };
-/* how far the missile goes, on a range scale: the furthest a triangle, the best a ring, and the bracket down to the nearest */
-function zone(c, x, Y, m) { const r = RANGE; if (Y(r.aero) > 40) { path(c, [[x, Y(r.aero) - 7], [x - 6, Y(r.aero) + 4], [x + 6, Y(r.aero) + 4]]); c.stroke(); } ring(c, x, Y(r.opt), 5); line(c, [x - 6 * m, Y(r.turn)], [x + 5 * m, Y(r.turn)], [x + 5 * m, Y(r.min)], [x - 6 * m, Y(r.min)]); }
 function compass(c, x, y, r, hdg, ink, long, high) {
   for (let a = 0; a < 360; a += 6) {
     const t = (a - hdg) * RAD, s = Math.sin(t), k = -Math.cos(t);
@@ -476,6 +418,7 @@ export function mpd(g) {
    are red; behind they are all red. `rows` gives the corners of each window, null for one that is not in the picture.
    ============================================================ */
 export const UFC = {
+  fight: [[[836.7, 471.7], [1094.6, 473.9], [837.2, 490.0], [1093.2, 490.7]], [[837.9, 505.8], [1092.0, 507.7], [837.7, 522.9], [1090.4, 524.2]], [[838.7, 538.3], [1088.9, 540.2], [839.3, 555.1], [1087.5, 555.8]], [[839.8, 570.8], [1085.9, 572.0], [839.6, 585.6], [1084.9, 586.7]], [[840.4, 601.8], [1083.1, 601.7], [840.4, 616.1], [1081.6, 616.3]], [[840.9, 631.3], [1080.7, 632.2], [841.2, 645.2], [1079.6, 646.1]]],
   ufc: [[[1228, 200.5], [1711, 210], [1226, 235.5], [1704.5, 243]], [[1225, 265.5], [1698.5, 276], [1222, 298], [1692, 308]], [[1221.5, 327], [1685.5, 339], [1220, 358.5], [1679.5, 369]], [[1218.5, 388], [1673, 400], [1216, 415.5], [1668, 428]], [[1215, 445.5], [1661.5, 456.5], [1213, 472], [1655.5, 484]], [[1211.5, 500], [1650.5, 514], [1210, 525.5], [1645.5, 540]]],
   front: [null, [[719, -19], [1157, -19], [720, 12.5], [1156, 12.5]], [[720.5, 45], [1155, 45], [722, 74.5], [1153, 74.5]], [[726, 106], [1151.5, 106], [728, 135], [1150, 134.5]], [[730, 165], [1147.5, 165], [733, 192], [1145, 192]], [[734, 221.5], [1144, 221], [737, 248.5], [1143, 248]]],
   wufc: [[[776.5, 267.5], [1128, 241.5], [779, 293], [1130, 266]], [[780, 321], [1132, 295], [781.5, 349], [1134, 321.5]], [[784, 374], [1136, 347], [786, 403], [1138.5, 373]], [[787, 427.5], [1139, 400], [791, 456], [1143, 425]], [[791.5, 482], [1144, 451], [794, 506], [1146, 477]], [[796, 534], [1148, 504], [799, 560], [1150, 530]]],
@@ -484,6 +427,7 @@ export const UFC = {
 /* Where the letters stood in the photo, for each window its corners top left, top right and bottom left: a little higher than its middle.
    In `front` they follow from the windows; of `wfront` the photo shows only two thirds, so there the right hand end is reckoned from the letters. */
 const TYPED = {
+  fight: [[[836.8, 471.9], [1092.9, 473.4], [836.7, 486.7]], [[837.7, 505.2], [1090.1, 506.8], [837.4, 519.3]], [[838.5, 537.5], [1087.1, 539.0], [838.1, 551.7]], [[839.3, 570.4], [1084.7, 571.8], [838.8, 583.2]], [[839.8, 601.1], [1082.0, 602.1], [839.7, 614.3]], [[840.5, 630.8], [1079.5, 631.7], [840.1, 643.7]]],
   ufc: [[[1228, 201], [1707.8, 209.1], [1225.7, 229.2]], [[1224.6, 264.5], [1695.2, 274.3], [1221.9, 291.1]], [[1221.2, 325.5], [1682.4, 336.7], [1218.4, 352.1]], [[1217.7, 387.1], [1670.8, 399.6], [1215, 411]], [[1214, 444.3], [1659.2, 457.1], [1211.9, 468.6]], [[1211, 499.1], [1648.3, 513], [1208.4, 522.7]]],
   front: UFC.front.map(q => q && [q[0], q[1], [q[2][0], q[0][1] + (q[2][1] - q[0][1]) * .945]]),
   wufc: [[[773.1, 269.1], [1129, 241.3], [775, 293.3]], [[777.7, 322.4], [1133.4, 293.7], [779.9, 346.4]], [[782.9, 375.2], [1137.7, 345.9], [785.1, 399.6]], [[787.7, 430.2], [1141.7, 400.1], [789.8, 454]], [[792.2, 483.6], [1146, 452.1], [794.2, 507.8]], [[796.2, 536.6], [1149.8, 504], [798.5, 560.5]]],
@@ -492,6 +436,7 @@ const TYPED = {
 /* the glass, and the letters as bright as each photo has them, or a little brighter */
 const SHEET = ['7,8,8', '19,10,8', '19,10,8', '27,6,5', '6,7,7', '6,7,7'];                       // in front. Those behind have a cut-out of their glass
 const TYPE = {
+  fight: ['150,152,153', '152,92,82', '154,92,82', '162,84,78', '150,152,153', '150,152,153'],
   ufc: ['136,138,139', '142,82,72', '144,82,72', '152,74,68', '136,138,139', '136,138,139'], front: ['122,123,125', '124,77,71', '126,79,73', '138,72,68', '122,123,125', '122,123,125'],
   wufc: ['133,118,120', '124,77,74', '124,79,75', '129,70,70', '127,117,119', '124,113,115'], wfront: ['140,121,123', '140,85,76', '140,85,77', '146,78,73', '138,121,122', '134,119,120'],
 };
@@ -520,23 +465,26 @@ export function ufc(g) {
 /* ============================================================
    THE HUD     hud({ id, view, name, corners, edge, face, art })
    Drawn in the pixels of the photo `hud`: 21.5 to a degree, the nose at 895, 414. `corners` lays the whole of that
-   picture, 1920 by 1080, into another photo.
+   picture, 1920 by 1080, into another photo. `up`: in `fight` the sky is live, and it counts from the gun cross (outside.js), which stands two
+   degrees above the nose (guide pages 696 and 739). So the horizon and what lies on it are measured from up there.
    ============================================================ */
 export const HUD = {
   hud: { edge: [[330, 256], [645, 170], [1145, 172], [1436, 256], [1370, 582], [1348, 584], [1331, 738], [1150, 838], [1112, 830], [1040, 800], [940, 758], [905, 752], [862, 757], [760, 790], [655, 846], [620, 838], [470, 760], [432, 584], [404, 582]] },
+  /* 20 pixels to a degree, the nose at 920.7, 157.6 */
+  fight: { up: 2, corners: [[88.1, -227.5], [1874.2, -227.5], [88.1, 777.2], [1874.2, 777.2]], edge: [[689, 61], [850, 18], [1097, 19], [1212, 50], [1252, 63], [1226, 238], [1216, 240], [1212, 283], [1202, 332], [1195, 352], [1183, 362], [1127, 386], [1060, 412], [848, 412], [793, 389], [737, 364], [723, 352], [715, 327], [710, 283], [707, 238], [698, 236]] },
   /* only what is low on the glass comes into this one, from the speed of sound to the bullseye */
   ufc: { corners: [[-362.9, -883.1], [2868.5, -883.1], [-362.9, 934.5], [2868.5, 934.5]], edge: [[952, 0], [954, 12], [985, 42], [1100, 66], [1330, 100], [1340, 72], [1375, 58], [1412, 72], [1422, 100], [1680, 104], [1800, 64], [1862, 20], [1866, 0]] },
 };
-function symbols(c, d, thick) {
+function symbols(c, d, thick, up = 0) {
   const T = { w: 6.4, h: 11, p: 8.8, ink: HUDGREEN, thick }, FAT = { ...T, w: 11, h: 17.5, p: 13, thick: thick * .95 };
   /* with the wheels down the boxes and the words stand lower, and the climb is added under the height */
-  const PX = 21.5, NX = 895, NY = 414, LOW = d.gear ? 64 : 0, r = { ...T, align: 'right' }, l = { ...T, align: 'left' }, w = (s, x, y, o = T) => words(c, s, x, y, o);
+  const PX = 21.5, NX = 895, NY = 414, NOSE = NY - up * PX, LOW = d.gear ? 64 : 0, r = { ...T, align: 'right' }, l = { ...T, align: 'left' }, w = (s, x, y, o = T) => words(c, s, x, y, o);
   c.strokeStyle = c.fillStyle = HUDGREEN; c.lineWidth = 1.4; c.lineCap = c.lineJoin = 'round';
   /* the ladder, about where the nose points. It leans with the horizon, and what is under it has broken bars */
   if (d.att) {
-    c.save(); c.beginPath(); c.rect(780, 270, 232, 480); c.clip(); c.translate(NX, NY); c.rotate(-d.bank * RAD); c.translate(0, d.pitch * PX);
+    c.save(); c.beginPath(); c.rect(780, 270, 232, 480); c.clip(); c.translate(NX, NOSE); c.rotate(-d.bank * RAD); c.translate(0, d.pitch * PX);
     for (let a = -30; a <= 45; a += 5) {
-      const y = -a * PX; const q = NY + (y + d.pitch * PX) * Math.cos(d.bank * RAD); if (q < 278 || q > 742) continue;
+      const y = -a * PX; const q = NOSE + (y + d.pitch * PX) * Math.cos(d.bank * RAD); if (q < 278 || q > 742) continue;
       if (!a) { line(c, [-87, y + 5], [-87, y], [-9, y]); line(c, [9, y], [87, y], [87, y + 5]); continue; }
       const s = Math.abs(a), up = a > 0 ? 7 : -7;
       c.setLineDash(a < 0 ? [4, 4] : []); line(c, [-48, y], [-10, y + (a > 0 ? 4 : 0)]); line(c, [10, y + (a > 0 ? 4 : 0)], [48, y]); c.setLineDash([]); line(c, [-48, y], [-48, y + up]); line(c, [48, y], [48, y + up]); if (q < 318 || q > 356) { w(s, -54, y, r); w(s, 54, y, l); c.lineWidth = 1.4; }                 // no figure over the heading scale
@@ -549,9 +497,9 @@ function symbols(c, d, thick) {
     c.restore();
     const e = near(d.brg - d.hdg); if (Math.abs(e) < 18) { const x = NX + e * 5.4; line(c, [x, 347], [x, 355]); line(c, [x - 2, 355], [x + 2, 355]); w(String(d.brg).padStart(3, '0'), x, 366); }
     /* where the jet goes, not where it points */
-    const fy = d.air ? Math.max(300, Math.min(735, NY + (d.pitch - d.fpa) * PX)) : NY - 19; { ring(c, NX, fy, 4); line(c, [NX - 9, fy], [NX - 4, fy]); line(c, [NX + 4, fy], [NX + 9, fy]); line(c, [NX, fy - 4], [NX, fy - 7]); }
+    const fy = d.air ? Math.max(300, Math.min(735, NOSE + (d.pitch - d.fpa) * PX)) : NY - 19; { ring(c, NX, fy, 4); line(c, [NX - 9, fy], [NX - 4, fy]); line(c, [NX + 4, fy], [NX + 9, fy]); line(c, [NX, fy - 4], [NX, fy - 7]); }
   } else { w('OFF', NX, 334); line(c, [799, 346], [990, 346]); line(c, [890, 357], [895, 350], [900, 357]); }
-  line(c, [883, 411], [887, 411], [891, 417], [895, 411], [899, 417], [903, 411], [907, 411]);                                                                 // the nose
+  if (!d.aa) line(c, [883, 411], [887, 411], [891, 417], [895, 411], [899, 417], [903, 411], [907, 411]);                                                     // the nose
   c.save(); c.translate(0, LOW);
   c.strokeRect(721, 400, 55, 23); w(d.ias, 767, 411.5, { ...FAT, align: 'right' }); w('\u03b1', 718, 432, { ...T, w: 19, h: 17 }); w(d.aoa, 772, 432, r);
   const th = Math.floor(d.alt / 1000), rest = d.alt % 1000; c.strokeRect(1018, 398.5, 56, 23); w(th ? String(rest).padStart(3, '0') : rest, 1068, 411, { ...r, w: 6.4, h: 12 }); if (th) w(th, 1040, 410.5, { ...FAT, align: 'right', p: 13, w: 10 });
@@ -564,11 +512,11 @@ function symbols(c, d, thick) {
   }
   c.save(); c.translate(0, LOW);
   /* left: what is armed, the speed of sound, g */
-  if (d.mode === 'aa') w(d.mrm && !d.msl ? 'MRM 0' : (d.mrm ? `A${d.msl}V` : 'S2M') + ' MS', 770, 543, r);
+  if (d.mode === 'aa' && !d.aa) w(d.msl, 713, 541, l);
   if (d.air) { w(d.mach, 770, 559, r); w(d.g + ' 9.0G', 770, 574, r); }
   /* right: where to */
-  const block = d.mode === 'aa' && d.rng !== undefined ? [d.up + '   H', 'R ' + d.rng.toFixed(1), d.time] : d.trel || d.timpct ? ['TGT', 'G ' + d.rng.toFixed(1), d.trel ? d.trel + ' TREL' : d.timpct + ' TIMPCT', 'AUTO SYSG'] : [d.ins ? d.ins.replace(' ', '  ') : d.air ? 'NAV   ' + d.str : '', `N  ${d.nm.toFixed(1)}`, d.air ? d.ttg + ' E' : ''];
-  block.forEach((s, i) => w(s, 1016, 543 + i * 15, l)); w(d.bull, 1016, 615, l);
+  const block = d.trel || d.timpct ? ['TGT', 'G ' + d.rng.toFixed(1), d.trel ? d.trel + ' TREL' : d.timpct + ' TIMPCT', 'AUTO SYSG'] : [d.ins ? d.ins.replace(' ', '  ') : d.air ? 'NAV   ' + d.str : '', `N  ${d.nm.toFixed(1)}`, d.air ? d.ttg + ' E' : ''];
+  if (!d.aa) { block.forEach((s, i) => w(s, 1016, 543 + i * 15, l)); w(d.bull, 1016, 615, l); }
   c.restore();
   if (d.mode !== 'aa') {                                                                                                      // the bank scale
     for (const a of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) { const s = Math.sin(a * RAD), k = Math.cos(a * RAD), n = a % 30 ? 8 : 13; line(c, [893 + s * 108, 497 + k * 108], [893 + s * (108 + n), 497 + k * (108 + n)]); }
@@ -576,14 +524,7 @@ function symbols(c, d, thick) {
   }
   if (d.mode === 'ag') { ring(c, NX, 508, 30); for (let a = 0; a < 360; a += 30) line(c, ...[30, a % 90 ? 34 : 37].map(q => [NX + Math.sin(a * RAD) * q, 508 - Math.cos(a * RAD) * q])); c.fillRect(NX - 1.5, 506.5, 3, 3);
     if (d.asl !== undefined) { const x = NX + Math.max(-7, Math.min(7, near(d.asl))) * PX; line(c, [x, 300], [x, 700]); path(c, [[x, 672], [x - 7, 681], [x, 690], [x + 7, 681]]); c.stroke(); if (d.cue !== null) { c.lineWidth = 2.4; line(c, [x - 13, 508 - d.cue * PX], [x + 13, 508 - d.cue * PX]); c.lineWidth = 1.4; } } }
-  if (d.mode === 'aa' && d.rng === undefined && d.arm && d.mrm && d.msl && d.att) for (let a = 1; a < 360; a += 22.5) ring(c, NX, 412, 129, a, a + 10);                              // no lock: what the missile itself would see, six degrees round the nose (guide page 742)
-  if (d.mode === 'aa' && d.rng !== undefined) {
-    const Q = 104, x = NX + Math.max(-8, Math.min(8, near(d.tgt[0]))) * PX, y = NY + 60, big = v => 640 - v / d.scale * 250;
-    c.strokeRect(x - 15, y - 15, 30, 30); if (d.shoot) star(c, x, y + 28, 8);
-    c.setLineDash([22, 12]); ring(c, NX, 480, Q); c.setLineDash([]); c.beginPath(); c.arc(NX + d.dot[0] * Q, 480 - d.dot[1] * Q, 3, 0, 7); c.fill(); line(c, [NX, 480 + Q], [NX, 480 + Q + 15]);                              // the line outside the circle: he comes towards you
-    line(c, [998, big(0)], [998, big(d.scale)]); w(d.scale, 998, big(d.scale) - 11); w(d.scale / 2, 1008, big(d.scale / 2) - 1, { ...l }); for (const v of [.25, .5, .75, 1]) line(c, [993, big(d.scale * v)], [1003, big(d.scale * v)]);
-    if (d.rng <= d.scale) { line(c, [988, big(d.rng) - 5], [996, big(d.rng)], [988, big(d.rng) + 5]); w(d.vc, 982, big(d.rng), r); } c.lineWidth = 1.4; if (d.scale < 80) zone(c, 998, v => v > d.scale ? -99 : big(v), -1);
-  }
+  if (d.aa) fightSymbols(c, d.aa, d.arm, T, d.nm, d.bull);
 }
 export function hud(g) {
   const s = { ...HUD[g.view], ...g };
@@ -595,7 +536,7 @@ export function hud(g) {
       if (d.on) { path(c, s.edge); c.clip(); const z = c.getTransform().a;
         /* a faint dark edge, and seen small a little more weight. DCS has neither, but there one sits closer to it, and the clouds move */
         c.globalAlpha = d.dim ? .55 : 1; c.shadowColor = z < 1.5 ? 'rgba(4,34,28,.95)' : 'rgba(4,38,30,.65)'; c.shadowBlur = z < 1.5 ? 3 : 2.2 * z;
-        if (s.corners) lay(c, s.corners, W, H, k => symbols(k, d, 1.6)); else symbols(c, d, z < 1.5 ? 1.95 : 1.6); }
+        if (s.corners) lay(c, s.corners, W, H, k => symbols(k, d, s.thick || 1.6, s.up)); else symbols(c, d, z < 1.5 ? 1.95 : 1.6); }
       c.restore();
     },
     read: hudSays,
@@ -608,9 +549,9 @@ export function hud(g) {
    stands was read off the photo `monitor`, laid flat; in `front` it stands a little further left and higher. The view
    `engpanel`, which shows only the lower end, has the photo's own scales and draws figures and pointers like these.
    ============================================================ */
-export const ENGMON = { monitor: [[437, 308.5], [749.5, 256], [478, 568], [777, 512]], front: [[1370, 780], [1556, 780], [1362, 936], [1548, 937]] };
+export const ENGMON = { monitor: [[437, 308.5], [749.5, 256], [478, 568], [777, 512]], front: [[1370, 780], [1556, 780], [1362, 936], [1548, 937]], fight: [[1217.1, 938.8], [1334, 939.8], [1215.8, 1044.1], [1335.2, 1045.8]] };
 /* figures, words, and by how much the writing is off */
-const ENGINK = { monitor: ['rgb(219,220,218)', 'rgb(202,203,200)', 0, 0], front: ['rgb(148,152,150)', 'rgb(116,121,119)', -2.2, -.9] };
+const ENGINK = { monitor: ['rgb(219,220,218)', 'rgb(202,203,200)', 0, 0], front: ['rgb(148,152,150)', 'rgb(116,121,119)', -2.2, -.9], fight: ['rgb(196,200,198)', 'rgb(158,163,161)', -2.2, -.9] };
 const SEG = { a: [0, 0, 1, 0], b: [1, 0, 1, 1], c: [1, 1, 1, 2], d: [0, 2, 1, 2], e: [0, 1, 0, 2], f: [0, 0, 0, 1], g: [0, 1, 1, 1] };
 const ON = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'fabc', 'abcdefg', 'abcdfg'];
 function digits(c, n, right, y) {                                         // `right` is the middle of the last bar on the right
@@ -698,24 +639,28 @@ export const cautionPanel = g => { const at = grid(g.corners || CAUTION[g.view],
 /* the warning lights at the upper right, and the pair under them */
 const RED5 = { front: [[1275, 52, 1314, 73], [1275, 76, 1314, 97], [1326, 52, 1368, 98], [1376, 52, 1418, 98], [1428, 52, 1469, 98], [1478, 52, 1518, 98]].map(b => box(...b)),
   hud: [null, null, [[1301, 1041.5], [1337, 1041.5], [1294, 1092], [1339, 1090]], [[1344, 1041], [1387, 1040], [1346, 1089], [1391, 1088]], [[1396, 1039], [1439, 1038.5], [1398, 1088], [1442, 1087]], [[1446, 1038], [1488.5, 1037], [1448, 1087], [1492, 1086]]],
-  ufc: [null, null, box(1804, 318, 1847, 363), box(1860, 319, 1904, 364), null, null] };
-const PAIR = { front: [box(1746, 349, 1784, 388), box(1791, 348, 1829, 388)] };
+  ufc: [null, null, box(1804, 318, 1847, 363), box(1860, 319, 1904, 364), null, null],
+  fight: [null, null, box(1174, 506.5, 1199, 532.5), box(1204.7, 506.5, 1230, 532.5), box(1236, 507, 1260.3, 532.5), box(1265.6, 507, 1289.2, 532.5)] };
+const PAIR = { fight: [[[1435.5, 684], [1456.8, 683.5], [1435.8, 705], [1457, 704.5]], [[1462.6, 683], [1483.7, 682.5], [1463, 704.5], [1484.5, 704]]], front: [box(1746, 349, 1784, 388), box(1791, 348, 1829, 388)] };
 export const warnLts = g => { const q = g.quads || RED5[g.view], pair = g.pair || PAIR[g.view] || [];
   return caps({ name: 'WARNING LIGHTS', says: warnSays, ...g, items: [...WARN.map(([k, w], i) => ({ k, w, kind: 'red', q: q[i] })), { k: 'laserArmed', w: 'LASER|ARMED', ink: '#ff5a1e', q: pair[0] }, { k: 'apLt', w: 'A/P', ink: CAPGREEN, q: pair[1] }].filter(i => i.q) }); };
+/* AI and SAM share the box to the left of those, in `fight` half hidden behind the upfront control: the words stand on the part that shows */
+export const threatLt = g => caps({ name: 'AI / SAM LIGHTS', none: 'dark', ...g, items: [['aiLt', 'AI', 507, 519], ['samLt', 'SAM', 521, 533]].map(([k, w, y, Y]) => ({ k, w, kind: 'red', q: [[1154.5, y], [1169.5, y], [1151.5, Y], [1169.5, Y]] })) });
 /* the fire lights by the test switch: gearbox, the two engines, and the skin round the burners */
 export const FIRELTS = {
+  fight: [[[412.2, 728.1], [443.1, 728], [411.3, 754.8], [441.7, 754.8]], [[384.7, 778.5], [414.4, 778.5], [385, 804.7], [414.2, 804.8]], [[436.9, 778.6], [466.8, 778.6], [436.7, 804.9], [466.1, 805]], [[390.5, 816.3], [422.7, 816.5], [390.4, 829.5], [422, 829.7]], [[441.1, 816.6], [473.5, 816.7], [439.8, 829.8], [472.9, 829.9]]],
   front: [[[44, 436], [95, 436], [47, 480], [97, 480]], [[7, 519], [56, 519], [12, 562], [60, 562]], [[93, 519], [142, 519], [97, 562], [145, 562]], [[23, 581], [76, 581], [25, 602.5], [77, 602.5]], [[106, 581], [159, 581], [106, 602.5], [160, 602.5]]],
   ufc: [[[446, 669], [495, 671], [447, 713], [496, 715]], [[403, 750], [451, 752], [404, 794], [451, 796]], [[489, 753], [532, 756], [490, 797], [532, 799]], [[407, 811], [459, 814], [406, 835], [459, 838]], [[489, 815], [542, 818], [488, 839], [541, 841]]],
 };
 export const fireLts = g => caps({ name: 'FIRE LIGHTS', says: fireSays, ...g, items: FIRE.map(([k], i) => ({ k, w: i < 3 ? 'FIRE|PUSH' : 'LR'[i - 3] + '|BURN THRU', kind: i < 3 ? 'fire' : 'red', q: (g.quads || FIRELTS[g.view])[i] })) });
 /* MASTER CAUTION and EMIS LMT, upper left */
-export const MASTER = { front: [[[510, 54], [569, 54], [512, 99], [569, 97.5]], [[399, 55], [457, 54.5], [400, 81], [459, 80.5]]], ufc: [[[935, 299], [999, 301], [936, 344], [998, 346]], [[824, 292], [883, 292.5], [824, 321], [882, 323]]], hud: [[[435, 1064.5], [499, 1062.5], [433, 1110], [498, 1108]], [[318, 1062.5], [379, 1060.5], [317, 1091], [378, 1089]]] };
+export const MASTER = { fight: [[[704.3, 505.3], [739.5, 505.7], [704.7, 530.8], [739, 530.8]], [[640.5, 503.8], [674.1, 503.7], [640.4, 519.4], [674.1, 519.7]]], front: [[[510, 54], [569, 54], [512, 99], [569, 97.5]], [[399, 55], [457, 54.5], [400, 81], [459, 80.5]]], ufc: [[[935, 299], [999, 301], [936, 344], [998, 346]], [[824, 292], [883, 292.5], [824, 321], [882, 323]]], hud: [[[435, 1064.5], [499, 1062.5], [433, 1110], [498, 1108]], [[318, 1062.5], [379, 1060.5], [317, 1091], [378, 1089]]] };
 export const masterCau = g => { const q = g.quads || MASTER[g.view]; return caps({ name: 'MASTER CAUTION LIGHT', none: 'dark', ...g, items: [{ k: 'masterCaution', w: 'MASTER|CAUTION', q: q[0], ink: '#ffbc2a' }, { k: 'emisLmt', w: 'EMIS LMT', q: q[1], ink: '#ffbc2a' }] }); };
 /* the four master mode buttons under the HUD's controls, and the box in the back that repeats them */
-export const MODELTS = { front: [box(826, 584, 864, 600), box(896, 584, 933, 600), box(962, 584, 998, 600), box(1028, 584, 1065, 600)], ufc: [[[1252, 864], [1289, 865.5], [1250, 881], [1287, 883]], [[1326, 868], [1363, 870], [1323, 886], [1362, 888]], [[1398, 871], [1434, 873], [1396, 889], [1433, 891]], [[1471, 875], [1507, 877], [1467, 893], [1505, 895]]], wfront: [box(640, 903.5, 667, 911.5), box(641, 916, 667, 923.5), box(641, 928.5, 667, 936), box(641.5, 941, 667, 948.5)] };
+export const MODELTS = { fight: [box(885, 829.6, 907.5, 841.6), box(926.6, 829.6, 949.2, 841.6), box(966.6, 829.6, 989.2, 841.6), box(1006.6, 829.6, 1028, 841.6)], front: [box(826, 584, 864, 600), box(896, 584, 933, 600), box(962, 584, 998, 600), box(1028, 584, 1065, 600)], ufc: [[[1252, 864], [1289, 865.5], [1250, 881], [1287, 883]], [[1326, 868], [1363, 870], [1323, 886], [1362, 888]], [[1398, 871], [1434, 873], [1396, 889], [1433, 891]], [[1471, 875], [1507, 877], [1467, 893], [1505, 895]]], wfront: [box(640, 903.5, 667, 911.5), box(641, 916, 667, 923.5), box(641, 928.5, 667, 936), box(641.5, 941, 667, 948.5)] };
 /* What is lit on them is small, warm, and a plain sans: letters so high, so far apart, so bright, and how far under the middle of the cap. A/A was
    lit in every photo. `face` is a cut-out of its dark cap, or in `front` the cap itself is one, that sinks: tools/parts/f15e/front.json */
-const MODEWORD = { front: [9, .9, 'rgb(255,238,206)', 'rgba(255,170,80,.55)', .6, 2.2], ufc: [9.4, .7, 'rgb(255,243,222)', 'rgba(255,190,110,.5)', 2.4, 2.4], wfront: [6.4, .75, 'rgb(168,126,98)', 'rgba(150,70,24,.55)', .2, .5] };
+const MODEWORD = { fight: [6.2, .45, 'rgb(255,240,214)', 'rgba(255,184,100,.55)', .2, .4], front: [9, .9, 'rgb(255,238,206)', 'rgba(255,170,80,.55)', .6, 2.2], ufc: [9.4, .7, 'rgb(255,243,222)', 'rgba(255,190,110,.5)', 2.4, 2.4], wfront: [6.4, .75, 'rgb(168,126,98)', 'rgba(150,70,24,.55)', .2, .5] };
 const modes = (g, name) => { const q = g.quads || MODELTS[g.view], [px, gap, ink, glow, dx, dy] = MODEWORD[g.view], base = caps({ name, none: 'dark', ...g, items: MODES.map(([k, w], i) => ({ k, w, q: q[i] })) });
   return { ...base, draw(c, d, A) {
     if (g.face) A.face(g.face);
@@ -802,6 +747,7 @@ export function lens(g) {
    `back` is the colour of the wheels, `ink` of the figures, `red` of the flag.
    ============================================================ */
 export const FUEL = {
+  fight: { back: [24, 26, 28], ink: 'rgb(206,210,208)', red: 'rgb(178,38,22)', total: [[1396.9, 985.7], [1427.3, 985.9], [1397.7, 996.8], [1428.2, 997.1]], left: [[1378.8, 1013.3], [1399.5, 1013.4], [1379.5, 1023.5], [1400.3, 1023.7]], right: [[1425, 1013.3], [1445.7, 1013.5], [1425.8, 1023.5], [1446.5, 1023.7]], flag: [[1379.8, 985.5], [1386.8, 985.6], [1380.9, 1001.7], [1387.9, 1001.8]] },
   monitor: { back: [40, 47, 49], ink: 'rgb(228,231,228)', total: [[922.8, 342], [996.6, 329.2], [924.4, 366], [998.2, 353.8]], left: [[883.2, 414.6], [933.3, 406.6], [884.8, 437.6], [935, 429.8]], right: [[996.3, 393.8], [1045.4, 386], [997.6, 416.4], [1047.2, 408.4]], flag: [[877, 345], [895, 342], [883, 386], [901, 382]] },
   front: { red: 'rgb(158,31,17)', back: [15, 17, 19], ink: 'rgb(158,162,160)', total: [[1651, 848], [1699, 848], [1651, 864.5], [1699, 864.5]], left: [[1619.5, 889], [1652, 889], [1619.5, 904], [1652, 904]], right: [[1692, 888.5], [1724.5, 888.5], [1692, 903.5], [1724.5, 903.5]], flag: box(1624, 848, 1635, 872) },
   right: { back: [22, 28, 31], ink: 'rgb(208,212,212)', total: [[111.6, 201.6], [170.4, 168.6], [119.4, 222], [178, 189.4]], left: [[98, 284], [134, 261], [104, 302], [141, 279.5]], right: [[181, 229.3], [218.5, 207.3], [187.5, 248.3], [224.8, 227]], flag: [[83, 219.5], [93.5, 213.2], [94.5, 251], [105, 244.7]] },          // the flag hangs over the L of LEFT, as on page 177

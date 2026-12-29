@@ -1,0 +1,4 @@
+{ "stick":        { "from": "g241-001.jpg", "crop": [200, 50, 680, 500], "lift": 1.3 },
+  "throttle":     { "from": "g242-000.jpg", "crop": [110, 270, 470, 540], "lift": 1.3 },
+  "throttle-end": { "from": "g242-002.jpg", "crop": [80, 60, 660, 560], "lift": 1.3 },
+  "lhc":          { "from": "g245-001.jpg", "crop": [540, 240, 900, 680], "lift": 1.4 } }
