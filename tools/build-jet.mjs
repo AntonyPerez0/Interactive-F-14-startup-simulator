@@ -221,6 +221,7 @@ function build(id) {
       if (s.fly && !look.length && !ids.length) say(`${w}: a flown step needs the dial it is flown by, in look`);
       if (s.wait) t += `,"wait":s => ${s.wait}`;
       if (s.first) t += `,"first":s => ${s.first}`;
+      if (s.still) t += ',"way":function(s){return this.wait(s)?" ":""}';                       // while it waits nothing is to be pressed, whatever its title says
       return t + '},';
     });
     const kind = setup.kind || 'cold';

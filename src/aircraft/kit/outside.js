@@ -12,10 +12,12 @@
    sky      null for a jet that paints its own outside: then only the others are drawn, over it
    fight    S => S.fight, or a function that says it in the words of kit/fight.js, for a jet that keeps its man elsewhere
    glass    what lies over the view: outlines and their colour. `fill` may be c => a gradient, and `mode` 'multiply' is for glass that is tinted
-   gun      { from:[x, y] ft right and up of the eye, vm, rate, colour } for the tracers
+   gun      { from:[x, y] ft right and up of the eye, vm, rate, colour } for the tracers. `near`: seconds after which a round is first drawn, .055 if left
+            out; smaller, and the stream is seen all the way from the muzzle. `pair`: they go two by two, so many degrees to each side. `smoke`: how thick
+            the smoke behind them is, 0 to 1. `flashes`: true, and rounds that hit him flash on him
    What it draws depends only on the state, so it can be looked at from any moment on.
    ============================================================ */
-import { azOf, elOf, off180, run, shotAt, bullet } from './fight.js';
+import { azOf, elOf, off180, run, shotAt, bullet, offBy, timeTo } from './fight.js';
 
 const RAD = Math.PI / 180, FT = 6076.12, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = v => Math.round(v * 100) / 100;
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -275,7 +277,9 @@ function foe(k, cam, d, f, haze) {
   const g = f.gone, r = f.rng * FT, b = f.brg * RAD, v0 = [r * Math.cos(b) * Math.cos(f.e), r * Math.sin(b) * Math.cos(f.e), r * Math.sin(f.e)], A = axes(f.hdg, f.pitch || 0, f.bank || 0), thick = clamp(1 - Math.exp(-f.rng / 9), 0, .75), m = model(f.type), fpx = cam.deg / RAD;
   if (g === null || g === undefined) {
     if (f.smoke && f.rng < 7) { const P = []; for (let i = 0; i < 14; i++) { const v = v0.map((n, j) => n - A[0][j] * (28 + i * 45)), w = where(cam, d, v); P.push({ x: w.x, y: w.y, w: (1.4 + i * .5) * fpx / w.r, a: .17 * (1 - i / 14), col: [58, 56, 54] }); } ribbon(k, P); }
-    solid(k, m, cam, { ...where(cam, d, v0), v: v0 }, A, { haze, thick, burn: f.burner ? 1 : 0 }); return;
+    solid(k, m, cam, { ...where(cam, d, v0), v: v0 }, A, { haze, thick, burn: f.burner ? 1 : 0 });
+    if (f.sparks) sparks(k, cam, d, v0, A, m.span, fpx);
+    return;
   }
   /* he keeps going, slower and slower, and falls; where he was hit there is smoke, and from there a black trail */
   const big = clamp(m.span / 37, .8, 2.4), slip = t => 520 * (1 - Math.exp(-t / 2.6)) - 520 / 2.6 * t * .25, fall = t => 11 * t * t / (1 + t * .09), way = t => v0.map((n, j) => n + A[0][j] * slip(t) - (j === 2 ? fall(t) : 0));
@@ -288,14 +292,30 @@ function foe(k, cam, d, f, haze) {
   for (let i = 0; i < 12 && g < 5; i++) { const a = noise(i + 21) * 6.28, q = R * (1 - Math.exp(-g * 1.6)) * (1.2 + noise(i + 31) * 2.6), x = c0.x + Math.cos(a) * q, y = c0.y + Math.sin(a) * q * .8 + g * g * 9 * fpx / c0.r; k.fillStyle = rgb(i % 3 ? [255, 176, 80] : [40, 38, 38], clamp(1.2 - g / 3.6, 0, 1)); k.fillRect(x, y, Math.max(1, .9 * fpx / c0.r), Math.max(1, .7 * fpx / c0.r)); }
   const v = way(g), w = where(cam, d, v); if (w.r > 200) { solid(k, m, cam, { ...w, v }, axes(f.hdg + g * 34, clamp((f.pitch || 0) - g * 9, -70, 30), (f.bank || 0) + g * 150), { haze, thick, dim: .55 }); for (let i = 0; i < 5; i++) puff(k, w.x + (noise(i + Math.floor(g * 24)) - .5) * 14 * fpx / w.r, w.y + (noise(i + 7 + Math.floor(g * 24)) - .5) * 9 * fpx / w.r, big * (7 + noise(i) * 9) * fpx / w.r, i % 2 ? [255, 200, 110] : [255, 128, 44], .85); }
 }
+/* rounds going off on him: a few short flashes, somewhere else on him twelve times a second */
+function sparks(k, cam, d, v0, A, span, fpx) {
+  const n = Math.floor(d.gun * 12);
+  for (let i = 0; i < 3; i++) {
+    const s = n * 5 + i * 31, a = (noise(s) - .5) * span * .8, b = (noise(s + 3) - .5) * 26, w = where(cam, d, v0.map((v, j) => v + A[1][j] * a + A[0][j] * b)), R = Math.max(5, (6 + noise(s + 7) * 7) * fpx / w.r);
+    puff(k, w.x, w.y - R * .3, R * .9, [150, 140, 134], .4, s);
+    glow(k, w.x, w.y, R * (i ? 1.6 : 2.6), i ? [255, 128, 40] : [255, 176, 70], 1);
+  }
+}
 /* tracers: in the frame of the jet, so k is not turned with the horizon here */
 function tracers(k, cam, d, gun) {
-  const { from = [0, -4], vm = 3380, colour = [255, 214, 128], gap = .045 } = gun || {}, f = cam.deg / RAD, first = Math.floor(d.gun / gap);
+  const { from = [0, -4], vm = 3380, colour = [255, 214, 128], gap = .045, near = .055, pair = 0, smoke = 0 } = gun || {}, f = cam.deg / RAD, first = Math.floor(d.gun / gap);
+  const spot = t => { const r = vm * t, b = bullet({ air: d.air, fight: d }, t, vm), n = 1 / Math.max(1, r); return [cam.x + b.x * cam.deg + from[0] * f * n, cam.y - b.y * cam.deg - from[1] * f * n]; }, sides = pair ? [-pair * cam.deg, pair * cam.deg] : [0];
+  if (smoke) for (const o of sides) {
+    const end = Math.min(d.gun, .5, d.there || 9), P = []; if (end <= near) break;
+    for (let i = 0; i <= 24; i++) { const t = near * (end / near) ** (i / 24), [x, y] = spot(t); P.push({ x: x + o, y, w: 2.1, a: smoke * clamp(1.15 - t / .5, 0, 1), col: [240, 236, 232], s: i }); }
+    ribbon(k, P);
+  }
+  /* near by a streak would be as long as the glass is high: it gets shorter with the time */
   k.lineCap = 'round';
-  for (let i = 0; i < 40; i++) {
-    const T = d.gun - (first - i) * gap; if (T < .055 || first - i < 0 || T > 1.6) continue;
-    const spot = t => { const r = vm * t, b = bullet({ air: d.air, fight: d }, t, vm), n = 1 / Math.max(1, r); return [cam.x + b.x * cam.deg + from[0] * f * n, cam.y - b.y * cam.deg - from[1] * f * n]; }, a = spot(T), b = spot(Math.max(.045, T - .012)); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 700) continue;
-    const w = clamp(.8 * f / (vm * T), 1.4, 4), al = clamp(1.25 - T / 1.4, 0, 1); k.strokeStyle = rgb(colour, al * .4); k.lineWidth = w * 2.6; k.beginPath(); k.moveTo(...b); k.lineTo(...a); k.stroke(); k.strokeStyle = rgb([255, 250, 226], al); k.lineWidth = w; k.beginPath(); k.moveTo(...b); k.lineTo(...a); k.stroke();
+  for (let i = 0; i < 40; i++) for (const o of sides) {
+    const T = d.gun - (first - i) * gap - (o > 0 ? .003 : 0); if (T < near || first - i < 0 || T > (d.there || 1.6)) continue;
+    const a = spot(T), b = spot(Math.max(near - Math.min(.01, near * .3), T - (near < .05 ? Math.min(.012, T * .16) : .012))); a[0] += o; b[0] += o; if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 700) continue;
+    const w = clamp(.8 * f / (vm * T), near < .05 ? .9 : 1.4, 4), al = clamp(1.25 - T / 1.4, 0, 1); k.strokeStyle = rgb(colour, al * .4); k.lineWidth = w * 2.6; k.beginPath(); k.moveTo(...b); k.lineTo(...a); k.stroke(); k.strokeStyle = rgb([255, 250, 226], al); k.lineWidth = w; k.beginPath(); k.moveTo(...b); k.lineTo(...a); k.stroke();
   }
 }
 
@@ -306,7 +326,9 @@ export function outside({ id = 'outside', view, cam, sky = 'land', art = null, w
     data(S) {
       const a = S.air, F = fight(S) || {}, name = which(S), s = name && skyOf(name);
       const d = { name, v: s && s.ok ? 1 : 0, seen, hdg: r2(a.hdg), pitch: r2(a.pitch), bank: r2(a.bank), air: { tas: Math.round(a.tas), bank: r2(a.bank) } };
-      d.foes = (F.foes || []).map(f => ({ type: f.type || 'mig29', brg: Math.round(f.brg * 200) / 200, e: Math.round(elOf(S, f) * RAD * 4e4) / 4e4, rng: Math.round(f.rng * 2000) / 2000, hdg: r2(f.hdg ?? f.brg), bank: r2(f.bank || 0), pitch: r2(f.pitch || 0), burner: f.burner ? 1 : 0, smoke: f.smoke ? 1 : 0, gone: f.gone === null || f.gone === undefined ? null : r2(f.gone) })).filter(f => f.gone === null || f.gone < 34).filter(f => Math.abs(azOf(S, f)) < 80);
+      const hit = gun && gun.flashes && F.gun && F.gun.on ? (F.foes || []).find(f => f.gone === null && F.gun.t > timeTo(f.rng * FT, gun.vm) && offBy({ air: a, fight: F }, f, gun.vm) < 26) : null;
+      d.foes = (F.foes || []).map(f => ({ ...(f === hit && hit ? { sparks: 1 } : null), type: f.type || 'mig29', brg: Math.round(f.brg * 200) / 200, e: Math.round(elOf(S, f) * RAD * 4e4) / 4e4, rng: Math.round(f.rng * 2000) / 2000, hdg: r2(f.hdg ?? f.brg), bank: r2(f.bank || 0), pitch: r2(f.pitch || 0), burner: f.burner ? 1 : 0, smoke: f.smoke ? 1 : 0, gone: f.gone === null || f.gone === undefined ? null : r2(f.gone) })).filter(f => f.gone === null || f.gone < 34).filter(f => Math.abs(azOf(S, f)) < 80);
+      if (hit) d.there = r2(timeTo(hit.rng * FT, gun.vm));                      // and those rounds go no further
       d.shots = (F.shots || []).filter(o => o.t < Math.min(o.tof, o.burn) + 15);
       d.gun = F.gun && F.gun.on ? r2(F.gun.t) + .001 : 0; if (F.bore) d.bore = F.bore;
       return d;
