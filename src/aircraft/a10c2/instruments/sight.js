@@ -56,8 +56,8 @@ const compass = {
 };
 
 export const gauges = [
-  windows({ id: 'outsideS', view: VIEW, art, cam: camOf(EYE), gun: { from: [0, -6], vm: VM },
-    glass: [{ poly: [[588, 108], [1334, 108], [1208, 912], [722, 912]], fill: 'rgba(30,40,74,.24)' }] }),
+  windows({ id: 'outsideS', view: VIEW, art, cam: camOf(EYE), gun: { from: [0, -6], vm: VM, cloud: [9.6, 21] },
+    glass: [{ poly: [[588, 108], [1334, 108], [1208, 912], [722, 912]], fill: (c, d) => d.land ? 'rgba(20,20,20,.1)' : 'rgba(30,40,74,.24)' }] }),       // over the ground the glass is only a little darker, and has no colour: page 280. The smoke of the gun: page 449
   combiner({ id: 'hudS', view: VIEW, name: 'HEAD-UP DISPLAY (HUD)', eye: EYE, edge: GLASS }),
   indexer({ id: 'indexer_sight', view: VIEW, name: 'ANGLE OF ATTACK INDEXER', deco: true }),
   accel,

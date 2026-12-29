@@ -9,8 +9,9 @@
    ============================================================ */
 import { makeSystems } from '../kit/systems.js';
 import { clamp } from '../../core/sim.js';
-import { ARC, amilOf, arms, combat, flashes, funnelOf, hands, launchSeen, marks, mlLit, pipper, roundsShown, scene, seeker, tone } from './combat.js';
-export { VM, abeam, closeTo, dropAt, framed, heard, need, noseOn, ringed, rwrPicture, seeker, sent, skyFor, slant } from './combat.js';
+import { onGlass, range } from '../kit/ground.js';
+import { ARC, amilOf, arms, combat, flashes, funnelOf, hands, launchSeen, marks, mlLit, pipper, roundsShown, scene, seeker, tone, computes, wayPoint } from './combat.js';
+export { VM, abeam, away, burnt, closeTo, comes, dropAt, framed, heard, inRange, need, noseOn, onTank, ringed, runNeeds, rwrPicture, seeker, sent, shoot, skyFor, slant, steady, way } from './combat.js';
 
 const on = (S, id) => S.sw[id] === 'on';
 const toward = (v, to, by) => v + clamp(to - v, -by, by);
@@ -72,7 +73,9 @@ export const egi = S => ac(S) && aligned(S) && on(S, 'nmspEgi');            // a
 /* the buttons of the nav mode panel that are lit: HARS steps in by itself when EGI is not there */
 export const navLit = S => !ac(S) ? [] : [egi(S) ? 'egi' : 'hars', 'strpt'];
 /* The route is there once the cartridge is loaded, the alignment taken and the knob at FLT PLAN. Before that it is where you stand. */
-export const steer = S => S.loaded && aligned(S) && S.sw.steerPt === 'fltplan' ? WP1 : { n: 0, name: 'INIT POSIT', ...HOME, el: 1868, brg: 0, nm: 0 };
+export const steer = S => S.loaded && aligned(S) && S.sw.steerPt === 'fltplan' ? S.strike ? { ...WP1, el: 0, ...near(S) } : WP1 : { n: 0, name: 'INIT POSIT', ...HOME, el: 1868, brg: 0, nm: 0 };
+/* in the gun run the steerpoint is on the ground between the two tanks */
+const near = S => { const r = range(S, wayPoint(S)); return { brg: Math.round(r.brg) || 360, nm: Math.round(r.nm * 10) / 10 }; };
 /* The alignment: minutes gone by and the error that is left, "4.0 0.8" when it is finished */
 export const alignT = S => { const t = 4 * S.tm.align.t / S.tm.align.need; return [t.toFixed(1), (.8 + (4 - t) * 2.46).toFixed(1)]; };
 
@@ -154,28 +157,32 @@ export const LAST = MENU.length - 1;
 export const MODE = { nav: 'NAV', guns: 'GUNS', aa: 'AIR TO AIR' };
 export const RETICLE = { ccip: 'CCIP reticle', cross: 'CCIP cross', 4812: '4/8/12 reticle', wind: '4000 ft cross' };
 export const armed = S => S.sw.masterArm === 'arm', gunReady = S => ac(S) && armed(S) && S.sw.gunPac !== 'safe';
-const hms = s => { s = Math.min(35999, Math.round(s)); return `:${two(s / 60)}:${two(s % 60)}`; };
+/* minutes only if there are any: ":07" on page 282, ":01:07" on 295 */
+const hms = s => { s = Math.min(35999, Math.round(s)); return s < 60 ? ':' + two(s) : `:${two(s / 60)}:${two(s % 60)}`; };
+const late = s => (s < 0 ? '+' : '-') + hms(Math.abs(s));
 const r1 = v => Math.round(v * 10) / 10;
 const r2 = v => Math.round(v * 100) / 100;
-/* `tot` is how late the jet will be. Nobody has set a time over the target, so it counts from 00:00:00, as in the guide's picture on page 50 */
+/* `tot` is how late the jet will be. Nobody has set a time over the target, so it counts from 00:00:00, as in the guide's picture on page 50. In the gun run there is one, or the figure would be longer than the glass is wide */
 export function hudPicture(S) {
   if (!hudOn(S)) return { on: 0 };
   if (S.sw.iffcc === 'test') return { on: 1, test: S.bit === 'off' ? 'ask' : S.bit, cur: S.cur, trim: S.bit === 'run' && S.tm.bit.t > 14 && S.tm.bit.t < 26 ? 1 : 0 };
-  const a = S.air, w = steer(S), k = seeker(S), go = w.nm && a.tas > 60 ? w.nm / a.tas * 3600 : 0, gamma = S.tac.path ?? (a.ias < 60 ? 0 : Math.atan2(a.vs, a.tas * 101.27) * 180 / Math.PI), p = S.mode === 'guns' ? pipper(S) : null;
+  const a = S.air, w = steer(S), k = seeker(S), go = w.nm && a.tas > 60 ? w.nm / a.tas * 3600 : 0, gamma = S.tac.path ?? (a.ias < 60 ? 0 : Math.atan2(a.vs, a.tas * 101.27) * 180 / Math.PI), p = S.mode === 'guns' ? pipper(S) : null, none = p && p.none && computes(S);
   return { on: 1, test: '', mode: S.mode, title: S.t - S.modeAt < 8 ? 1 : 0, soi: S.soi ? 1 : 0,
     ias: Math.round(a.ias), alt: Math.max(0, Math.round(a.alt / 10) * 10), hdg: r1(((a.hdg % 360) + 360) % 360), bank: r1(a.bank), fpa: r2(gamma), tvy: r2((gamma - a.pitch) / Math.max(.4, Math.cos(a.bank * Math.PI / 180))), g: a.g.toFixed(1),
     tvv: aligned(S) ? 1 : 0, radAlt: radAltOn(S) ? String(Math.round(radAlt(S) / 10) * 10) : 'XXXX',
-    wp: w.n + '/' + (w.n ? w.name : 'INIT POS'), nm: w.nm, brg: w.brg, ttg: go ? hms(go) : ':--:--', tot: '-' + daytime(28800 + S.t + go), time: time(S), q: quality(S),
-    arm: { arm: 'ARM', safe: 'SAFE', train: 'TRAIN' }[S.sw.masterArm], rounds: roundsShown(S), reticle: S.reticle, slant: p ? r1(p.far) : 0, pac: pac(S),
-    prof: S.prof, wpn: S.wpn, left: S.nines, pip: p && { x: r2(p.x), y: r2(p.y), far: r2(p.far) },
+    wp: w.n + '/' + (w.n ? w.name : 'INIT POS'), nm: S.strike ? w.nm.toFixed(1) : w.nm, brg: w.brg, ttg: go ? hms(go) : ':--:--', tot: S.tac.tot ? late(S.t + go - S.tac.tot) : '-' + daytime(28800 + S.t + go), time: time(S), q: quality(S),
+    arm: { arm: 'ARM', safe: 'SAFE', train: 'TRAIN' }[S.sw.masterArm], rounds: roundsShown(S), reticle: S.reticle, slant: p && !none ? r1(p.far) : 0, pac: pac(S),
+    prof: S.prof, wpn: S.wpn, left: S.nines, pip: p && !none ? { x: r2(p.x), y: r2(p.y), far: r2(p.far) } : null, none: none ? 1 : 0,
+    spot: S.strike && w.n ? spotOf(S) : null,
     seek: k && { x: r2(k.x), y: r2(k.y), state: k.state, wide: k.wide }, amil: amilOf(S), funnel: funnelOf(S), arc: S.mode === 'aa' ? ARC[S.prof] || null : null };
 }
+const spotOf = S => { const g = onGlass(S, wayPoint(S)); return g && { x: r2(g.x), y: r2(g.y) }; };
 const BIT = { ask: 'ENGAGE PREFLIGHT BIT, YES', run: 'PREFLIGHT BIT, TESTING', done: 'NO FAILURES FOUND, EXIT', out: 'test menu closed' };
 export function hudSays(S) {
   const d = hudPicture(S);
   if (!d.on) return 'dark';
   if (d.test) return d.test === 'menu' ? 'GROUND BIT, ' + MENU[d.cur] : BIT[d.test];
-  return [MODE[d.mode], d.soi ? 'the HUD is SOI' : '', d.mode === 'guns' ? `${RETICLE[d.reticle]}, ${d.slant.toFixed(1)} nm, ${d.rounds} rounds${d.pac ? ', PAC-' + d.pac : ''}` : '',
+  return [MODE[d.mode], d.soi ? 'the HUD is SOI' : '', d.mode === 'guns' ? `${d.none ? 'CCIP INVALID' : `${RETICLE[d.reticle]}, ${d.slant.toFixed(1)} nm`}, ${d.rounds} rounds${d.pac ? ', PAC-' + d.pac : ''}` : '',
     d.mode === 'aa' ? `${d.prof}, ${d.rounds} rounds` + (d.seek ? { caged: ', seeker caged', search: ', low growl', lock: ', high tone, locked' }[d.seek.state] + (S.nine.hot ? ', high tone' : '') : '') : '', d.arm, d.ias + ' kt', d.alt + ' ft'].filter(Boolean).join(', ');
 }
 /* The precision attitude correction holds the nose still: it wants all of these, and the trigger. 1 at the first detent, 2 while it fires */
@@ -271,7 +278,7 @@ export const sys = makeSystems({
     ufcSel: { to: 'centre', after: 1.6 }, coolieHat: { to: 'centre', after: 1.2 }, dms: { to: 'centre', after: 1.2 }, tms: { to: 'centre', after: 1.2 }, slew: { to: 'centre', after: 1.6 },
     masterMode: { to: 'released', after: .8, when: S => S.sw.masterMode === 'short' || S.mode === 'aa' },
     cmsHat: { to: 'centre', after: .8 }, cmsPress: { to: 'released', after: .6, when: S => S.sw.cmsPress === 'short' || S.cm.held },
-    trigger: { to: 'out', after: 1, when: S => S.sw.trigger === 'second' },
+    trigger: { to: S => S.strike && S.tac.leg === 'dive' && pac(S) ? 'first' : 'out', after: 1, when: S => S.sw.trigger === 'second' },
     canopySw: { to: 'hold', after: .3, when: S => S.sw.canopySw === 'close' ? S.canopy <= 0 : S.canopy >= 1 },
     speedBrakeSw: { to: 'hold', after: .3, when: S => S.sw.speedBrakeSw === 'extend' && S.brk >= .4 },
   },

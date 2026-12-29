@@ -7,21 +7,24 @@
      outside({ id, view, cam:{ x, y, deg }, sky:'land' | 'sea' | 'low' | S => …, art, windows:'win', glass:[{ poly, fill }], S fight })
 
    cam      the pixel of the photo that the nose of the jet points at (the gun cross), and the pixels to a degree. THE SAME the HUD uses.
-            `lean`, if the photo itself leans: degrees clockwise
+            `lean`, if the photo itself leans: degrees clockwise. Or a function of S, for a seat that goes up and down
    windows  the cut-out that is solid where there is a window (tools/make-windows.py makes it), or a list of outlines
    sky      null for a jet that paints its own outside: then only the others are drawn, over it
    fight    S => S.fight, or a function that says it in the words of kit/fight.js, for a jet that keeps its man elsewhere
-   glass    what lies over the view: outlines and their colour. `fill` may be c => a gradient, and `mode` 'multiply' is for glass that is tinted
+   glass    what lies over the view: outlines and their colour. `fill` may be (c, d) => a gradient or a colour by what is seen (d.land: the ground of S.strike), and `mode` 'multiply' is for glass that is tinted
    gun      { from:[x, y] ft right and up of the eye, vm, rate, colour } for the tracers. `near`: seconds after which a round is first drawn, .055 if left
             out; smaller, and the stream is seen all the way from the muzzle. `pair`: they go two by two, so many degrees to each side. `smoke`: how thick
-            the smoke behind them is, 0 to 1. `flashes`: true, and rounds that hit him flash on him
+            the smoke behind them is, 0 to 1. `flashes`: true, and rounds that hit him flash on him.
+            `cloud`: [from, wide], for one whose gun wraps the nose in smoke, over the ground (S.strike.muzzle): so many degrees under the nose it begins, and so many to each side
    What it draws depends only on the state, so it can be looked at from any moment on.
+   A jet with S.strike (kit/ground.js) has true ground under that sky, painted by terrain.js, and everything is then seen through a true camera, aircraft and missiles too:
+   straight on it is the same, 15 degrees off the nose it is 2 % further out. Foes with `ground: true` are things on it, and not drawn here. Nothing has to be said for that.
    ============================================================ */
+import { axes, body, clamp, dot, flat, glow, less, mix, noise, puff, quad, rgb, ribbon, SUN, twice } from './paint.js';
+import { groundData, paintGround, paintThings, reach } from './terrain.js';
 import { azOf, elOf, off180, run, shotAt, bullet, offBy, timeTo } from './fight.js';
 
-const RAD = Math.PI / 180, FT = 6076.12, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = v => Math.round(v * 100) / 100;
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), rgb = (v, a = 1) => `rgba(${v.map(n => Math.round(clamp(n, 0, 255))).join()},${r2(a)})`;
+const RAD = Math.PI / 180, FT = 6076.12, r2 = v => Math.round(v * 100) / 100;
 
 /* ---------------- the sky ---------------- its horizon is `up` pixels down, and PER of its pixels are a degree */
 const PER = 28, SKIES = {
@@ -68,16 +71,6 @@ function paintSky(k, s, cam, d) {
 
 /* ---------------- models ---------------- feet: x forward, y right, z up. A face is its corners, its colour above and, if it has one, another below */
 const cache = new Map();
-const quad = (F, P, top, low = top, both = 0) => { const u = P[1].map((v, i) => v - P[0][i]), w = P[P.length - 1].map((v, i) => v - P[0][i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1; F.push({ P, n: n.map(v => v / l), m: P.reduce((s, p) => s.map((v, i) => v + p[i] / P.length), [0, 0, 0]), top, low, both }); };
-/* a body: sections [x, half width, half height, z, y] from nose to tail, round or `square` */
-function body(F, S, top, low, n = 10, square = 0) {
-  const ring = ([x, w, h, z = 0, y = 0]) => Array.from({ length: n }, (_, i) => { const a = (i + .5) / n * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), q = 1 - square * .5, g = v => Math.sign(v) * Math.abs(v) ** q; return [x, y + w * g(s), z + h * g(c)]; });
-  const R = S.map(ring);
-  for (let i = 1; i < R.length; i++) for (let j = 0; j < n; j++) { const a = R[i - 1][j], b = R[i - 1][(j + 1) % n], c = R[i][(j + 1) % n], d = R[i][j]; const up = (a[2] + c[2]) / 2 >= (S[i][3] || 0) - S[i][2] * .15; quad(F, [a, b, c, d], up ? top : low); }
-  const end = R[R.length - 1]; quad(F, end.slice().reverse(), [40, 38, 38]);
-}
-const flat = (F, P, top, low, thick = 0) => { quad(F, P, top, low, 1); if (thick) { /* a leading edge that catches the light */ } };
-const twice = (F, P, top, low) => { flat(F, P, top, low); flat(F, P.map(([x, y, z]) => [x, -y, z]).reverse(), top, low); };
 const TYPES = {
   mig29(F) {
     const a = [104, 116, 108], b = [128, 142, 146], d = [78, 90, 86];
@@ -187,14 +180,12 @@ function model(name) {
 const bore = d => { const h = d.hdg * RAD, p = d.pitch * RAD; return [Math.cos(h) * Math.cos(p), Math.sin(h) * Math.cos(p), Math.sin(p)]; };
 /* k is turned with the horizon already: x right and y down of the nose, in pixels */
 function where(cam, d, [n, e, u]) {
+  if (d.land) {                                                                 // a true camera, as seen() of kit/ground.js
+    const h = d.hdg * RAD, p = d.pitch * RAD, on = n * Math.cos(h) + e * Math.sin(h), z = Math.max(on * Math.cos(p) + u * Math.sin(p), 1), f = cam.deg / RAD;
+    return { x: (e * Math.cos(h) - n * Math.sin(h)) / z * f, y: (on * Math.sin(p) - u * Math.cos(p)) / z * f, r: Math.hypot(n, e, u) };
+  }
   const flat2 = Math.hypot(n, e);
   return { x: off180(Math.atan2(e, n) / RAD - d.hdg) * cam.deg, y: -(Math.atan2(u, flat2) / RAD - d.pitch) * cam.deg, r: Math.hypot(flat2, u) };
-}
-const SUN = (() => { const v = [.42, -.5, .76], l = Math.hypot(...v); return v.map(n => n / l); })();
-/* the axes of something that points along hdg, pitch and leans bank */
-function axes(hdg, pitch, bank) {
-  const h = hdg * RAD, p = pitch * RAD, b = bank * RAD, F = [Math.cos(p) * Math.cos(h), Math.cos(p) * Math.sin(h), Math.sin(p)], r0 = [-Math.sin(h), Math.cos(h), 0], u0 = [-Math.sin(p) * Math.cos(h), -Math.sin(p) * Math.sin(h), Math.cos(p)];
-  return [F, r0.map((v, i) => v * Math.cos(b) - u0[i] * Math.sin(b)), u0.map((v, i) => v * Math.cos(b) + r0[i] * Math.sin(b))];
 }
 function solid(k, m, cam, at, A, { haze = [180, 200, 212], thick = 0, burn = 0, dim = 1 } = {}) {
   const f = cam.deg / RAD, los = at.v.map(n => n / at.r), flat2 = Math.hypot(los[0], los[1]) || 1e-6, right = [-los[1] / flat2, los[0] / flat2, 0], up = [los[1] * right[2] - los[2] * right[1], los[2] * right[0] - los[0] * right[2], los[0] * right[1] - los[1] * right[0]].map(v => -v);
@@ -218,41 +209,6 @@ function solid(k, m, cam, at, A, { haze = [180, 200, 212], thick = 0, burn = 0, 
   }
   if (!m.dart) flames(true);
 }
-const noise = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-/* smoke and fire are stamped from a few soft, ragged clouds, painted once: smooth from near and far, and no two the same */
-const clouds = [];
-function cloud(i, col) {
-  const n = i & 3, key = col.map(v => Math.round(clamp(v, 0, 255) / 12) * 12).join(), row = clouds[n] || (clouds[n] = new Map());
-  if (row.has(key)) return row.get(key);
-  if (row.size > 60) row.clear();
-  const o = typeof document !== 'undefined' && document.createElement('canvas'), k = o && o.getContext && o.getContext('2d'); if (!k) return null;
-  o.width = o.height = 96;
-  for (let j = 0; j < 26; j++) {
-    const a = noise(j * 7 + n * 31) * 6.283, q = Math.sqrt(noise(j * 3 + n * 17 + 5)) * 25, R = 11 + noise(j + n * 11 + 90) * 13, x = 48 + Math.cos(a) * q, y = 48 + Math.sin(a) * q, l = .84 + .26 * (1 - (y - 22) / 52) + (noise(j + n * 5 + 40) - .5) * .16;      // lit from above
-    const g = k.createRadialGradient(x, y, 0, x, y, R), c = key.split(',').map(v => v * l); g.addColorStop(0, rgb(c, .34)); g.addColorStop(.5, rgb(c, .16)); g.addColorStop(1, rgb(c, 0)); k.fillStyle = g; k.fillRect(0, 0, 96, 96);
-  }
-  row.set(key, o); return o;
-}
-function puff(k, x, y, r, col, a, i = Math.floor(x + y)) {
-  if (r < .4 || a < .01 || Math.abs(x) > 2600 || Math.abs(y) > 2600) return;
-  const o = r > 2.5 && cloud(Math.abs(i), col), was = k.globalAlpha;
-  if (o) { const t = noise(i) * 6.283; k.save(); k.globalAlpha = was * Math.min(1, a); k.translate(x, y); k.rotate(Math.sin(t) * .5); k.drawImage(o, 0, 0, 96, 96, -r * 1.35, -r * 1.35, r * 2.7, r * 2.7); k.restore(); return; }
-  k.fillStyle = rgb(col, a); k.beginPath(); k.arc(x, y, r, 0, 7); k.fill();
-}
-/* light, not smoke: it is added to what is behind it */
-function glow(k, x, y, r, col, a) { if (r < .4 || a < .01) return; const g = k.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgb([255, 255, 246], a)); g.addColorStop(.12, rgb(mix(col, [255, 250, 226], .6), a * .9)); g.addColorStop(.3, rgb(col, a * .42)); g.addColorStop(.6, rgb(col, a * .1)); g.addColorStop(1, rgb(col, 0)); k.fillStyle = g; k.beginPath(); k.arc(x, y, r, 0, 7); k.fill(); }
-/* smoke along a line of points { x, y, w half its width, a how thick, col, s a number of its own }: clouds a third of a width apart, a thin line where it is far away */
-function ribbon(k, P) {
-  let left = 0, room = 420;
-  for (let i = 1; i < P.length; i++) {
-    const p = P[i - 1], q = P[i], dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy), w = (p.w + q.w) / 2; if (l > 3200 || p.a + q.a < .01) { left = 0; continue; }
-    if (w < 2.2) { k.strokeStyle = rgb(p.col, (p.a + q.a) / 2 * clamp(w, .35, 1)); k.lineWidth = Math.max(1, w * 1.7); k.lineCap = 'butt'; k.beginPath(); k.moveTo(p.x, p.y); k.lineTo(q.x, q.y); k.stroke(); left = 0; continue; }
-    const gap = Math.max(1.4, w * .42);
-    for (let d = left; d < l; d += gap) { if (--room < 0) return; const t = l ? d / l : 0, W = p.w + (q.w - p.w) * t, n = Math.round((p.s ?? i) * 97 + d / gap), j = (noise(n) - .5) * W * .34; puff(k, p.x + dx * t - dy / (l || 1) * j, p.y + dy * t + dx / (l || 1) * j, W * (.9 + noise(n + 7) * .35), mix(p.col, q.col, t), (p.a + (q.a - p.a) * t) * .62, n); }
-    left = Math.max(0, gap - ((l - left) % gap));
-  }
-}
-const less = (a, b) => a.map((v, i) => v - b[i]);
 const SMOKE = { aim9m: .3, aim9x: .28, aim120: .3, sd10: .6, aim54: .9, aim7: .85 };      // how thick: some motors hardly smoke
 function missile(k, cam, d, s, haze) {
   const f = cam.deg / RAD, gone = s.t > s.tof, P = [], lit = s.t > (s.ejected ? .45 : 0) && s.t < s.burn + (s.ejected ? .45 : 0) && !gone, thick = SMOKE[s.kind] ?? .8;
@@ -319,31 +275,50 @@ function tracers(k, cam, d, gun) {
   }
 }
 
+/* the smoke of the gun, which you fly through: a bank of it over the lower edge of the view, thin at the top, with darker and lighter folds that run back past you */
+function muzzle(k, deg, d, [from, wide]) {
+  const a = d.cloud, tall = 14 * deg, y = from * deg + tall, g = k.createRadialGradient(0, 0, 0, 0, 0, 1), col = [204, 206, 192];
+  k.save(); k.translate(0, y); k.scale(wide * deg, tall); [[0, .97], [.64, .95], [.8, .74], [.91, .3], [1, 0]].forEach(([at, v]) => g.addColorStop(at, rgb(col, v * a))); k.fillStyle = g; k.beginPath(); k.arc(0, 0, 1, 0, 7); k.fill(); k.restore();
+  for (let i = 0; i < 9; i++) { const t = (d.roll * 2.4 + i / 9) % 1, x = (noise(i + 5) - .5) * 1.5 * wide * deg; puff(k, x * (1 + .3 * t), (from + 1.5 + 9 * t) * deg, (2.2 + 2.4 * t) * deg, i % 3 ? [222, 222, 210] : [176, 178, 166], .3 * a * Math.sin(t * Math.PI), i); }
+}
+
 /* ---------------- the instrument ---------------- */
+/* no more of the ground is worked out than there is window */
+function windowBox(windows, art, [x, y, w, h]) {
+  const s = art && art.sprites && art.sprites[windows], P = Array.isArray(windows) ? windows.flat() : s ? [[s[4], s[5]], [s[4] + s[2], s[5] + s[3]]] : [[x, y], [x + w, y + h]], X = P.map(p => p[0]), Y = P.map(p => p[1]);
+  const a = Math.max(x, Math.floor(Math.min(...X))), b = Math.max(y, Math.floor(Math.min(...Y))); return [a, b, Math.min(x + w, Math.ceil(Math.max(...X))) - a, Math.min(y + h, Math.ceil(Math.max(...Y))) - b];
+}
 export function outside({ id = 'outside', view, cam, sky = 'land', art = null, windows = 'win', glass = [], fight = S => S.fight, gun, box = [0, 0, 1920, 1080] }) {
-  const which = S => typeof sky === 'function' ? sky(S) : sky, [x, y, w, h] = box;
+  const lens = cam, which = S => typeof sky === 'function' ? sky(S) : sky, [x, y, w, h] = box;
   return { id, view, kind: 'inst', deco: true, name: 'OUTSIDE', art, x, y, w, h,
     data(S) {
       const a = S.air, F = fight(S) || {}, name = which(S), s = name && skyOf(name);
       const d = { name, v: s && s.ok ? 1 : 0, seen, hdg: r2(a.hdg), pitch: r2(a.pitch), bank: r2(a.bank), air: { tas: Math.round(a.tas), bank: r2(a.bank) } };
       const hit = gun && gun.flashes && F.gun && F.gun.on ? (F.foes || []).find(f => f.gone === null && F.gun.t > timeTo(f.rng * FT, gun.vm) && offBy({ air: a, fight: F }, f, gun.vm) < 26) : null;
-      d.foes = (F.foes || []).map(f => ({ ...(f === hit && hit ? { sparks: 1 } : null), type: f.type || 'mig29', brg: Math.round(f.brg * 200) / 200, e: Math.round(elOf(S, f) * RAD * 4e4) / 4e4, rng: Math.round(f.rng * 2000) / 2000, hdg: r2(f.hdg ?? f.brg), bank: r2(f.bank || 0), pitch: r2(f.pitch || 0), burner: f.burner ? 1 : 0, smoke: f.smoke ? 1 : 0, gone: f.gone === null || f.gone === undefined ? null : r2(f.gone) })).filter(f => f.gone === null || f.gone < 34).filter(f => Math.abs(azOf(S, f)) < 80);
+      if (typeof cam === 'function') d.cam = cam(S);
+      if (S.strike) d.land = groundData(S);
+      d.foes = (F.foes || []).filter(f => !f.ground).map(f => ({ ...(f === hit && hit ? { sparks: 1 } : null), type: f.type || 'mig29', brg: Math.round(f.brg * 200) / 200, e: Math.round(elOf(S, f) * RAD * 4e4) / 4e4, rng: Math.round(f.rng * 2000) / 2000, hdg: r2(f.hdg ?? f.brg), bank: r2(f.bank || 0), pitch: r2(f.pitch || 0), burner: f.burner ? 1 : 0, smoke: f.smoke ? 1 : 0, gone: f.gone === null || f.gone === undefined ? null : r2(f.gone) })).filter(f => f.gone === null || f.gone < 34).filter(f => Math.abs(azOf(S, f)) < 80);
       if (hit) d.there = r2(timeTo(hit.rng * FT, gun.vm));                      // and those rounds go no further
       d.shots = (F.shots || []).filter(o => o.t < Math.min(o.tof, o.burn) + 15);
-      d.gun = F.gun && F.gun.on ? r2(F.gun.t) + .001 : 0; if (F.bore) d.bore = F.bore;
+      d.gun = F.gun && F.gun.on ? r2(F.gun.t) + .001 : 0;
+      if (d.gun && d.land && gun) { const far = reach(S); if (far) d.there = r2(timeTo(far, gun.vm)); } if (F.bore) d.bore = F.bore; if (gun && gun.cloud && S.strike && S.strike.muzzle > .01) { d.cloud = r2(S.strike.muzzle); d.roll = r2(S.strike.now % 60); }
       return d;
     },
     draw(c, d, A) {
-      const s = d.name ? SKIES[d.name] || SKIES.land : null, haze = s ? s.haze : [180, 200, 212];
+      const cam = d.cam || lens, s = d.name ? SKIES[d.name] || SKIES.land : null, haze = s ? s.haze : [180, 200, 212];
       c.save();
       if (Array.isArray(windows)) { c.beginPath(); windows.forEach(P => { P.forEach(([u, v], i) => i ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath(); }); c.clip('evenodd'); }
       c.save(); c.translate(cam.x, cam.y); c.rotate(((cam.lean || 0) - d.bank) * RAD);
-      if (s) paintSky(c, s, cam, d);
+      if (d.land) {
+        const over = windowBox(windows, art, [x, y, w, h]);
+        c.restore(); c.save(); paintGround(c, d.land, cam, over, { sky: s, under: pitch => { if (s) paintSky(c, s, cam, { ...d, pitch }); } }); paintThings(c, d.land, cam, over, { sky: s }); c.translate(cam.x, cam.y); c.rotate(((cam.lean || 0) - d.bank) * RAD);
+      } else if (s) paintSky(c, s, cam, d);
       d.foes.slice().sort((a, b) => b.rng - a.rng).forEach(f => { c.save(); foe(c, cam, d, f, haze); c.restore(); });
       d.shots.forEach(o => missile(c, cam, d, o, haze));
       c.restore();
       if (d.gun) { c.save(); if (cam.lean) { c.translate(cam.x, cam.y); c.rotate(cam.lean * RAD); c.translate(-cam.x, -cam.y); } tracers(c, cam, d, gun); c.restore(); }
-      for (const g of glass) { if (g.mode) c.globalCompositeOperation = g.mode; c.fillStyle = typeof g.fill === 'function' ? g.fill(c) : g.fill; c.beginPath(); g.poly.forEach(([u, v], i) => i ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath(); c.fill(); c.globalCompositeOperation = 'source-over'; }
+      if (d.cloud) { c.save(); c.translate(cam.x, cam.y); c.rotate((cam.lean || 0) * RAD); muzzle(c, cam.deg, d, gun.cloud); c.restore(); }
+      for (const g of glass) { if (g.mode) c.globalCompositeOperation = g.mode; c.fillStyle = typeof g.fill === 'function' ? g.fill(c, d) : g.fill; c.beginPath(); g.poly.forEach(([u, v], i) => i ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath(); c.fill(); c.globalCompositeOperation = 'source-over'; }
       if (!Array.isArray(windows)) { c.globalCompositeOperation = 'destination-in'; A.put(windows); c.globalCompositeOperation = 'source-over'; }
       c.restore();
     } };
