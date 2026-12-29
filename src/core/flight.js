@@ -21,6 +21,7 @@
      through  the next step carries straight on: this one is there a few seconds early,
               so nothing levels off or rolls out in between
    Everything else carries on into the steps after it.
+   A drill at the ground that run() of kit/ground.js flies has no `fly`: it writes S.air itself and says so with `flown`.
    ============================================================ */
 
 export const parked = (over = {}) => ({
@@ -64,6 +65,7 @@ const toward = (v, to, step) => v + Math.max(-step, Math.min(step, to - v));
 /* `rush` is you saying "done" before the jet has got there: it hurries the rest. */
 export function flyTick(S, dt) {
   if (!S.air) return;
+  if (S.air.flown) { S.air.flown = false; figures(S.air); return; }    // run() of kit/ground.js has flown it this time, to the foot
   if (S.air.rush && arrived(S)) S.air.rush = false;
   for (let i = S.air.rush ? 8 : 1; i > 0; i--) step(S, dt);
 }
@@ -111,7 +113,11 @@ function step(S, dt) {
   const nose = a.ias < 60 ? 0 : t.pitch ?? Math.atan2(a.vs, a.ias * 101) * 180 / Math.PI + deg;
   a.pitch += (nose + by.pitch - a.pitch) * Math.min(1, 1.5 * dt);
 
-  /* good enough for a needle: standard day, speed of sound falling with height */
+  figures(a);
+}
+
+/* good enough for a needle: standard day, speed of sound falling with height */
+export function figures(a) {
   const h = Math.max(0, a.alt), sound = 661.5 * Math.sqrt(1 - 6.876e-6 * Math.min(h, 36089));
   a.tas = a.ias * (1 + h * 2e-5);
   a.mach = a.tas / sound;

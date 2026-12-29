@@ -92,7 +92,7 @@ From Chuck's DCS F-16C guide, Parts 4-6 and 9-12.
 | landing | Pilot | Landing · 360 pattern | 15 |
 | combat | Pilot | GAU-8 · another aircraft | 12 |
 | combat | Pilot | AIM-9 Sidewinder | 15 |
-| combat | Pilot | GAU-8 gun run | 15 |
+| combat | Pilot | GAU-8 gun run | 21 |
 | combat | Pilot | Defend · beat a radar missile | 18 |
 | shutdown | Pilot | Shutdown | 30 |
 

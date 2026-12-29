@@ -1212,7 +1212,7 @@ window.addEventListener('keydown', e => {
 /* ---------------- the stick ----------------
    Behind somebody with the gun (S.fight.chase, kit/fight.js) the aiming can be done by hand: the pad in the
    corner, or the arrow keys, with Space for the trigger (S.fight.trigger names the control). Whoever leaves it alone is flown by the trainer. */
-const fly = { x: 0, y: 0, keys: new Set(), pad: null, fire: false, up: false };
+const fly = { x: 0, y: 0, keys: new Set(), pad: null, fire: false, was: false, all: false, up: false, told: false };
 const ARROWS = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };        // down is pull, as on the real one
 const windows = new Set(ac.gauges.filter(g => g.name === 'OUTSIDE').map(g => g.view));             // the photos he can be seen from
 const chasing = () => !menu.isOpen && !!(sim.S.fight && sim.S.fight.chase) && windows.has(V.view);
@@ -1238,16 +1238,22 @@ window.addEventListener('blur', () => { fly.keys.clear(); fly.fire = false; fly.
 function handsOff() { fly.keys.clear(); fly.fire = false; fly.pad = null; fly.x = fly.y = 0; const T = sim.S.fight && sim.S.fight.stick; if (T) T.x = T.y = 0; }
 function flyFrame(dt) {
   const on = chasing();
-  if (on !== fly.up) { fly.up = on; $('#flystick').classList.toggle('gone', !on); $('#flyfire').classList.toggle('gone', !sim.S.fight?.trigger); if (!on) handsOff(); }
+  if (on !== fly.up) { fly.up = on; $('#flystick').classList.toggle('gone', !on); $('#flyfire').classList.toggle('gone', !sim.S.fight?.trigger); if (!on) handsOff(); else if (!fly.told) { fly.told = true; $('#flysays').classList.add('new'); setTimeout(() => $('#flysays').classList.remove('new'), 8000); } }
   if (!on) return;
   const F = sim.S.fight, want = fly.pad || [...fly.keys].reduce((a, k) => [a[0] + ARROWS[k][0], a[1] + ARROWS[k][1]], [0, 0]), ease = fly.pad ? 1 : Math.min(1, dt * 7);
-  $('#flyfire').classList.toggle('cue', !K.completed && K.target() === F.trigger);
+  $('#flyfire').classList.toggle('cue', !K.completed && K.target() === F.trigger && !K.idle());
   fly.x += (want[0] - fly.x) * ease; fly.y += (want[1] - fly.y) * ease;
   for (const k of ['x', 'y']) if (Math.abs(fly[k]) < .02) fly[k] = 0;
   F.stick.x = fly.x; F.stick.y = fly.y;
   $('#flyknob').style.transform = `translate(${fly.x * 34}px,${fly.y * 34}px)`;
   $('#flystick').classList.toggle('on', F.stick.idle < 2.5);
-  if (fly.fire && sim.S.sw[F.trigger] === 'out') { K.hurry(); sim.click(F.trigger, 1); }
+  /* A trigger with a detent on the way goes there first, and all the way with the next squeeze. At once if that is what the step asks for; and whoever keeps it there goes on firing */
+  const at = () => sim.S.sw[F.trigger], end = controlOf(F.trigger)?.states.at(-1), fresh = fly.fire && !fly.was;
+  if (fly.fire && at() !== end && (fresh || fly.all || at() === 'out')) {
+    const through = fly.all || fresh && K.target() === F.trigger && K.wants()?.to === end;
+    K.hurry(); sim.click(F.trigger, 1); if (through && at() !== end) sim.click(F.trigger, 1);
+  }
+  fly.all = fly.fire && (fly.all || at() === end); fly.was = fly.fire;
 }
 
 /* ---------------- frame loop ---------------- */
@@ -1402,6 +1408,7 @@ function paintBar() {
   const out = K.completed ? '' : K.lost();
   const stepT = out ? 'Put back: ' + out : K.completed ? (K.skips ? 'End of the checklist' : 'Complete') : (cur ? glue(cur.t.replace(/<[^>]+>/g, '')) : '—');
   $('#stepbar').classList.toggle('waits', !K.completed && !!K.waiting(cur));
+  $('#stepbar').classList.toggle('idle', K.idle());                 // nothing to press: the button does not ask for it either, as in the list
   const stepLabel = `Current step: ${[stepN, stepT].filter(Boolean).join(" ")}. Open the checklist`;
   if (stepLabel !== lastStepLabel) {   /* name carries the visible text (WCAG 2.5.3) */
     lastStepLabel = stepLabel;

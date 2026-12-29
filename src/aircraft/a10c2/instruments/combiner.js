@@ -16,7 +16,7 @@
      amil     { x, y }                                          the top of the air mass impact line: it points at the ground
      arc      [r, apart, long]                                  the strokes round the cross, for one who flies across you
      pac      0, 1 at the first detent, 2 while it fires
-     pip      { x, y, far }                                     where rounds land, and how far that is, nm
+     pip      { x, y, far }                                     where rounds land, and how far that is, nm; null, and `none` 1, if that is nowhere on the ground
    ============================================================ */
 import { addSky, outside } from '../../kit/outside.js';
 import { MENU, MODE, dropAt, hudPicture, hudSays, skyFor } from '../systems.js';
@@ -59,10 +59,10 @@ function ladder(c, d) {
   c.strokeStyle = INK; c.lineWidth = 2.3; const y = -d.tvy * PER;
   ring(c, 0, y, 9); seg(c, [[-20, y, -9, y], [9, y, 20, y], [0, y - 9, 0, y - 15]]);
 }
-/* the steerpoint: a square where it is, or at the side of the glass with how far round it is above it, and the miles below */
+/* the steerpoint: a square where it is, or at the side of the glass with how far round it is above it, and the miles below. d.spot: where on the glass, for one near by, on the ground */
 function steerpoint(c, d) {
   const o = ((d.brg - d.hdg + 540) % 360) - 180, far = Math.abs(o) > 6, k = Math.sign(o) || 1, b = d.bank * RAD;
-  const x = far ? k * 178 * Math.max(.3, Math.cos(b)) : (o * Math.cos(b)) * PER, y = far ? 4 : -(d.tvy - d.fpa * Math.cos(b)) * PER;
+  const near = !far && d.spot, x = far ? k * 178 * Math.max(.3, Math.cos(b)) : near ? near.x * PER : (o * Math.cos(b)) * PER, y = far ? 4 : near ? -near.y * PER : -(d.tvy - d.fpa * Math.cos(b)) * PER;
   c.strokeStyle = INK; c.lineWidth = 2.2; c.strokeRect(x - 6.6, y - 6.6, 13.2, 13.2);
   if (far) { words(c, Math.round(Math.abs(o) / 10) * 10, x, y - 17.5, T); words(c, d.nm, x, y + 16.5, T); }
 }
@@ -85,7 +85,8 @@ const AT = { 4812: 8000, wind: 4000 };                                      // t
 
 function fight(c, d) {
   c.strokeStyle = c.fillStyle = INK; c.lineWidth = 2.3; c.lineJoin = 'round';
-  if (d.mode === 'guns') {
+  if (d.none && !d.title) { words(c, 'CCIP', 0, 110.5, BIG); words(c, 'INVALID', 0, 129.5, BIG); }                     // where page 295 has CCRP INVALID
+  if (d.mode === 'guns' && d.pip) {
     c.save(); c.translate(d.pip.x * PER, (AT[d.reticle] ? dropAt(AT[d.reticle]) : -d.pip.y) * PER); SIGHTS[d.reticle](c, d); c.restore();
   }
   if (d.mode !== 'aa') return;
@@ -103,7 +104,7 @@ function fight(c, d) {
 function round(c, mode) { const w = MODE[mode].length * 5.2 + 10; c.beginPath(); c.rect(-900, -900, 1800, 1800); c.rect(-w, 92, 2 * w, 38); c.clip('evenodd'); }
 function flying(c, d) {
   c.strokeStyle = c.fillStyle = INK; c.lineCap = 'round';
-  c.save(); if (d.title) round(c, d.mode); ladder(c, d); c.restore();
+  c.save(); if (d.title) round(c, d.mode); else if (d.none) { c.beginPath(); c.rect(-900, -900, 1800, 1800); c.rect(-42, 100, 84, 40); c.clip('evenodd'); } ladder(c, d); c.restore();
   if (d.brg) steerpoint(c, d);
   if (d.mode !== 'nav') seg(c, [[-4.2, 0, 4.2, 0], [0, -4.2, 0, 4.2]], 2.6);                                           // the gun bore line
   if (d.mode !== 'aa') { c.lineWidth = 2.3; c.setLineDash([7.5, 6]); ring(c, 0, -59, 21.5); c.setLineDash([]); dot(c, 0, -59, 1); }      // the depressible pipper

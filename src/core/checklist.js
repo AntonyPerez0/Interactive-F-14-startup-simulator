@@ -329,6 +329,9 @@ export function createChecklist(sim, ac) {
        on a step returns them, or nothing once it can go ahead. "At 250 kt, gear
        down" is not done at 300. */
     waiting(st) { return st === this.current() && this.moved() ? '' : (st.wait && st.wait(sim.S)) || ''; },
+    /* A step that says itself that nothing is to be pressed while it waits, `still` in the sheet: then its `way` is a blank.
+       Trying it out would say otherwise if a press now came good after all, some seconds on. */
+    rests(st) { return !!st.way && !!this.waiting(st) && !this.owes(st) && st.way(sim.S) === ' '; },
     /* Your part of it is done and the rest is only time: nothing to point at. */
     idle() { const st = this.current(); return !!st && !this.completed && !!this.waiting(st) && !this.wants() && !this.tooSoon(); },
 
@@ -408,7 +411,7 @@ export function createChecklist(sim, ac) {
     wants() {
       const st = this.current(), S = sim.S, id = this.target();
       const c = id && ac.controls.find(x => x.id === id);
-      if (!c || !c.states || c.states.length < 2 || this.already) { this._want = null; return null; }
+      if (!c || !c.states || c.states.length < 2 || this.already || this.rests(st)) { this._want = null; return null; }
       const key = [this.key(), this.curStep, id, S.sw[id]].join(), old = this._want;
       // looked at again now and then: no answer yet may only mean that the engine has not wound up far enough
       if (old && old.key === key && Date.now() - old.at < (old.soon ? 300 : 2000)) return old.to === undefined ? null : old;

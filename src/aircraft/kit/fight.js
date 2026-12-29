@@ -63,7 +63,7 @@ export function closes(S, f, dt, { hold = 1, kt = closure(S, f) } = {}) {
   if (f.gone !== null && f.gone !== undefined) return;
   f.rng = f.rng > hold ? Math.max(hold, f.rng - Math.max(0, kt) / 3600 * dt) : Math.min(hold, f.rng + 60 / 3600 * dt);
 }
-const LET_GO = 2.5, NOSE = 7;                                              // seconds without a hand on the stick, and then the trainer flies again; degrees a second at full stick
+export const LET_GO = 2.5, NOSE = 7;                                              // seconds without a hand on the stick, and then the trainer flies again; degrees a second at full stick
 export function turnsWith(S, f, dt, { x = 0, y = 0, rate = 2.5, wobble = .25 } = {}) {
   const p = f.on || (f.on = glass(S, f)), d = Math.hypot(x - p.x, y - p.y), k = d > rate * dt ? rate * dt / d : 1, T = S.fight && S.fight.stick;
   if (T && T.idle < LET_GO) {

@@ -33,7 +33,7 @@ or clockwise, so that a left click always goes up or right. Ids and states match
 
 - `init` is where it is in a cold jet (the first state if left out). `lab` is the word for each state.
 - a `push` has the states `["out","in"]` and lets go again by itself after a second; `"latch":true` stays, with any two states.
-- `"spring":true` for one that goes back by itself: also give it a `springs` entry in the systems file.
+- `"spring":true` for one that goes back by itself: also give it a `springs` entry in the systems file. Its `to` may be a function of `S`.
 - `"tray":["Throttle quadrant","Throttle","throttle"]` puts what no picture shows among the levers under them: where it is, its
   short name, and `throttle`, `lever`, `bat`, `thumb`, `stripe`, `wheel` or `press`. For the stick, throttles, seat, pedals, canopy.
 - what is on the stick or the throttle is worked on a picture of it: `src/aircraft/<id>/grips.js`, by hand (format in `src/core/grips.js`, the
@@ -68,7 +68,8 @@ A step:
 - `call`: a row of `menus` with that `act`.
 - `wait`: code that gives words while the step has to wait, `""` when it can go on. `waitFor(s,'align','Aligning')` counts one of the timers down.
 - `first`: code that gives the id of a switch that has to be put right before this step can go on, or something false.
-- `still`: true if there is nothing to press while `wait` speaks. Without it a switch that is asked for by name in the title is pointed at all the same.
+- `still`: true if there is nothing to press while `wait` speaks: the page then points at nothing. Without it a switch that is asked for by name in the title is pointed at all the same, and one that would come good some seconds after a press now.
+- `way`: code that gives the word on the switch, for one that `first` may name and that takes more than one press, not always the same way round: `own.way(s)` that says `RIGHT`.
 - `look` things must all be in one picture. `keeps:["parkBrake"]` says it stays as it is from here.
 
 Rules the tests hold you to:
@@ -130,8 +131,29 @@ systems file says when a weapon may go. The first few lines of both say how they
   pitch ladder of the photo (5° lines, the pixels between them): the HUD's own symbols use the same. The windows are cut by `tools/make-windows.py`. The photo's own burned-in symbols must not show through.
 - **A missile** leaves the rail it hangs on: `launch(S, { kind, side, tof, foe })`, with a time of flight that is right for that range in DCS (about 2 to 4 s a mile, less for a long shot). He is `gone` when it gets there. A shot
   that DCS would not give you (no tone, out of range, not armed, wrong page) does nothing, and says why.
-- **The gun.** `fight.chase = true` while you are behind him, `fight.trigger = 'trigger'` the switch that Space presses. The page then shows a stick: whoever flies it aims for himself, whoever does not is flown on to him. `gunTick`
+- **The gun.** `fight.chase = true` while you are behind him, `fight.trigger = 'trigger'` the switch that Space presses. One with a detent on the way goes there first, and all the way with the next squeeze, or at once if that is what the step asks for. The page then shows a stick: whoever flies it aims for himself, whoever does not is flown on to him. `gunTick`
   counts rounds and hits by where the nose is; the step is done when he is `gone`, and until then the trigger may be pressed again. The funnel is `funnel()`, a computed pipper is `aim()`.
-- **Defending.** `launchAt(S, foe, { kind, tof })` and `dodge()`. `fight: 'defend'` on the procedure (`meta.fight`) says that nobody has to go down; `fight: 'ground'` is for a target on the ground.
+- **Defending.** `launchAt(S, foe, { kind, tof })` and `dodge()`. `fight: 'defend'` on the procedure (`meta.fight`) says that nobody has to go down; `fight: 'ground'` is for a target on the ground. With `S.strike` (kit/ground.js) the test wants it destroyed at the end,
+  the gun's mark on it (`dots` of `marks`, degrees of the gun cross, and `far` in nm) when it fires, and no hit from too far or off to the side. The A-10C's `gau8` is the example: `gunRun` in its `combat.js`.
 - Range is as the student sees it: a fighter two miles away is a speck in DCS. Do not make him bigger. Let the box on the HUD show where he is, and let the drill end close enough to see him burn.
 - `key` on every step that is on the stick or throttle: what the guide says it is in DCS. Chuck's guide gives them in « ».
+
+## At the ground
+
+Like the fight, one world for everything: `S.strike` (`src/aircraft/kit/ground.js`) holds the land, what stands on it, what falls on it and why it missed. The window, the HUD, the pod, the seeker, the radar map and the range
+figures all read the one thing in `S.strike.things`. The heads of `ground.js` (state, sums, the run), `terrain.js` (the picture) and `sensors.js` (pod, seeker, radar map, bombing marks, stores) say how each part is called;
+this is the way in. `node tests/ground.mjs` checks all of it without a jet, `node tests/fight.mjs <id>` a drill with `fight: 'ground'`, and `node tools/look-ground.mjs <folder> [name …]` paints fixed situations to look at.
+
+- **The state.** `S.strike = strikeState({ land, seed, hills, things: [thing('tank1', 'tank', n, e, { hdg })], at: 'tank1' })` in `scene`, all targets of the drill at once, then `foesFrom(S, 'tank1', …)`: they are in `S.fight.foes` as well, and only
+  `groundTick` moves them. The country is laid round `scene.mid`, else round where the first of them stands at the beginning, and stays there when he drives on. `outside()` sees `S.strike` and paints the ground without being told.
+- **Who flies.** `run(S, dt, plan, real)` does: level, roll-in, dive, pull-out, and round again. The student has the nose in the leg `aim` (the page's stick), and is flown on to the target when he lets go of it. The plan says how steep, how high, how fast and what is
+  let go; `slow` stretches the time he has to aim, a height that leaves no room for the dive, the fuse or the pull-out is raised, and where a hill is in the way he comes steeper or on another line (`S.strike.run` has `up`, `steep`, `line`). If nothing helps, `cannot` there says why, and `tests/fight.mjs` fails: change the plan or move the hill. `ready: false` keeps him circling while a switch is wrong. It writes `S.air`, so the steps of such a drill have no `fly`. What came to nothing (missed, too low, flown past) starts again by itself, with a word.
+  `again(S, words)` does it for a reason of the jet's own.
+- **Each frame**, in this order: `run`, `groundTick`, `release` or `strafe`, `fightTick`, `tell(sim)`. A jet that turns its nose itself, as the A-10C does (`gunRun` in its `combat.js`), has no `run`: there it is `release`, `groundTick`, the nose, `strafe`.
+- **Letting go.** At a press: `const why = refuse(S, [[ok, 'words'], …])`, the deepest cause first; if it is empty, `drop(S, { kind, … })`. Held until the computer lets go: `release(S, dt, held, { kind, … })`. `S.strike.last` has what came of it in one plain sentence, and `tell` hands that on: a jet does not
+  write its own. Where it does know better why a burst was nothing (the nose was coming up already), it says so with `but` of `strafe` (`{ words, near }`: only if the rounds came down that near); `any: true` there means that whichever of the targets burns is a hit. One who drives is led by `release`, `solve` and `run`, and by what follows a laser; a GPS bomb goes to where he was. The kinds are in `KINDS`, and how much a target takes in `HARD` (or `hard` on the thing). Those figures are the trainer's own: never print them in the words of a step.
+- **Places on the glass** come from `onGlass(S, place)` or `seen(S, cam, place)`, never from `glass()` of `kit/fight.js`, which is wrong in a dive. `bombMarks(S, kind, mark, { floor })` has all a bombing HUD needs, as numbers; the drawing is the jet's. Its `t` is null, and `why` says so, where nothing let go on this path comes down on the mark. For a sight of the jet's own, `under(S, x, y)` is the ground under a point of the glass, and
+  null for the sky: then there is no mark to draw.
+- **Pod, seeker, map.** The jet keeps `podState()`, `seekerState()`, `mapState()` in `S` and ticks them after `groundTick`; an instrument has `data: S => podData(S, S.pod)`, `draw: (k, d) => podPicture(k, box, d, look)`, and `read` from `podWords`. The seeker and the map are the same.
+- **The smoke of the gun**: `gun.cloud` of `outside()`, for a jet that has it round the nose.
+- **Not there**: wind on what falls (only smoke drifts); a site that shoots at you; somebody on the radio; decoys; bombs that skip or a runway cut across (a Durandal is a bomb like the others); the picture of a data link other than `steer()` and a camera of `groundData(S, from)`; houses and trees that stand up where there is no WebGL.

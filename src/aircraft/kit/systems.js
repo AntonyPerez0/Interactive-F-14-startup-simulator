@@ -24,7 +24,7 @@
      hyd:     { a:['L', 3000], b:['R', 3000] }   pressure with that engine at idle
      lamps:   { id: S => bool }    warning lamps; warn: ids that are cautions, for the strip
      master:  { on:[ids], reset:'switch id' }
-     springs: { id:{ to:'off', after: 2 } }     a held switch: back by itself
+     springs: { id:{ to:'off', after: 2 } }     a held switch: back by itself. `to` may be a function of S
      gear:    S => bool   flaps: S => 0..1   gearTime
      fuel:    lb (or kg) on board
      on:      { switchId(sim, to) { … } }        anything else a switch sets off
@@ -134,9 +134,10 @@ export function makeSystems(cfg) {
       C.masterCaution = S.power && cfg.master.on.some(k => C[k] && !S.ack[k]);
     }
     for (const [id, s] of Object.entries(cfg.springs || {})) {
-      if (S.sw[id] === s.to || s.when && !s.when(S)) { S.held[id] = 0; continue; }
+      const to = typeof s.to === 'function' ? s.to(S) : s.to;
+      if (S.sw[id] === to || s.when && !s.when(S)) { S.held[id] = 0; continue; }
       S.held[id] = (S.held[id] || 0) + real;
-      if (S.held[id] >= s.after) { S.held[id] = 0; sim.set(id, s.to); }
+      if (S.held[id] >= s.after) { S.held[id] = 0; sim.set(id, to); }
     }
     for (const id of buttons) {
       if (S.sw[id] !== 'in') continue;

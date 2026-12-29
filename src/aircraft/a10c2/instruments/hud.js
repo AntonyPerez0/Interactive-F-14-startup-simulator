@@ -190,7 +190,7 @@ const EYE = { x: 680, y: 192, k: .82, lean: -3 };
 const GLASS = [[484, 110], [921, 109], [900, 260], [866, 480], [848, 543], [796, 545], [793, 512], [783, 498], [766, 491], [738, 490], [716, 497], [705, 512], [703, 551], [518, 563], [500, 330]];
 
 export const gauges = [
-  windows({ id: 'outside', view: VIEW, art, cam: camOf(EYE), gun: { from: [0, -6], vm: VM }, glass: [{ poly: [[476, 102], [930, 102], [900, 280], [862, 470], [838, 560], [510, 575], [494, 330]], fill: 'rgba(38,46,86,.10)' }] }),
+  windows({ id: 'outside', view: VIEW, art, cam: camOf(EYE), gun: { from: [0, -6], vm: VM, cloud: [9.6, 21] }, glass: [{ poly: [[476, 102], [930, 102], [900, 280], [862, 470], [838, 560], [510, 575], [494, 330]], fill: (c, d) => d.land ? 'rgba(20,20,20,.08)' : 'rgba(38,46,86,.10)' }] }),
   combiner({ id: 'hudG', view: VIEW, name: 'HEAD-UP DISPLAY (HUD)', eye: EYE, edge: GLASS }),
   cutouts(indexer({ id: 'indexer', view: VIEW, name: 'ANGLE OF ATTACK INDEXER' }), 'index', ['aoaSlow', 'aoaOn', 'aoaFast']),
   cutouts(frontLts({ id: 'frontLts', view: VIEW, name: 'LIGHTS UNDER THE FIRE HANDLES' }), 'lts', ['gunReady', 'steerLt', 'marker', 'canopyUnl']),
