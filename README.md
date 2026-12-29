@@ -174,11 +174,16 @@ From Chuck's DCS JF-17 Thunder guide, Parts 3 to 8 and 11 to 13.
 | startup | WSO | Quick BATH alignment | 10 |
 | takeoff | Pilot | Taxi and takeoff | 29 |
 | landing | Pilot | Landing · overhead break | 23 |
-| combat | Pilot | AIM-7 Sparrow | 15 |
-| combat | WSO | Radar lock for the Sparrow | 17 |
+| combat | Pilot | Gun · without radar | 10 |
+| combat | Pilot | Gun · with radar lock | 17 |
+| combat | Pilot | AIM-9M · without radar | 9 |
+| combat | Pilot | AIM-9M · with radar lock | 15 |
+| combat | Pilot | AIM-7F Sparrow · with JESTER | 17 |
+| combat | WSO | Radar lock for the Sparrow | 20 |
+| combat | Pilot | Defend · beat an SA-2 | 17 |
 | shutdown | Pilot | Shutdown | 27 |
 
-From Chuck's DCS F-4E guide, Parts 4-6 and 11.
+From Chuck's DCS F-4E guide, Parts 3-6, 10-12 and 19.
 
 ### MiG-21bis Fishbed
 

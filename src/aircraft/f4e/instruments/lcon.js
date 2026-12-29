@@ -44,10 +44,10 @@ export const gauges = [
   captions({ id: 'skidLt', view: 'lcon', name: 'ANTI-SKID INOPERATIVE LIGHT', none: 'out',
     items: [{ lamp: 'skidInop', words: 'ANTI-SKID|INOPERATIVE', at: [1763.8, 546.5], w: 74, h: 31, turn: 80.8 }] }),
 
-  deco({ id: 'ale_lcon', name: 'AN/ALE-40 LAMPS', x: 686, y: 302, w: 28, h: 64,
+  ({ view: 'lcon', kind: 'inst', art, id: 'aleLts', name: 'AN/ALE-40 LAMPS', x: 686, y: 302, w: 28, h: 64,
     data: S => ({ on: S.caution.aleOn ? 1 : 0, fl: S.caution.flaresLt ? 1 : 0 }),
     draw(c, d, A) { if (!d.on) A.face('aleOff'); if (d.fl) redLamp(c, 697.2, 354.8, 8.4); },
-    read: S => S.caution.aleOn ? 'ON' : 'out' }),
+    read: S => [S.caution.aleOn && 'ON', S.caution.flaresLt && 'FLARES'].filter(Boolean).join(', ') || 'out' }),
 
   /* the pin stands out of its hole when the steps are up; with them down it is flush */
   deco({ id: 'steps_lcon', name: 'STEPS INDICATOR', x: 610, y: 600, w: 38, h: 34,

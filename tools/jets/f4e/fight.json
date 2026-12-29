@@ -1,0 +1,16 @@
+{
+ "controls": {
+  "fArm": {"box": [600, 850, 46, 58]},
+  "fRdrMsl": {"box": [638, 1024, 40, 46]},
+  "fIntlk": {"box": [714, 1024, 40, 46]},
+  "fSight": {"box": [1078, 486, 81, 81], "angles": [-86, -57.5, -29, -0.2, 24.5, 56, 83]},
+  "fShutter": {"box": [718, 326, 44, 50]},
+  "fRefSys": {"box": [770, 712, 46, 60]},
+  "fRwrPwr": {"box": [1407, 579, 42, 38]},
+  "fRwrSearch": {"box": [1297, 531, 38, 38]},
+  "gunSta": {"box": [448, 850, 46, 44]},
+  "wpnSel": {"box": [514, 973, 96, 96], "angles": [-135, -90, -46, 0, 44, 88, 134, 180]},
+  "dlvry": {"box": [392, 966, 102, 102], "angles": [-137, -115, -93.5, -70.5, -47, -24, 0, 22.5, 46, 68, 90, 112, 134]}
+ },
+ "gauges": ["fScope", "fRwr", "fRwrKeys", "fWpnLts", "fSta", "fInRange", "fShoot", "fMsl", "fRangeLts", "fReticle", "fAsi", "fAlt", "fAoa", "fAdi", "fHsi"]
+}

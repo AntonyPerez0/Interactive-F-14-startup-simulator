@@ -5,9 +5,14 @@
    J79 is lit by hand with a button that only sparks while it is held.
    Figures are from Chuck's F-4E guide, parts 3, 4 to 8 and 11, and so is
    which light is on when: its pictures show the panel at every step.
+   What is shot at, and with what, is in combat.js.
    ============================================================ */
 import { makeSystems } from '../kit/systems.js';
+import { fightState } from '../kit/fight.js';
+import * as combat from './combat.js';
+import { radarOn, locked, sparrow, heatLt, inRange, canShoot } from './combat.js';
 import { clamp } from '../../core/sim.js';
+export * from './combat.js';
 
 const other = k => k === 'L' ? 'R' : 'L';
 const toward = (v, to, by) => v + clamp(to - v, -by, by);
@@ -15,11 +20,16 @@ const airOn = (S, k) => S.flow && S.hose === k;                             // t
 const cart = S => S.ext && (S.sw.genL === 'external' || S.sw.genR === 'external');
 const onWheels = S => S.air.ias < 60 && S.air.alt <= S.air.ground + 5;
 
+/* The same switch in two photos is one switch: its name on the panel's own photo, its name on the one called fight, and where
+   that one stands in a cold jet. Whichever is moved takes the other with it; a drill's set-up may name either. */
+const TWINS = { masterArm: ['fArm', 'safe'], rdrMsl: ['fRdrMsl', 'off'], intlk: ['fIntlk', 'in'], sightMode: ['fSight', 'off'], sightShutter: ['fShutter', 'closed'], refSys: ['fRefSys', 'stby'],
+  rwrPwr: ['fRwrPwr', 'off'], rwrSearch: ['fRwrSearch', 'off'] };
+const twins = Object.fromEntries(Object.entries(TWINS).flatMap(([a, [b]]) => [[a, (sim, to) => sim.set(b, to)], [b, (sim, to) => sim.set(a, to)]]));
+
 /* ---------------- what has power ---------------- */
 export const cni = S => S.gen;                                              // navigation and IFF do not run off the cart
 export const lampTest = S => S.power && S.sw.warnTest === 'test';           // the pilot's lamps
 export const wLampTest = S => S.rear && S.sw.wWarnTest === 'test';          // and the ones in the back
-export const radarOn = S => S.gen && ['stby', 'opr', 'emer'].includes(S.sw.wRdrPwr);
 
 /* ---------------- what the dials read ---------------- */
 export const egt = (S, k) => S.power ? S.eng[k].egt : 0;                    // °C
@@ -57,50 +67,6 @@ const aligned = S => S.rear && S.sw.insPwr === 'align' && S.tm.align.ok;
 export const alignLight = S => aligned(S) && !(S.tm.gyro.ok && Math.floor(S.t * 3) % 2);        // steady, then flashing
 export const heatLight = S => S.rear && S.sw.insPwr !== 'off' && !S.tm.heat.ok;
 
-/* ---------------- the Sparrows ---------------- */
-const tuned = S => S.power && S.tm.tune.ok && S.sw.rdrMsl !== 'off';
-/* a RDR light for each: 4 and 3 on the left, 6 and 7 on the right. They leave left forward first, then right forward */
-export const sparrow = (S, n) => tuned(S) && S.shots < ({ 4: 1, 6: 2 })[n] || tuned(S) && (n === 3 || n === 7);
-const MAX = 12;                                                             // miles at which the missile gets there, in the trainer's kind of shot
-/* where the aim dot is, in circles off the middle: 1 is on the rim */
-export const aimDot = S => ({ x: clamp((S.bogey ? S.bogey.brg - S.air.hdg : 0) / 6, -2.4, 2.4), y: clamp(-S.air.vs / 6000 + .12, -1, 1) });
-export const inRange = S => !!S.bogey && S.power && S.bogey.lock && S.bogey.rng <= MAX && S.sw.pinky === 'radar' && S.sw.masterArm === 'arm';
-export const canShoot = S => inRange(S) && S.tm.gate.ok && tuned(S) && S.sw.rdrMsl === 'cwon' && Math.hypot(aimDot(S).x, aimDot(S).y) < 1;
-
-/* ---------------- what is on the radar scopes ----------------
-   One radar, two scopes: `seat` is 'front' or 'rear'. Nothing at all is { on: 0 }. */
-export function radarPicture(S, seat) {
-  const mine = seat === 'rear' ? S.sw.wDscg === 'rdr' : S.sw.dscgMode === 'radar' && S.sw.wDscg !== 'off';
-  if (!mine || !radarOn(S) || S.tm.radar.t < 30) return { on: 0 };
-  const b = S.bogey, range = +S.sw.wRange, up = S.tm.radar.ok && S.sw.wRdrPwr !== 'stby', seen = up && b && contact(S) && b.rng <= range;
-  const az = b ? clamp((b.brg - S.air.hdg) / (S.sw.wDisplay === 'bnar' || S.sw.wDisplay === 'ppinar' ? 25 : 60), -1, 1) : 0;
-  const d = { on: 1, range, bank: Math.round(S.air.bank), pitch: Math.round(S.air.pitch), elev: S.sw.wElev === 'up' ? 5 : 0, shape: S.sw.wDisplay.slice(0, 3) === 'ppi' ? 'ppi' : 'b',
-    mode: !up ? 'standby' : b && b.lock ? 'lock' : 'search', noise: up ? { low: 0, mid: 1, high: 2 }[S.sw.wGain] : 0 };
-  if (!up) return d;
-  if (d.mode === 'search') Object.assign(d, { sweep: Math.floor(S.t * 8) % 40, rng: seen ? r1(b.rng) : 0, az: r2(az), cur: S.sw.wSlew === 'target' && seen ? [r2(az), r1(b.rng)] : [.12, r1(range * .5)] });
-  else {
-    const a = aimDot(S), msl = S.sw.pinky === 'radar' && tuned(S);
-    Object.assign(d, { rng: r1(b.rng), az: r2(az), dot: [r2(a.x), r2(a.y)], circle: r2(clamp(1.45 - b.rng / 22, .3, 1)), number: aspect(S), marks: msl ? [MAX, S.shots ? r1(Math.min(b.rng, S.tm.hit.t / S.tm.hit.need * b.rng)) : 6] : null });
-  }
-  return d;
-}
-const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 50) / 50;
-/* what the ASPECT knob puts on the scope: closure in knots, his height, his heading */
-const aspect = S => ({ wide: '0610', aft: '0610', nose: '0240', fwd: '0R15', tail: '0275' })[S.sw.wAspect];
-/* he is a little above: the antenna has to be pointed at him, which JESTER does by himself */
-const contact = S => S.sw.wElev === 'up' && S.sw.wRdrMode !== 'tv' && S.sw.wGain !== 'low';
-
-/* ---------------- what is on the radar warning scope ---------------- the same in both seats
-   `is`: 'fighter' or 'search'; `brg` round from the nose; `out` 0 middle, 1 rim. */
-export function rwrPicture(S) {
-  if (!S.power || S.sw.rwrPwr !== 'on') return { on: 0 };
-  if (!S.tm.rwr.ok) return { on: 1, test: 1, blink: Math.floor(S.t * 5) % 2 };
-  const list = [];
-  if (S.bogey) list.push({ is: 'fighter', brg: Math.round(S.bogey.brg - S.air.hdg), out: r1(clamp(S.bogey.rng / 32, .35, .8)) });
-  if (S.sw.rwrSearch === 'on') list.push({ is: 'search', brg: Math.round(((215 - S.air.hdg) % 360 + 360) % 360), out: .7 });
-  return { on: 1, test: 0, search: S.sw.rwrSearch === 'on' ? 1 : 0, list };
-}
-
 const engine = k => ({
   key: k,
   crank: S => airOn(S, k),
@@ -134,8 +100,7 @@ export const sys = makeSystems({
     rwr: { need: 9, run: S => S.power && S.sw.rwrPwr === 'on', clear: S => S.sw.rwrPwr === 'off' || !S.power },
     radar: { need: 180, run: radarOn, clear: S => !radarOn(S) && !S.tm.radar.ok },          // and warm for the day, too
     tune: { need: 60, run: S => S.power && S.sw.rdrMsl === 'cwon', clear: S => S.sw.rdrMsl === 'off' && !S.tm.tune.ok },        // the F model: four minutes for the E
-    gate: { need: 2, run: S => !!S.bogey && S.bogey.lock, clear: S => !S.bogey || !S.bogey.lock },
-    hit: { need: 16, run: S => S.shots > 0, clear: S => !S.shots },
+    gate: { need: 2, run: locked, clear: S => !locked(S) },
   },
   align: 'align',
   hyd: { pc1: ['L', 3000], pc2: ['R', 3000] },
@@ -147,7 +112,7 @@ export const sys = makeSystems({
     altMode: { to: 'norm', after: 2, when: S => S.sw.altMode === 'reset' },
     wAltMode: { to: 'norm', after: 2, when: S => S.sw.wAltMode === 'reset' },
     speedBrake: { to: 'stop', after: 1.5, when: S => S.sw.speedBrake === 'out' },
-    pitchTrim: { to: 'centre', after: 2.4 },
+    pitchTrim: { to: 'centre', after: 2.4 }, rollTrim: { to: 'centre', after: 2.4 },
   },
   /* on its wheels the lever does not fold the legs */
   gear: S => S.sw.gear === 'down' || onWheels(S),
@@ -185,7 +150,7 @@ export const sys = makeSystems({
     selGun: lit(S => S.sw.pinky === 'gun'),
     armLt: lit(S => S.sw.masterArm === 'arm'),
     rdr3: lit(S => sparrow(S, 3)), rdr4: lit(S => sparrow(S, 4)), rdr6: lit(S => sparrow(S, 6)), rdr7: lit(S => sparrow(S, 7)),
-    heat1: lit(S => S.gear < 1),                                            // the Sidewinder whose turn it is, from gear up on
+    heat1: lit(S => heatLt(S, 1)), heat2: lit(S => heatLt(S, 2)), heat3: lit(S => heatLt(S, 3)), heat4: lit(S => heatLt(S, 4)),      // the Sidewinder whose turn it is, from gear up on
     clTk: lampTest,                                                         // no tank on the centreline
     inRange: lit(inRange), shoot: lit(canShoot),
     lowAlt: lit(S => radAltOn(S) && radAlt(S) < 100),
@@ -199,7 +164,7 @@ export const sys = makeSystems({
     wCool: wLampTest,
     heatLt: back(heatLight),
     alignLt: back(alignLight),
-    skinTrk: back(S => S.bogey && S.bogey.lock && radarOn(S)),
+    skinTrk: back(S => locked(S) && radarOn(S)),
     chaffLt: back(S => S.sw.wChaff !== 'off'),
     flareLt: back(S => S.sw.wFlare !== 'off'),
     podOn: back(S => S.sw.tgpPwr === 'on'),
@@ -215,10 +180,11 @@ export const sys = makeSystems({
     ran: { L: false, R: false }, cycled: false, tied: false, rear: false, blink: 0,
     util: 0, pneu: 2300, sb: 0, slats: 0, trim: 0, chute: false, spc: false, stbyAlt: true, wStbyAlt: true,
     bath: false, nogo: false, cmd: 'front', jester: '', auto: '',
-    bogey: null, shots: 0,
+    fight: fightState(), ...combat.arms(),
   }),
 
   on: {
+    ...twins,
     genL: (sim, to) => generator(sim, 'L', to),
     genR: (sim, to) => generator(sim, 'R', to),
     /* straight to ALIGN with the heaters still working is the quick BATH alignment */
@@ -230,34 +196,21 @@ export const sys = makeSystems({
     altMode(sim, to) { if (to === 'reset' && sim.S.power) sim.S.stbyAlt = false; if (to === 'stby') sim.S.stbyAlt = true; },
     wAltMode(sim, to) { if (to === 'reset' && sim.S.rear) sim.S.wStbyAlt = false; if (to === 'stby') sim.S.wStbyAlt = true; },
     commCmd(sim, to) { if (to === 'in') sim.S.cmd = 'front'; },
-    rwrPwr(sim, to) { if (to === 'off') sim.set('rwrSearch', 'off'); },     // SEARCH is off after every power-up
+    rwrPwr(sim, to) { twins.rwrPwr(sim, to); if (to === 'off') sim.set('rwrSearch', 'off'); },     // SEARCH is off after every power-up
     dragChute(sim, to) {
       const S = sim.S;
       if (to === 'up' && S.air.ias > 200) sim.emit('Too fast for the drag chute: 200 kt at most.', 'warn');
       if (to === 'down' && S.chute) sim.emit('The drag chute has gone.', 'good');
       S.chute = to === 'up';
     },
-    wTrig(sim, to) {
-      const S = sim.S, b = S.bogey;
-      if (to !== 'in' || b && b.lock) return;
-      if (S.sw.wRdrPwr !== 'opr' || !S.tm.radar.ok) return sim.emit('The radar is not at work: POWER to OPR, once it is warm.', 'warn');
-      if (+S.sw.wRange > 50) return sim.emit('No automatic lock beyond the 50 mile setting.', 'warn');
-      if (!b || !contact(S) || S.sw.wSlew !== 'target' || b.rng > +S.sw.wRange) return sim.emit('Nothing there to lock: put the cursor on the return first.', 'warn');
-      b.lock = true; sim.emit('Locked.', 'good');
-    },
-    trigger(sim, to) {
-      const S = sim.S;
-      if (to !== 'in') return;
-      if (S.sw.masterArm !== 'arm') return sim.emit('Nothing leaves the jet: MASTER ARM is at SAFE.', 'warn');
-      if (S.sw.pinky !== 'radar') return sim.emit('The pinky switch is not at RADAR.', 'warn');
-      if (!tuned(S) || S.sw.rdrMsl !== 'cwon') return sim.emit('The Sparrows are not tuned: RDR MSL to CW ON, and wait for the RDR lights.', 'warn');
-      if (!S.bogey || !S.bogey.lock) return sim.emit('No radar lock, so nothing for a Sparrow to follow.', 'warn');
-      if (S.sw.intlk === 'in' && !canShoot(S)) return sim.emit('The interlocks hold it back: wait for SHOOT.', 'warn');
-      if (S.shots < 2) { S.shots++; sim.emit('Fox one.', 'good'); }
-    },
+    /* the stick, the throttles, the hand control and the selector */
+    pinky: combat.pinky, cageBtn: combat.cage, nwsBtn: combat.acquire, wpnSel: combat.selector, dispBtn: combat.dispense, rejectBtn: combat.reject, refuelBtn: combat.uncage, wTrig: combat.action,
+    trigger(sim, to) { if (to === 'in') combat.squeeze(sim); },
+    wTrig1(sim, to) { if (to === 'in') sim.emit('Half action only shows the range strobe. Squeeze on for the lock.', 'warn'); },
+    trigger1(sim, to) { if (to === 'in') sim.emit('The first stop fires nothing. Squeeze on to the second.', 'warn'); },
   },
 
-  tick(sim, dt) {
+  tick(sim, dt, real) {
     const S = sim.S;
     for (const k of ['L', 'R']) if (S.eng[k].lit) S.ran[k] = true;
     /* the two sides join up only after one generator has been taken off and put back */
@@ -276,9 +229,7 @@ export const sys = makeSystems({
     if (S.power && S.sw.pitchTrim !== 'centre') S.trim = clamp(S.trim + (S.sw.pitchTrim === 'nosedown' ? 1.7 : -1.7) * dt, 0, 3);
     if (S.jester) jester(sim);
     if (S.auto) pilotStarts(sim);
-    /* somebody to shoot at, once there is a radar to find him with */
-    if (!S.bogey && S.air.alt > 8000 && S.air.ias > 200 && S.tm.radar.ok) S.bogey = { rng: 30, brg: Math.round(S.air.hdg) + 10, lock: false };
-    if (S.bogey) { S.bogey.rng = Math.max(4, S.bogey.rng - dt * (S.bogey.lock ? .3 : .03)); if (!radarOn(S)) S.bogey.lock = false; }
+    combat.fight(sim, dt, real);
   },
 
   radio: {
@@ -286,7 +237,7 @@ export const sys = makeSystems({
     chocksIn(sim) { sim.S.chocks = true; sim.emit('Chocks are in.', 'good'); },
     chocksOut(sim) { sim.S.chocks = false; sim.emit('Chocks are out.', 'good'); },
     ladder(sim) { sim.S.ladder = false; sim.emit('Ladder gone, steps up.', 'good'); },
-    extOn(sim) { sim.S.ext = true; sim.emit('External power is connected.', 'good'); },
+    extOn(sim) { if (flying(sim, GROUND)) return; sim.S.ext = true; sim.emit('External power is connected.', 'good'); },
     extOff(sim) {
       if (cart(sim.S) && !sim.S.gen) return sim.emit('Crew chief: the cart is all that feeds you. Get a generator on first.', 'warn');
       sim.S.ext = false; sim.emit('External power is off.', 'good');
@@ -303,32 +254,39 @@ export const sys = makeSystems({
       Object.assign(sim.S, { hose: null, flow: false }); sim.emit('Air is disconnected.', 'good');
     },
     /* JESTER, for a pilot with nobody behind him */
-    bath(sim) { sim.S.jester = 'bath'; sim.emit('JESTER: BATH alignment, two minutes and a bit.', 'good'); },
-    fullAlign(sim) { sim.S.jester = 'full'; sim.emit('JESTER: full alignment. That is twelve minutes, so get comfortable.', 'good'); },
+    bath(sim) { if (flying(sim)) return; sim.S.jester = 'bath'; sim.emit('JESTER: BATH alignment, two minutes and a bit.', 'good'); },
+    fullAlign(sim) { if (flying(sim)) return; sim.S.jester = 'full'; sim.emit('JESTER: full alignment. That is twelve minutes, so get comfortable.', 'good'); },
+    active: combat.active, focus: combat.focus, ...combat.orders,
     lock(sim) {
-      const b = sim.S.bogey;
-      if (!b || !radarOn(sim.S)) return sim.emit('JESTER: nothing on the scope yet.', 'warn');
-      if (!b.lock) { sim.set('wSlew', 'target'); b.lock = true; sim.emit('JESTER: locked. Give the missile its two seconds.', 'good'); }
+      const says = combat.jesterLock(sim);
+      if (says === 'none') sim.emit('JESTER: nothing on the scope yet.', 'warn');
+      if (says === 'locked') sim.emit('JESTER: locked. Give the missile its two seconds.', 'good');
     },
     wsoOff(sim) {
+      if (flying(sim)) return;
       for (const [id, v] of [['tgpStow', 'on'], ['tgpPwr', 'off'], ['wChaff', 'off'], ['wFlare', 'off'], ['wRdrPwr', 'off'], ['wDscg', 'off'], ['kyPwr', 'off'], ['navComp', 'off'], ['insPwr', 'off']]) sim.set(id, v);
       sim.S.jester = ''; sim.emit('Back seat: INS and radar are off. Clear to cut the engines.', 'good');
     },
     /* the pilot, for whoever is in the back */
-    pPower(sim) { sim.S.ext = true; if (!sim.S.gen) { sim.set('genL', 'external'); sim.set('genR', 'external'); } sim.emit('Pilot: ground power is on.', 'good'); },
-    pStart(sim) { if (!sim.S.tied) { sim.S.ext = true; sim.S.auto = 'R'; sim.emit('Pilot: starting the right one first.', 'good'); } },
+    pPower(sim) { if (flying(sim, GROUND)) return; sim.S.ext = true; if (!sim.S.gen) { sim.set('genL', 'external'); sim.set('genR', 'external'); } sim.emit('Pilot: ground power is on.', 'good'); },
+    pStart(sim) { if (flying(sim, GROUND)) return; if (!sim.S.tied) { sim.S.ext = true; sim.S.auto = 'R'; sim.emit('Pilot: starting the right one first.', 'good'); } },
+    pShoot: sim => combat.sparrowAway(sim, true),
     pReady(sim) { sim.emit('Pilot: ready to taxi.', 'good'); },
   },
 
   ready(sim, kind) {
     const S = sim.S, cold = { t: 0, ok: false };
+    for (const [a, [b, still]] of Object.entries(TWINS)) S.sw[a] = S.sw[b] = S.sw[b] !== still ? S.sw[b] : S.sw[a];
     Object.assign(S, { ran: { L: true, R: true }, cycled: true, rear: true, spc: true, stbyAlt: false, wStbyAlt: false, ladder: false, util: 3000, pneu: 3000,
       sb: S.sw.speedBrake === 'out' ? 1 : 0, chute: S.sw.dragChute === 'up', trim: 3 });
     S.slats = S.flaps = S.sw.flapLever === 'outdown' ? 1 : 0;
     if (S.sw.insPwr === 'off') for (const k of ['heat', 'align', 'gyro']) Object.assign(S.tm[k], cold);
     if (S.sw.rdrMsl === 'off') Object.assign(S.tm.tune, cold);
-    for (const k of ['gate', 'hit']) Object.assign(S.tm[k], cold);
+    Object.assign(S.tm.gate, cold);
+    combat.scene(sim);
   },
+  marks: combat.marks,
+  seeker: combat.tone,
   /* On the ground the air conditioner gives next to nothing in this one, so there is only the cart outside, on its hose */
   hear: S => ({
     avionics: S.power ? (S.rear ? .4 : .2) + (radarOn(S) ? .4 : 0) + (S.sw.dscgMode !== 'off' ? .2 : 0) : 0,
@@ -346,6 +304,9 @@ export const sys = makeSystems({
   flight: { gear: 'up', throttleL: 'half', throttleR: 'half', pitotHeat: 'on', iffMaster: 'norm', wRdrPwr: 'opr', wElev: 'up', wAspect: 'aft' },
 });
 
+/* what JESTER does not touch once you are off the ground: the radar and the INS */
+const GROUND = 'That is for the ground, not in the air.';
+const flying = (sim, why = 'JESTER does that on the ground, not in the air.') => { if (sim.S.air.ias > 60) sim.emit(why, 'warn'); return sim.S.air.ias > 60; };
 /* Moving a generator switch makes the power blink. That is enough to throw the INS out of an alignment. */
 function generator(sim, k, to) {
   const S = sim.S;

@@ -32,7 +32,7 @@
      radio:   { act(sim) { … } }                 the menus
      flight:  { switch: position }  running: { … }     how it is found in the air, or with engines running
      hear:    S => ({ … })          what the page cannot see for itself of what there is to hear: core/sound-state.js
-     seeker:  S => 'growl' | 'lock' | null       a heat seeker in the headset: looking, seeing something, or not to be heard
+     seeker:  S => 'growl' | 'lock' | 'held' | null       a heat seeker in the headset: looking, seeing something, uncaged on it if that sounds different, or not to be heard
      marks:   S => ({ box, pipper, sees })       where the HUD has its box, its gun pipper and its seeker circle, { x, y } degrees of the gun cross
                                                  as kit/fight.js counts, null for one that is not shown. The HUD draws from this, and tests/fight.mjs checks it
    })
