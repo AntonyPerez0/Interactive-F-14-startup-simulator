@@ -4,6 +4,8 @@
    glass behind the hood, and the picture is drawn on that. The two target designator
    buttons are dark in the photo, and lit ones are laid over them. At the left edge are the
    rear seat's wheels, slats and flaps, and the video recorder's minutes.
+   The red T that lights beside the tube with a range track (guide page 690) is not drawn: laid on
+   this photo by the scale's ticks and the 30 over it, it stands at 1037, 215, behind the hood's rim.
    ============================================================ */
 import { art } from './wscope.art.js';
 import { radarScope } from './glass.js';

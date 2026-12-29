@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-b82d08c2';
+const CACHE = 'dcs-trainer-7ca9da6c';
 const SHELL = [
   "./assets/a10c2/cdu-1.jpg",
   "./assets/a10c2/cdu-1.webp",
@@ -336,9 +336,16 @@ const SHELL = [
   "./assets/f16c/test-1.webp",
   "./assets/f4e/engine-1.jpg",
   "./assets/f4e/engine-1.webp",
+  "./assets/f4e/fight-1.jpg",
+  "./assets/f4e/fight-1.webp",
   "./assets/f4e/front-1.jpg",
   "./assets/f4e/front-1.webp",
+  "./assets/f4e/grip-hand.webp",
+  "./assets/f4e/grip-ignition.webp",
+  "./assets/f4e/grip-stick.webp",
+  "./assets/f4e/grip-throttle.webp",
   "./assets/f4e/inst-engine-d922a7df.webp",
+  "./assets/f4e/inst-fight-208500b6.webp",
   "./assets/f4e/inst-front-21b5c861.webp",
   "./assets/f4e/inst-lcon-d6ff3fbf.webp",
   "./assets/f4e/inst-lsub-16a0193c.webp",
@@ -361,6 +368,7 @@ const SHELL = [
   "./assets/f4e/lsub-1.webp",
   "./assets/f4e/lwall-1.jpg",
   "./assets/f4e/lwall-1.webp",
+  "./assets/f4e/parts-fight-1-db342f80.webp",
   "./assets/f4e/parts-front-1-162a3aaa.webp",
   "./assets/f4e/parts-lcon-1-9f92197a.webp",
   "./assets/f4e/parts-lsub-1-f7cd509e.webp",
@@ -823,9 +831,13 @@ const SHELL = [
   "./src/aircraft/f16c/instruments/start.js",
   "./src/aircraft/f16c/parts.js",
   "./src/aircraft/f16c/systems.js",
+  "./src/aircraft/f4e/combat.js",
+  "./src/aircraft/f4e/grips.js",
   "./src/aircraft/f4e/index.js",
   "./src/aircraft/f4e/instruments/engine.art.js",
   "./src/aircraft/f4e/instruments/engine.js",
+  "./src/aircraft/f4e/instruments/fight.art.js",
+  "./src/aircraft/f4e/instruments/fight.js",
   "./src/aircraft/f4e/instruments/front.art.js",
   "./src/aircraft/f4e/instruments/front.js",
   "./src/aircraft/f4e/instruments/glass.js",
@@ -845,6 +857,7 @@ const SHELL = [
   "./src/aircraft/f4e/instruments/rsub.js",
   "./src/aircraft/f4e/instruments/scope.art.js",
   "./src/aircraft/f4e/instruments/scope.js",
+  "./src/aircraft/f4e/instruments/sight.js",
   "./src/aircraft/f4e/instruments/wfront.art.js",
   "./src/aircraft/f4e/instruments/wfront.js",
   "./src/aircraft/f4e/instruments/wins.js",

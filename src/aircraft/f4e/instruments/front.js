@@ -286,13 +286,14 @@ const radAlt = inst({ id: 'radAltG', name: 'RADAR ALTIMETER', x: 596, y: 206, w:
 
 /* ---------------- a missile is ready ---------------- */
 const LIT = '#86d3ee';
-const words = [{ lamp: 'heat1', words: 'H|E|A|T', at: [816.6, 652], w: 13, h: 46, turn: 2, px: 12.4 },
+const words = [{ lamp: 'heat1', words: 'H|E|A|T', at: [816.6, 652], w: 13, h: 46, turn: 2, px: 12.4 }, { lamp: 'heat2', words: 'H|E|A|T', at: [842, 653.4], w: 13, h: 46, turn: 2, px: 12.4 },
+  { lamp: 'heat3', words: 'H|E|A|T', at: [1006, 660.4], w: 13, h: 46, turn: 3, px: 12.4 }, { lamp: 'heat4', words: 'H|E|A|T', at: [1031, 661.6], w: 13, h: 46, turn: 3, px: 12.4 },
   { lamp: 'rdr4', words: 'RDR', at: [890.8, 643.6], w: 44, h: 20, turn: 3, px: 13 }, { lamp: 'rdr3', words: 'RDR', at: [890.6, 668.4], w: 44, h: 20, turn: 3, px: 13 },
   { lamp: 'rdr6', words: 'RDR', at: [952.8, 646.4], w: 44, h: 20, turn: 3, px: 13 }, { lamp: 'rdr7', words: 'RDR', at: [952.8, 671.6], w: 44, h: 20, turn: 3, px: 13 },
   { lamp: 'clTk', words: 'CL||TK', at: [915, 762], w: 34, h: 50, turn: 2, px: 14 }].map(i => ({ ink: LIT, ...i }));
 const lights = captions({ id: 'mslLts', view, name: 'MISSILE STATUS LIGHTS', art, items: words, none: 'all dark' });
-const msl = { ...lights, x: 804, y: 618, w: 180, h: 176, draw(c, d, A) { A.face('msl'); A.face('cltk'); lights.draw(c, d, A); },
-  read: S => ['heat1', 'rdr4', 'rdr3', 'rdr6', 'rdr7', 'clTk'].filter(k => S.caution[k]).map(k => k === 'clTk' ? 'CL TK' : k === 'heat1' ? 'HEAT' : 'RDR').join(', ') || 'all dark' };
+const msl = { ...lights, x: 804, y: 618, w: 240, h: 176, draw(c, d, A) { A.face('msl'); A.face('cltk'); lights.draw(c, d, A); },
+  read: S => ['heat1', 'heat2', 'rdr4', 'rdr3', 'rdr6', 'rdr7', 'heat3', 'heat4', 'clTk'].filter(k => S.caution[k]).map(k => k === 'clTk' ? 'CL TK' : k.startsWith('heat') ? 'HEAT ' + k[4] : 'RDR').join(', ') || 'all dark' };
 
 /* ============================================================
    ONLY TO LOOK RIGHT
@@ -343,4 +344,14 @@ const rpm = inst({ id: 'rpmL_front', name: 'LEFT RPM', x: 1801, y: 512, w: 119, 
   data: S => ({ n: r2(L(S).n2) }), smooth: { n: 5 },
   draw(c, d, A) { A.face('rpm'); A.put('rpmS', { rot: d.n % 10 * 36 }); put(A, 'ffN', 1889, 596.6, { rot: angleOf(RPM, d.n) - 313.6 }); } });
 
-export const gauges = [asi, adi, alt, aoa, hsi, vvi, sai, radAlt, msl, gearWord, pump('boostGR_front', 'R', 163.5, 'RIGHT BOOST PUMP PRESSURE'), pump('boostGL_front', 'L', 11.5, 'LEFT BOOST PUMP PRESSURE'), tas, ...dials, rpm];
+/* the GUN station button is worked on the photo called fight; here it is only seen to be lit, and ARM under it */
+const gunSta = inst({ id: 'gunSta_front', name: 'GUN STATION LIGHT', x: 566, y: 442, w: 64, h: 60, deco: true, data: S => { const on = S.power && S.sw.gunSta === 'on'; return { on: on ? 1 : 0, arm: on && S.sw.masterArm === 'arm' ? 1 : 0 }; },
+  draw(c, d) {
+    if (!d.on) return;
+    c.save(); c.shadowColor = 'rgba(130,240,140,.8)'; c.shadowBlur = 6; c.fillStyle = 'rgba(150,240,150,.72)'; path(c, [573, 448.6], [619.6, 449.6], [619.4, 474.4], [572.4, 473.4]); c.closePath(); c.fill(); c.shadowBlur = 0;
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 18px Arial,Helvetica,sans-serif'; c.fillStyle = 'rgb(20,34,22)'; c.fillText('GUN', 595.6, 462.2);
+    if (d.arm) { c.fillStyle = c.shadowColor = '#e8b04c'; c.shadowBlur = 4; c.fillText('ARM', 595.6, 486.4); }
+    c.restore();
+  } });
+
+export const gauges = [asi, adi, alt, aoa, hsi, vvi, sai, radAlt, msl, gunSta, gearWord, pump('boostGR_front', 'R', 163.5, 'RIGHT BOOST PUMP PRESSURE'), pump('boostGL_front', 'L', 11.5, 'LEFT BOOST PUMP PRESSURE'), tas, ...dials, rpm];

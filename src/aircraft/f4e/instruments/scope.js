@@ -10,6 +10,7 @@
    ============================================================ */
 import { art } from './scope.art.js';
 import { angleOf } from '../../kit/dials.js';
+import { reticle } from './sight.js';
 import { radarScope, rwrScope, rwrKeys } from './glass.js';
 import { radarPicture, adiOn, radAlt, radAltOn } from '../systems.js';
 
@@ -64,34 +65,8 @@ const rangeLts = { id: 'rangeLts', view: 'scope', kind: 'inst', name: 'SCOPE RAN
   },
   read: S => { const r = range(S); return !r ? 'dark' : r > 50 ? `dark: ${r} nm has no light` : r + ' nm'; } };
 
-/* ---------------- the gunsight ----------------
-   only there with the shutter open: a circle with its tabs, four short bars and the pipper.
-   With a lock the thick bar runs round the inside from the six o'clock, longer the farther he is. */
-const RET = [907, 160], INK = 'rgba(255,164,156,.9)';
-const reticle = { id: 'reticle_scope', view: 'scope', kind: 'inst', deco: true, name: 'GUNSIGHT RETICLE', x: 824, y: 72, w: 166, h: 176, art,
-  data(S) {
-    const on = S.power && ['ag', 'aa'].includes(S.sw.sightMode) && S.sw.sightShutter === 'open', b = S.bogey;
-    return { on: on ? 1 : 0, b: r1(S.air.bank), n: on && S.sw.sightMode === 'aa' && b && b.lock ? r1(clamp(b.rng / 8, .08, .92)) : 0 };
-  },
-  smooth: { b: 6, n: 3 },
-  draw(c, d) {
-    if (!d.on) return;
-    c.save(); c.translate(...RET); c.shadowColor = 'rgba(255,120,110,.5)'; c.shadowBlur = 2;
-    c.strokeStyle = c.fillStyle = INK; c.lineWidth = 2.6;
-    c.beginPath(); c.arc(0, 0, 62.5, 0, 7); c.stroke();
-    fill(c, INK, [[0, -70], [4.5, -62], [-4.5, -62]]);
-    c.fillRect(-68.5, -3.2, 6, 6.4); c.fillRect(62.5, -3.2, 6, 6.4);
-    c.lineWidth = 3;
-    for (const a of [0, 90, 180, 270]) { c.save(); c.rotate(a * RAD); c.beginPath(); c.moveTo(-7.5, -31); c.lineTo(7.5, -31); c.stroke(); c.restore(); }
-    c.beginPath(); c.arc(0, 0, 2.6, 0, 7); c.fill();
-    c.save(); c.rotate(-d.b * RAD); fill(c, INK, [[-4.5, -81], [4.5, -81], [0, -72.5]]); c.fillRect(-80, -4, 8, 8); c.fillRect(72, -4, 8, 8); c.restore();
-    if (d.n) {
-      const end = 90 - d.n * 360;
-      c.lineWidth = 9; c.beginPath(); c.arc(0, 0, 58, end * RAD, 90 * RAD); c.stroke();
-      c.save(); c.rotate(end * RAD); c.fillRect(42, 0, 20, 8); c.restore();
-    }
-    c.restore();
-  } };
+/* ---------------- the gunsight ---------------- the ring of 50 mils is 125 pixels across here */
+const sight = reticle({ id: 'reticle_scope', view: 'scope', deco: true, art, name: 'GUNSIGHT RETICLE', box: [650, 0, 540, 302], at: [907, 160], deg: 43.6, pane: [[640, 0], [1192, 0], [1178, 246], [1048, 299], [790, 299], [656, 258]], ink: 'rgba(255,164,156,.9)' });
 
 /* ---------------- airspeed: the upper half of it ----------------
    The bar and the arrow turn together. The Mach numbers are on a ring of their own, seen to the
@@ -220,5 +195,5 @@ export const gauges = [
   rwrScope({ id: 'rwr', view: 'scope', name: 'RADAR WARNING SCOPE (RWR)', art, face: 'rwr' }),
   rwrKeys({ id: 'rwrKeys', view: 'scope', name: 'RWR BUTTON LIGHTS', art, face: 'keys' }),
   wpnLts, inRangeLt, shootLts, rangeLts,
-  reticle, wheels, masterCau, fireLts, asi, alt, rad, adi, tas, fuel,
+  sight, wheels, masterCau, fireLts, asi, alt, rad, adi, tas, fuel,
 ];
