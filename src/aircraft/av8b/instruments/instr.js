@@ -14,7 +14,7 @@
 import { art } from './instr.art.js';
 import { angleOf } from '../../kit/dials.js';
 import * as own from '../systems.js';
-import { mpcd, armPanel, hydPanel, warnLts, cautLts, gearLts, fuelPanel } from './glass.js';
+import { mpcd, armPanel, hydPanel, warnLts, cautLts, gearLts, fuelPanel, NEAR_ARM } from './glass.js';
 
 const view = 'instr', RAD = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
@@ -172,7 +172,7 @@ export const gauges = [
   turnI, accu,
   rim('rimL_instr', ['rimL', 'rimS', 'rimT'], 82, 0, 464, 367), rim('rimR_instr', ['rimR'], 1322, 160, 76, 24),
   mpcd({ id: 'mpcdL_instr', view, side: 'l', deco: true }), mpcd({ id: 'mpcdR_instr', view, side: 'r', deco: true }),
-  armPanel({ id: 'arm_instr', view, deco: true }), hydPanel({ id: 'hyd_instr', view, deco: true }),
+  armPanel({ id: 'arm_instr', view, name: 'ARMAMENT PANEL', near: NEAR_ARM }), hydPanel({ id: 'hyd_instr', view, deco: true }),
   warnLts({ id: 'warnR_instr', view, deco: true }), cautLts({ id: 'cautL_instr', view, deco: true }), gearLts({ id: 'gearLts_instr', view, deco: true }),
   shown('hudSym', 'symOff', 'off', 750, 231, 62, 70), shown('hudVidBrt', 'vidSet', 'set', 943, 230, 64, 69), shown('hudVidCont', 'conSet', 'set', 1043, 230, 64, 69), shown('altSel', 'rdr', 'rdr', 1127, 230, 57, 80),
   shown('flirSw', 'flirOff', 'off', 788, 994, 41, 67), shown('dmtSw', 'dmtOff', 'off', 915, 1052, 65, 28),

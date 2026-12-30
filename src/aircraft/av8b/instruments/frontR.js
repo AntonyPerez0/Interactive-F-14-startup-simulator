@@ -11,7 +11,7 @@
    pointer, turns with it but does not go up and down.
    ============================================================ */
 import { art } from './frontR.art.js';
-import { channels, engPanel, fuelPanel, hudStrip, mpcd, threatLts, ufc, warnLts } from './glass.js';
+import { NEAR, channels, engPanel, fuelPanel, hudStrip, mpcd, threatLts, ufc, warnLts } from './glass.js';
 import { fightSky } from './hud.js';
 import { needle } from '../../kit/needles.js';
 import * as own from '../systems.js';
@@ -88,7 +88,7 @@ const engP = shaded(engPanel({ id: 'engP', view, name: 'ENGINE PANEL', face: 'en
 const outside = fightSky({ id: 'sky_frontR', view, art, cam: { x: 749, y: -336, deg: 44 }, glass: [{ poly: [[136, 10], [240, 10], [240, 24], [136, 24]], fill: 'rgba(40,58,84,.5)' }], edges() {} });
 export const gauges = [
   outside, engP,
-  mpcd({ id: 'mpcdR', view, side: 'r', name: 'RIGHT MPCD' }),
+  mpcd({ id: 'mpcdR', view, side: 'r', name: 'RIGHT MPCD', near: NEAR }),
   mpcd({ id: 'mpcdL_frontR', view, side: 'l', name: 'LEFT MPCD', deco }),
   ufc({ id: 'ufc_frontR', view, deco, face: 'ufc', art }), channels({ id: 'chans_frontR', view, deco, face: 'chans', art }), warnLts({ id: 'warnR_frontR', view, deco }), threatLts({ id: 'threat_frontR', view, deco }),
   hudStrip({ id: 'hud_frontR', view, deco, face: 'hud', art }), fuelPanel({ id: 'fuelQ_frontR', view, name: 'FUEL QUANTITY', deco }),

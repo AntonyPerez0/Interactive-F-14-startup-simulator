@@ -74,6 +74,7 @@ A step:
 - `wait`: code that gives words while the step has to wait, `""` when it can go on. `waitFor(s,'align','Aligning')` counts one of the timers down.
 - `first`: code that gives the id of a switch that has to be put right before this step can go on, or something false.
 - `still`: true if there is nothing to press while `wait` speaks: the page then points at nothing. Without it a switch that is asked for by name in the title is pointed at all the same, and one that would come good some seconds after a press now.
+- `say`: code that gives the whole line under the title that says what to press, or '' for the usual one: for a switch that `first` asks for and whose reason nobody would guess. One press has to do what it says.
 - `way`: code that gives the word on the switch, for one that `first` may name and that takes more than one press, not always the same way round: `own.way(s)` that says `RIGHT`.
 - `look` things must all be in one picture. `keeps:["parkBrake"]` says it stays as it is from here.
 - `together`: true for a switch pressed until a figure is right, with that figure as its `look`: on a phone both are in the picture from the start.

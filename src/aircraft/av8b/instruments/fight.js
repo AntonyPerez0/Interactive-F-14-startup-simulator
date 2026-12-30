@@ -5,9 +5,11 @@
    26 pixels are a degree, and the nose of the jet points at 961, 104: measured on the ladder of pages 166 to 168.
    ============================================================ */
 import { art } from './fight.art.js';
-import { CAM, HUD, cautLts, channels, engPanel, hud, modeLts, mpcd, odu, threatLts, ufc, warnLts } from './glass.js';
+import { CAM, HUD, NEAR, cautLts, channels, engPanel, hud, modeLts, mpcd, odu, threatLts, ufc, warnLts } from './glass.js';
 import { fightSky, painted } from './hud.js';
+import { spotter } from '../../kit/spotter.js';
 import { gauges as front } from './front.js';
+import * as own from '../systems.js';
 
 const view = 'fight', deco = true, cam = CAM.fight;
 /* the windows, round their edges, as tools/make-windows.py found them */
@@ -33,6 +35,8 @@ export const gauges = [
   fightSky({ id: 'sky_fight', view, art, cam, glass: TINT.map(([poly, fill]) => ({ poly, fill })), edges: rims }),
   hud({ id: 'hudF', view, name: 'HUD' }),
   ufc({ id: 'ufc_fight', view, deco, clean: true }), odu({ id: 'odu_fight', view, deco, clean: true }), channels({ id: 'chans_fight', view, deco, clean: true }), engPanel({ id: 'engP_fight', view, deco }),
-  mpcd({ id: 'mpcdLF', view, side: 'l', name: 'LEFT MPCD' }), mpcd({ id: 'mpcdRF', view, side: 'r', name: 'RIGHT MPCD' }),
+  mpcd({ id: 'mpcdLF', view, side: 'l', name: 'LEFT MPCD', near: NEAR }), mpcd({ id: 'mpcdRF', view, side: 'r', name: 'RIGHT MPCD', near: NEAR }),
   modeLts({ id: 'modeLtsF', view, name: 'MASTER MODE LIGHTS', clean: true }), warnLts({ id: 'warnRF', view, deco }), threatLts({ id: 'threatF', view }), cautLts({ id: 'cautLF', view, deco }), adi, ...Object.keys(KNOBS).map(knob),
+  /* the hit, seen from outside: on the left of the glass, where only the sky is */
+  spotter({ id: 'hitF', view, box: [96, 96, 560, 340], when: S => (!own.diving(S) || own.away(S)) && own.settledDown(S), far: S => own.seenFrom(S)[0], up: S => own.seenFrom(S)[1] }),
 ];

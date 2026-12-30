@@ -163,7 +163,7 @@ export const KINDS = {
   gbu38: bomb(6, 150, smart('gps')), gbu32: bomb(10, 200, smart('gps')), gbu31: bomb(15, 280, smart('gps')), ls6: bomb(10, 200, smart('gps', { glide: 6 })), agm154: cluster({ ...smart('gps', { glide: 7 }), pow: 7, bits: 24 }), gb6: cluster({ ...smart('gps', { glide: 7 }), wide: 320 }),
   hydra: rocket(), zuni: rocket({ pow: 3, kill: 45, a: 1700, burn: 1.4 }), s5: rocket({ pow: 1 }), s24: rocket({ pow: 7, kill: 110, a: 1100, burn: 1.1, size: 'bomb' }), sneb: rocket(), type90: rocket({ pow: 1.6 }), brm1: rocket({ guide: 'laser', pull: 90, wild: 0 }), apkws: rocket({ guide: 'laser', pull: 90, wild: 0 }),
   gau8: round_(3324, 6.2e-5, .05, 1.6), gau12: round_(3400, 9e-5, .035, 1.4), m61: round_(3380, 1.2e-4, .02, 1.3), gsh23: round_(2350, 1.3e-4, .025, 1), defa: round_(2660, 9e-5, .035, 1.2),
-  agm65: missile(3.2, [.8, 12]), agm65l: missile(3.2, [.8, 12], { guide: 'laser' }), agm88: missile(2.9, [3, 60], { guide: 'antiradar', pow: 5, kill: 90 }), agm45: missile(2.6, [2, 16], { guide: 'antiradar', pow: 5, kill: 90 }), ld10: missile(2.3, [3, 45], { guide: 'antiradar', pow: 5, kill: 90 }),
+  agm65: missile(3.2, [.8, 12]), agm65l: missile(3.2, [.8, 12], { guide: 'laser' }), agm88: missile(2.9, [3, 60], { guide: 'antiradar', pow: 5, kill: 90 }), agm45: missile(2.6, [2, 16], { guide: 'antiradar', pow: 5, kill: 90 }), agm122: missile(2.8, [1, 9], { guide: 'antiradar', pow: 5 }), ld10: missile(2.3, [3, 45], { guide: 'antiradar', pow: 5, kill: 90 }),
   agm84: missile(6.4, [4, 60], { pow: 15, kill: 60, skim: 60, size: 'big' }), cm802: missile(6, [4, 90], { pow: 15, kill: 60, skim: 60, size: 'big' }), cm802tv: missile(6, [4, 90], { pow: 15, guide: 'tv', size: 'big' }), slam: missile(6.4, [4, 50], { pow: 10, guide: 'tv', size: 'big' }),
   walleye: missile(6, [1.5, 14], { pow: 12, smoke: 0, size: 'big' }), walleyetv: missile(6, [1.5, 14], { pow: 12, smoke: 0, guide: 'tv', size: 'big' }), agm12: missile(3.4, [1, 8], { guide: 'beam' }), kh66: missile(3.2, [1.3, 5], { guide: 'beam' }),
 };
@@ -278,7 +278,7 @@ function walk(S, K) {
               what goes to a place (GPS) has a place of its own for each of them: the first one short of the aim and the last one beyond it, with `pair` one on each side
      aim      an id or a place; left out: the mark, or what S.strike.at names. guide: else that of its kind; 'none' for one that is to fall as it is
      fuze     'safe': it hits and does not go off. code: of a laser bomb. locked: false for a seeker that has nothing
-     own      what is other for this one than KINDS has it: { open, wide, pow, … }; straight: so many seconds a missile goes on ahead before it turns to him, for one shot far to the side or from a steep climb
+     own      what is other for this one than KINDS has it: { open, wide, pow, … }; straight: so many seconds a missile goes on ahead before it turns to him, for one shot far to the side or from a steep climb; tube: it comes out of a tube, and is fast at once: rockets that find their way
      memory   an anti-radar missile that flies on to where the radar was. at: { x, y } the mark on the glass a beam rider follows
      wait     seconds from now, to the very moment: what release() uses
    It falls by the same sums as impact(). S.strike.last says what came of it. Returns the number its result will have (S.strike.last.stick). */
@@ -357,7 +357,7 @@ function goalOf(S, s) {
   }
   if (s.guide === 'beam') return under(S, s.at ? s.at.x : 0, s.at ? s.at.y : 0);
   if (!s.aim) return null;
-  if (s.guide === 'antiradar') { const o = find(S, s.aim); if (o && !o.radiates && !s.memory && o.gone === null) return null; }
+  if (s.guide === 'antiradar') { const o = find(S, s.aim); if (o && !o.radiates && !s.memory && o.gone === null) { s.lack = 'quiet'; return null; } }
   return placeOf(S, s.aim);
 }
 function moves(S, s, h) {
@@ -390,11 +390,11 @@ function guided(S, s, K, h) {
     if (g && T > h * 1.5) {
       const d = [g.n - s.p[0], g.e - s.p[1], g.u - s.p[2]]; let a;
       if (K.how === 'glide') { const l = hypot(d[0], d[1]) || 1, V = 640, e = [d[0] / l * V * .55, d[1] / l * V * .55, -V * .83]; a = d.map((x, i) => 6 * (x - s.v[i] * T) / T / T - 2 * (e[i] - s.v[i]) / T); }
-      else if (s.t < .45) a = [0, 0, -G];                                      // off the rail or the rack, and then the motor: soon it is as fast as it has to be, and straight at him, so that it is seen over the nose
+      else if (s.t < .45 && !K.tube) a = [0, 0, -G];                                      // off the rail or the rack, and then the motor: soon it is as fast as it has to be, and straight at him, so that it is seen over the nose
       else if (s.t < (K.straight || 0)) { const l = hypot(...s.v); a = s.v.map(x => x / l * 300); }      // on ahead of you with the motor burning, and only then round to him
       else { const c = clamp((T / s.T - .35) / .4, 0, 1), up = max(0, s.flat * hypot(d[0], d[1]) - d[2]) * .8 * c * c * (3 - 2 * c); a = [d[0], d[1], d[2] + up].map((x, i) => (x / T - s.v[i]) * max(1.8, 2.5 / T)); }      // first the way you went when it left, and only half way down on to him: straight at him it would be under the nose all the time
       if (K.skim && T > 5) { const u = s.p[2] - groundAt(S, s.p[0], s.p[1]) - K.skim; a[2] = clamp(-.06 * u - .5 * s.v[2], -45, 90); }
-      const l = hypot(...a), top = 420; if (l > top) a = a.map(x => x * top / l);
+      const l = hypot(...a), top = K.tube ? 1500 : 420; if (l > top) a = a.map(x => x * top / l);
       s.p = s.p.map((x, i) => x + (s.v[i] + a[i] * h / 2) * h); s.v = s.v.map((x, i) => x + a[i] * h); s.t += h;
       if (K.open && s.open === null && s.p[2] - groundAt(S, s.p[0], s.p[1]) < K.open && T < 6) s.open = 0;
     } else if (g && hypot(g.n - s.p[0], g.e - s.p[1], g.u - s.p[2]) < 260) { s.p = [g.n, g.e, g.u]; s.t += h; return ends(S, s, K); }
@@ -455,7 +455,7 @@ function movedOn(S, o, m, was) {
 }
 /* why a guided one did not get there */
 function blame(S, s, K, o, m, was) {
-  const L = S.strike.laser, him = nameOf(o), what = K.how === 'rocket' ? 'rocket' : K.how === 'missile' ? 'missile' : 'bomb';
+  const L = S.strike.laser, him = nameOf(o), what = (KINDS[s.kind] || K).how === 'rocket' ? 'rocket' : K.how === 'missile' ? 'missile' : 'bomb';
   if (s.reach === 'far') return 'It fell short: you let go from too far out.';
   if (s.reach === 'near') return 'It could not get down to him: you let go from too close.';
   if (s.reach === 'side') return 'It could not turn that far: he was too far off to the side.';
@@ -474,7 +474,7 @@ function blame(S, s, K, o, m, was) {
     if (!m || abs(m.right) >= abs(m.long)) return `The ${what} could not turn that far: you let go too far off the line.`;
     return `${far(S, abs(m.long))} ${m.long < 0 ? 'short' : 'long'}: you let go too ${m.long < 0 ? 'early' : 'late'} for the ${what} to steer that out.`;
   }
-  if (s.guide === 'antiradar') return s.mute ? 'It heard nothing: that radar was not on the air when you let go.' : 'It lost him: the radar went off the air.';
+  if (s.guide === 'antiradar') return s.mute ? 'It heard nothing: that radar was not on the air when you let go.' : s.blind > .5 ? 'It lost him: the radar went off the air.' : 'It could not turn on to him any more: your nose was too far off him when you let go.';
   if (!s.aim && s.guide !== 'beam') return s.guide === 'gps' ? 'It had no place to go to: nothing was designated.' : 'It had no lock when it left.';
   const q = s.last, d = q && o ? offFrom(o, q.n, q.e) : 0;
   if (d > 25) return s.guide === 'gps' ? movedOn(S, o, m, was) || `It went where it was sent, but that was ${far(S, d)} from the ${him}.` : s.guide === 'beam' || s.guide === 'tv' ? `It went where you pointed it: ${far(S, d)} from the ${him}.` : 'It went for something else.';
@@ -541,6 +541,7 @@ function lands(S, q) {
    run(S, dt, plan, real) takes you over the ground and into the run, again and again until he is down: S.air and S.strike.me are its own from the first call, which puts you at the start.
    No step of such a drill has a `fly`. The plan is plain numbers, handed in anew each frame, so a drill may change them as it goes:
      at           the target, an id or a place; left out: S.strike.at. Name the next one when he burns, and you are flown round for a second pass
+     what         what he is called when the run comes to nothing, for a plan that flies at a place beside him
      kind         what is let go. It says where the run leads: a bomb falls on him if it goes at the height `release`; the gun and rockets are held on him; with a missile you fly up to him, level
      aim          for a jet with a sight of its own: S => ({ x, y }), its mark on the glass, or a fixed one. The nose is moved until that is on him
      alt, ias     feet over him and knots on the way there (higher, steeper or on another line, if there is no room there to roll in, aim, let go and pull out over the hills: `up`, `steep`, `cannot` in S.strike.run); fast: knots in the dive, if they are others
@@ -631,7 +632,7 @@ export function again(S, words = 'You start the run again.', kind = 'warn') { co
 export function run(S, dt, plan = {}, real = dt) {
   const T = S.strike, M = T.me, a = S.air, F = S.fight, P = { ...PLAN, ...plan }, K = P.kind ? kindOf(P.kind) : null, to = P.at ?? T.at ?? T.mark, p = to && placeOf(S, to); if (!p) return null;
   P.low ??= min(500, P.alt * .6); if (!P.dive) P.turn = 0; p.u = find(S, seat(to))?.alt ?? groundAt(S, p.n, p.e);
-  const R = T.run || (T.run = { leg: 'start' }), him = find(S, seat(to)), st = F && F.stick, goes = (leg, o) => Object.assign(R, { leg, t: 0, veered: 0, ...o });
+  const R = T.run || (T.run = { leg: 'start' }), him = find(S, seat(to)), called = P.what || nameOf(him), st = F && F.stick, goes = (leg, o) => Object.assign(R, { leg, t: 0, veered: 0, ...o });
   R.base ??= P.hdg ?? (hypot(p.n - M.n, p.e - M.e) > 1000 ? range(S, p).brg : a.hdg); if (P.hdg !== undefined) R.base = P.hdg;
   const bank_ = () => a.bank * RAD, dir = { way: a.hdg + (M.drift || 0), path: pathOf(S) };
   /* worked out at the start of a run, and when the plan has changed */
@@ -682,7 +683,7 @@ export function run(S, dt, plan = {}, real = dt) {
       else if (R.leg === 'hold' ? (stay ? !flying(T) : R.t > P.hold) : false) goes('up');
       else if (R.leg === 'aim' && P.pull) goes('loft', { left: undefined, since: 0 });
       else if (R.leg === 'aim' && ((P.side > 70 ? r.x : r.along) < near || abs(r.az) > P.side)) {      // turned away first: what reaches a long way has a wide `near`, and then he is not too close at all
-        const what = !R.fired && flying(T) ? 'not everything has gone' : 'nothing has gone'; lost(near && abs(r.az) <= P.side ? `Too close now, and ${what}.` : r.x > FT ? `You have turned away from the ${nameOf(him)}, and ${what}.` : `You are past the ${nameOf(him)}, and ${what}.`); goes('up');
+        const what = !R.fired && flying(T) ? 'not everything has gone' : 'nothing has gone'; lost(near && abs(r.az) <= P.side ? `Too close now, and ${what}.` : r.x > FT ? `You have turned away from the ${called}, and ${what}.` : `You are past the ${called}, and ${what}.`); goes('up');
       }
     } else if (R.leg === 'loft') {
       turnTo(range(S, p).x > v ? range(S, p).brg : null, null); { const more = pulls(P.g, v, dir.path, R.t) * h, top = P.loft || 45; dir.path = !(K && K.how === 'missile') ? dir.path + more : R.fired ? dir.path : dir.path > top ? max(top, dir.path - more) : min(top, dir.path + more); }      // to that angle, also from above: the nose may have been higher when it began. Once it has gone the climb stays as it is, and it is seen over the nose

@@ -17,6 +17,8 @@
    at two to four times its size; where a photo shows only a part of a thing they lie outside it.
    `clip` is the part that can be seen, where something stands in front.
    ============================================================ */
+import { agHud } from './aghud.js';
+import { podPicture } from '../../kit/sensors.js';
 import * as own from '../systems.js';
 
 const RAD = Math.PI / 180, W = 1920, H = 1080;
@@ -286,6 +288,16 @@ function rose(c, hdg, ink, dot) {
 }
 /* your own jet, from above */
 const jet = (c, turn) => { c.save(); c.translate(...MID); c.rotate(turn * RAD); c.lineWidth = 1.8; line(c, [-9, -3], [9, -3]); line(c, [0, -12], [0, 13]); line(c, [-6.5, 13], [6.5, 13]); c.restore(); };
+/* the middle of the EW page */
+function scope(c, d) {
+    words(c, 'EXP', 50, 37, { ...LOUD, p: 11 }); words(c, d.exp, 50, 55.4, { ...LOUD, p: 11 }); words(c, 'RWR', 358.3, 39, { ...LOUD, p: 11 });
+    [['CHF', 55.2], [d.chf, 68.4], [d.how, 81.7], ['FLR', 118], [d.flr, 131], ['S', 144.2]].forEach(([s, y]) => words(c, s, 12.9, y)); if (d.ecm) { words(c, 'ASPJ', 14.6, 314.6); words(c, 'ALT', 14.6, 328.3); }
+    if (!d.rwr) return words(c, 'OFF', 201, 200, LOUD);
+    const r = d.rings || 1; c.lineWidth = 2; for (const R of [25.5, 71.5, 119, 170]) ring(c, 201, 200, R * r);
+    for (let a = 0; a < 360; a += 30) { const s = Math.sin(a * RAD) * r, k = -Math.cos(a * RAD) * r; line(c, [201 + s * 170, 200 + k * 170], [201 + s * 146, 200 + k * 146]); }
+    words(c, 'N', 191, 190.2, { ...LOUD, h: 13.4 });
+    for (const t of d.seen || []) { const X = 201 + Math.sin(t.a * RAD) * t.r * r, Y = 200 - Math.cos(t.a * RAD) * t.r * r; words(c, t.code, X, Y, { ...LOUD, h: 14.6, w: 8, p: 10 }); c.lineWidth = 1.8; if (t.air) line(c, [X - 8, Y - 12.5], [X, Y - 18.5], [X + 8, Y - 12.5]); }      // the hat: it flies
+}
 const PAGES = {
   menu(c, d) { top(c, ['BIT', '', 'VREST', '', '']); side(c, 11, ['HUD', 'STRS', 'DMT', 'EHSD', 'FLIR'], d); side(c, 391, ['ENG', 'CONF', 'TPOD', 'IFF', 'EW'], d); foot(c, ['COMM', 'SDAT', 'EMER', 'CAS', 'CARD']); },
   eng(c, d) {
@@ -298,14 +310,7 @@ const PAGES = {
   },
   /* EW, the radar warning: circles, column of words and symbols off pages 396 to 398. Only a jet under way has a clock where the others have MENU */
   ew(c, d) {
-    top(c, d.time ? ['', '', '', '', 'GUN'] : ['82L', '82H', 'LMAV', '', 'GUN']); foot(c, ['', '', d.time ? '' : 'MENU', '', '']); if (d.time) words(c, d.time, 200, 385); side(c, 391, ['OFST', 'PRI', 'LIM', 'BIT', ''], d);
-    words(c, 'EXP', 50, 37, { ...LOUD, p: 11 }); words(c, d.exp, 50, 55.4, { ...LOUD, p: 11 }); words(c, 'RWR', 358.3, 39, { ...LOUD, p: 11 });
-    [['CHF', 55.2], [d.chf, 68.4], [d.how, 81.7], ['FLR', 118], [d.flr, 131], ['S', 144.2]].forEach(([s, y]) => words(c, s, 12.9, y)); side(c, 10, ['', '', '', 'PROG', ''], d); if (d.ecm) { words(c, 'ASPJ', 14.6, 314.6); words(c, 'ALT', 14.6, 328.3); }
-    if (!d.rwr) return words(c, 'OFF', 201, 200, LOUD);
-    const r = d.rings || 1; c.lineWidth = 2; for (const R of [25.5, 71.5, 119, 170]) ring(c, 201, 200, R * r);
-    for (let a = 0; a < 360; a += 30) { const s = Math.sin(a * RAD) * r, k = -Math.cos(a * RAD) * r; line(c, [201 + s * 170, 200 + k * 170], [201 + s * 146, 200 + k * 146]); }
-    words(c, 'N', 191, 190.2, { ...LOUD, h: 13.4 });
-    for (const t of d.seen || []) { const X = 201 + Math.sin(t.a * RAD) * t.r * r, Y = 200 - Math.cos(t.a * RAD) * t.r * r; words(c, t.code, X, Y, { ...LOUD, h: 14.6, w: 8, p: 10 }); c.lineWidth = 1.8; if (t.air) line(c, [X - 8, Y - 12.5], [X, Y - 18.5], [X + 8, Y - 12.5]); }      // the hat: it flies
+    top(c, d.time ? ['', '', '', '', 'GUN'] : ['82L', '82H', 'LMAV', '', 'GUN']); foot(c, ['', '', d.time ? '' : 'MENU', '', '']); if (d.time) words(c, d.time, 200, 385); side(c, 391, ['OFST', 'PRI', 'LIM', 'BIT', ''], d); side(c, 10, ['', '', '', 'PROG', ''], d); scope(c, d);
   },
   /* PROG, the dispensers (page 402): what is in the three pairs of them, and what one press lets go */
   prog(c, d) {
@@ -353,6 +358,82 @@ const PAGES = {
   },
 };
 PAGES.vl = PAGES.vto = PAGES.sto = PAGES.vrest;
+/* ---------------- the pages of a drill at the ground ----------------
+   Their words come from strike.js, `w` by the name of the button, and are written larger than in the jet: the page is read while you fly, on a phone too. What stands in the middle of each is an entry here. */
+const EDGE_WORD = { w: 6.9, h: 11.8, p: 9 }, DOWN_WORD = { w: 6.8, h: 10 }, TEXT = { w: 7.4, h: 12.4, p: 9.8 };
+function edges(c, d) {
+  const row = (e, y) => COL.forEach((x, i) => { const s = d.w[e + (i + 1)]; if (!s || s[0] === '~') return; const t = s.replace('=', ''); words(c, t, x, y, EDGE_WORD); if (s[0] === '=') { const b = Math.max(46, t.length * EDGE_WORD.p + 10); c.lineWidth = 1.6; c.strokeRect(x - b / 2, y - 9.8, b, 19.6); } });
+  row('T', 19); row('B', 384); if (d.time && (!d.w.B3 || d.w.B3[0] === '~')) words(c, d.time, COL[2], 384, EDGE_WORD);
+  for (const [e, x] of [['L', 13], ['R', 389]]) ROW.forEach((y, i) => { const s = d.w[e + (i + 1)]; if (s && s[0] !== '~') { c.lineWidth = 1.6; down(c, s.replace('=', ''), x, 197 + (y - 197) * (d.rows || 1), { ...DOWN_WORD, step: s.replace('=', '').length > 4 ? 10.8 : 12, frame: s[0] === '=' && 10 }); } });
+}
+const WINGS = { 1: [57, 232], 2: [101, 186], 3: [142, 141], 5: [260, 141], 6: [301, 186], 7: [345, 232] };
+const GROUND = {
+  menu() {}, ew: scope,
+  /* the TV in the nose (246 to 249): a long cross with the marker in its gap, and the horizon over it. Once a place is designated a small square is in the gap, and the horizon is gone */
+  dmt(c, d) {
+    words(c, d.sens, 50, 43, LOUD); if (!d.on) return; const X = 200, Y = 203, g = d.gate ? 9 : 27; c.lineWidth = 1.8;
+    for (const f of [-1, 1]) { line(c, [X + f * g, Y], [X + f * 173, Y]); line(c, [X, Y + f * g], [X, Y + f * 170]); }
+    if (d.gate) c.strokeRect(X - 8.8, Y - 8.8, 17.6, 17.6);
+    else { c.lineWidth = 1.6; ring(c, X, Y, 4); line(c, [X - 15, Y], [X - 4, Y]); line(c, [X + 4, Y], [X + 15, Y]); line(c, [X, Y - 4], [X, Y - 11]); c.save(); c.translate(X, Y); c.rotate(-d.bank * RAD); const y = clampOf(d.path * 20, -147, 147); for (const f of [-1, 1]) line(c, [f * 62, y], [f * 21, y], [f * 21, y + 5]); c.restore(); }
+    words(c, d.hdg, 68, 360, { ...LOUD, w: 7.6, h: 13.6, p: 10.4 }); words(c, d.alt, 344, 360, { ...LOUD, w: 7.6, h: 13.6, p: 10.4, align: 'right' });
+  },
+  strs(c, d) {
+    words(c, d.arm, 56, 60, { ...LOUD, p: 11.6 }); words(c, d.gun, 201, 93, TEXT); if (d.pod) words(c, 'TPOD', 201, 111, EDGE_WORD);
+    c.lineWidth = 1.7; line(c, [152, 126], [174, 104], [173.3, 82], [228.9, 82], [229.1, 104], [250, 126]); for (const [x, y, X, Y] of [[128, 156, 113, 171], [86, 201, 71, 216]]) for (const f of [u => u, u => 402.4 - u]) line(c, [f(x), y], [f(X), Y]);
+    for (const [n, s, on] of d.sta) { const [x, y] = WINGS[n], b = Math.max(56, s.length * TEXT.p + 6); words(c, s, x, y, TEXT); c.lineWidth = 1.6; if (on) c.strokeRect(x - b / 2, y - 12, b, 24); if (n === d.go) line(c, [x - b / 2 - 1, y - 25], [x - b / 2 + 12, y - 25], [x - b / 2 + 5.5, y - 14], [x - b / 2 - 1, y - 25]); }
+    words(c, 'GPS EHPE 21FT', 201.5, 243, EDGE_WORD); words(c, 'GPS EVPE 21FT', 201.5, 260, EDGE_WORD);
+    const L = { ...EDGE_WORD, align: 'left' }, R = { ...EDGE_WORD, align: 'right' }, at = i => 288 + i * 17.5;
+    d.left.forEach(([k, v], i) => { words(c, k, 57, at(i), L); words(c, v, 146, at(i), L); }); d.right.forEach(([k, v], i) => { words(c, k, 224, at(i), L); words(c, v, 318, at(i), R); });
+  },
+  tpod(c, d) {
+    const L = { ...POD, align: 'left' }, R = { ...POD, align: 'right' }, C = 202, Y = 203;
+    for (const [x, on] of [[13, 1], [389, d.ir]]) { if (!on) continue; const y = i => 197 + (ROW[i] - 197) * (d.rows || 1); arrow(c, x, y(1) + 9, y(1) - 12); arrow(c, x, y(2) - 9, y(2) + 12); down(c, x < 200 ? 'ZM' : 'GN', x, (y(1) + y(2)) / 2, DOWN_WORD); }
+    words(c, d.z, 48, 176, POD); words(c, d.sens, 152, 49, POD);
+    if (!d.video) return ['SW VER 0013', 'MARK VER 010', 'LSR VER 010', 'SW CHSUM OK', 'AC TYPE NA'].forEach((s, i) => words(c, s, 202, 152 + i * 20, POD));
+    if (d.ir) words(c, '4', 366, 176, POD);
+    d.at.forEach((s, i) => i ? words(c, s, 283, 49 + (i - 1) * 20, { ...L, p: 7.6, w: 6 }) : words(c, s, 196, 70, { ...POD, p: 7.6, w: 6 }));
+    /* where it looks, from above: the middle of the page is straight down, its top edge the horizon ahead */
+    { const [a, b] = d.looks, x = C + a * 158, y = Y + b * 158; c.fillRect(x - 4.5, y - 4.5, 9, 9); c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); c.restore(); }
+    /* north, and the lie of the ground */
+    { const [a, b] = d.north, X = 103, Q = 142, x = a * 32, y = b * 32, l = Math.hypot(x, y) || 1, u = [x / l, y / l], t = [X + x, Q + y]; c.lineWidth = 1.5; line(c, [X - x, Q - y], t); c.beginPath(); c.moveTo(t[0] + u[0] * 6, t[1] + u[1] * 6); c.lineTo(t[0] - u[1] * 4.5, t[1] + u[0] * 4.5); c.lineTo(t[0] + u[1] * 4.5, t[1] - u[0] * 4.5); c.closePath(); c.fill(); words(c, 'N', X, Q, { w: 13, h: 10, thick: 1.3 }); }
+    c.lineWidth = 1.7; const g = d.gate ? 11 : 10; for (const [x, y] of [[1, 0], [-1, 0]]) line(c, [C + x * g, Y], [C + x * 73, Y]); for (const y of [1, -1]) line(c, [C, Y + y * g], [C, Y + y * 74]);
+    if (d.gate) c.strokeRect(C - 11, Y - 11, 22, 22); if (d.yard) words(c, d.yard, C + 54, 190, L);
+    if (d.wide) for (const a of [-1, 1]) for (const b of [-1, 1]) line(c, [C + a * 53, Y + b * 43], [C + a * 53, Y + b * 60], [C + a * 34, Y + b * 60]);
+    /* the little W of the nose, the marker and the horizon */
+    c.lineWidth = 1.6; line(c, [C - 14, 293], [C - 7, 293], [C - 4, 303], [C, 295], [C + 4, 303], [C + 7, 293], [C + 14, 293]); { const y = 299 + clampOf(d.pitch - d.path, -6, 9) * 4.8; ring(c, C, y, 3.8); line(c, [C - 15, y], [C - 3.8, y]); line(c, [C + 3.8, y], [C + 15, y]); line(c, [C, y - 3.8], [C, y - 10]); }
+    c.save(); c.translate(C, 299 + clampOf(d.pitch * 1.3, -10, 10)); c.rotate(-d.bank * RAD); for (const f of [-1, 1]) line(c, [f * 62, 3], [f * 21, 3], [f * 21, 8]); c.restore();
+    if (d.track) words(c, d.track, C - 24, 288, R); if (d.L) words(c, 'L', C + 60, 288, POD);
+    words(c, d.how[0], 277, 288, L); words(c, d.how[1], 277, 307, L); words(c, 'T' + d.tas, 62, 326, L); words(c, d.alt, 372, 326, R); if (d.brg) { words(c, d.brg, 30, 346, L); words(c, '000 / 0.0', 372, 346, R); } words(c, '1', 15, 363, POD);
+  },
+  ehsd(c, d, ink, dot) {
+    words(c, d.arm, 58, 48, { ...LOUD, p: 11 }); words(c, d.sens, 58, 67, { ...LOUD, p: 11 }); words(c, d.brg + '\u00b0', 292, 36, LOUD); words(c, d.nm, 374, 36, { ...LOUD, align: 'right' }); words(c, d.eta, 374, 54, { ...LOUD, align: 'right' });
+    rose(c, d.hdg, ink, dot); jet(c, 0); c.lineWidth = 2; line(c, [MID[0], 188], [MID[0], 34]); { const x = MID[0], y = MID[1] - 150; line(c, [x, y - 9], [x + 7.5, y + 7], [x - 7.5, y + 7], [x, y - 9]); ring(c, x, y + 2, 3.4); }
+    const put = ([a, nm]) => { const r = Math.min(150, nm * 8.1); return [MID[0] + Math.sin(a * RAD) * r, MID[1] - Math.cos(a * RAD) * r]; }, [x, y] = put(d.spot), rhomb = ([x, y]) => line(c, [x, y - 9.5], [x + 9.5, y], [x, y + 9.5], [x - 9.5, y], [x, y - 9.5]);
+    c.lineWidth = 1.8; if (d.spot[2]) rhomb([x, y]); else ring(c, x, y, 7.5); spot(c, x, y, 1.7); if (d.t0) { const [a, b] = put(d.t0); ring(c, a, b, 7.5); }
+    words(c, String(Math.round(d.hdg) % 360).padStart(3, '0') + '\u00b0', MID[0] - 44, 201, LOUD); words(c, d.gs + 'KTS', MID[0] + 24, 201, { ...LOUD, align: 'left' });
+    { const y = i => 197 + (ROW[i] - 197) * (d.rows || 1); arrow(c, 389, y(1) + 10, y(1) - 10); arrow(c, 389, y(2) - 10, y(2) + 10); words(c, d.wp, 384, (y(1) + y(2)) / 2, { w: 8.4, h: 14, p: 10.4 }); }
+    if (d.desg) down(c, d.desg, 34, 197 + (ROW[4] - 197) * (d.rows || 1), { ...DOWN_WORD, step: 12 }); words(c, 'SCL', 66, 318, EDGE_WORD); words(c, '25', 66, 333, EDGE_WORD); words(c, 'H 0021', 72, 349, EDGE_WORD); words(c, 'V 0021', 72, 364, EDGE_WORD); words(c, 'CRS', 354, 300, EDGE_WORD); words(c, '355', 354, 316, EDGE_WORD); words(c, 'W 180\u00b0/0', 336, 358, EDGE_WORD);
+  },
+};
+const POD = { w: 6.8, h: 11.6, p: 8.9 }, clampOf = (v, a, b) => Math.max(a, Math.min(b, v));
+/* what lies behind the letters of a page instead of the dark glass: the pod's video, as green as this display makes it. The camera is bright, the heat picture nearly black */
+const filmed = (c, d) => { podPicture(c, [-16, -16, 432, 432], d.video, { cross: null, brackets: 0, gate: false, grain: d.ir ? .5 : .25 }); return d.video; };
+/* the sky as bright as it is, and the ground darker */
+const sky = (c, v) => { const y = 200 + Math.tan(Math.min(60, v.air.pitch) * RAD) * 216 / Math.tan(v.eye.fov / 2 * RAD), up = Math.max(0, Math.min(432, y + 16)); c.fillStyle = 'rgb(225,225,225)'; c.fillRect(-16, -16, 432, up); return up; };
+const daylight = (c, v) => { const up = sky(c, v); c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(168,168,168)'; c.fillRect(-16, -16 + up, 432, 432 - up); c.restore(); };
+const BACK = {
+  /* the haze is taken out: twice as much between dark and light, and then the green of it. Fields stay under the brightest there is, so that a pale building stands out from them */
+  dmt(c, d, sheet) {
+    if (!d.video) return false; sky(c, filmed(c, d)); if (sheet) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'multiply'; c.drawImage(sheet, 0, 0); c.restore(); }
+    c.save(); if (sheet) { c.globalCompositeOperation = 'color-dodge'; c.fillStyle = 'rgb(34,34,34)'; c.fillRect(-20, -20, 440, 440); } c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(6,122,6)'; c.fillRect(-20, -20, 440, 440); c.restore(); return true;
+  },
+  tpod(c, d, sheet) {
+    if (!d.video) return false; const v = filmed(c, d);
+    if (d.ir) { if (sheet) for (let i = 0; i < 2; i++) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'multiply'; c.drawImage(sheet, 0, 0); c.restore(); } }      // only what is warm stays light
+    else daylight(c, v);
+    c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = d.ir ? 'rgb(30,215,40)' : 'rgb(8,112,8)'; c.fillRect(-20, -20, 440, 440); if (d.ir) { c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgb(0,16,2)'; c.fillRect(-20, -20, 440, 440); } c.restore(); return true;
+  },
+};
 /* the letters of a dark page: yellow-green in the shade and a deeper green in the sun */
 const INK = { front: '#4fd83a', frontR: '#b9e86c', instr: '#cdf582', sill: '#96c854', hud: '#a4f04a', fight: '#6cd83c', lfwd: '#86e08a' };
 /* the dark glass: its middle, and the blue it has towards the sides */
@@ -362,7 +443,7 @@ function glassOf(c, view) {
   for (const [x, y, X, Y, a] of [[0, 0, 60, 0, .7], [400, 0, 330, 0, .8], [0, 0, 0, 46, .6]]) { const s = c.createLinearGradient(x, y, X, Y); s.addColorStop(0, `rgba(${DARK[view][1]},${a})`); s.addColorStop(1, `rgba(${DARK[view][1]},0)`); c.fillStyle = s; c.fillRect(-20, -20, 480, 440); }
 }
 function letters(c, d, ink, dot) {
-  c.strokeStyle = c.fillStyle = ink; PAGES[d.p](c, d, ink, dot);
+  c.strokeStyle = c.fillStyle = ink; if (d.w) { edges(c, d); return GROUND[d.p](c, d, ink, dot); } PAGES[d.p](c, d, ink, dot);
   if (d.qual) { const o = { w: 7, h: 10.8, p: 8.3, align: 'left' }; if (d.lat) { words(c, d.lat, 156, 129, o); words(c, d.lon, 156, 144.5, o); } words(c, 'QUAL:', 141, 251, o); words(c, d.qual, d.qual[0] === 'A' ? 206 : 218, 251, o); words(c, 'TIME:', 141, 269.5, o); words(c, d.qt, 212, 269.5, o); }
 }
 /* the page is made ready out of sight, glass and chart on one sheet, letters on another, so that what is dark round the letters lies under all of them */
@@ -371,15 +452,18 @@ function layPage(c, s, d, view) {
   const map = d.map, [, ink, dot, round] = map ? OVER[view] : [0, INK[view], '#b6f832', 'rgba(60,130,20,.38)'], q = s.q, all = { ...d, rows: s.rows, rings: s.rings };
   const k = Math.max(1, Math.min(3, Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) / 400 * (c.getTransform().a || 1) * 1.15)), past = 16, full = 400 + 2 * past, size = Math.ceil(full * k);
   pads ||= [canvas(size, size), canvas(size, size)]; const [P, Q] = pads;
-  if (!P || !Q) return lay(c, q, 400, 400, n => { glassOf(n, view); letters(n, all, ink, dot); });
+  if (!P || !Q) return lay(c, q, 400, 400, n => { if (!BACK[d.p]?.(n, d)) glassOf(n, view); letters(n, all, ink, dot); });
   for (const v of pads) if (v.width !== size) v.width = v.height = size;
   const n = P.getContext('2d'), l = Q.getContext('2d'); for (const x of [n, l]) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, size, size); x.setTransform(size / full, 0, 0, size / full, size / full * past, size / full * past); }
-  if (map) chart(n, d, view); else glassOf(n, view);
+  if (!BACK[d.p]?.(n, d, P)) if (map) chart(n, d, view); else glassOf(n, view);
   letters(l, all, round, round); const by = map ? .95 : .8; for (const [x, y] of [[-by, 0], [by, 0], [0, -by], [0, by]]) n.drawImage(Q, x - past, y - past, full, full);
   l.clearRect(-past, -past, full, full); letters(l, all, ink, dot); n.drawImage(Q, -past, -past, full, full);
   spread(c, q, 400, 400, P, past);
 }
+/* `near`: in a drill at the ground the photo comes so near that the page is this many pixels high, or as wide as a phone lets it */
+export const NEAR = S => S.strike ? 380 : 0, NEAR_ARM = S => S.strike ? 150 : 0, NEAR_HUD = S => S.strike ? 520 : 0;
 export const mpcd = g => { const s = MPCD[g.side][g.view]; return record(g, g.side === 'l' ? 'LEFT MPCD' : 'RIGHT MPCD', s.clip, {
+  ...(g.near ? { near: g.near } : {}),
   data: S => { const d = own.mpcdPicture(S, g.side); if (d.map && S.air.scene === 'ship') d.sea = 1; return d; },
   draw(c, d, A) { if (g.face) A.face(g.face); if (g.face && !d.p) return; c.save(); path(c, s.clip); c.clip(); c.fillStyle = DARK[g.view][0]; c.fillRect(0, 0, W, H); if (d.p) layPage(c, s, d, g.view); else lay(c, s.q, 400, 400, k => glassOf(k, g.view)); c.restore(); },
   read: S => own.mpcdSays(S, g.side),
@@ -488,12 +572,12 @@ export const cautPanel = g => { const s = PANELS[g.view], m = homography(s.q, 40
   }); };
 export const MODES = { front: [rect(420.5, 528, 461, 551), rect(377, 630.5, 419, 653.5), rect(427, 630.5, 473.5, 653.5)], hud: [rect(151, 973, 191, 997), null, null], fight: [rect(388, 766.5, 420, 782), rect(357, 843.5, 387, 859), rect(395, 843.5, 426, 859)] };
 export const modeLts = g => { const q = MODES[g.view]; return record(g, 'MASTER MODE LIGHTS', q.filter(Boolean).flat(), {
-  data: S => ({ m: S.power ? { nav: 1, vstol: 2 }[S.mode] || 0 : 0, in: g.view === 'hud' ? 0 : pushed(q[1]) ? 1 : pushed(q[2]) ? 2 : 0 }),
+  data: S => ({ m: S.power ? { nav: 1, vstol: 2, ag: 3 }[S.mode] || 0 : 0, in: g.view === 'hud' ? 0 : pushed(q[1]) ? 1 : pushed(q[2]) ? 2 : pushed(q[0]) ? 3 : 0 }),
   draw(c, d, A) {
     if (g.face) A.face(g.face); if (g.view === 'hud') return;
     /* with the two in `art`: the photo has NAV lit and VSTOL out, so NAV out and VSTOL lit are what is laid over it */
-    if (g.art && g.art.faces && g.art.faces.navOff && g.art.faces.vstolOn) { if (d.m !== 1) sunk(c, q[1], d.in === 1, () => A.face('navOff')); if (d.m === 2) sunk(c, q[2], d.in === 2, () => A.face('vstolOn')); return; }
-    q.forEach((b, i) => b && sunk(c, b, i && d.in === i, () => lamp(c, b, 44, 23, ['A/G', 'NAV', 'VSTOL'][i], i && d.m === i, { size: 8.6, most: 32, glass: 'rgb(104,78,44)', clean: g.face })));
+    if (g.art && g.art.faces && g.art.faces.navOff && g.art.faces.vstolOn) { if (d.m !== 1) sunk(c, q[1], d.in === 1, () => A.face('navOff')); if (d.m === 2) sunk(c, q[2], d.in === 2, () => A.face('vstolOn')); if (d.m === 3) sunk(c, q[0], d.in === 3, () => lamp(c, q[0], 44, 23, 'A/G', 1, { size: 8.6, most: 32, clean: true })); return; }
+    q.forEach((b, i) => b && sunk(c, b, d.in === (i || 3), () => lamp(c, b, 44, 23, ['A/G', 'NAV', 'VSTOL'][i], d.m === (i || 3), { size: 8.6, most: 32, glass: 'rgb(104,78,44)', clean: g.face })));
   },
   read: own.modeSays,
 }); };
@@ -509,9 +593,10 @@ const THREAT = {
   frontR: [[[1295.2, 250.9], [1315, 241.4], [1310.9, 278.1], [1331.8, 266.6]], [[1314, 285.5], [1333.9, 273.9], [1332.9, 311.7], [1351.8, 300.1]], [[1333.9, 319], [1354.9, 307.5], [1353.9, 347.3], [1371.7, 336.8]], [[1356, 354.7], [1374.8, 343.1], [1374.8, 383], [1395.8, 371.4]]],
   fight: [[[1471.4, 610.7], [1483.6, 604.3], [1482.1, 628.6], [1494.3, 621.4]], [[1485.7, 632.1], [1497.1, 625.7], [1497.1, 651.4], [1508.6, 645]], [[1500, 655], [1511.4, 648.6], [1512.1, 674.3], [1522.9, 669.3]], [[1515, 678.6], [1526.4, 672.1], [1526.4, 701.4], [1541.4, 693.6]]],
 };
+const light = (c, q, word) => lay(c, q, 20, 30, k => { k.fillStyle = 'rgba(40,90,50,.22)'; k.fillRect(1, 1, 18, 28); k.shadowColor = 'rgba(60,230,110,.95)'; k.shadowBlur = 5; k.strokeStyle = '#d2ffdc'; [...word].forEach((t, i) => print(k, t, 10, 9 + i * 12, { w: 8.4, h: 9.6, thick: 1.9 })); });
 export const threatLts = g => { const s = THREAT[g.view]; return record(g, 'THREAT LIGHTS', s.flat(), {
   data: own.threatPicture,
-  draw(c, d) { if (!d.ai) return; lay(c, s[2], 20, 30, k => { k.fillStyle = 'rgba(40,90,50,.22)'; k.fillRect(1, 1, 18, 28); k.shadowColor = 'rgba(60,230,110,.95)'; k.shadowBlur = 5; k.strokeStyle = '#d2ffdc'; [...'AI'].forEach((t, i) => print(k, t, 10, 9 + i * 12, { w: 8.4, h: 9.6, thick: 1.9 })); }); },
+  draw(c, d) { if (d.ai) light(c, s[2], 'AI'); if (d.cw) light(c, s[1], 'CW'); },
   read: own.threatLtSays,
 }); };
 
@@ -565,10 +650,11 @@ export const ARMS = {
 };
 const PLACES = { 2: [[.18, .77]], 3: [[.5]], 4: [[.11, .5, .86]] };
 export const armPanel = g => { const s = ARMS[g.view]; return record(g, 'ARMAMENT PANEL', [...s.box.flat(), ...s.sel.flat()], {
+  ...(g.near ? { near: g.near } : {}),
   data: own.armPicture,
   draw(c, d, A) {
     if (g.face) A.face(g.face); const G = 'rgb(20,20,20)', wh = q => Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) / Math.hypot(q[2][0] - q[0][0], q[2][1] - q[0][1]) * 28;
-    s.box.forEach((q, i) => { const w = wh(q), t = [d.mode, d.fuz, d.qty, d.mult, d.intv][i]; lay(c, q, w, 28, k => { if (!g.face) { k.fillStyle = G; k.fillRect(0, 0, w, 28); } if (!t) return; if (i === 0) { k.fillStyle = '#ecebe4'; k.fillRect(w * .3, 11, w * .4, 2.6); } else if (i === 1 && t !== 'SAFE') { k.fillStyle = '#ecebe4'; for (const x of [.2, .58]) k.fillRect(w * x, 11, w * .22, 2.6); } else if (i === 1) { const o = { w: 6.6, h: 16.5, thick: 2, gap: 2.6 }; k.strokeStyle = '#ecebe4'; print(k, 'SA', w * .27, 14, o); print(k, 'FE', w * .74, 14, o); } else [...t].forEach((n, m) => figure(k, n, w * PLACES[i][0][m], 14, 10, 18, '#ecebe4', 2)); }); });
+    s.box.forEach((q, i) => { const w = wh(q), t = [d.mode, d.fuz, d.qty, d.mult, d.intv][i]; lay(c, q, w, 28, k => { if (!g.face) { k.fillStyle = G; k.fillRect(0, 0, w, 28); } if (!t) return; if (i < 2 && !['\u2013', '\u2013\u2013', 'SAFE'].includes(t)) { k.strokeStyle = '#ecebe4'; const o = { w: 6.6, h: 16.5, thick: 2, gap: 2.4 }, [a, b] = i ? t.split(' ') : [t]; if (!b) return print(k, a, w / 2, 14, { ...o, w: 7 }); print(k, a, w * .27, 14, o); if (b === '\u2013') { k.fillStyle = '#ecebe4'; k.fillRect(w * .62, 12.6, w * .22, 2.6); } else print(k, b, w * .72, 14, o); } else if (i === 0) { k.fillStyle = '#ecebe4'; k.fillRect(w * .3, 11, w * .4, 2.6); } else if (i === 1 && t !== 'SAFE') { k.fillStyle = '#ecebe4'; for (const x of [.2, .58]) k.fillRect(w * x, 11, w * .22, 2.6); } else if (i === 1) { const o = { w: 6.6, h: 16.5, thick: 2, gap: 2.6 }; k.strokeStyle = '#ecebe4'; print(k, 'SA', w * .27, 14, o); print(k, 'FE', w * .74, 14, o); } else [...t].forEach((n, m) => figure(k, n, w * PLACES[i][0][m], 14, 10, 18, '#ecebe4', 2)); }); });
     s.sel.forEach((q, i) => lay(c, q, 25, 23, k => { const on = d.sel.includes(i + 1); if (!g.face) { k.fillStyle = 'rgb(13,13,13)'; k.fillRect(0, 0, 25, 23); } if (on) { k.fillStyle = s.on[0]; k.fillRect(.4, .4, 24.2, 19.6); k.strokeStyle = s.on[1]; print(k, 'SEL', 12.5, 10.4, { w: 4.4, h: 8.6, thick: 1.4 }); } else if (d.mode) { k.fillStyle = '#d2d0c6'; k.fillRect(6, 8.2, 13, 1.7); } }));
   },
   read: own.armSays,
@@ -669,7 +755,27 @@ export function lollipop(c, { a, code, stem = 'short' }) {
   const s = Math.sin(a * RAD), k = -Math.cos(a * RAD), P = r => [FLY.x + s * r, FLY.y + 190 + k * r], end = stem === 'short' ? 144 : 90; words(c, code, ...P(182), { ...SMALL, p: 9.2 }); c.lineWidth = 1.3; ring(c, ...P(182), 13.6);
   if (stem === 'lethal') c.setLineDash([7, 5]); line(c, P(168), P(end)); c.setLineDash([]); if (stem === 'lock') { const [X, Y] = P(end), t = Math.atan2(-k, -s); for (const q of [-.6, .6]) line(c, [X, Y], [X + 15 * Math.cos(t + q), Y + 15 * Math.sin(t + q)]); }
 }
+const small = c => (s, X, Y, o = {}) => words(c, s, X, Y, { ...SMALL, ...o });
+/* where you are going, the ladder that turns about it at the height `way` of the photo, and the block at the left: the same in every mode */
+const marker = (c, x, Y) => { ring(c, x, Y, 5.3); line(c, [x - 21.5, Y], [x - 5.3, Y]); line(c, [x + 5.3, Y], [x + 21.5, Y]); line(c, [x, Y - 5.3], [x, Y - 16.5]); };
+function ladder(c, d, way) {
+  const { x, deg } = FLY, N = small(c);
+  c.save(); c.beginPath(); c.rect(700, 44, 520, 452); c.clip(); c.translate(x, way); c.rotate(-d.bank * RAD); c.translate(0, d.vv * deg);
+  for (let e = Math.ceil((d.pitch - 22) / 5) * 5; e <= d.pitch + 12; e += 5) {
+    const Y = -e * deg, n = Math.abs(e), up = e > 0, t = up ? 11 : -10, out = Y - (up ? 1 : -1) * n * .36; if (n > 90) continue; c.lineWidth = e ? 1.35 : 1.6;
+    if (!e) { for (const f of [-1, 1]) line(c, [f * 79, 0], [f * 25, 0], [f * 25, 6.6]); continue; }
+    for (const f of [-1, 1]) { if (up) line(c, [f * 25, Y], [f * 62, out]); else for (let i = 0; i < 4; i++) line(c, [f * (25 + i * 9.6), Y + (out - Y) * i * .26], [f * (31.5 + i * 9.6), Y + (out - Y) * (i * .26 + .17)]); line(c, [f * 62, out], [f * 62, out + t]); N(n, f * (n > 9 ? 73.5 : 69), out + t * .56, { w: 6.6, h: 10, p: 8.4 }); }
+  }
+  c.restore();
+}
+function block(c, d) {
+  const N = small(c), R = { align: 'right' }, aa = d.mode === 'aa';
+  c.lineWidth = 1.4; c.beginPath(); c.moveTo(841, 293.4); c.bezierCurveTo(834, 299, 820.5, 309, 820.5, 298.6); c.bezierCurveTo(820.5, 288, 834, 298, 841, 303.6); c.stroke();
+  N(d.aoa, 876.8, 298.6, R); N('M', 829.3, 317.6); N(d.mach, 877, 317.6, R); N('G', 829.6, 336.4); N(d.g, 877.2, 336.4, R); if (!aa) { N('S', 829.6, 355.6); N(d.gs, 877.4, 355.6, R); }
+  N(d.bull, 881, 374.4, R); N('MAX G', 790.6, 411.8, { align: 'left', p: 10.4 }); N(d.maxG, 877, 411.8, R);
+}
 function flying(c, d) {
+  if (d.ag) return agHud(c, d, { B: (s, X, Y, o = {}) => words(c, s, X, Y, { ...TALL, ...o }), N: small(c), line, ring, ladder, marker, block });
   const { x, y, deg } = FLY, R = { align: 'right' }, N = (s, X, Y, o = {}) => words(c, s, X, Y, { ...SMALL, ...o }), B = (s, X, Y, o = {}) => words(c, s, X, Y, { ...TALL, ...o }), aa = d.mode === 'aa';
   /* heading: the figure alone for the weapons, a tape on the way. Then speed, and both heights */
   const three = String(Math.round(d.hdg) % 360).padStart(3, '0');
@@ -683,28 +789,21 @@ function flying(c, d) {
   N(d.low < 5000 ? 'R' : 'D', d.low < 10000 ? 1037 : 1031, 133.7); N(d.low, 1087, 133.7, R);
   /* where you are going: under the nose, as you sit, and on the line of the horizon when you fly level, however you bank. The ladder turns about it: rungs that slope to the horizon, whole above it and broken under it */
   const way = y + (d.pitch - d.vv) / Math.max(.3, Math.cos(d.bank * RAD)) * deg;
-  c.save(); c.beginPath(); c.rect(700, 44, 520, 452); c.clip(); c.translate(x, way); c.rotate(-d.bank * RAD); c.translate(0, d.vv * deg);
-  for (let e = Math.ceil((d.pitch - 22) / 5) * 5; e <= d.pitch + 12; e += 5) {
-    const Y = -e * deg, n = Math.abs(e), up = e > 0, t = up ? 11 : -10, out = Y - (up ? 1 : -1) * n * .36; if (n > 90) continue; c.lineWidth = e ? 1.35 : 1.6;
-    if (!e) { for (const f of [-1, 1]) line(c, [f * 79, 0], [f * 25, 0], [f * 25, 6.6]); continue; }
-    for (const f of [-1, 1]) { if (up) line(c, [f * 25, Y], [f * 62, out]); else for (let i = 0; i < 4; i++) line(c, [f * (25 + i * 9.6), Y + (out - Y) * i * .26], [f * (31.5 + i * 9.6), Y + (out - Y) * (i * .26 + .17)]); line(c, [f * 62, out], [f * 62, out + t]); N(n, f * (n > 9 ? 73.5 : 69), out + t * .56, { w: 6.6, h: 10, p: 8.4 }); }
-  }
-  c.restore();
-  const Y = Math.max(50, Math.min(478, way)); c.lineWidth = 1.5; if (d.turn) line(c, [x + 4, Y - 7], [x + 4, Y - 16.5]); ring(c, x, Y, 5.3); line(c, [x - 21.5, Y], [x - 5.3, Y]); line(c, [x + 5.3, Y], [x + 21.5, Y]); line(c, [x, Y - 5.3], [x, Y - 16.5]);
+  ladder(c, d, way);
+  const Y = Math.max(50, Math.min(478, way)); c.lineWidth = 1.5; if (d.turn) line(c, [x + 4, Y - 7], [x + 4, Y - 16.5]); marker(c, x, Y);
   /* the block at the left, and what stands at the right */
-  c.lineWidth = 1.4; c.beginPath(); c.moveTo(841, 293.4); c.bezierCurveTo(834, 299, 820.5, 309, 820.5, 298.6); c.bezierCurveTo(820.5, 288, 834, 298, 841, 303.6); c.stroke();
-  N(d.aoa, 876.8, 298.6, R); N('M', 829.3, 317.6); N(d.mach, 877, 317.6, R); N('G', 829.6, 336.4); N(d.g, 877.2, 336.4, R); if (!aa) { N('S', 829.6, 355.6); N(d.gs, 877.4, 355.6, R); }
-  N(d.bull, 881, 374.4, R); N('MAX G', 790.6, 411.8, { align: 'left', p: 10.4 }); N(d.maxG, 877, 411.8, R); N(three, 1072.6, 430);
-  if (!aa) { N(d.fpm + ' FPM', 1118, 317.6, R); N(d.wpt + ' WYPT W 1', 1149.5, 336.4, { ...R, p: 9.3 }); N(d.clock, 1131.6, 374.4, R); return; }
+  block(c, d); N(three, 1072.6, 430);
+  if (!aa) { N(d.fpm + ' FPM', 1118, 317.6, R); N(d.wpt + ' WYPT W ' + (d.wno || 1), 1149.5, 336.4, { ...R, p: 9.3 }); N(d.clock, 1131.6, 374.4, R); return; }
   if (d.wpn === 'gun') { N(d.left + ' GUN', 1119, 298.6, R); gunCross(c); if (d.pipper) pipperMark(c, { ...d.pipper, short: d.short, tail: d.tail }); return; }
   N(d.left + ' 9M U', 1119.6, 298.6, R); if (d.sees && !d.lock && d.wpn === 'seam') seamRing(c); if (d.sees) seekerMark(c, { ...d.sees, lock: d.lock });
 }
-const GLOW = 'rgba(82,240,140,.86)';
+const GLOW = 'rgba(82,240,140,.86)', BRIGHT = 'rgba(120,255,168,.98)';      // over fields and sand it has to be turned up
 function onGlass(c, d, view) {
   const g = CAM[view], k = g.deg / FLY.deg;
-  c.save(); path(c, EDGE[view]); c.clip(); c.translate(g.x, g.y); c.scale(k, k); c.translate(-FLY.x, -FLY.y); c.strokeStyle = c.fillStyle = GLOW; c.shadowColor = 'rgba(0,40,26,.4)'; c.shadowBlur = 1.6; flying(c, d); (d.radars || []).forEach(r => lollipop(c, r)); c.restore();
+  c.save(); path(c, EDGE[view]); c.clip(); c.translate(g.x, g.y); c.scale(k, k); c.translate(-FLY.x, -FLY.y); c.strokeStyle = c.fillStyle = d.ag ? BRIGHT : GLOW; c.shadowColor = d.ag ? 'rgba(0,26,14,.9)' : 'rgba(0,40,26,.4)'; c.shadowBlur = d.ag ? 3.2 : 1.6; flying(c, d); (d.radars || []).forEach(r => lollipop(c, r)); c.restore();
 }
 export const hud = g => record(g, 'HUD', g.view === 'fight' ? EDGE.fight : HUD.glass, {
+  near: g.view === 'fight' ? NEAR_HUD : 0,
   data: own.hudPicture, smooth: { pitch: 6, bank: 6, vv: 5, hdg: 8 },
   draw(c, d, A) {
     if (g.face) A.face(g.face);
@@ -719,7 +818,7 @@ export const hud = g => record(g, 'HUD', g.view === 'fight' ? EDGE.fight : HUD.g
 }, 0);
 /* what can be seen of it over the glareshield in the two photos of the panel: a line or two at the foot of the glass */
 export const STRIP = {
-  front: { ink: 'rgba(112,232,186,.88)', o: { w: 10.6, h: 16.2, thick: 1.6 }, clip: [[950, 96], [1330, 96], [1330, 147], [950, 147]], rows: d => d.mode === 'aa' ? [] : [[d.fpm + '', 1166, 115.6, 13.2], ['FPM', 1219, 115.6, 14.2], ...(d.air ? [[d.wpt, 1178, 141.6, 14], ['WYPT', 1244, 141.6, 14.2], ['W', 1267.5, 141.6, 14], ['1', 1290, 141.6, 13]] : d.wp ? [['0.0', 1170, 141.6, 14], ['WYPT', 1235.5, 141.6, 14.2], ['1', 1260, 141.6, 13]] : [])] },
+  front: { ink: 'rgba(112,232,186,.88)', o: { w: 10.6, h: 16.2, thick: 1.6 }, clip: [[950, 96], [1330, 96], [1330, 147], [950, 147]], rows: d => d.mode === 'aa' ? [] : d.ag ? [[d.ag.tgt.split(' ')[0], 1178, 141.6, 14], [d.ag.tgt.split(' ').slice(1).join(' '), 1290, 141.6, 14]] : [[d.fpm + '', 1166, 115.6, 13.2], ['FPM', 1219, 115.6, 14.2], ...(d.air ? [[d.wpt, 1178, 141.6, 14], ['WYPT', 1244, 141.6, 14.2], ['W', 1267.5, 141.6, 14], ['1', 1290, 141.6, 13]] : d.wp ? [['0.0', 1170, 141.6, 14], ['WYPT', 1235.5, 141.6, 14.2], ['1', 1260, 141.6, 13]] : [])] },
   frontR: { ink: 'rgba(90,206,160,.86)', o: { w: 14.6, h: 21.6, thick: 2.1 }, clip: [[440, 0], [770, 0], [770, 53.6], [600, 55.4], [440, 56]], rows: d => d.mode === 'vstol' ? [['S', 498.5, 25, 17], [String(d.gs), 606.5, 25, 16.8]] : [['M', 498.5, 25, 17], [d.mach, 606.5, 25, 16.8], ['G', 499, 61, 17], [d.g, 606.5, 61, 16.8]] },
 };
 export const hudStrip = g => { const s = STRIP[g.view]; return record(g, 'HUD', s.clip, {

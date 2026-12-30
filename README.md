@@ -157,9 +157,15 @@ From Chuck's DCS F-15E guide, Parts 4-6 and 10-12.
 | combat | Pilot | GAU-12 gun | 14 |
 | combat | Pilot | AIM-9M Sidewinder | 13 |
 | combat | Pilot | Defend · chaff and beam | 24 |
+| combat | Pilot | MK-82 · mark in the dive, drop level | 14 |
+| combat | Pilot | MK-82 · AUTO with the TV in the nose | 20 |
+| combat | Pilot | MK-82 · AUTO with the targeting pod | 29 |
+| combat | Pilot | GBU-12 · pod and laser | 31 |
+| combat | Pilot | APKWS · rockets that follow the laser | 24 |
+| combat | Pilot | AGM-122 Sidearm · at a radar | 19 |
 | shutdown | Pilot | Shutdown | 22 |
 
-From Chuck's DCS AV-8B guide, Parts 3 to 7 and 10.
+From Chuck's DCS AV-8B guide, Parts 3 to 7 and 9 to 11.
 
 ### Mirage 2000C
 

@@ -185,7 +185,7 @@ function build(id) {
     meta.ending = p.ending;
     if (!p.ending || !p.ending.title) say(`${p.id}: no ending`);
     const steps = p.steps.map((s, i) => {
-      for (const k of ['when', 'wait', 'first', 'way']) if (s[k]) sound(s[k], 's');
+      for (const k of ['when', 'wait', 'first', 'way', 'say']) if (s[k]) sound(s[k], 's');
       const w = `${p.id} #${i + 1}`, want = Object.entries(s.want || {});
       for (const [k, v] of want) if (!C[k]) say(`${w}: no control ${k}`); else if (!C[k].states || !C[k].states.includes(v)) say(`${w}: ${k} has no ${v}`);
       const ids = want.map(([k]) => k), buttons = ids.filter(k => C[k] && C[k].kind === 'push' && !C[k].latch || C[k] && C[k].spring);
@@ -225,6 +225,7 @@ function build(id) {
       if (s.fly && !look.length && !ids.length) say(`${w}: a flown step needs the dial it is flown by, in look`);
       if (s.wait) t += `,"wait":s => ${s.wait}`;
       if (s.first) t += `,"first":s => ${s.first}`;
+      if (s.say) t += `,"how":s => ${s.say}`;
       if (s.still || s.way) t += `,"way":function(s){return ${s.still ? 'this.wait(s)?" ":' : ''}${s.way || '""'}}`;                       // while it waits nothing is to be pressed, whatever its title says
       return t + '},';
     });

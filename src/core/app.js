@@ -255,7 +255,7 @@ function minding(button, panel, open) {
 sim.on((msg, kind) => {
   if (kind === 'bad')  A.play('warning');
   else if (kind === 'good') A.play('good');
-  if (/fox|away|launch/i.test(msg)) A.play('launch');
+  if (/fox|launch|\baway\b(?! from)/i.test(msg)) A.play('launch');      // 'Missile away.', and not 'turned away from him'
 
   /* Only crew speech gets voiced. The rest of the messages are narration and
      would be exhausting read aloud. */

@@ -1,6 +1,6 @@
 {"photo":"front-1",
 "faces":{
-  "armOff": {"clean": [{"op": "clone", "mask": [{"ellipse": [442.5, 848.5, 21, 21.5, 0]}, {"line": [440, 851, 429, 851.5, 26, 24]}, {"line": [446, 845, 431, 876, 24, 28]}], "from": [0, 0], "photo": "front-alt", "feather": 1}]},"hud":{"clean":[{"op":"clone","mask":{"rect":[1061.5,97,284,53]},
+  "hud":{"clean":[{"op":"clone","mask":{"rect":[1061.5,97,284,53]},
  "from":[0,0],"photo":"front-clean","feather":0.6}]},
  "asi":{"clean":[{"op":"clone","mask":{"poly":[[1066,988],[1072,979],[1080,980],[1096,988],[1102,994],[1104,1002],[1098,1005],[1088,1002],[1076,997],[1066,993]]},
  "from":[0,0],"photo":"front-clean","feather":0.6}]},
