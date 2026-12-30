@@ -95,9 +95,19 @@ add another. Switch positions in a cold jet that the source does not show are a 
 | combat | Pilot | AGM-65D · BORE without the pod | 19 |
 | combat | Pilot | AGM-65H · VIS without the pod | 21 |
 | combat | Pilot | AGM-65K · PRE with the radar | 19 |
+| combat | Pilot | AGM-88C HARM · HAS | 23 |
+| combat | Pilot | AGM-88C HARM · POS PB | 25 |
+| combat | Pilot | AGM-88C HARM · POS RUK | 21 |
+| combat | Pilot | AGM-88C HARM · HTS pod and HAD | 24 |
+| combat | Pilot | CBU-105 · after the HARM | 19 |
+| combat | Pilot | GBU-38 JDAM · PRE with the pod | 26 |
+| combat | Pilot | GBU-38 JDAM · VIS on the HUD | 14 |
+| combat | Pilot | AGM-154A JSOW · PRE on a steerpoint | 20 |
+| combat | Pilot | AGM-154A JSOW · PRE with the radar | 19 |
+| combat | Pilot | AGM-154A JSOW · four in one pass | 17 |
 | shutdown | Pilot | Shutdown | 22 |
 
-From Chuck's DCS F-16C guide, Parts 4-6 and 9-12.
+From Chuck's DCS F-16C guide, Parts 4-6, 9-12 and 16.
 
 ### A-10C II Warthog
 

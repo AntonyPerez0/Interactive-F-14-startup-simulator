@@ -200,6 +200,7 @@ function build(id) {
       if (s.fly) o.fly = s.fly;
       if (look.length) o.look = look;
       if (s.keeps) o.keeps = s.keeps;
+      if (s.together) o.together = true;
       if (s.hold !== undefined) o.hold = s.hold;
       if (typeof s.how === 'string') o.how = s.how;
       const first = ids[0] || s.at || look[0];

@@ -7,8 +7,8 @@
 import { art } from './hud.art.js';
 import { mfd, ded } from './glass.js';
 import { drawSight, sightData, steerMark, tadpole } from './bombsight.js';
-import { maverick } from '../strike.js';
-import { avionics, mode, aerial, computed, delivery, lasing, sight, fpm, diving, round, armed, left, quiet, locked, target, zone, countdowns, steering, seeker, marks, gunSight, helmet, listening, threats, batr, fromBull, steerpoint } from '../systems.js';
+import { harm, maverick } from '../strike.js';
+import { avionics, mode, aerial, computed, delivery, lasing, sight, fpm, diving, toDo, wentOff, harmReady, round, armed, left, quiet, locked, target, zone, countdowns, steering, seeker, marks, gunSight, helmet, listening, threats, batr, fromBull, steerpoint } from '../systems.js';
 import { funnel, glass, aspect, closure, off180 } from '../../kit/fight.js';
 import { outside } from '../../kit/outside.js';
 import { spotter } from '../../kit/spotter.js';
@@ -132,7 +132,7 @@ function drawHud(c, d) {
   else {
     T(d.mach.toFixed(2), 858, 388, { align: 'right' }); T(d.most.toFixed(1), 821, 403.5); T(d.m === 'nav' ? 'NAV' : d.rounds, 812, 418.5, { align: 'left' });
     if (d.ra >= 0) { T('R', 1048, 388, { align: 'left' }); c.strokeRect(1057, 380, 47, 16); thousands(c, d.ra, 1102, 388.2); } T('AL', 1048, 408.5, { align: 'left' }); T('500', 1106, 408.5, { align: 'right' });
-    if (d.bomb) { const [a, b, e] = d.bomb.say || []; T(d.bull, 797, 433.5, { align: 'left' }); if (a) T(a, 1048, 423.5, { align: 'left' }); T(b ?? clock(d.t), 1047, 438.5, { align: 'left' }); T(e ?? word3(d.to) + '>' + word3(d.no), 1047, 453.5, { align: 'left' }); }
+    if (d.bomb) { const [a, b, e] = d.bomb.say || []; if (!d.bomb.clean) T(d.bull, 797, 433.5, { align: 'left' }); if (a) T(a, 1048, 423.5, { align: 'left' }); T(b ?? clock(d.t), 1047, 438.5, { align: 'left' }); T(e ?? word3(d.to) + '>' + word3(d.no), 1047, 453.5, { align: 'left' }); }
     else { T(d.range || (d.m === 'nav' ? 'B' + d.to.toFixed(1).padStart(5, '0') : 'XXX'), 1048, 423.5, { align: 'left' }); T(word3(d.t / 60).slice(-3) + ':' + String(d.t % 60).padStart(2, '0'), 1047, 438.5, { align: 'left' }); T(word3(d.to) + '>' + word3(d.no), 1047, 453.5, { align: 'left' }); }
   }
   if (d.bomb || d.mark) drawSight(c, d.bomb || d.mark, { px, deg, say: T });
@@ -170,7 +170,7 @@ function drawHud(c, d) {
   c.restore();
 }
 /* the marks of A-G in words */
-const bombs = S => { const q = sight(S); if (!q || !q.how) return ''; const far = q.slant ? q.slant >= FT ? (q.slant / FT).toFixed(1) + ' nm' : Math.round(q.slant / 100) * 100 + ' ft' : ''; return S.mav.eye.lock && maverick(S) ? 'the ring of the missile is on him' : maverick(S) ? q.how === 'BORE' ? 'the cross of the missile' : S.strike.mark ? 'the box on what is marked' : 'the box' : computed(S) ? q.steer ? 'steering line' : 'the box is not on a target yet' : !q.at ? 'no pipper' : q.held ? 'the delay cue is on the line' : 'the pipper is on the ground, ' + far; };
+const bombs = S => { const q = sight(S); if (!q || !q.how) return ''; const far = q.slant ? q.slant >= FT ? (q.slant / FT).toFixed(1) + ' nm' : Math.round(q.slant / 100) * 100 + ' ft' : ''; return harm(S) ? S.harm.mode === 'POS' ? 'steering line, ' + (harmReady(S) ? 'the box flashes' : 'the box is steady') : harmReady(S) ? 'the box flashes' : 'the box is steady' : S.mav.eye.lock && maverick(S) ? 'the ring of the missile is on him' : maverick(S) ? q.how === 'BORE' ? 'the cross of the missile' : S.strike.mark ? 'the box on what is marked' : 'the box' : computed(S) ? q.steer ? 'steering line' : 'the box is not on a target yet' : !q.at ? 'no pipper' : q.held ? 'the delay cue is on the line' : 'the pipper is on the ground, ' + far; };
 const hud = {
   id: 'hudMain', view: 'hud', kind: 'inst', name: 'HEAD-UP DISPLAY', x: 700, y: 72, w: 512, h: 462,
   data: hudData, draw: (c, d) => { if (d.on) drawHud(c, d); },
@@ -229,22 +229,22 @@ const NEAR = S => S.strike ? 380 : 0;
 const pages = [
   mfd({ id: 'hudMfdL', view: 'hud', name: 'LEFT MFD', side: 'l', corners: [[501, 779], [710, 779], [501, 988.5]], round: 34, big: 1.3, ground: DARK, near: NEAR }),
   mfd({ id: 'hudMfdR', view: 'hud', name: 'RIGHT MFD', side: 'r', corners: [[1197, 786], [1409, 786], [1197, 994.5]], round: 34, big: 1.3, ground: DARK, near: NEAR }),
-  ded({ id: 'hudDed', view: 'hud', name: 'DATA ENTRY DISPLAY', corners: [[1208, 561], [1409, 561], [1206, 634]], bare: true }),
+  ded({ id: 'hudDed', view: 'hud', name: 'DATA ENTRY DISPLAY', corners: [[1208, 561], [1409, 561], [1206, 634]], bare: true, near: S => S.g.typed ? 110 : 0 }),
 ];
 
 /* ---------------- the warning scope ----------------
    You are in the middle and what is ahead is up. A hat is an aircraft, the diamond the worst of them; a square is a lock, and a circle
    that blinks is a missile he is guiding. Page 578. */
 const SCOPE = [672.5, 649.5], LIME = '#3bf05a';
-const rwr = { id: 'hudRwr', view: 'hud', kind: 'inst', name: 'THREAT WARNING', x: 498, y: 590, w: 228, h: 126,
-  data: S => ({ on: listening(S) ? 1 : 0, them: threats(S).map(t => ({ id: t.id, az: Math.round(t.az), r: Math.round(clamp(.42 + t.rng / 55, .5, .95) * 41), lock: t.lock ? 1 : 0, launch: t.launch ? 1 + Math.floor(S.t * 4) % 2 : 0 })) }),
+const rwr = { id: 'hudRwr', view: 'hud', kind: 'inst', name: 'THREAT WARNING', x: 498, y: 590, w: 228, h: 126, near: S => S.strike ? 220 : 0,
+  data: S => ({ on: listening(S) ? 1 : 0, them: threats(S).map(t => ({ id: t.id, az: Math.round(t.az), r: Math.round((t.ground ? .45 + Math.min(60, t.rng) / 250 : clamp(.42 + t.rng / 55, .5, .95)) * 41), ...(t.ground ? { ground: 1 } : {}), lock: t.lock ? 1 : 0, launch: t.launch ? 1 + Math.floor(S.t * 4) % 2 : 0 })) }),
   draw(c, d) {
     if (!d.on) return;
     const [x, y] = SCOPE; beam(c, LIME, 1.5, 0); for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) line(c, x + u * 7, y + v * 7, x + u * 13, y + v * 13);
     text(c, 'OPEN', 540.5, 670.5, { h: 7, w: 4, gap: 1.4, width: 1.2 });
     d.them.forEach((t, i) => {
       const u = x + Math.sin(t.az * RAD) * t.r, v = y - Math.cos(t.az * RAD) * t.r, k = d.them.length > 1 ? .8 : 1; c.save(); c.translate(u, v); c.scale(k, k); beam(c, LIME, 1.4, 0);
-      text(c, t.id, -5.6, -3.4, { h: 8, w: 4.6, gap: 1.8, width: 1.35 }); line(c, -5.5, -5.4, 0, -8.6, 5.5, -5.4); if (!i) diamond(c, 0, 0, 15.5); if (t.lock) c.strokeRect(-9, -9.6, 18, 18); if (t.launch === 2) ring(c, 0, 0, 12.6); c.restore();
+      text(c, t.id, -5.6, -3.4, { h: 8, w: 4.6, gap: 1.8, width: 1.35 }); if (!t.ground) line(c, -5.5, -5.4, 0, -8.6, 5.5, -5.4); if (!i) diamond(c, 0, 0, 15.5); if (t.lock) c.strokeRect(-9, -9.6, 18, 18); if (t.launch === 2) ring(c, 0, 0, 12.6); c.restore();
     });
     if (d.them.some(t => t.launch)) { c.save(); c.fillStyle = 'rgba(255,50,30,.16)'; c.fillRect(501, 652, 32, 27); beam(c, '#ff5a40', 1.15, 0); for (const [s, h] of [['MISSILE', 657], ['LAUNCH', 671]]) text(c, s, 517, h, { h: 6, w: 2.9, gap: 1.15, width: 1.05, align: 'center' }); c.restore(); }
   },
@@ -276,7 +276,9 @@ const aoa = deco({ id: 'hudAoa', x: 632, y: 432, w: 36, h: 86, data: S => { cons
   draw(c, d) { c.lineCap = 'round'; for (const [w, g, a, r] of [[5.5, 'rgba(120,255,170,.25)', 'rgba(255,176,60,.25)', 'rgba(255,80,50,.25)'], [2.4, '#a8ffcb', '#ffc766', '#ff8a6a']]) { c.lineWidth = w; if (d.slow) { c.strokeStyle = r; line(c, 643, 442, 647, 458); line(c, 655, 442, 651, 458); } if (d.good) { c.strokeStyle = g; ring(c, 649, 474, 7); } if (d.fast) { c.strokeStyle = a; line(c, 642, 508, 646.5, 493); line(c, 656, 508, 651.5, 493); } } } });
 
 /* where a bomb comes down, for as long as there is something to see: over the canopy on the left */
-const FAR = S => ({ cbu87: [2300, 800], cbu105: [1300, 430] })[S.stores.sel] || (S.strike.land === 'coast' ? [1700, 420] : [900, 210]);      // a carpet, two vehicles, a ship, one truck
-const hit = spotter({ id: 'hudHit', view: 'hud', box: [24, 40, 640, 372], when: S => !diving(S) || computed(S), far: S => FAR(S)[0], up: S => FAR(S)[1] });
+const FAR = S => ({ cbu87: [2300, 800], cbu105: [1300, 430], gbu38: [1250, 380], agm154: [1000, 330] })[S.stores.sel] || (S.strike.land === 'coast' ? [1700, 420] : [900, 210]);      // a carpet, two vehicles, a ship, one truck
+/* a HARM is seen leaving over the nose first, and only then from outside */
+const leaving = S => S.strike.falling.some(f => f.kind === 'agm88' && f.over === null) && !wentOff(S);
+const hit = spotter({ id: 'hudHit', view: 'hud', box: [24, 40, 640, 372], when: S => (!diving(S) || computed(S)) && !toDo(S) && !leaving(S), far: S => FAR(S)[0], up: S => FAR(S)[1] });
 
 export const gauges = [out, hud, hmd, hmdR, hit, ...pages, rwr, asi, alt, flow, sai, engine, aoa];

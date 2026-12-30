@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-b0ad382d';
+const CACHE = 'dcs-trainer-5e0a4f9b';
 const SHELL = [
   "./assets/a10c2/cdu-1.jpg",
   "./assets/a10c2/cdu-1.webp",
@@ -320,7 +320,7 @@ const SHELL = [
   "./assets/f16c/parts-engine-1-823f16ce.webp",
   "./assets/f16c/parts-front-1-89951ee4.webp",
   "./assets/f16c/parts-gear-1-f1ec0793.webp",
-  "./assets/f16c/parts-hud-1-eb26a4ad.webp",
+  "./assets/f16c/parts-hud-1-4cc657ce.webp",
   "./assets/f16c/parts-instr-1-4bc01081.webp",
   "./assets/f16c/parts-ped-1-9e150973.webp",
   "./assets/f16c/parts-sensor-1-ba1967c3.webp",
@@ -817,6 +817,8 @@ const SHELL = [
   "./src/aircraft/f15e/systems.js",
   "./src/aircraft/f16c/combat.js",
   "./src/aircraft/f16c/grips.js",
+  "./src/aircraft/f16c/harm.js",
+  "./src/aircraft/f16c/hts.js",
   "./src/aircraft/f16c/index.js",
   "./src/aircraft/f16c/instruments/arm.art.js",
   "./src/aircraft/f16c/instruments/arm.js",
@@ -840,6 +842,8 @@ const SHELL = [
   "./src/aircraft/f16c/instruments/sensor.js",
   "./src/aircraft/f16c/instruments/start.art.js",
   "./src/aircraft/f16c/instruments/start.js",
+  "./src/aircraft/f16c/jdam.js",
+  "./src/aircraft/f16c/jsow.js",
   "./src/aircraft/f16c/mark.js",
   "./src/aircraft/f16c/mav.js",
   "./src/aircraft/f16c/parts.js",

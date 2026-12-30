@@ -13,9 +13,11 @@ export * from './combat.js';
 import { diving, letGo, steers } from './runs.js';
 import { podStart } from './pod.js';
 import { mavStart } from './mav.js';
+import { htsStart } from './hts.js';
+import { harmStart } from './harm.js';
 import { radarStart } from './radar.js';
 export * from './runs.js';
-export { ground, osbLive, osbSays, delivery, computed, holding, profile, stickOn, pageOn, lasing } from './strike.js';
+export { ground, dedMoves, osbLive, osbSays, delivery, computed, holding, profile, stickOn, pageOn, lasing, awake, waking } from './strike.js';
 
 const E = S => S.eng.E;
 const engineAir = S => E(S).lit && S.sw.airSource === 'norm';         // what cools the avionics
@@ -28,8 +30,11 @@ const lampTest = S => S.power && S.sw.malIndTest === 'in';
 /* a figure keyed in for the wingspan */
 const type = (S, d) => { S.w.key = (S.w.key + d).slice(S.ded === 'lasr' ? -4 : -2); };
 /* a key of the ICP: on some pages it is a figure, on the lists it opens what is written beside that figure */
-const OPENS = { list: { 5: 'man', 0: 'misc' }, misc: { 5: 'lasr' } };
-function key(sim, d) { const S = sim.S; if (S.ded === 'man' || S.ded === 'lasr') type(S, d); else if (OPENS[S.ded]?.[d]) { S.ded = OPENS[S.ded][d]; S.w.key = ''; } }
+const OPENS = { cni: { 4: 'stpt' }, list: { 5: 'man', 0: 'misc' }, misc: { 5: 'lasr', 0: 'harm' } };
+function key(sim, d) { const S = sim.S; if (strike.dedDoes(sim, 'key', d)) return; if (S.ded === 'man' || S.ded === 'lasr') type(S, d); else if (OPENS[S.ded]?.[d] && (S.ded !== 'cni' || S.g.typed)) { S.ded = OPENS[S.ded][d]; S.w.key = ''; } }
+
+/* the same key in the other photo, also when it is still in from the last press: 0 twice, quickly, is two */
+const again = (sim, id) => { if (sim.S.sw[id] === 'in') sim.set(id, 'out'); sim.set(id, 'in'); };
 
 /* INS status on the data entry display: 99 at the start, 10 when it is finished */
 export const insStatus = S => S.tm.align.ok ? 10 : Math.max(20, Math.round((99 - 89 * S.tm.align.t / S.tm.align.need) / 10) * 10 || 20);
@@ -68,7 +73,7 @@ export const sys = makeSystems({
     jfsSw: { to: 'off', after: .1, when: S => E(S).n2 >= 55 },
     flcsBit: { to: 'off', after: .1, when: S => S.tm.bit.ok },
     dms: { to: 'centre', after: 1.2 }, tms: { to: 'centre', after: 1.2 }, dcs: { to: 'centre', after: 1.2 }, cms: { to: 'centre', after: 1.2 }, cursor: { to: 'centre', after: 2 },
-    stptSw: { to: 'centre', after: .6 }, hudDcs: { to: 'centre', after: 1.2 }, manRng: { to: 'centre', after: .6 },
+    stptSw: { to: 'centre', after: .6 }, hudDcs: { to: 'centre', after: 1.2 }, hudDcsV: { to: 'centre', after: .35 }, manRng: { to: 'centre', after: .6 },
     trigger1: { to: 'out', after: .3, when: S => !!S.strike && !diving(S) && !steers(S) },      // stays in while he aims, and the finger comes off it with the pull-out; while it steers a bomb nobody but you lets go of it
     trigger: { to: 'out', after: .5 },                                       // a press is a burst of a second: combat.js
     /* above 85 % the parking brake lets go by itself */
@@ -106,16 +111,16 @@ export const sys = makeSystems({
   },
   warn: ['mainGen', 'stbyGen', 'engine', 'hydOil', 'elecSys', 'sec', 'canopyLt', 'equipHot', 'seatNot', 'fuelLow'],
   master: { on: ['elecSys', 'sec', 'equipHot', 'fuelLow'], reset: 'masterCaution' },
-  state: () => ({ nws: false, ded: 'cni', tndl: false, gpsTime: false, load: false, fight: fightState(), ...fight.arms(), ...strike.groundState(), ...podStart(), ...mavStart(), ...radarStart() }),
+  state: () => ({ nws: false, ded: 'cni', tndl: false, gpsTime: false, load: false, fight: fightState(), ...fight.arms(), ...strike.groundState(), ...podStart(), ...mavStart(), ...harmStart(), ...radarStart(), ...htsStart() }),
   on: {
     nwsBtn(sim, to) { if (to !== 'in') return; if (sim.S.air.ias < 45) sim.S.nws = true; else { sim.S.nws = false; fight.step(sim.S); } },
     insKnob(sim, to) { if (to !== 'off') sim.S.ded = 'ins'; },
     dcs(sim, to) { if (to === 'rtn') sim.S.ded = 'cni'; },
-    icpTime(sim, to) { if (to !== 'in') return; if (sim.S.ded === 'dlnk') sim.S.gpsTime = true; else if (['man', 'lasr'].includes(sim.S.ded)) type(sim.S, '6'); else sim.S.ded = 'time'; },
+    icpTime(sim, to) { if (to !== 'in' || strike.dedDoes(sim, 'key', '6')) return; if (sim.S.ded === 'dlnk') sim.S.gpsTime = true; else if (['man', 'lasr'].includes(sim.S.ded)) type(sim.S, '6'); else sim.S.ded = 'time'; },
     icpList(sim, to) { if (to === 'in') sim.S.ded = 'list'; },
-    icpEntr(sim, to) { const S = sim.S; if (to !== 'in') return; if (S.ded === 'list') S.ded = 'dlnk'; else if (S.ded === 'man' && S.w.key) { S.w.wspan = +S.w.key; S.w.key = ''; } else if (S.ded === 'lasr' && S.w.key) { if (/^1\d{3}$/.test(S.w.key)) S.g.code = +S.w.key; else sim.emit('That is no laser code. Four figures, and the first is always 1.', 'warn'); S.w.key = ''; } },
+    icpEntr(sim, to) { const S = sim.S; if (to !== 'in' || strike.dedDoes(sim, 'entr')) return; if (S.ded === 'list') S.ded = 'dlnk'; else if (S.ded === 'man' && S.w.key) { S.w.wspan = +S.w.key; S.w.key = ''; } else if (S.ded === 'lasr' && S.w.key) { if (/^1\d{3}$/.test(S.w.key)) S.g.code = +S.w.key; else sim.emit('That is no laser code. Four figures, and the first is always 1.', 'warn'); S.w.key = ''; } },
     ...Object.fromEntries([1, 2, 3, 4, 5, 7, 8, 9].map(d => ['icp' + d, (sim, to) => { if (to === 'in') key(sim, String(d)); }])),
-    icpMsel(sim, to) { if (to === 'in' && strike.ground(sim.S)) key(sim, '0'); }, hudMsel(sim, to) { if (to === 'in') sim.set('icpMsel', 'in'); },
+    icpMsel(sim, to) { if (to === 'in' && strike.ground(sim.S)) key(sim, '0'); }, hudMsel(sim, to) { if (to === 'in') again(sim, 'icpMsel'); },
     icpRcl(sim, to) { if (to === 'in') sim.S.w.key = ''; },
     icpIff(sim, to) { if (to === 'in') sim.S.ded = 'iff'; },
     osbXmt(sim, to) { if (to === 'in') sim.S.tndl = true; },
@@ -124,9 +129,9 @@ export const sys = makeSystems({
     masterArm(sim, to) { sim.set('hudArm', to); }, hudArm(sim, to) { sim.set('masterArm', to); },
     laserArm(sim, to) { sim.set('hudLaser', to); }, hudLaser(sim, to) { sim.set('laserArm', to); },
     icpAa(sim, to) { if (to === 'in') sim.set('hudAa', 'in'); }, icpAg(sim, to) { if (to === 'in' && strike.ground(sim.S)) sim.set('hudAg', 'in'); },
-    hudAg(sim, to) { if (to === 'in') strike.agButton(sim.S); }, hudDcs(sim, to) { if (to !== 'centre') sim.set('dcs', to); }, stptSw: strike.stpt,
+    hudAg(sim, to) { if (to === 'in') strike.agButton(sim.S); }, hudDcs(sim, to) { if (to !== 'centre') sim.set('dcs', to); }, hudDcsV(sim, to) { if (to !== 'centre') strike.dedDoes(sim, 'dcs', to); }, stptSw: strike.stpt,
     ...Object.fromEntries(['L', 'R'].flatMap(q => Array.from({ length: 20 }, (_, i) => [`osb${q}${i + 1}`, (sim, to) => { if (to === 'in') strike.osb(sim, q, i + 1); }]))),
-    ...Object.fromEntries(['List', 'Time', 'Entr', 'Rcl'].map(k => ['hud' + k, (sim, to) => { if (to === 'in') sim.set('icp' + k, 'in'); }])),
+    ...Object.fromEntries(['List', 'Time', 'Entr', 'Rcl'].map(k => ['hud' + k, (sim, to) => { if (to === 'in') again(sim, 'icp' + k); }])),
     osbMsl(sim, to) { if (to === 'in') sim.set('hudMsl', 'in'); }, osbSlave(sim, to) { if (to === 'in') sim.set('hudSlave', 'in'); },
     hudAa(sim, to) { if (to === 'in') sim.S.w.aa = !sim.S.w.aa; },
     osbAam(sim, to) { if (to === 'in' && fight.mode(sim.S) === 'aam') sim.S.w.gun = !sim.S.w.gun; },

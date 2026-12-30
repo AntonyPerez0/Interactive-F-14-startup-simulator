@@ -498,8 +498,8 @@ export function createViews(sim, ac) {
         this.nodes[c.id] = n;
         this.hot.push({ c, n, v, name, short: shortName(c), lamp });
       });
-      /* one button that is two controls, for two pages: the one that is asleep lets the other be pressed */
-      this.hot.forEach(({ c, n }) => n.classList.toggle('shares', !!c.live && this.hot.some(o => o.c !== c && o.c.live && ['x', 'y', 'w', 'h'].every(k => o.c[k] === c[k]))));
+      /* one button that is two controls, for two pages, or a hat whose two ways lie across each other: the one that is asleep lets the other be pressed */
+      this.hot.forEach(({ c, n }) => n.classList.toggle('shares', !!c.live && this.hot.some(o => o.c !== c && o.c.live && o.c.x < c.x + c.w && c.x < o.c.x + o.c.w && o.c.y < c.y + c.h && c.y < o.c.y + o.c.h)));
       this.near = this.hot.filter(h => this.shows(h.c)).map(h => h.c).concat(this.readers.map(r => r.g));
       this.stop = this._named = null;
       this.stopAt((this.hot.find(h => h.n._works && this.shows(h.c)) || {}).n);

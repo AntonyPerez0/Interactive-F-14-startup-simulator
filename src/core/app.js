@@ -1354,6 +1354,8 @@ function stepMoved() {
     const c = controlOf(sw);
     if (V.guided && c && !c.tray && !viewsOf(c).includes(V.view)) frameSwitch(c, st);
   }
+  /* pressed until a figure is right: on a phone that figure is in the picture with the switch from the start, where the sheet says `together` */
+  if (shownAt !== K.curStep && st.together && !waits && V.guided && smallScreen() && inHand()) { shownAt = K.curStep; lookAt(st, controlOf(sw)); }
   if (waits !== waited && lookIds(st).length) {
     waited = waits;
     const c = controlOf(sw);

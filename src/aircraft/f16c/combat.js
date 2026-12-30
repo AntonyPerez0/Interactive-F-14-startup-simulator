@@ -14,7 +14,7 @@
    ============================================================ */
 import { fightTick, gunTick, turnsWith, closes, closure, glass, putOn, aim, launch, launchAt, dodge, offBeam, azOf, bullet, timeTo, off180 } from '../kit/fight.js';
 import { groundMode, hand, pickle, step as nextDelivery } from './strike.js';
-import { arrive, burst, frame, now, sight } from './runs.js';
+import { arrive, burst, frame, now, sight, scope } from './runs.js';
 export const GUN = 510;                                                        // the air drills'; at the ground it is the drum of strike.js
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), RAD = Math.PI / 180, FT = 6076.12;
@@ -113,7 +113,7 @@ export const framed = S => { const f = S.fight.foes[0]; return !!f && (f.gone !=
 
 /* ---------------- the warning receiver ---------------- */
 export const listening = S => S.power && S.sw.rwrPower === 'on';
-export const threats = S => !listening(S) ? [] : S.fight.foes.filter(f => alive(f) && f.radar).map(f => ({ id: '29', az: azOf(S, f), rng: f.rng, lock: f.radar !== 'search', launch: f.radar === 'launch' }));
+export const threats = S => !listening(S) ? [] : S.strike ? scope(S) : S.fight.foes.filter(f => alive(f) && f.radar).map(f => ({ id: '29', az: azOf(S, f), rng: f.rng, lock: f.radar !== 'search', launch: f.radar === 'launch' }));
 
 /* ---------------- what is still wrong ----------------
    The first switch that a step needs to be somewhere else, for `first` in the sheet; '' when nothing is. */

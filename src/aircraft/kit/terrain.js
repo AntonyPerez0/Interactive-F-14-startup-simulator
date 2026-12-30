@@ -453,6 +453,13 @@ const MODELS = {
   building(F) { box(F, -36, 36, -22, 22, 0, 32, [200, 190, 172], [168, 160, 148]); box(F, -10, 8, -8, 8, 32, 42, [188, 178, 160], [160, 152, 140]); for (const s of [-1, 1]) for (let z = 5; z < 30; z += 10) for (let x = -31; x < 32; x += 10) quad(F, [[x, s * 22.2, z], [x + 5, s * 22.2, z], [x + 5, s * 22.2, z + 5], [x, s * 22.2, z + 5]], [70, 74, 78], DARK, 1); for (const s of [-1, 1]) for (let z = 5; z < 30; z += 10) for (let y = -17; y < 18; y += 10) quad(F, [[s * 36.2, y, z], [s * 36.2, y + 5, z], [s * 36.2, y + 5, z + 5], [s * 36.2, y, z + 5]], [70, 74, 78], DARK, 1); return { long: 72, heat: [0, 0, 36] }; },
   hangar(F) { const n = 10, L = 60, W = 46, P = i => { const a = i / n * Math.PI; return [Math.cos(a) * W, Math.sin(a) * 38]; }; for (let i = 0; i < n; i++) { const [a, b] = P(i), [c, e] = P(i + 1); quad(F, [[L, a, b], [L, c, e], [-L, c, e], [-L, a, b]], [152, 156, 152], [120, 122, 118], 1); } for (const s of [-1, 1]) quad(F, Array.from({ length: n + 1 }, (_, i) => [s * L, ...P(i)]), s > 0 ? [58, 60, 62] : [136, 138, 134], DARK, 1); return { long: 120, heat: [60, 0, 8] }; },
   parked(F) { const a = [134, 146, 154], b = [112, 122, 130]; body(F, [[30, .1, .1, 6.5], [25, 1.3, 1.3, 7], [14, 2.4, 2.6, 7.6], [0, 3.4, 2, 7.2], [-14, 2.8, 1.6, 7.2], [-26, 1.8, 1.4, 7.2]], a, b); body(F, [[19, .3, .3, 9.6], [15, 1.1, 1.2, 10], [8, .9, .9, 9.8]], [44, 56, 66], a, 8); twice(F, [[8, 3, 7.4], [-10, 19, 7.2], [-15, 19, 7.2], [-13, 3, 7.4]], a, b); twice(F, [[-18, 2, 7], [-27, 9.5, 7], [-31, 9.5, 7], [-28, 2, 7]], a, b); twice(F, [[-12, 4, 8], [-22, 5, 16.5], [-27, 5, 16.5], [-25, 4, 8]], b, b); for (const [x, y] of [[18, 0], [-6, 5], [-6, -5]]) { tube(F, [x, y, 6.4], [x, y, 1.6], .3, GREY); wheel(F, x, y, 1.4, .8); } return { long: 58, heat: [-26, 0, 7] }; },
+  /* a large one with four engines under a high wing, and the tailplane on top of the fin */
+  transport(F) {
+    const a = [206, 208, 204], b = [168, 172, 170], e = [120, 124, 124]; body(F, [[75, .4, .4, 13], [70, 4.4, 4, 14], [58, 8, 8, 15], [-22, 8, 8, 15], [-52, 5, 5, 18], [-72, 1.4, 1.6, 21]], a, b, 10); quad(F, [[70.5, -3.4, 17], [70.5, 3.4, 17], [65, 4.4, 20.6], [65, -4.4, 20.6]], [44, 54, 62], DARK, 1);
+    twice(F, [[24, 6, 23], [-10, 82, 20], [-20, 82, 20], [-6, 6, 23]], a, b); quad(F, [[-44, 0, 21], [-62, 0, 45], [-75, 0, 45], [-70, 0, 21]], a, b, 1); twice(F, [[-60, 0, 45.4], [-73, 27, 45.4], [-79, 27, 45.4], [-74, 0, 45.4]], a, b);
+    for (const s of [-1, 1]) { for (const [x, y] of [[20, 27], [8, 50]]) body(F, [[x + 10, 3, 3, 15.5, s * y], [x - 10, 2.3, 2.3, 16, s * y]], e, e, 8); box(F, -14, 14, s > 0 ? 7 : -11, s > 0 ? 11 : -7, 3, 9, b); for (const x of [-9, 0, 9]) wheel(F, x, s * 9, 2.4, 2.4); } wheel(F, 56, 0, 2, 2.4); tube(F, [56, 0, 8], [56, 0, 2], .6, GREY);
+    return { long: 150, heat: [4, 0, 16] };
+  },
   bridge(F) { const c = [150, 144, 134]; box(F, -300, 300, -18, 18, 21, 26, c, [98, 92, 86]); for (const s of [-1, 1]) box(F, -300, 300, s * 17 - 1, s * 17 + 1, 26, 29, c); for (let x = -240; x <= 240; x += 80) box(F, x - 5, x + 5, -15, 15, -20, 21, [132, 126, 118]); return { long: 600, heat: [0, 0, 26] }; },
   warship(F) {
     const a = [160, 168, 172], b = [128, 136, 142], deck = [118, 122, 122]; hullOf(F, 230, 27, 24, 15, b, deck);
@@ -584,12 +591,13 @@ function thing(k, V, t) {
   plume(k, V, top, g, { life: 95, gap: 1.15, r0: 9 * Q ** .7, grow: 1.6 * Q ** .4, rise: 23, col: burns ? [26, 24, 23] : [96, 88, 82], pale: burns ? [92, 88, 86] : [150, 142, 134], a: .86 * clamp(1.4 - g / 500, .3, 1), s, hot: .5 });
   if (g < 400) fire(k, V, top, (burns ? 11 : 8) * Q ** .7 * clamp(1.25 - g / 320, .3, 1), g, s);
 }
+/* one shorter than 3,000 ft is an apron: concrete, and nothing painted on it */
 function runway(k, V, t) {
   const [long, wide] = sizeOf(t), h = t.hdg * RAD, p = (x, y) => lift(V.d, t.n + Math.cos(h) * x - Math.sin(h) * y, t.e + Math.sin(h) * x + Math.cos(h) * y, .5);
   const strip = (x0, x1, y0, y1, col, a = 1) => { const P = [p(x0, y0), p(x1, y0), p(x1, y1), p(x0, y1)]; if (V.path(k, P)) { const r = V.far(p((x0 + x1) / 2, (y0 + y1) / 2)); k.fillStyle = rgb(V.col(col, r), a); k.fill(); } }, W = wide / 2, L = long / 2, n = 16;
   const near = V.far([t.n, t.e, 0]) < 40000;
-  for (let i = 0; i < n; i++) { const a = -L + long * i / n, b = a + long / n + 1; strip(a, b, -W - 14, W + 14, [148, 132, 112], .6); strip(a, b, -W, W, mix([104, 100, 96], [88, 85, 83], noise(i + 3))); }
-  if (!near) return;
+  for (let i = 0; i < n; i++) { const a = -L + long * i / n, b = a + long / n + 1; strip(a, b, -W - 14, W + 14, [148, 132, 112], .6); strip(a, b, -W, W, long < 3000 ? mix([168, 164, 155], [163, 159, 150], noise(i + 3)) : mix([104, 100, 96], [88, 85, 83], noise(i + 3))); }
+  if (!near || long < 3000) return;
   for (const s of [-1, 1]) { strip(-L, L, s * (W - 6) - 1.5, s * (W - 6) + 1.5, [206, 204, 196], .75); strip(s * (L - 1300) - 700, s * (L - 1300) + 700, -26, 26, [50, 47, 46], .38); for (let y = 8; y < W - 14; y += 11.5) for (const q of [-1, 1]) strip(s * (L - 40), s * (L - 190), q * y, q * (y + 6), [214, 212, 204], .85); strip(s * (L - 1000), s * (L - 1150), 24, 48, [214, 212, 204], .85); strip(s * (L - 1000), s * (L - 1150), -48, -24, [214, 212, 204], .85); }
   for (let x = -L + 400; x < L - 400; x += 200) strip(x, x + 120, -1.5, 1.5, [214, 212, 204], .85);
 }

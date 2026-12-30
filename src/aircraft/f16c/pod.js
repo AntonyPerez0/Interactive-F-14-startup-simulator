@@ -16,8 +16,11 @@ import { podData, podFov, podLook, podState, podTick, podTrack, podWords, slave,
 import { computed, delivery, groundMode, heatSeeker, lasing, laserReady, maverick, PAGES, pageOn, WORKS } from './strike.js';
 import { stations } from './mav.js';
 import { clockTo, goal, sight } from './runs.js';
+import { placeAt, RUNS } from './plans.js';
 
 const no = (sim, why) => { sim.emit(why, 'warn'); return false; }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* how far one turn of the knob goes: all the way, or to where the drill wants it. RUNS: zoom */
+const stop = S => RUNS[S.air.scene].zoom || 9;
 const COLD = 6, FAR = 10 * FT;                                                // FAR: snowplow, half of a 20 nm scale
 export const podStart = () => ({ pod: podState({ fovs: [4.4, 1.25], mode: 'ccd', laser: false, z: 0, to: 0, sp: false, hand: false, cold: 0, mine: false }) });
 export const podPower = S => S.power && S.sw.rightHdpt === 'on';
@@ -55,12 +58,13 @@ Object.assign(WORKS.tgp, {
   slew(sim) { const S = sim.S, P = S.pod, why = dark(S) || (P.track ? '' : P.sp ? 'It does not move in snowplow. TMS RIGHT first: that stops it on the ground.' : `It does not move: it follows the ${tied(S) ? 'pipper' : 'steerpoint. TMS RIGHT first'}.`); if (why) return no(sim, why); P.hand = true; },
   press() {},
   fov(sim) { const why = dark(sim.S); if (why) return no(sim, why); field(sim.S); },
-  zoom(sim, by) { const why = dark(sim.S); if (why) return no(sim, why); sim.S.pod.to = by > 0 ? 9 : 0; },
+  zoom(sim, by) { const why = dark(sim.S); if (why) return no(sim, why); const P = sim.S.pod, z = stop(sim.S); P.to = by <= 0 ? 0 : P.to < z ? z : 9; },
 });
 
 /* ---------------- its page ---------------- */
-const BASE = [37 * 60 + 37.906, 115 * 60 + 45.415];                           // N 37 37.906, W 115 45.415: where the target of page 348 stands
+const BASE = [37 * 60 + 37.906, 115 * 60 + 45.415, 'W'];                      // N 37 37.906, W 115 45.415: where the target of page 348 stands. There the page has the letters, on 493, 502, 514 and 524 it has none
 const angle = (v, k, wide) => k + String(Math.floor(v / 60)).padStart(wide, '0') + ' ' + (v % 60).toFixed(3).padStart(6, '0');
+const written = (S, g) => { const p = placeAt(S, g.n, g.e, BASE), k = p.own ? ['', ''] : ['N', p.ew]; return [angle(p.lat, k[0], 2), angle(p.lng, k[1], p.ew === 'W' ? 3 : 2), Math.round(g.u)]; };
 Object.assign(PAGES.tgp, {
   words(S) {
     const P = S.pod; if (!P.on) return podPower(S) ? { 1: 'STBY', 4: 'OVRD', 5: 'CNTL' } : {};
@@ -70,7 +74,7 @@ Object.assign(PAGES.tgp, {
   data(S) {
     const P = S.pod; if (!P.on) return { cold: podPower(S) ? 1 : 0 };
     const L = podLook(S, P), g = L.to, r = g && range(S, g), firing = S.strike.laser.on, mil = g ? 2 * L.slant * Math.tan(podFov(P) / 2 * RAD) * .3048 : 0, h = L.hdg * RAD, k = .957 * clamp((90 + L.pitch) / 90, 0, 1), a = (L.hdg - S.air.hdg) * RAD;
-    return { video: podData(S, P), wide: P.f ? 0 : 1, z: Math.round(P.z), track: P.track ? 1 : 0, sp: P.sp ? 1 : 0, how: P.track.toUpperCase(), at: g ? [angle(BASE[0] + g.n / FT, 'N', 2), angle(BASE[1] - g.e / FT / Math.cos(37.6 * RAD), 'W', 3), Math.round(g.u)] : [], high: S.sw.rdrAlt === 'on' ? Math.round(heightOver(S) / 10) * 10 : '',
+    return { video: podData(S, P), wide: P.f ? 0 : 1, z: Math.round(P.z), track: P.track ? 1 : 0, sp: P.sp ? 1 : 0, how: P.track.toUpperCase(), at: g ? written(S, g) : [], high: S.sw.rdrAlt === 'on' ? Math.round(heightOver(S) / 10) * 10 : '',
       yard: Math.round(mil * (P.track || P.sp ? .054 : .11)) + 'M', las: !laserReady(S) ? 0 : firing && Math.floor(S.t * 3) % 2 ? 0 : 1, rng: r ? (firing ? 'L' : 'T') + ' ' + (L.slant / FT).toFixed(1) : '', code: firing ? 'L' + P.code : '', time: clockTo(S), code2: 1688, ...(maverick(S) ? { sta: stations(S, 'tgp') } : {}),
       north: [-Math.sin(h), Math.cos(h) * Math.sin(-L.pitch * RAD)].map(v => Math.round(v * 50) / 50), looks: [k * Math.sin(a), -k * Math.cos(a)].map(v => Math.round(v * 100) / 100) };
   },
@@ -87,7 +91,7 @@ export const PODNEED = {
   tgp(S) { const D = S.g.L; if (pageOn(S, 'L') === 'tgp') return ''; if (D.menu) return L(S, 19); const i = D.slots.indexOf('tgp'); return L(S, i < 0 ? 12 : 14 - i); },
   soi: S => S.g.soi === 'L' ? '' : 'dms',
   area: S => lost(S) ? 'tms' : S.pod.track ? '' : 'tmsR',
-  naro: S => S.pod.f ? '' : 'expFov', zoom: S => S.pod.to === 9 ? '' : 'manRng',
+  naro: S => S.pod.f ? '' : 'expFov', zoom: S => S.pod.to >= stop(S) ? '' : 'manRng',
   over: S => onTarget(S) || astray(S) < .011 ? '' : 'cursor', point: S => onTarget(S) ? '' : 'tms',
 };
 /* the same for mav.js, which this file imports: in a circle only a function will do (tools/bundle.py) */

@@ -26,6 +26,7 @@
      drop(S, { kind, aim:Q.id, locked:Q.lock, … })
    THE GROUND MAP   S.map = mapState({ shape:'ppi' | 'b', range nm, side deg, sweep s, tall })
      grain: how much of it is the snow of the receiver, 1 as an old one has it
+     cells: how many echoes there are across it, 200 if left out: with fewer it is coarser
      tall: how much of the height the full range takes, 1 for all of it; left out, as much as lets both sides in
      the antenna goes from one side to the other in `sweep` seconds, and the picture is what it met on its way: `is` where it has been, `was` before that
      cur, patch     the cursor, 0 to 1 from the left and from the top. patch: { n, e, wide ft }: only that much of the country, sharper. gmt: only what moves, as blocks; `under` as well: with the ground map under them
@@ -207,7 +208,7 @@ export function seekerPicture(k, box, d, { ink = '#e6e8ea', line = box[2] / 210,
 
 /* ---------------- the ground map ---------------- */
 export const mapState = (o = {}) => ({ on: true, shape: 'ppi', range: 20, side: 60, sweep: 2.4, gain: .5, grain: 1, patch: null, gmt: false, under: false, cur: { x: .5, y: .5 }, rate: .35, beam: -1, dir: 1, is: null, was: null, ...o });
-const frameOf = S => ({ n: round(S.strike.me.n), e: round(S.strike.me.e), u: round(S.air.alt), hdg: r2(S.air.hdg), no: round(S.strike.now * 10), things: S.strike.things.map(t => ({ id: t.id, type: t.type, n: whole(t.n), e: whole(t.e), ...(t.home && { home: t.home }), hdg: round(t.hdg), v: round(t.v), ...(t.size && { size: t.size }), gone: t.gone === null ? null : 1 })) });
+const frameOf = S => ({ n: round(S.strike.me.n), e: round(S.strike.me.e), u: round(S.air.alt), hdg: r2(S.air.hdg), no: round(S.strike.now * 10), things: S.strike.things.map(t => ({ id: t.id, type: t.type, n: whole(t.n), e: whole(t.e), ...(t.home && { home: t.home }), hdg: round(t.hdg), v: round(t.v), ...(t.size && { size: t.size }), ...(t.cut !== undefined && { cut: t.cut }), gone: t.gone === null ? null : 1 })) });
 export function mapTick(S, M, dt, { x = 0, y = 0, real = dt } = {}) {
   if (!M.on) { M.is = M.was = null; M.beam = -1; M.dir = 1; return; }
   if (!M.is) M.is = frameOf(S);
@@ -240,7 +241,7 @@ function painted(S, M, list, high = 25) {
 /* only this much of the country, `wide` ft of it, round a place or what the cursor is on. Nothing: all of it again, with the cursor where it was on the ground */
 export function mapPatch(S, M, wide, w = mapPlace(M)) { const p = M.patch; M.patch = wide && w ? { n: w.n, e: w.e, wide } : null; M.was = null; M.is = null; M.beam = -1; M.dir = 1; mapTick(S, M, 0); if (M.patch) M.cur = { x: .5, y: .5 }; else if (p) { const q = mapSpot(M, p); if (q && q.in) M.cur = { x: q.x, y: q.y }; } }
 /* how much of it comes back: a thing of the ground map; a small one is there only in a patch */
-const ECHO = { warship: 4, tanker: 5, boat: 1.2, building: 2, hangar: 2.6, bunker: 1.6, tower: 1.8, tanks: 2.6, bridge: 2, parked: 1.3, radar: 1.2, sam: 1.1, group: 1.3, tank: 1.1, apc: 1, truck: 1, gun: .8, car: .6 };
+const ECHO = { warship: 4, tanker: 5, boat: 1.2, building: 2, hangar: 2.6, bunker: 1.6, tower: 1.8, tanks: 2.6, bridge: 2, parked: 1.3, transport: 2.2, radar: 1.2, sam: 1.1, group: 1.3, tank: 1.1, apc: 1, truck: 1, gun: .8, car: .6 };
 const moves = t => t.v > 4, echoes = (M, t) => (ECHO[t.type] || 0) > (M.patch ? .4 : 1.5), shows = (M, t) => M.gmt ? moves(t) : echoes(M, t);
 /* designates what the cursor is on: a thing if there is an echo of one close by, else the ground there. S.strike.mark; null if the cursor is outside the picture */
 export function mapMark(S, M, { snap = .035 } = {}) {
@@ -251,7 +252,7 @@ export function mapMark(S, M, { snap = .035 } = {}) {
 /* a smooth hill and dale of numbers, for how rough the land is here */
 const rough = (x, y, s) => { const a = floor(x), b = floor(y), u = x - a, v = y - b, f = (i, j) => noise((a + i) * 57.3 + (b + j) * 131.7 + s), p = u * u * (3 - 2 * u), q = v * v * (3 - 2 * v); return (f(0, 0) * (1 - p) + f(1, 0) * p) * (1 - q) + (f(0, 1) * (1 - p) + f(1, 1) * p) * q; };
 /* The echoes, N x N numbers from 0 (nothing) up, -1 where the antenna does not look. No canvas: d is { strike:{ land, seed, floor, hills, scene } }, F a frame */
-export function mapCells(d, M, F, N = 200) {
+export function mapCells(d, M, F, N = M.cells || 200) {
   const s = { strike: { ...d.strike, things: F.things } }, C = countryOf(s), Z = new Float32Array(N * N), wet = C.L.wet, hills = d.strike.hills, R = M.range * FT, seed = d.strike.seed, cell = M.patch ? M.patch.wide / N : R / tallOf(M) / N, far = M.patch ? hypot(M.patch.n - F.n, M.patch.e - F.e) + M.patch.wide : R;
   /* what the hills hide: along each line from you the steepest look down so far */
   const A = 180, B = 220, top = hills.length ? new Float32Array(A * B) : null, half = M.patch ? min(M.side, atan2(M.patch.wide * .72, max(1, far - M.patch.wide)) / RAD) : M.side, mid = M.patch ? off180(upOf(M, F) / RAD - F.hdg) : 0;
@@ -280,7 +281,11 @@ export function mapCells(d, M, F, N = 200) {
     }
   };
   if (cell < 260) for (const q of C.roads) { const st = max(60, cell); for (let i = 1; i < q.to.length; i++) { const [a, b] = [q.to[i - 1], q.to[i]], l = hypot(b[0] - a[0], b[1] - a[1]); if (hypot(a[0] - F.n, a[1] - F.e) > far + 800) continue; const h = atan2(b[1] - a[1], b[0] - a[0]) / RAD; for (let t = 0; t < l; t += st) { const p = toPicture(M, F, a[0] + (b[0] - a[0]) * t / l, a[1] + (b[1] - a[1]) * t / l); if (p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1) spot(a[0] + (b[0] - a[0]) * t / l, a[1] + (b[1] - a[1]) * t / l, 0, st, (q.w || 26) * (q.twin ? 3 : 1), h, .1); } } }
-  if (C.rounds.length) for (const q of C.rounds) if (hypot(q.n - F.n, q.e - F.e) < far) { const v = .05 + .28 * noise(q.n * .01 + q.e * .013); for (let i = -4; i <= 4; i++) { const w = q.r * Math.sqrt(1 - (i / 4.5) ** 2); spot(q.n + i / 4.5 * q.r, q.e, 0, q.r / 4.4, 2 * w, 0, v); } }
+  /* a watered field gives little back and is a dark round spot; a quarter that was never sown is as light as the land round it */
+  for (const q of C.rounds) {
+    if (hypot(q.n - F.n, q.e - F.e) > far + q.r) continue; const c = toPicture(M, F, q.n, q.e), m = ceil(q.r / cell * 1.2 * (M.shape === 'b' && !M.patch ? max(1, R / max(hypot(q.n - F.n, q.e - F.e), R * .05) / (M.side * RAD) / 2) : 1)) + 1, X = floor(c.x * N), Y = floor(c.y * N), v = .02 + .03 * noise(q.n * .01 + q.e * .013);
+    for (let y = max(0, Y - m); y <= min(N - 1, Y + m); y++) for (let x = max(0, X - m); x <= min(N - 1, X + m); x++) { const i = y * N + x; if (Z[i] < 0) continue; const g = toGround(M, F, (x + .5) / N, (y + .5) / N), a = g.n - q.n, b = g.e - q.e; if (a * a + b * b < q.r * q.r && !(q.cut !== undefined && ((atan2(b, a) / RAD - q.cut) % 360 + 360) % 360 < 90)) Z[i] = v; }
+  }
   for (const h of C.houses) { const p = toPicture(M, F, h.n, h.e); if (p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1) spot(h.n, h.e, M.patch ? .1 + h.h * .008 + .35 * noise(h.n) ** 4 : .07, h.l, h.w, null); }
   for (const t of F.things) {
     const [l, w] = sizeOf(t), h = t.hdg * RAD, e = ECHO[t.type]; if (t.type === 'runway') { const st = max(200, cell); for (let q = -l / 2; q <= l / 2; q += st) spot(t.n + q * cos(h), t.e + q * sin(h), 0, st * 1.2, max(w, cell * 1.6), t.hdg, .03); continue; }
@@ -290,7 +295,7 @@ export function mapCells(d, M, F, N = 200) {
 }
 export function mapData(S, M) {
   if (!M.on || !M.is) return { on: 0, words: 'The ground map is off' }; const s = S.strike;
-  return { on: 1, strike: { land: s.land, seed: s.seed, floor: s.floor, hills: s.hills, scene: s.scene || null }, M: { shape: M.shape, range: M.range, side: M.side, patch: M.patch, gmt: M.gmt ? 1 : 0, ...(M.gmt && M.under && { under: 1 }), ...(M.tall && { tall: M.tall }), ...(M.grain !== 1 && { grain: M.grain }) }, gain: r2(M.gain), beam: r2(M.beam), dir: M.dir, is: M.is, was: M.was, cur: { x: r4(M.cur.x), y: r4(M.cur.y) }, words: mapWords(S, M) };
+  return { on: 1, strike: { land: s.land, seed: s.seed, floor: s.floor, hills: s.hills, scene: s.scene || null }, M: { shape: M.shape, range: M.range, side: M.side, patch: M.patch, gmt: M.gmt ? 1 : 0, ...(M.gmt && M.under && { under: 1 }), ...(M.tall && { tall: M.tall }), ...(M.grain !== 1 && { grain: M.grain }), ...(M.cells && { cells: M.cells }) }, gain: r2(M.gain), beam: r2(M.beam), dir: M.dir, is: M.is, was: M.was, cur: { x: r4(M.cur.x), y: r4(M.cur.y) }, words: mapWords(S, M) };
 }
 export function mapWords(S, M) {
   if (!M.on || !M.is) return 'The ground map is off';
@@ -301,7 +306,7 @@ export function mapWords(S, M) {
 const sheets = new Map();
 function sheetOf(d, F, tint) {
   const key = JSON.stringify([d.strike, d.M, d.gain, F, tint]); if (sheets.has(key)) return sheets.get(key);
-  const N = 200, o = typeof document !== 'undefined' && document.createElement('canvas'), k = o && o.getContext && o.getContext('2d'); if (!k || typeof ImageData === 'undefined') return null;
+  const N = d.M.cells || 200, o = typeof document !== 'undefined' && document.createElement('canvas'), k = o && o.getContext && o.getContext('2d'); if (!k || typeof ImageData === 'undefined') return null;
   const Z = mapCells(d, d.M, F, N), im = k.createImageData(N, N), D = im.data, g = .5 + d.gain * 1.6, snow = d.M.grain ?? 1; o.width = o.height = N;
   for (let i = 0, p = 0; i < N * N; i++, p += 4) { const z = Z[i]; if (z < 0) continue; const q = noise(i * .917 + F.no * 7.3), v = 1 - exp(-z * g * (1 + .9 * snow * (q - .5)) * 1.35), w = max(0, v - .72) * 1.6; for (let c = 0; c < 3; c++) D[p + c] = tint[c] * v + (255 - tint[c]) * w; D[p + 3] = 255; }
   k.putImageData(im, 0, 0); if (sheets.size > 7) sheets.delete(sheets.keys().next().value); sheets.set(key, o); return o;
