@@ -2,5 +2,11 @@
   "baroKnob": {
     "home": "unset",
     "knob": { "rim": [1202.1, 738.9, 17.2, 14.6, 0], "home": 0, "mask": { "ellipse": [1202.3, 738.9, 16.4, 13.7, 0] }, "feather": 0.6 }
-  }
+  },
+"sel1": {"home": "out", "push": {"circle": [233.7, 671.3, 13.2]}},
+"sel2": {"home": "out", "push": {"circle": [288.3, 671.3, 13.2]}},
+"sel3": {"home": "out", "push": {"circle": [342, 671.3, 13.2]}},
+"sel5": {"home": "out", "push": {"circle": [449.3, 671.3, 13.2]}},
+"sel6": {"home": "out", "push": {"circle": [503, 671.3, 13.2]}},
+"sel7": {"home": "out", "push": {"circle": [557.7, 671.3, 13.2]}}
 }

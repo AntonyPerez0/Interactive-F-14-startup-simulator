@@ -103,6 +103,9 @@ const sound = (v, args) => { try { new Function('own', 'nextOf', 'waitFor', 'slo
 const fn = (v, args = 'S') => `${args} => (${sound(v, args)})`;
 const words = v => String(v).toUpperCase();
 
+/* a row of a radio menu may have `when`, code: it is only there while that holds. `at` beside `title`, code: the page it opens on, '' for the first */
+const menuCode = M => `{${Object.entries(M || {}).map(([id, m]) => `${q(id)}:{${Object.entries(m).map(([p, v]) => `${q(p)}:${Array.isArray(v) ? `[${v.map(r => r.when ? `${q({ ...r, when: undefined }).slice(0, -1)},"when":${fn(r.when, 's')}}` : q(r)).join(',')}]` : p === 'at' ? fn(v, 's') : q(v)}`).join(',')}}`).join(',')}}`;
+
 function build(id) {
   const J = JSON.parse(readFileSync(at(`tools/jets/${id}.json`), 'utf8')), bad = [];
   const say = m => bad.push(m);
@@ -185,7 +188,7 @@ function build(id) {
     meta.ending = p.ending;
     if (!p.ending || !p.ending.title) say(`${p.id}: no ending`);
     const steps = p.steps.map((s, i) => {
-      for (const k of ['when', 'wait', 'first', 'way']) if (s[k]) sound(s[k], 's');
+      for (const k of ['when', 'wait', 'first', 'way', 'say']) if (s[k]) sound(s[k], 's');
       const w = `${p.id} #${i + 1}`, want = Object.entries(s.want || {});
       for (const [k, v] of want) if (!C[k]) say(`${w}: no control ${k}`); else if (!C[k].states || !C[k].states.includes(v)) say(`${w}: ${k} has no ${v}`);
       const ids = want.map(([k]) => k), buttons = ids.filter(k => C[k] && C[k].kind === 'push' && !C[k].latch || C[k] && C[k].spring);
@@ -225,6 +228,7 @@ function build(id) {
       if (s.fly && !look.length && !ids.length) say(`${w}: a flown step needs the dial it is flown by, in look`);
       if (s.wait) t += `,"wait":s => ${s.wait}`;
       if (s.first) t += `,"first":s => ${s.first}`;
+      if (s.say) t += `,"how":s => ${s.say}`;
       if (s.still || s.way) t += `,"way":function(s){return ${s.still ? 'this.wait(s)?" ":' : ''}${s.way || '""'}}`;                       // while it waits nothing is to be pressed, whatever its title says
       return t + '},';
     });
@@ -265,7 +269,7 @@ export default {
   initState:sys.initState, onChange:sys.onChange, tick:sys.tick, insPct:sys.insPct, radio:sys.radio, hear:sys.hear, seeker:sys.seeker, marks:sys.marks,
   sound:${q(J.sound ? { ...J.sound, why: undefined } : null)},
   start:${J.start ? `{ ${Object.entries(J.start).map(([k, v]) => `${k}:${v}`).join(', ')} }` : 'null'},
-  menus:${q(J.menus)},
+  menus:${J.menus && menuCode(J.menus)},
   kneeboard:${q({ pages: J.kneeboard })},
   scramble:${q(J.scramble || {})},
   strip:[

@@ -15,7 +15,7 @@
    S.strike.land   'desert' the brown Gulf coast; 'plain' yellow grass with round irrigated fields; 'field' green farmland with woods; 'sea'; 'coast' desert with the sea
                    on one side. Roads, a town, trees and fields are laid from `seed` round `mid`, never on the things. To say where they go:
      scene  { mid:{ n, e } the middle of it all, else the first of the things as groundTick() first finds it, towns:[{ n, e, r }], coast:{ n, e, hdg } the sea is that way, roads:[{ to:[[n, e], …], w, bed: true for a dry river bed: pale }], bare:true for nothing at all }
-   Things are those of SIZES in ground.js. A `field` is a round one; `cut`: a quarter of it was never sown, from that bearing on round to the right, so that it can be told from the others round it. A group is a column: `of` what (a type, or some in turn, 'truck' if left out) and `count` of them; size: [long, wide, high] makes one larger or smaller.
+   Things are those of SIZES in ground.js. A `field` is a round one; `cut`: a quarter of it was never sown, from that bearing on round to the right, so that it can be told from the others round it. `pale`: 2 makes a thing twice as bright for a camera (ccd). A group is a column: `of` what (a type, or some in turn, 'truck' if left out) and `count` of them; size: [long, wide, high] makes one larger or smaller.
 
    The land is painted by WebGL on one canvas that all share. Where there is none, only one that a program plays, or it was lost, a coarser one is worked out by hand (slowly()), with everything in
    the same place. Nothing is touched before the first picture is asked for. What it draws depends only on the state.
@@ -50,7 +50,7 @@ export function groundData(S, from) {
     strike: {
       me: at ? { n: r1(at[0]), e: r1(at[1]) } : { n: r1(s.me.n), e: r1(s.me.e) }, floor: s.floor, land: s.land, seed: s.seed, hills: s.hills, scene: s.scene || null,
       now: landOf(s).wet ? r1(s.now) : 0,
-      things: s.things.map(t => ({ id: t.id, type: t.type, n: r1(t.n), e: r1(t.e), hdg: r1(t.hdg || 0), v: Math.round(t.v || 0), ...only(t, 'alt', 'size', 'of', 'count', 'home', 'cut'), hot: t.hot ? 1 : 0, radiates: t.radiates ? 1 : 0, smoke: t.smoke ? 1 : 0, gone: t.gone === null || t.gone === undefined ? null : r3(t.gone) })),
+      things: s.things.map(t => ({ id: t.id, type: t.type, n: r1(t.n), e: r1(t.e), hdg: r1(t.hdg || 0), v: Math.round(t.v || 0), ...only(t, 'alt', 'size', 'of', 'count', 'home', 'cut', 'pale'), hot: t.hot ? 1 : 0, radiates: t.radiates ? 1 : 0, smoke: t.smoke ? 1 : 0, gone: t.gone === null || t.gone === undefined ? null : r3(t.gone) })),
       falling: s.falling.map(f => Object.defineProperty({ kind: f.kind, t: r3(f.t), over: f.over === null ? null : r3(f.over), open: f.open === null ? null : r3(f.open), p: f.p.map(r1), v: f.v.map(r1) }, 'trail', { value: f.trail })),      // its trail is long, and changes only with t: nobody has to compare it
       bursts: s.bursts.map(b => ({ n: r1(b.n), e: r1(b.e), u: r1(b.u), t: r3(b.t), size: b.size, hit: b.hit ? 1 : 0, dud: b.dud ? 1 : 0 })),
     },
@@ -522,8 +522,8 @@ function stand(k, V, name, at, A, { size: by = null, hot = 0, dim = 1, shadow = 
 }
 const glowTone = (k, V, s, r, a) => { const g = k.createRadialGradient(s.x, s.y, 0, s.x, s.y, r), w = V.tone === 'bhot' ? [0, 0, 0] : [255, 255, 255]; g.addColorStop(0, rgb(w, a)); g.addColorStop(1, rgb(w, 0)); k.fillStyle = g; k.beginPath(); k.arc(s.x, s.y, r, 0, 7); k.fill(); };
 function light(k, V, p, ft, col, a) { const z = V.deep(p); if (z < 20 || a < .02) return; const s = V.at(p), r = Math.max(2.4, ft * V.f / z); if (V.tone) { if (V.tone !== 'ccd') glowTone(k, V, s, Math.min(r, 900), a); else glow(k, s.x, s.y, Math.min(r, 900), [230, 230, 230], a); return; } glow(k, s.x, s.y, Math.min(r, 1400), col, a); }
-/* one cloud in the world; near by it thins out, or flying through it would cover the window */
-function smoke(k, V, p, ft, col, a, s, hot = 0) { const z = V.deep(p); if (z < 12) return; const q = V.at(p), r = ft * V.f / z; puff(k, q.x, q.y, r, V.col(col, z, hot), a * clamp((z - 12) / (ft * 3 + 30), 0, 1), s); }
+/* one cloud in the world; near by it thins out, or flying through it would cover the window. Heat goes through smoke: for a sensor of that kind it is as thick as it is hot */
+function smoke(k, V, p, ft, col, a, s, hot = 0) { const z = V.deep(p); if (z < 12) return; const q = V.at(p), r = ft * V.f / z; if (V.tone && V.tone !== 'ccd') a *= clamp(.12 + 1.2 * hot, 0, 1); puff(k, q.x, q.y, r, V.col(col, z, hot), a * clamp((z - 12) / (ft * 3 + 30), 0, 1), s); }
 /* smoke that goes up from a place and off with the wind: a cloud every `gap` seconds, and what becomes of each in `life` */
 function plume(k, V, at, t, { life = 80, gap = 1.1, r0 = 7, grow = 1.5, rise = 24, col = [30, 28, 27], pale = [96, 92, 90], a = .8, s = 0, upTo = 1e9, hot = 0 }) {
   const near = clamp(V.f * r0 / V.far(at) / 6, .9, 2.6), g = gap / near, n0 = Math.max(0, Math.ceil((t - life) / g)), n1 = Math.floor(Math.min(t, upTo) / g), L = [];
@@ -557,8 +557,8 @@ function burst(k, V, b, i) {
     for (let j = 0; j < 30; j++) { const a = j * 2.4, q = R * (.5 + 2.4 * (1 - Math.exp(-t * 1.3)) * noise(j + s + 20) ** .5); smoke(k, V, [at[0] + Math.cos(a) * q, at[1] + Math.sin(a) * q, at[2] + 3], R * (.3 + .2 * noise(j + s + 9)), [222, 233, 237], .5 * clamp(1 - t / 8, 0, 1), j + s + 40); }
     if (t < .2) light(k, V, at, R * 3, [255, 220, 160], 1 - t / .2); return;
   }
-  /* the burnt ground */
-  const P = Array.from({ length: 16 }, (_, j) => { const a = j / 16 * 6.283, q = R * (.75 + .35 * noise(j + s)); return lift(V.d, at[0] + Math.cos(a) * q, at[1] + Math.sin(a) * q, .8); }); if (V.path(k, P)) { k.fillStyle = rgb(V.col([44, 36, 32], V.far(at)), .5 * clamp(t * 3, 0, 1)); k.fill(); }
+  /* the burnt ground: black, and so nothing for a sensor of heat */
+  const P = Array.from({ length: 16 }, (_, j) => { const a = j / 16 * 6.283, q = R * (.75 + .35 * noise(j + s)); return lift(V.d, at[0] + Math.cos(a) * q, at[1] + Math.sin(a) * q, .8); }); if ((!V.tone || V.tone === 'ccd') && V.path(k, P)) { k.fillStyle = rgb(V.col([44, 36, 32], V.far(at)), .5 * clamp(t * 3, 0, 1)); k.fill(); }
   const life = 55 * B ** .3, dark = mix(dust, [72, 60, 52], .66), pale = mix(dust, [158, 142, 124], .5);
   if (t < life) {
     /* dust runs out along the ground, then the column goes up through it */
@@ -567,7 +567,7 @@ function burst(k, V, b, i) {
     for (let j = 0; j < n; j++) { const q = j / (n - 1), w = noise(j * 3 + s), v = noise(j * 5 + s + 2), wide = R * (1.15 - .62 * Math.sin(q * 2.2) + (q > .6 ? .9 * (q - .45) : 0)) * (1 - Math.exp(-t * 6)) * (1 + t * .04); L.push([[at[0] + (w - .5) * 2 * wide + WIND[0] * t * (.25 + q * .75), at[1] + (v - .5) * 2 * wide + WIND[1] * t * (.25 + q * .75), at[2] + top * q * (1 - Math.exp(-t * 5)) + R * .1], R * (.5 + .42 * w) * (1 + t * .05) * (.6 + .4 * (1 - Math.exp(-t * 4))), mix(dark, pale, clamp(w * .7 + t / life, 0, 1)), .88 * clamp(1.25 * (1 - t / life), 0, 1) * (1 - .35 * q), j + s, clamp(1 - t / 5, 0, 1)]); }
     L.sort((a, b) => V.far(b[0]) - V.far(a[0])).forEach(o => smoke(k, V, ...o));
     if (t < 1.3) for (let j = 0; j < 12; j++) { const a = noise(j + s + 9) * 6.283, q = R * .9 * (1 - Math.exp(-t * 7)) * noise(j + s + 3); smoke(k, V, [at[0] + Math.cos(a) * q, at[1] + Math.sin(a) * q, at[2] + R * .3 + noise(j + s) * R * (.7 + t)], R * .46 * (1 - Math.exp(-t * 12)), t < .25 ? [255, 236, 180] : j % 3 ? [250, 138, 48] : [120, 74, 48], clamp(1.15 - t / 1.2, 0, 1), j + s, 1); }
-    if (t < 3) { k.strokeStyle = rgb(V.col([70, 58, 50], V.far(at)), clamp(1 - t / 3, 0, 1) * .8); k.lineWidth = Math.max(.8, 1.2 * V.f / V.far(at)); for (let j = 0; j < 16; j++) { const a = noise(j + s + 50) * 6.283, v = R * (1.6 + 2.6 * noise(j + s + 60)), e = R * (2.2 + 2.4 * noise(j + s + 70)), g = q => [at[0] + Math.cos(a) * v * q, at[1] + Math.sin(a) * v * q, at[2] + e * q - 16 * q * q]; if (g(t)[2] < at[2]) continue; const p = g(t), o = g(Math.max(0, t - .09)); if (V.deep(p) < 20 || V.deep(o) < 20) continue; const x = V.at(p), y = V.at(o); k.beginPath(); k.moveTo(y.x, y.y); k.lineTo(x.x, x.y); k.stroke(); } }
+    if (t < 3 && (!V.tone || V.tone === 'ccd')) { k.strokeStyle = rgb(V.col([70, 58, 50], V.far(at)), clamp(1 - t / 3, 0, 1) * .8); k.lineWidth = Math.max(.8, 1.2 * V.f / V.far(at)); for (let j = 0; j < 16; j++) { const a = noise(j + s + 50) * 6.283, v = R * (1.6 + 2.6 * noise(j + s + 60)), e = R * (2.2 + 2.4 * noise(j + s + 70)), g = q => [at[0] + Math.cos(a) * v * q, at[1] + Math.sin(a) * v * q, at[2] + e * q - 16 * q * q]; if (g(t)[2] < at[2]) continue; const p = g(t), o = g(Math.max(0, t - .09)); if (V.deep(p) < 20 || V.deep(o) < 20) continue; const x = V.at(p), y = V.at(o); k.beginPath(); k.moveTo(y.x, y.y); k.lineTo(x.x, x.y); k.stroke(); } }
     if (t < .32) light(k, V, [at[0], at[1], at[2] + R * .4], R * 5, [255, 214, 140], 1 - t / .32);
   }
 }
@@ -582,7 +582,7 @@ function thing(k, V, t) {
   /* on a slope it stands as the slope does */
   let pitch = 0, bank = 0; if (d.strike.hills.length && !m.sea && m.long < 130) { const s = 12, up = (a, b) => groundAt(d, t.n + a, t.e + b); pitch = Math.atan2(up(Math.cos(h) * s, Math.sin(h) * s) - up(-Math.cos(h) * s, -Math.sin(h) * s), 2 * s) * DEG; bank = Math.atan2(up(Math.sin(h) * s, -Math.cos(h) * s) - up(-Math.sin(h) * s, Math.cos(h) * s), 2 * s) * DEG; }
   const s = Math.floor(noise(String(t.id).split('').reduce((a, c) => a * 7 + c.charCodeAt(0), 3)) * 700), size = Math.min(m.long, 120), sink = m.sea && g !== null ? clamp(g / 90, 0, 1) : 0;
-  stand(k, V, name, [at[0], at[1], at[2] - sink * 24], axes(t.hdg, pitch + sink * -5, bank + sink * 14), { size: by, hot: g !== null ? .8 : t.v || t.hot ? .75 : .25, burnt: g === null ? t.dark || 0 : .72 * clamp(g * 2, 0, 1) });
+  stand(k, V, name, [at[0], at[1], at[2] - sink * 24], axes(t.hdg, pitch + sink * -5, bank + sink * 14), { size: by, hot: g !== null ? .8 : t.v || t.hot ? .75 : .25, burnt: g === null ? t.dark || 0 : .72 * clamp(g * 2, 0, 1), dim: V.tone === 'ccd' && t.pale || 1, shadow: g === null || !V.tone || V.tone === 'ccd' });
   const top = [at[0], at[1], at[2] + Math.min(8, size * .2)];
   if (m.sea && g === null && name === 'warship') { const A = axes(t.hdg, 0, 0), f = m.heat, c = [0, 1, 2].map(i => at[i] + A[0][i] * f[0] + A[2][i] * f[2]); plume(k, V, c, 900, { life: 9, gap: .8, r0: 7, grow: 2.2, rise: 12, col: [120, 118, 116], pale: [168, 170, 170], a: .22, s }); }
   if (g === null) { if (t.smoke) plume(k, V, top, 900, { life: 26, gap: .7, r0: 4, grow: 1.1, rise: 15, col: [72, 68, 66], pale: [140, 136, 132], a: .5, s }); return; }
@@ -613,7 +613,7 @@ function falls(k, V, f) {
   const shape = shapeOf(f.kind), K = KINDS[f.kind] || {}, gone = f.over || 0;
   if (f.trail) {
     const slim = shape === 'rocket', burn = K.burn || 4, L = f.trail.concat(f.over === null ? [[...f.p, f.t]] : []), N = [];
-    for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = Math.max(1, Math.min(16, Math.round(l / 8))); for (let j = 0; j < m; j++) { const t = j / m, then = a[3] + (b[3] - a[3]) * t, q = f.t + gone - then; if (q < 0 || q > 13) continue; const a_ = (slim ? .3 : .7) * (then > burn ? .35 : 1) * clamp(1 - q / 13, 0, 1) * clamp(q * 9, .2, 1); N.push([[a[0] + (b[0] - a[0]) * t + WIND[0] * q * .5, a[1] + (b[1] - a[1]) * t + WIND[1] * q * .5, a[2] + (b[2] - a[2]) * t], (slim ? .55 : 1.4) + (slim ? 1.7 : 3.6) * (1 - Math.exp(-q * .9)) + q * (slim ? .5 : .7), [234, 231, 226], a_, i * 17 + j]); } }
+    for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = Math.max(1, Math.min(16, Math.round(l / 8))); for (let j = 0; j < m; j++) { const t = j / m, then = a[3] + (b[3] - a[3]) * t, q = f.t + gone - then; if (q < 0 || q > 13) continue; const a_ = (slim ? .62 : .7) * (then > burn ? .35 : 1) * clamp(1 - q / 13, 0, 1) * clamp(q * 9, .2, 1); N.push([[a[0] + (b[0] - a[0]) * t + WIND[0] * q * .5, a[1] + (b[1] - a[1]) * t + WIND[1] * q * .5, a[2] + (b[2] - a[2]) * t], (slim ? .8 : 1.4) + (slim ? 2.4 : 3.6) * (1 - Math.exp(-q * .9)) + q * (slim ? .5 : .7), slim ? [246, 245, 242] : [234, 231, 226], a_, i * 17 + j]); } }
     if (N.length > 1 && V.far(N[0][0]) < V.far(N[N.length - 1][0])) N.reverse();
     for (const o of N) smoke(k, V, ...o);
     if (f.t < burn && f.over === null) { const v = Math.hypot(...f.v) || 1; light(k, V, f.p.map((x, j) => x - f.v[j] / v * 4), slim ? 3.4 : 5, [255, 190, 110], 1); }
@@ -629,7 +629,8 @@ export function paintThings(k, d, cam, box, { sky, tone } = {}) {
   k.save(); k.beginPath(); k.rect(...box); k.clip();
   s.things.filter(t => FLATS.includes(t.type)).forEach(t => thing(k, V, t));
   for (const t of s.things) if (!FLATS.includes(t.type)) { const p = [t.n, t.e, (t.alt ?? groundAt(d, t.n, t.e)) + 8]; if (clear(d, E.at, p)) L.push([V.far(p), () => thing(k, V, t)]); }
-  s.bursts.forEach((b, i) => { const p = [b.n, b.e, b.u + 10]; if (V.deep(p) > -400 && clear(d, E.at, p)) L.push([V.far(p) - 3, () => burst(k, V, b, i)]); });
+  const wrecks = s.things.filter(t => t.gone !== null && t.type !== 'group' && !FLATS.includes(t.type));
+  s.bursts.forEach((b, i) => { const p = [b.n, b.e, b.u + 10]; if (V.deep(p) > -400 && clear(d, E.at, p)) L.push([V.far(p) + (b.hit && wrecks.some(t => Math.hypot(t.n - b.n, t.e - b.e) < 60) ? 60 : -3), () => burst(k, V, b, i)]); });      // whoever burns there stands before the dust, or nobody would see him burn
   s.falling.forEach(f => { if (V.deep(f.p) > 3 || f.trail) L.push([V.far(f.p), () => falls(k, V, f)]); });
   L.sort((a, b) => b[0] - a[0]).forEach(([, f]) => { k.save(); f(); k.restore(); });
   k.restore();

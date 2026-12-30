@@ -255,7 +255,7 @@ function minding(button, panel, open) {
 sim.on((msg, kind) => {
   if (kind === 'bad')  A.play('warning');
   else if (kind === 'good') A.play('good');
-  if (/fox|away|launch/i.test(msg)) A.play('launch');
+  if (/fox|launch|\baway\b(?! from)/i.test(msg)) A.play('launch');      // 'Missile away.', and not 'turned away from him'
 
   /* Only crew speech gets voiced. The rest of the messages are narration and
      would be exhausting read aloud. */
@@ -1066,7 +1066,10 @@ $('#doneStay').onclick  = () => finishCard(false);
 $('#doneAgain').onclick = () => { finishCard(false); $('#btnReset').click(); };
 
 /* ---------------- radio menus ---------------- */
-let commsMenu = null, commsPath = 0;
+let commsMenu = null, commsPath = 0, commsPage = 'root', commsStep = -1, commsUp = 0;
+
+/* A row with `when` is only there while that holds: what can be said now, and not what comes later. */
+const rowsOf = rows => rows.filter(r => !r.when || r.when(sim.S));
 
 /* The crew you can talk to from this seat, and the one the step is waiting for. */
 const crewMenus = () => Object.keys(ac.menus)
@@ -1117,7 +1120,7 @@ function foundKeys(menu, st) {
     const [page, keys] = todo.shift();
     if (!m[page] || seen.includes(page)) continue;
     seen.push(page);
-    for (const r of m[page]) {
+    for (const r of rowsOf(m[page])) {
       if (r.act) calls.push([r.act, [...keys, r.k]]);
       if (r.go && !r.back) todo.push([r.go, [...keys, r.k]]);
     }
@@ -1128,11 +1131,22 @@ function foundKeys(menu, st) {
   return found = one ? one[1] : [];
 }
 
-function openComms(menu, page = 'root') {
+/* how many keys from the root of a menu it is to a page of it */
+function depthOf(m, page) {
+  for (let seen = ['root'], depth = 0; seen.length && depth < 9; depth++) {
+    if (seen.includes(page)) return depth;
+    seen = seen.flatMap(p => (m[p] || []).filter(r => r.go && !r.back).map(r => r.go));
+  }
+  return 0;
+}
+/* A menu with `at` opens on the page that names: in the middle of a talk, where the talk has got to. */
+function openComms(menu, page) {
   const m = ac.menus[menu];
   if (!m) return;
-  if (commsMenu !== menu || page === 'root') commsPath = 0;
-  commsMenu = menu;
+  page ||= m.at && m.at(sim.S) || 'root';
+  if (!Array.isArray(m[page])) page = 'root';
+  commsPath = depthOf(m, page);
+  commsMenu = menu; commsPage = page; commsStep = K.curStep;
   $('#commsTitle').textContent = 'Radio menu';
   const tabs = $('#commsTabs');
   tabs.innerHTML = '';
@@ -1146,12 +1160,16 @@ function openComms(menu, page = 'root') {
   const next = saidKeys(menu)[commsPath];
   const body = $('#commsBody');
   body.innerHTML = '';
-  m[page].forEach(item => {
+  rowsOf(m[page]).forEach(item => {
     const r = el('button', 'row' + (item.back ? ' back' : '') + (item.k === next ? ' next' : ''));
     r.innerHTML = `<kbd>${item.k}</kbd><span>${item.t}</span>${item.go && !item.back ? '<i aria-hidden="true">›</i>' : ''}`;
     r.onclick = () => {
-      if (item.act) { ac.radio(sim, item.act); foundAt = ''; closeComms(); }
-      else if (item.go) { commsPath += item.back ? -1 : 1; openComms(menu, item.go); }
+      if (item.act) {
+        ac.radio(sim, item.act); foundAt = '';
+        /* `stay`: there is more to say to him, and the menu waits for it */
+        if (item.stay && rowsOf(m[page]).some(q => !q.back)) openComms(menu, page); else closeComms();
+      }
+      else if (item.go) openComms(menu, item.go);
     };
     body.appendChild(r);
   });
@@ -1160,10 +1178,16 @@ function openComms(menu, page = 'root') {
 }
 /* Opened while the step was still waiting for a call: the row lights up once it has come. */
 function commsLater() {
+  /* a switch in the cockpit has called it up: S.menuUp is when */
+  const up = sim.S.menuUp || 0;
+  if (up !== commsUp) { commsUp = up; if (up && sim.S.t - up < 1) { openComms('ground'); return; } }
+  if (commsMenu && commsPage !== 'root' && K.curStep !== commsStep) {
+    if (rowsOf(ac.menus[commsMenu][commsPage]).every(r => r.back)) closeComms(); else openComms(commsMenu, commsPage);
+  }
   const idle = K.idle();
   if (idle === commsIdle) return;
   commsIdle = idle;
-  if (commsMenu && commsPath === 0) openComms(commsMenu);
+  if (commsMenu && commsPath === 0) openComms(commsMenu, commsPage);
 }
 let commsIdle = false;
 function closeComms() { $('#comms').classList.remove('open'); commsMenu = null; }

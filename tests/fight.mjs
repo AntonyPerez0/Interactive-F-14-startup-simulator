@@ -8,7 +8,7 @@
      the gun misses while the nose is held off him, and hits when it is not; a hand on the stick moves him across the glass.
    A procedure says so when nobody has to go down: meta.fight 'defend' (what was shot at you must not hit).
    With meta.fight 'ground' and S.strike (kit/ground.js) it is a target on the ground: it has to be destroyed at the end, the gun's mark (`dots` of marks) on it when it fires, and
-   the same squeeze from too far out, or with the nose held off to the side, must not hit, and has to say why. 'friend': one on the ground that weapons are only lined up on. Nothing may be let go at him.
+   the same squeeze from too far out, or with the nose held off to the side, must not hit, and has to say why. With S.stores: once more with everything of the kind gone when it is asked for. 'friend': one on the ground that weapons are only lined up on. Nothing may be let go at him.
 
    A jet none of whose drills keeps a fight yet is named and passed over.
 
@@ -58,6 +58,23 @@ function secondDive(ac, proc, ok, name) {
   const go = (x, s) => { for (let t = 0; t < s; t += 1 / 60) x.tick(1 / 60); }, copy = { ...me.sim, S: structuredClone(S), listeners: [] }, squeeze = x => { for (let n = 0; n < 3 && x.S.sw[F.trigger] !== end; n++) x.click(F.trigger, 1); };
   squeeze(me.sim); for (let t = 0; t < 8 && S.strike.things.every(o => o.gone === null); t += 1 / 60) me.frame(); ok(`${name}: and pressed there it hits`, S.strike.things.some(o => o.gone !== null), me.said.slice(said).map(q => q[1]).at(-1));
   if (c.states.length > 2) { const q = copy.S; q.fight.stick.idle = 0; q.strike.things.forEach(o => { o.hard = 1e6; }); squeeze(copy); go(copy, 1.5); const one = q.fight.gun.fired; copy.click(F.trigger, 1); go(copy, .5); ok(`${name}: after a burst one more squeeze fires again`, q.fight.gun.fired > one + 10, `${Math.round(one)} rounds, then ${Math.round(q.fight.gun.fired)}`); }
+}
+/* Everything of the kind has been wasted by the time it is asked for: there has to be more of it, said once, and the drill goes on to the end by the hints alone */
+function wasted(ac, proc, ok, name) {
+  const me = student(ac, proc), { S, K } = me; let at = 0, kind = null;
+  const r = me.run({ watch() { if (kind || !S.stores || !S.stores.sel || S.strike.count || K.target() !== S.fight.trigger) return; kind = S.stores.sel; at = me.said.length; for (const q of S.stores.stations) if (q.kind === kind) q.left = 0; } });
+  if (kind) { const n = me.said.slice(at).filter(q => /trainer|new ones|hung/i.test(q[1])).length; ok(`${name}: with nothing left when it is asked for there is more, and it is worked to the end`, r.ok && n === 1, `${r.ok ? '' : `stuck at #${r.at + 1}. `}said ${n} times`); }
+}
+/* Presses nobody asked for that once left a drill without an end: what is pressed, one after the other, and from the beginning of which step on. After them by the hints alone */
+const DETOURS = {
+  av8b: [['mk82-dmt', { 12: ['grB3', 'grR3', 'grR5', 'grR5', 'grB3', 'grL4'] }, 'the pod is woken and put to sleep again'], ['mk82-dmt', { 16: ['grB3', 'grR3', 'grR5', 'sssDown2'] }, 'the pod has taken over from the TV'], ['mk82-pbd', { 7: ['flB3', 'glL2', 'flT5'], 8: ['trigger', 'pickle'] }, 'a burst of the gun, and then the red button']],
+};
+function detours(ac, ok) {
+  for (const [id, by, what] of (DETOURS[ac.id] || []).filter(d => !onlyProc || d[0] === onlyProc)) {
+    const proc = ac.procedures.find(p => p.meta.id === id), me = student(ac, proc), todo = Object.entries(by).flatMap(([step, ids]) => ids.map(k => [step - 1, k])); let at = 0;
+    const r = me.run({ watch(S, i) { if (todo.length && i >= todo[0][0] && S.t >= at) { me.sim.click(todo.shift()[1], 1); at = S.t + .3; } } });
+    ok(`${proc.meta.name}: ${what}, and it is worked to the end all the same`, r.ok && !todo.length && me.S.t < 150, r.ok ? `${Math.round(me.S.t)} s` : `stuck at #${r.at + 1}`);
+  }
 }
 /* ---------------- at the ground ----------------
    On copies of the jet in its first dive: one squeeze from too far, one with the stick held over, one as late as half a mile, and none at all with the nose held up */
@@ -129,6 +146,7 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
       else ok(`${name}: every target is destroyed`, L.length > 0 && L.every(o => o.gone !== null), L.map(o => `${G.nameOf(o)} ${o.gone === null ? 'stands' : 'burns'}`).join(', '));
       ok(`${name}: its things and the ones to be shot at are the same`, me.S.fight.foes.every(f => { const r = G.range(me.S, f.id); return f.ground && Math.abs(f.slant - r.nm) < .02 && (f.gone === null) === (G.find(me.S, f.id).gone === null); }), me.S.fight.foes.map(f => f.id + ' ' + (f.slant - G.range(me.S, f.id).nm).toFixed(3)).join(', '));
       ok(`${name}: the run can be flown as it is planned`, !(me.S.strike.run && me.S.strike.run.cannot), me.S.strike.run ? me.S.strike.run.cannot : '');
+      wasted(ac, proc, ok, name);
       if (aimed.length) ok(`${name}: the gun's mark is on it when it fires`, Math.max(...aimed) < .2, aimed.map(d => d.toFixed(2) + '\u00b0').join(', '));
       if (gunAt !== null) {
         ok(`${name}: the nose can be flown by hand (S.fight.chase)`, chased);
@@ -145,6 +163,7 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
     if (gunAt !== null && kind === 'air') { ok(`${name}: the gun can be aimed by hand (S.fight.chase)`, chased); ok(`${name}:   and he slides left when the stick goes right`, sideways !== null && sideways > 3, sideways === null ? 'never behind him' : sideways.toFixed(1) + '\u00b0'); }
     for (const [k, d] of off) ok(`${name}: the HUD's ${k} is where he is drawn`, d < .34, d.toFixed(2) + '\u00b0 at worst');
   }
+  detours(ac, ok);
   if (glassed) { ok('its HUD says where it draws its marks (marks in the systems file)', typeof ac.marks === 'function');
     const out = ac.gauges.filter(g => g.name === 'OUTSIDE'); ok('and there is a window to see him through', out.length > 0, out.map(g => g.view).join(', ')); }
 }

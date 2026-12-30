@@ -1,6 +1,11 @@
 {
   "controls": {
-    "baroKnob": { "box": [1181, 719, 42, 40], "angles": [0, 75] }
-  },
-  "gauges": ["asi", "adi", "alt", "aoaG", "vsi", "fuelQ"]
+    "baroKnob": { "box": [1181, 719, 42, 40], "angles": [0, 75] },
+  "sel1": {"box": [214, 652, 40, 40]},
+  "sel2": {"box": [268, 652, 40, 40]},
+  "sel3": {"box": [322, 652, 40, 40]},
+  "sel5": {"box": [429, 652, 40, 40]},
+  "sel6": {"box": [483, 652, 40, 40]},
+  "sel7": {"box": [538, 652, 40, 40]}},
+  "gauges": ["asi", "adi", "alt", "aoaG", "vsi", "fuelQ", "arm_instr"]
 }

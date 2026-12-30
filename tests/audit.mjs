@@ -179,8 +179,8 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
   for (const [id, m] of Object.entries(ac.menus))
     for (const [page, rows] of Object.entries(m)) {
       if (!Array.isArray(rows)) continue;
-      const keys = rows.map(r => r.k);
-      if (new Set(keys).size !== keys.length) twice.push(`${id}.${page}`);
+      /* two that come one after the other, by their `when`, may have the same */
+      if (rows.some((r, i) => rows.some((o, j) => j > i && o.k === r.k && !(o.when && r.when)))) twice.push(`${id}.${page}`);
     }
   ok('no radio menu prints the same key twice', !twice.length, twice.join(', '));
 }

@@ -15,7 +15,28 @@
    ============================================================ */
 import { makeSystems } from '../kit/systems.js';
 import { bullet, closes, dodge, fightState, fightTick, glass, gunTick, launch, launchAt, timeTo, turnsWith } from '../kit/fight.js';
+import { heightOver, pathOf } from '../kit/ground.js';
 import { clamp } from '../../core/sim.js';
+import * as strike from './strike.js';
+import * as runs from './runs.js';
+import * as auto from './auto.js';
+import * as sidearm from './sidearm.js';
+import * as radio from './radio.js';
+import * as cas from './cas.js';
+import { jdamOption, jdamWords } from './jdam.js';
+import { told } from './lmav.js';
+export { ground, groundMode, keyLive, keySays, flickTo, now } from './strike.js';
+export { away, cueFalls, held, holds, level, marked, near, onLine, onLineNow, untilCue, waitsAuto, wrongPlace } from './auto.js';
+export { onTarget, guides, offKey, slewing, widens } from './pod.js';
+export { mapRight, nearHim, placed, pulling, seized, targeted } from './dmt.js';
+export { broke, listens, loose, nearNow } from './sidearm.js';
+export { chill, cooled, eyeMoves, handRead, inRng, locked, lockRead, looks, ready as rdyRead, rngRead, waitsMav } from './mav.js';
+export { found, peekRead, peeks, podSeen, rngSeen, squareRead, talks, xRead } from './lmav.js';
+export { handed } from './pod.js';
+export { askFor, heard, jtacThere, jtacWants, menuPage, radioNeeds } from './radio.js';
+export { casAt, casNext, casRead, casSet, casTyped, casUsed, casWay, PER } from './cas.js';
+export { allChosen, barsRead, bothIn, chose, desgKey, dotIn, drove, fuzeSet, holding, listAt, listLeft, oduKey, podLoose, rngIn, sentAll, t0Read, waitsJdam } from './jdam.js';
+export { after, burns, climbs, coming, crossWhole, diving, dotOn, good, has, inRange, keyed, keyFor, lined, offCross, opens, owes, picked, ring, settled, settledDown, shoot, sight, slant, seenFrom, stores, struck, taken, waits, wayOf } from './runs.js';
 
 const E = S => S.eng.E, on = (S, id) => S.sw[id] === 'on';
 const toward = (v, to, by) => v + clamp(to - v, -by, by);
@@ -35,10 +56,16 @@ const SCENE = {
   sto: { kb: 1, zfw: 20543, fuel: 7700, rpg: 'eng' }, vto: { kb: 3, zfw: 14503, fuel: 4100, rpg: 'eng' }, vl: { kb: 4, zfw: 15300, fuel: 2700, rpg: 'ew' },
   ship: { kb: 5, zfw: 15300, fuel: 2900, rpg: 'ew' }, aim9: { kb: 7, zfw: 15100, fuel: 5200, rpg: 'eng', lpg: 'strs' },
   gun: { kb: 6, zfw: 15100, fuel: 4600, rpg: 'eng', lpg: 'strs' }, defend: { kb: 8, zfw: 15100, fuel: 5600, rpg: 'eng' }, shut: { zfw: 15300, fuel: 2100, water: 260, rpg: 'eng' },
+  mk82: { zfw: 18300, fuel: 5200, rpg: 'ew' }, mk20: { zfw: 18600, fuel: 5200, rpg: 'ew' }, rockets: { zfw: 16100, fuel: 4600, rpg: 'ew' }, agun: { zfw: 15100, fuel: 4600, rpg: 'ew' },
+  pbd: { kb: 9, zfw: 18300, fuel: 5200, rpg: 'ew', lpg: 'strs' }, tpod: { kb: 10, zfw: 18300, fuel: 5200, rpg: 'ew', lpg: 'strs' }, gbu12: { kb: 11, zfw: 18300, fuel: 5200, rpg: 'tpod', lpg: 'strs' }, apkws: { kb: 12, zfw: 16600, fuel: 4600, rpg: 'tpod', lpg: 'strs' },
+  dmt: { kb: 13, zfw: 18300, fuel: 5200, rpg: 'ehsd', lpg: 'strs' }, sidearm: { kb: 14, zfw: 17400, fuel: 4600, rpg: 'tpod', lpg: 'menu' },
+  irmv: { kb: 15, zfw: 18300, fuel: 5200, rpg: 'ehsd', lpg: 'menu' }, irmvPod: { kb: 15, zfw: 18300, fuel: 5200, rpg: 'tpod', lpg: 'strs' },
+  casF10: { kb: 17, zfw: 15300, fuel: 5200, rpg: 'ew', lpg: 'menu' }, casJtac: { kb: 17, zfw: 17500, fuel: 5200, rpg: 'ew', lpg: 'menu' }, gbu38pp: { kb: 18, zfw: 17500, fuel: 5200, rpg: 'ew', lpg: 'strs' }, gbu38term: { kb: 18, zfw: 17500, fuel: 5200, rpg: 'ew', lpg: 'strs' }, gbu38too: { kb: 19, zfw: 17500, fuel: 5200, rpg: 'menu', lpg: 'strs' }, gbu54: { kb: 19, zfw: 17500, fuel: 5200, rpg: 'tpod', lpg: 'strs' },
+  lmav: { kb: 16, zfw: 18300, fuel: 5200, rpg: 'ehsd', lpg: 'menu' }, lmv2: { kb: 16, zfw: 18300, fuel: 5200, rpg: 'tpod', lpg: 'strs' },
 };
 
 /* ---------------- height, speed, attitude ---------------- */
-export const height = S => Math.max(0, S.air.alt - S.air.ground);
+export const height = S => Math.max(0, S.strike ? heightOver(S) : S.air.alt - S.air.ground);
 const airborne = S => height(S) > 1, onWheels = S => !airborne(S);
 const own0 = S => S.air.scene === 'ship' && S.air.ground > 0 ? WIND : 0;      // on the deck the wind she makes is still on the dial
 const WIND = 20;                                                             // kt over her deck: she makes 15 of them
@@ -132,7 +159,9 @@ const EMPTY = { lat: ['*', '00\u00b000\'00'], lon: ['*', '000\u00b000\'00'], mva
 const FIELD = { ins: { 1: 'pos', 2: 'mvar' }, sto: { 3: 'felv' }, fdat: { 1: 'rdis', 2: 'rhdg', 3: 'gwnd' }, vstol: { 1: 'nras', 2: 'pc' }, cmc: { 1: 'bint', 2: 'sint', 4: 'bqty', 5: 'sqty' } };     // on which page of the ODU, behind which button
 const CMC = ['bqty', 'bint', 'sqty', 'sint'], cmc = (S, f) => (S.entry[f] ? TYPED : EMPTY)[f][1];
 const pick = (S, page, field = '') => { S.ufc = { page, field, pad: false }; };
-const fieldNow = S => S.ufc.page === 'alt' ? 'law' : S.ufc.field;
+const fieldNow = S => S.ufc.page === 'alt' ? S.ufc.field || 'law' : S.ufc.field;
+/* in a drill at the ground: a height or a range, that is kept in S.g */
+const figure = S => strike.ground(S) && S.ufc.field in strike.FIGURES ? S.ufc.field : '';
 /* the way to the right figure: the page, the option, the keys, and '' when only ENT is left */
 export function typeNeeds(S, f) {
   if (S.entry[f]) return '';
@@ -159,10 +188,12 @@ export function typeNeeds(S, f) {
 }
 export function ufcPicture(S) {
   if (!crewOn(S)) return { l: '', r: '' };
-  const { page, pad } = S.ufc, f = fieldNow(S);
+  const own = cas.typing(S); if (own) return own; const { page, pad } = S.ufc, f = fieldNow(S), g = figure(S), typed = strike.ground(S) && runs.drill(S).type || {};
+  if (g) return { l: page === 'alt' ? S.ra ? 'ON' : 'OFF' : '', r: String(pad ? typed[g] ?? 0 : S.g[g]) };
+  if (page === 'alt' && pad && typed.puc) return { l: S.ra ? 'ON' : 'OFF', r: String(typed.puc) };
   if (page === 'alt') return { l: S.ra ? 'ON' : 'OFF', r: pad || S.entry.law ? TYPED.law[1] : '500' };
   if (f) { const [l, r] = pad || S.entry[f] ? TYPED[f] : EMPTY[f]; return { l, r }; }
-  return { l: '', r: S.sw.comm1Vol === 'up' ? FREQ[S.sw.comm1Ch] : '' };
+  return { l: '', r: S.sw.comm1Vol === 'up' ? S.sw.comm1Ch === 'm' && S.jtac?.freq || FREQ[S.sw.comm1Ch] : '' };
 }
 const FREQ = { m: '127.500', 1: '257.800', 2: '264.000', 3: '265.000' };
 export const ufcSays = S => { const { l, r } = ufcPicture(S); return !crewOn(S) ? 'dark' : (l + ' ' + r).trim() || 'blank'; };
@@ -174,11 +205,14 @@ export function oduPicture(S) {
   const f = S.ufc.field, c = (...k) => k.includes(f) ? ':' : '';
   switch (S.ufc.page) {
     case 'ins': return [c('lat', 'lon') + 'POS', c('mvar') + 'MVAR', 'WIND', 'SHIP', 'THDG'];
-    case 'alt': return [':BOMB', 'PUC', ':GPS', S.gpws ? ':GPWS' : 'GPWS', ''];
+    case 'alt': return [':BOMB', c('puc') + 'PUC', ':GPS', S.gpws ? ':GPWS' : 'GPWS', ''];
     case 'sto': return ['GWT', 'OATC', c('felv') + 'FELV', 'FDAT', 'ENG'];
     case 'fdat': return [c('rdis') + 'RDIS', c('rhdg') + 'RHDG', c('gwnd') + 'GWND', ':FDAT', S.dry ? ':RDRY' : 'RDRY'];
     case 'cmc': return [c('bint') + 'BINT', c('sint') + 'SINT', '', c('bqty') + 'BQTY', c('sqty') + 'SQTY'];      // page 402
     case 'vstol': return [c('nras') + 'NRAS', c('pc') + 'PC', '', '', ''];
+    case 'wpn': return S.jd && strike.kin(S) === 'jdam' ? jdamWords(S) : strike.weaponWords(S);
+    case 'tgt': return ['', '', '', '', '']; case 'qa': return ['WYPT', 'MKPT', c('tgpt') + 'TGPT', 'NSEQ', 'TOT'];      // page 338
+    case 'code': return [c('code') + 'C', '', '', '', ''];                     // page 265
     default: return S.sw.comm1Vol === 'up' ? S.sw.comm1Ch === 'm' ? ['T/R', '', ':SQL', 'PLN', ''] : ['T/R', 'AM', ':SQL', 'PLN', 'CD 0'] : ['', '', '', '', ''];
   }
 }
@@ -198,9 +232,10 @@ const mmss = t => two(t / 60) + ':' + two(t % 60);
 export const zulu = S => { const t = 6 * 3600 + 53 + S.t; return [t / 3600 % 24, t / 60 % 60, t % 60].map(two); };
 export function mpcdPicture(S, side) {
   if (!mpcdOn(S, side)) return { p: '' };
-  const p = side === 'l' ? S.lpg : S.rpg, d = { p };
+  const p = side === 'l' ? S.lpg : S.rpg, d = { p }, g = strike.pageData(S, side);
+  if (g) return { ...g, ...(p === 'ew' ? ewPicture(S) : {}), time: mmssz(S), gun: String(roundsLeft(S)) };
   if (p === 'eng') return Object.assign(d, { sortie: Math.round(S.sortie), stab: S.stab ? S.stab.toFixed(1) : '0.0', comp: Math.round(comp(S)), fan: Math.round(fan(S)), jpt: Math.max(20, Math.round(jpt(S))), fuel: Math.round(S.fuel), igv: Math.round(39 - clamp(fan(S) - 28, 0, 90) * .4) });
-  if (p === 'ew') return Object.assign(d, { rwr: S.sw.rwrKnob === 'off' ? 0 : 1, exp: { off: 'OFF', aut: 'AUTO', up: 'UP', dwn: 'DOWN', rwr: 'RWR' }[S.sw.expKnob], ecm: S.sw.ecmKnob === 'off' ? 0 : 1, chf: S.cm.chf, flr: S.cm.flr, how: S.cm.how, time: fights(S) ? mmssz(S) : '', seen: radars(S).filter(t => !t.lock || beat(S)).map(({ a, code, r, air }) => ({ a, code, r, air })) });
+  if (p === 'ew') return Object.assign(d, ewPicture(S), { time: fights(S) ? mmssz(S) : '' });
   if (p === 'prog') { const u = 120 - S.cm.flr; return Object.assign(d, { chf: [Math.ceil(S.cm.chf / 2), Math.floor(S.cm.chf / 2)], flr: [30 - Math.floor(u / 4), 30 - Math.floor((u + 2) / 4), 60 - Math.ceil(u / 2)], pick: S.ufc.page === 'cmc' ? 'chf' : '', p4: CMC.map(k => cmc(S, k)) }); }
   if (p === 'strs') return Object.assign(d, { arm: on(S, 'masterArm') ? 'ARM' : 'SAFE', gun: String(roundsLeft(S)), on: '1267'.slice(S.shots), next: '1267'[S.shots] && S.mode === 'aa' && S.wpn !== 'gun' ? '1267'[S.shots] : '', sel: S.mode === 'aa' && S.wpn === 'gun' ? 'gun' : '', time: mmssz(S) });
   if (['vrest', 'vl', 'vto', 'sto'].includes(p)) {
@@ -217,10 +252,13 @@ export function mpcdPicture(S, side) {
   return d;
 }
 const mmssz = S => zulu(S).join(':');
-const PAGE = { menu: 'main menu', eng: 'engine page', ew: 'EW page', prog: 'PROG page', strs: 'stores page', vrest: 'VREST page', vl: 'VREST page, VL', vto: 'VREST page, VTO', sto: 'VREST page, STO', ehsd: 'EHSD', data: 'EHSD, DATA', ac: 'EHSD, DATA, A/C' };
+/* the middle of the EW page: who looks at you, and what is in the dispensers. One who flies blinks when he has locked you (396); the SA-8 of page 294 is steady */
+const ewPicture = S => ({ rwr: S.sw.rwrKnob === 'off' ? 0 : 1, exp: { off: 'OFF', aut: 'AUTO', up: 'UP', dwn: 'DOWN', rwr: 'RWR' }[S.sw.expKnob], ecm: S.sw.ecmKnob === 'off' ? 0 : 1, chf: S.cm.chf, flr: S.cm.flr, how: S.cm.how, seen: radars(S).filter(t => !t.lock || beat(S)).map(({ a, code, r, air }) => ({ a, code, r, air })) });
+const PAGE = { menu: 'main menu', eng: 'engine page', ew: 'EW page', prog: 'PROG page', strs: 'stores page', vrest: 'VREST page', vl: 'VREST page, VL', vto: 'VREST page, VTO', sto: 'VREST page, STO', ehsd: 'EHSD', tpod: 'TPOD page', dmt: 'DMT page', cas: 'CAS page', rcall: 'RCALL page', irmv: 'IRMV page', lmav: 'LMAV page', data: 'EHSD, DATA', ac: 'EHSD, DATA, A/C' };
 export function mpcdSays(S, side) {
   const d = mpcdPicture(S, side);
   if (!d.p) return 'dark';
+  if (d.w && d.p !== 'ew') return PAGE[d.p] + (strike.pageSays(S, side) && ': ' + strike.pageSays(S, side));
   return PAGE[d.p] + ({ eng: `: fan ${d.fan} %, JPT ${d.jpt} \u00b0C`, ew: (d.rwr ? ', ' + threatSays(S) : ', receiver off') + `, CHF ${d.chf} ${d.how}, FLR ${d.flr} S`, prog: d.p4 ? `, BQTY ${d.p4[0]}, BINT ${d.p4[1]}, SQTY ${d.p4[2]}, SINT ${d.p4[3]}` + (d.pick ? ', CHF chosen' : '') : '', strs: `: ${d.arm}, ${d.gun} GUN, ${(d.on || '').length} 9M`, vl: `: GWT ${d.gwt}, F+W ${d.wet} wet, ${d.dry} dry`, vto: `: GWT ${d.gwt}, F+W ${d.wet} wet, ${d.dry} dry`, sto: `: NRAS 106 wet, NOZ 60${d.abort ? ', ASPD 145' : ''}` }[d.p] || '')
     + (d.map === undefined ? '' : (d.qual ? `, QUAL ${d.qual.replace(/\s+/g, ' ')}` : '') + (d.map ? `, map, heading ${three(d.hdg)}` : ', no map yet'));
 }
@@ -235,7 +273,7 @@ export const foe = S => S.fight.foes.find(f => f.gone === null) || null;
 const within = (p, x, y, r) => Math.hypot(p.x - x, p.y - y) < r;
 const seeker = S => { const t = S.t * 2.2; return S.wpn === 'seam' ? { x: -Math.sin(t) * SWING, y: BORE + Math.cos(t) * SWING } : { x: 0, y: BORE }; };      // where it looks as long as it sees nobody: round to the left (page 389)
 export const looksOut = S => S.power && S.mode === 'aa' && S.wpn !== 'gun' && S.tm.cool.ok && S.shots < 4;      // it cools and wakes as you select it
-export const sees = S => { const f = looksOut(S) && foe(S); return !!f && f.rng <= 1.9 && within(glass(S, f), 0, BORE, S.wpn === 'seam' ? RING + .3 : 1.2); };
+export const sees = S => { const f = looksOut(S) && foe(S); return !!f && !f.ground && f.rng <= 1.9 && within(glass(S, f), 0, BORE, S.wpn === 'seam' ? RING + .3 : 1.2); };
 export const inCircle = S => { const f = foe(S); return !!f && within(glass(S, f), 0, BORE, RING * .7); };
 export const roundsLeft = S => Math.max(0, ROUNDS - Math.round(S.fight.gun.fired));
 /* Radars that look at you: a foe with `radar: { code:'29', air:1, lock, shot }`. They are on the EW page, where one that has locked you comes inside and blinks (396), and on the HUD as
@@ -244,9 +282,10 @@ export const radars = S => S.power && S.sw.rwrKnob !== 'off' ? S.fight.foes.filt
 const beat = S => Math.floor(S.fight.now * 5) % 2 ? 0 : 1;                   // on and off, two and a half times a second
 const clock = a => `${((Math.round(a / 30) + 11) % 12 + 12) % 12 + 1} o'clock`;
 export const threatSays = S => radars(S).map(t => `${t.code} at ${clock(t.a)}, ${t.shot ? 'missile launched' : t.lock ? 'has locked you' : 'searching'}`).join(', ') || 'nobody looks at you';
-/* the four lights at the right end of the glareshield. AI: a fighter has you, and flashes when he fires. The other three are for what stands on the ground */
-export const threatPicture = S => { const t = radars(S).filter(t => t.air && t.lock); return { ai: t.length && (!t.some(o => o.shot) || beat(S)) ? 1 : 0 }; };
-export const threatLtSays = S => { const t = radars(S).filter(t => t.air && t.lock); return !t.length ? 'all four dark' : t.some(o => o.shot) ? 'AI flashes' : 'AI'; };
+/* the four lights at the right end of the glareshield. AI: a fighter has you, and flashes when he fires. CW: a radar on the ground has. The other two are not worked here */
+const onGround = S => radars(S).some(t => !t.air && t.lock);
+export const threatPicture = S => { const t = radars(S).filter(t => t.air && t.lock); return { ai: t.length && (!t.some(o => o.shot) || beat(S)) ? 1 : 0, ...(onGround(S) ? { cw: 1 } : {}) }; };
+export const threatLtSays = S => { const t = radars(S).filter(t => t.air && t.lock); return !t.length ? onGround(S) ? 'CW' : 'all four dark' : t.some(o => o.shot) ? 'AI flashes' : 'AI'; };
 export const range = S => foe(S) ? foe(S).rng : 0;                           // nm
 export const feet = S => Math.round(range(S) * 60.76) * 100;
 export const killed = S => S.fight.foes.some(f => f.gone !== null);
@@ -277,6 +316,7 @@ export const been = (S, p, t) => phase(S) > p || phase(S) === p && S.def.t > t;
 export const ewNeeds = S => guardNeeds(S) || progNeeds(S, 'ew');
 /* what the HUD has its marks on, and tests/fight.mjs looks at. The pipper stands where the rounds are at 2400 or 1200 ft: it does not know how far away he is */
 export function marks(S) {
+  if (hudOn(S) && S.strike) return runs.dots(S);
   if (!hudOn(S) || S.mode !== 'aa') return {};
   if (S.wpn === 'gun') { const r = REF[S.pip === 'short' ? 1 : 0], f = foe(S); return { pipper: bullet(S, timeTo(r, VM), VM), tail: bullet(S, 2, VM), vm: VM, tracking: !!f && Math.abs(f.rng * 6076 - r) < 100 }; }
   if (!looksOut(S)) return {};
@@ -294,12 +334,13 @@ export const skyIn = S => (SCENE[S.air.scene] || {}).sky || 'land';
 /* where the waypoint and the bullseye are, by how far you have flown since. Both begin as in the guide: 25.7 to the waypoint (page 396), and 092/47.8 from the bullseye */
 const spotAt = (brg, nm) => [Math.cos(brg / WAY) * nm, Math.sin(brg / WAY) * nm];
 function far(S) {
+  if (S.strike) { const W = runs.places(S); return { wpt: W.nm.toFixed(1), wno: W.no, bull: W.bull }; }
   const [n, e] = S.flown || [0, 0], to = spotAt(340, 25.7), me = spotAt(92, 47.8), b = [me[0] + n, me[1] + e];
   return { wpt: Math.hypot(to[0] - n, to[1] - e).toFixed(1), bull: three(on360(Math.atan2(b[1], b[0]) * WAY)) + '/' + Math.hypot(...b).toFixed(1) };
 }
 export function hudPicture(S) {
   if (!hudOn(S)) return { on: 0 };
-  const a = S.air, m = margin(S), ra = S.ra && S.sw.altSel === 'rdr' && height(S) < 5000, p = r1(pitch(S)), path = a.ias < 30 ? 0 : Math.atan2(a.vs, a.ias * 101) * 180 / Math.PI;
+  const a = S.air, m = margin(S), ra = S.ra && S.sw.altSel === 'rdr' && height(S) < 5000, p = r1(pitch(S)), path = S.strike ? pathOf(S) : a.ias < 30 ? 0 : Math.atan2(a.vs, a.ias * 101) * 180 / Math.PI;
   const d = { on: 1, up: airborne(S) ? 1 : 0, mode: S.mode, ias: Math.round(a.ias), hdg: r1(on360(a.hdg)), alt: Math.round((ra ? height(S) : Math.max(0, a.alt)) / 10) * 10, turn: Math.abs(a.bank) > 10 ? 1 : 0, ra: ra ? 1 : 0, fpm: Math.round(a.vs / 50) * 50 || 0, aoa: r1(airborne(S) || a.ias > 60 ? a.aoa : 0).toFixed(1), gs: Math.round(groundSpeed(S)),
     pitch: p, bank: r1(a.bank), vv: r1(airborne(S) ? a.ias < 30 ? clamp(a.vs / 60, -8, 6) : path : 0), clock: zulu(S).join('.'), ins: S.tm.align.ok ? 1 : 0, wp: S.tm.align.ok ? 1 : 0, dim: 0 };
   if (ra && height(S) < 100) d.alt = Math.round(height(S));
@@ -307,9 +348,10 @@ export function hudPicture(S) {
   else Object.assign(d, { mach: a.mach.toFixed(2), g: a.g.toFixed(1), th: Math.round(on360(a.hdg + 6)) });
   const p1 = v => Math.round(v * 100) / 100, spot = p => p && { x: p1(p.x), y: p1(p.y) };
   /* for the picture as it is in flight: both heights, the g, and where the bullseye lies */
-  Object.assign(d, { air: fights(S) ? 1 : 0, baro: Math.round(Math.max(0, a.alt) / 10) * 10, low: Math.round(Math.max(0, height(S) - (fights(S) ? HILLS : 0)) / 10) * 10, maxG: Math.max(S.maxG || 1, a.g).toFixed(1), ...far(S) });
+  Object.assign(d, { air: fights(S) ? 1 : 0, baro: Math.round(Math.max(0, a.alt) / 10) * 10, low: Math.round(Math.max(0, height(S) - (fights(S) && !S.strike ? HILLS : 0)) / 10) * 10, maxG: Math.max(S.maxG || 1, a.g).toFixed(1), ...far(S) });
   const R = radars(S).filter(t => !t.shot || beat(S)).map(({ a, code, stem }) => ({ a, code, stem })); if (R.length) d.radars = R;
-  if (S.mode === 'aa') {
+  if (strike.groundMode(S)) d.ag = runs.hudMarks(S); if (S.cas?.msg || told(S)) d.msg = 1;
+  if (S.mode === 'aa' && !S.strike) {
     const m = marks(S);
     Object.assign(d, { wpn: S.wpn, left: S.wpn === 'gun' ? roundsLeft(S) : 4 - S.shots, lock: m.locked ? 1 : 0, short: S.pip === 'short' ? 1 : 0, sees: spot(m.sees), pipper: spot(m.pipper), tail: spot(m.tail) });
     for (const k of ['sees', 'pipper', 'tail']) if (!d[k]) delete d[k];
@@ -321,8 +363,10 @@ export function hudSays(S) {
   if (!d.on) return 'dark';
   const all = `${d.ias} kt${d.box ? ' in its box' : ''}, ${d.ra ? 'R ' : ''}${d.alt} ft, heading ${three(Math.round(d.hdg) % 360)}` + (d.mode === 'aa' ? '' : `, ${d.fpm} ft/min`);
   if (d.mode === 'vstol') return `VSTOL: ${all}, ` + (d.lim ? `${d.lim} hexagon ${Math.min(6, Math.max(0, d.legs - 1))} of 6${d.w ? ', W' : ''}` : `R ${d.r}, J ${d.j}`) + `, ${d.n} N, ${d.f} F, ${d.nws}`;
+  if (d.ag) return `A/G: heading ${three(Math.round(d.hdg) % 360)}, ` + runs.hudReads(S, d.ag);
+  if (d.mode === 'aa' && !d.wpn) return `A/A: ${all}`;
   if (d.mode === 'aa') return `A/A: ${all}, ` + (d.wpn === 'gun' ? `${d.left} GUN, ${d.short ? 'short' : 'long'} range pipper` : `${d.left} 9M, ` + (!d.sees ? 'the seeker wakes' : d.lock ? 'solid circle, it sees him' : 'broken circle, looking'));
-  return `NAV: ${all}` + (d.radars ? ', ' + threatSays(S) : '');
+  return `${d.mode === 'ag' ? 'A/G' : 'NAV'}: ${all}` + (d.msg ? ', MSG' : '') + (d.radars ? ', ' + threatSays(S) : '');
 }
 
 /* ---------------- the lights ---------------- words and order as they are in the cockpit */
@@ -335,13 +379,13 @@ export const PANEL = [
   [['autFlp', 'AUT FLP'], ['oil', 'OIL'], ['gps', 'GPS'], ['stbyTr', 'STBY TR'], ['canopyLt', 'CANOPY'], ['efcLt', 'EFC'], ['h2oSel', 'H2O SEL'], ['spdBrk', 'SPD BRK'], ['', ''], ['pJam', 'P JAM'], ['cwJam', 'CW JAM']],
   [['nwsLt', 'NWS'], ['apuLt', 'APU'], ['droopLt', 'DROOP'], ['', ''], ['jmrHot', 'JMR HOT'], ['reply', 'REPLY']],
 ];
-const NEVER = ['fire', 'lTank', 'rTank', 'gearLt', 'lTrans', 'rTrans', 'flaps1', 'flaps2', 'depRes', 'csCool', 'afc', 'wshld', 'dc', 'load', 'cAut', 'iff', 'aftBay', 'cwNogo', 'pNogo', 'autFlp', 'gps', 'stbyTr', 'spdBrk', 'cwJam', 'nwsLt', 'jmrHot', 'reply', 'cmbt', 'agLt'];      // nothing breaks here
+const NEVER = ['fire', 'lTank', 'rTank', 'gearLt', 'lTrans', 'rTrans', 'flaps1', 'flaps2', 'depRes', 'csCool', 'afc', 'wshld', 'dc', 'load', 'cAut', 'iff', 'aftBay', 'cwNogo', 'pNogo', 'autFlp', 'gps', 'stbyTr', 'spdBrk', 'cwJam', 'nwsLt', 'jmrHot', 'reply', 'cmbt'];      // nothing breaks here
 const ADVICE = ['apuLt', 'droopLt', 'pJam'];                                  // these only tell you: no MASTER CAUTION
 export const says = (S, list, none = 'all dark') => list.flat().length && list.filter(([k]) => k && S.caution[k]).map(([, w]) => w).join(', ') || none;
 export const warnSays = S => (S.caution.masterWarning ? 'MASTER WARNING, ' : '') + says(S, WARN);
 export const cautSays = S => (S.caution.masterCaution ? 'MASTER CAUTION, ' : '') + says(S, CAUT);
 export const panelSays = S => says(S, PANEL.flat());
-export const modeSays = S => !S.power ? 'dark' : { nav: 'NAV', vstol: 'VSTOL' }[S.mode] || 'all three out';
+export const modeSays = S => !S.power ? 'dark' : { nav: 'NAV', vstol: 'VSTOL', ag: 'A/G' }[S.mode] || 'all three out';
 export const gearSays = S => !S.power ? 'dark' : S.gear === 1 ? 'four green' : S.gear === 0 ? 'all out, wheels up' : 'four amber, moving';
 
 /* ---------------- the little windows ---------------- strings, '' in the dark. At FLOW there is a white W on a disc with the water switched on (pages 101 and 112), and a green one while it flows (149) */
@@ -353,9 +397,9 @@ export const fuelShown = S => Math.floor(S.fuel / 100) * 100;                // 
 /* Little wheels, and they stay as they are without power: page 70 has 3850, BRAKE 286 and HYD 000 000 in a jet with not a light on */
 export const fuelPicture = S => ({ tot: String(fuelShown(S)).padStart(5, '0'), l: String(fuelShown(S) / 2).padStart(4, '0'), r: String(fuelShown(S) / 2).padStart(4, '0'), bingo: '0000' });
 export const fuelSaysAll = S => { const d = fuelPicture(S); return `${+d.tot} lb, ${+d.l} left, ${+d.r} right`; };
-/* the armament panel: nothing is programmed in any of these checklists. In air-to-air it picks the Sidewinders itself: SEL over 1, 2, 6 and 7 (page 389) */
-export const armPicture = S => S.power ? { mode: '\u2013', fuz: S.mode === 'aa' ? '\u2013\u2013' : 'SAFE', qty: '00', mult: '0', intv: '000', sel: S.mode === 'aa' && S.wpn !== 'gun' ? '1267'.slice(S.shots) : '' } : { mode: '', fuz: '', qty: '', mult: '', intv: '', sel: '' };
-export const armSays = S => { const d = armPicture(S); return !d.mode ? 'dark' : d.sel ? `stations ${[...d.sel].join(', ')} selected` : 'SAFE, nothing selected'; };
+/* the armament panel: nothing is programmed but in the drills at the ground, and there only once a store is chosen (strike.js). In air-to-air it picks the Sidewinders itself: SEL over 1, 2, 6 and 7 (page 389) */
+export const armPicture = S => S.power && S.mode !== 'aa' && strike.armSet(S) || (S.power ? { mode: '\u2013', fuz: S.mode === 'aa' ? '\u2013\u2013' : 'SAFE', qty: '00', mult: '0', intv: '000', sel: S.mode === 'aa' && S.wpn !== 'gun' ? '1267'.slice(S.shots) : '' } : { mode: '', fuz: '', qty: '', mult: '', intv: '', sel: '' });
+export const armSays = S => { const d = armPicture(S); return !d.mode ? 'dark' : d.mode.length > 1 ? `MODE ${d.mode}, FUZ ${d.fuz}, QTY ${d.qty}, MULT ${d.mult}, INTV ${d.intv}, stations ${[...d.sel].join(', ') || 'none'}` : d.sel ? `stations ${[...d.sel].join(', ')} selected` : 'SAFE, nothing selected'; };
 /* tens of psi: BRAKE, HYD 1, HYD 2 */
 export const hydPicture = S => ({ brake: three(brakePsi(S) / 10), a: three(S.hyd.a / 10), b: three(S.hyd.b / 10) });
 export const brakePsi = S => S.sw.toeBrakes === 'held' || S.sw.parkBrake === 'aft' ? Math.min(2950, S.acc) : 0;
@@ -388,7 +432,9 @@ export const sys = makeSystems({
   },
   align: 'align',
   hyd: { a: ['E', 3000], b: ['E', 3000] },
-  springs: { engStart: { to: 'off', after: .1, when: S => E(S).lit && fan(S) >= 13.5 }, aaSel: { to: 'rest', after: 1.2 }, ecmDisp: { to: 'rest', after: 1 } },
+  springs: { engStart: { to: 'off', after: .1, when: S => E(S).lit && fan(S) >= 13.5 }, aaSel: { to: 'rest', after: 1.2 }, ecmDisp: { to: 'rest', after: 1 }, commSw: { to: 'rest', after: 1 }, ...Object.fromEntries(strike.ACP.map(id => [id, { to: 'rest', after: .2 }])) },
+  stays: { pickle: S => S.g.hold },                                           // the computer lets the bomb go, and until then the thumb stays on it
+  quick: (S, id) => strike.ground(S) && (/^(g|f)[lr][TLRB]\d|^odu|^ufc/.test(id) || id === 'sssAft' && !!S.jd),      // the buttons round the displays and the keys: twice, quickly, is two
   gear: S => S.sw.gear === 'down', gearTime: 6,
   flaps: S => S.power && on(S, 'flapPwr') && S.hyd.a > 1400 ? flapWant(S) / 62 : S.flaps,
   lamps: {
@@ -406,7 +452,7 @@ export const sys = makeSystems({
     insLt: lamp(S => !['off', 'test'].includes(S.sw.insKnob) && !S.tm.align.ok), skid: lamp(S => S.sw.antiSkid === 'test'), h2oSel: lamp(S => S.air.ias > 250 && S.sw.h2oSw !== 'off'),
     pitchLt: lamp(S => !on(S, 'sasPitch')), rollLt: lamp(S => !on(S, 'sasRoll')), yawLt: lamp(S => !on(S, 'sasYaw')), engExc: lamp(S => S.exceeded), droopLt: lamp(droop),
     pJam: lamp(S => S.sw.ecmKnob === 'rpt'),
-    navLt: lamp(S => S.mode === 'nav'), vstolLt: lamp(S => S.mode === 'vstol'), flowLt: lamp(wet), stoLt: lamp(S => S.sw.flapMode === 'stol' && on(S, 'flapPwr')),      // lit with STOL flaps and the stop at CLEAR (pages 112, 138, 142), dark with AUTO and the stop at 60 (108)
+    navLt: lamp(S => S.mode === 'nav'), agLt: lamp(S => S.mode === 'ag'), vstolLt: lamp(S => S.mode === 'vstol'), flowLt: lamp(wet), stoLt: lamp(S => S.sw.flapMode === 'stol' && on(S, 'flapPwr')),      // lit with STOL flaps and the stop at CLEAR (pages 112, 138, 142), dark with AUTO and the stop at 60 (108)
     gearDn: lamp(S => S.gear === 1), gearMv: lamp(S => S.gear > 0 && S.gear < 1),
   },
   warn: ['genLt', 'flapsLt', 'hyd1', 'hyd2', 'oil', 'prop', 'canopyLt', 'insLt', 'apuLt', 'efcRed', 'law', 'ot', 'h2oLow'],
@@ -414,7 +460,7 @@ export const sys = makeSystems({
   state: () => ({
     noz: 0, water: TANK, acc: 2860, stab: 0, volts: 0, gts: 0, slow: false, hot: false, cut: false, gpu: false, canopy: 1, zfw: 20543, exceeded: false, sortie: 20,
     ra: false, gpws: true, dry: false, abort: false, mode: 'nav', wpn: 'seam', lpg: 'menu', rpg: 'menu', ufc: { page: 'comm', field: '', pad: false }, entry: {}, seen: {}, spray: 0, knob: 0,
-    flaps: 5 / 62, thr: 'off', high: false, nose: 0, sit: 1, lift: 0, sag: null, heavy: false, shots: 0, pip: 'long', maxG: 1, burst: 0, roll: 0, cm: { chf: 60, flr: 120, how: 'S', run: [] }, def: { ph: '', t: 0, ch: 0, fired: 0 }, from: null, fight: { ...fightState(), bore: BORE },
+    flaps: 5 / 62, thr: 'off', high: false, nose: 0, sit: 1, lift: 0, sag: null, heavy: false, shots: 0, pip: 'long', maxG: 1, burst: 0, roll: 0, cm: { chf: 60, flr: 120, how: 'S', run: [] }, def: { ph: '', t: 0, ch: 0, fired: 0 }, from: null, fight: { ...fightState(), bore: BORE }, ...strike.groundState(), tac: runs.tactics(), comm: 0, menuUp: 0,      // comm: the radio whose menu is up, see radio.js
   }),
 
   on: {
@@ -490,14 +536,16 @@ export const sys = makeSystems({
     /* ---------- lights and modes ---------- */
     masterWarn: pressed((sim, S) => { S.seen = Object.fromEntries(WARN.filter(([k]) => S.caution[k]).map(([k]) => [k, 1])); }),
     vstolBtn: pressed((sim, S) => { if (S.power) { S.mode = 'vstol'; pick(S, 'vstol'); } }),
-    navBtn: pressed((sim, S) => { if (S.power) { S.mode = 'nav'; if (S.ufc.page === 'vstol') pick(S, 'comm'); } }),
+    navBtn: pressed(toNav), fightNav: pressed(toNav),
+    agBtn: pressed((sim, S) => strike.agButton(S)), fightAg: pressed((sim, S) => strike.agButton(S)),
+    masterArm(sim, to) { sim.set('frontArm', to); }, frontArm(sim, to) { sim.set('masterArm', to); },      // one switch, in two photos
     aaSel(sim, to) {
       const S = sim.S; if (to === 'rest' || !S.power) return;
       if (onWheels(S)) sim.emit('Air-to-air on the ground: the missiles only see the heat of the ramp.', 'warn');
       S.wpn = { aft: 'seam', fwd: 'bore', down: 'gun' }[to]; S.mode = 'aa';
     },
     /* on the throttle: the other pipper. It needs the gun */
-    cageBtn: pressed((sim, S) => { if (S.mode !== 'aa' || S.wpn !== 'gun') return sim.emit('It changes the pipper of the gun, and the gun is not chosen: the air-to-air switch DOWN first.', 'warn'); S.pip = S.pip === 'short' ? 'long' : 'short'; }),
+    cageBtn: pressed((sim, S) => { if (strike.ground(S)) return strike.thumb(sim, 'cage'); if (S.mode !== 'aa' || S.wpn !== 'gun') return sim.emit('It changes the pipper of the gun, and the gun is not chosen: the air-to-air switch DOWN first.', 'warn'); S.pip = S.pip === 'short' ? 'long' : 'short'; }),
     ecmDisp(sim, to) {
       const S = sim.S, C = S.cm; if (to === 'rest') return;
       const say = t => sim.emit(t, 'warn');
@@ -513,6 +561,7 @@ export const sys = makeSystems({
     },
 
     /* ---------- displays ---------- */
+    ...Object.fromEntries(Object.entries(strike.SEEN).flatMap(([photo, [side, places]]) => places.map(b => [photo + b, pressed(sim => strike.key(sim, side, b))]))),
     lL4: button('l', (S, sim) => { if (S.lpg === 'ew') { S.lpg = 'prog'; return; } if (S.lpg === 'prog' || S.lpg === 'strs') return sim.emit(S.lpg === 'prog' ? 'You are on the PROG page. MENU, the middle button at the foot, leads out of it.' : 'COOL does nothing here: the missiles cool by themselves.', 'warn'); S.lpg = { menu: 'ehsd', ehsd: 'data', data: 'ehsd', ac: 'ehsd' }[S.lpg]; if (S.lpg === 'ehsd' && S.ufc.page === 'ins') pick(S, 'comm'); }),
     lR5: button('l', (S, sim) => { if (S.lpg === 'prog') return sim.emit('EW does not stand on this page: MENU first.', 'warn'); S.lpg = 'ew'; if (S.ufc.page === 'ins') pick(S, 'comm'); }),
     lB3: button('l', S => { S.lpg = 'menu'; if (['ins', 'cmc'].includes(S.ufc.page)) pick(S, 'comm'); }),
@@ -529,22 +578,34 @@ export const sys = makeSystems({
     ...Object.fromEntries([1, 2, 3, 4, 5].map(n => ['odu' + n, pressed((sim, S) => option(sim, S, n))])),
     ufcPad: pressed((sim, S) => {
       if (!crewOn(S)) return sim.emit('The up-front control is dark: its BRT knob first.', 'warn');
-      if (!fieldNow(S)) return sim.emit('Nothing to type into yet: pick an option on the ODU first.', 'warn');
+      if (!fieldNow(S) || strike.ground(S) && figure(S) && !runs.drill(S).type?.[figure(S)]) return sim.emit('Nothing to type into yet: pick an option on the ODU first.', 'warn');
       S.ufc.pad = true;
     }),
     ufcEnt: pressed((sim, S) => {
       const f = fieldNow(S);
-      if (!crewOn(S) || !f) return;
+      if (!crewOn(S) || !f || cas.enters(sim)) return;
+      const g = figure(S); if (g) { if (!S.ufc.pad) return sim.emit('Nothing typed yet, so there is nothing to enter.', 'warn'); S.g[g] = runs.drill(S).type?.[g] ?? S.g[g]; S.ufc.pad = false; return; }
+      if (strike.ground(S) && S.ufc.page === 'alt') { S.ufc.pad = false; return sim.emit('Not taken: PUC has no colon before it, so this would go to the low altitude warning. PUC on the ODU first, then type it again.', 'warn'); }
       if (!S.ufc.pad && !S.entry[f] && f !== 'pc') return sim.emit('Nothing typed yet, so there is nothing to enter.', 'warn');
       if (S.ufc.pad || f === 'pc') S.entry[f] = true;
       S.ufc.pad = false;
     }),
     ufcAlt: pressed((sim, S) => { if (crewOn(S)) pick(S, 'alt'); }),
+    ufcWpn: pressed((sim, S) => { if (crewOn(S)) { pick(S, 'wpn'); if (S.jd) S.jd.sub = ''; } }),
     ufcOnOff: pressed((sim, S) => { if (!crewOn(S)) return; if (S.ufc.page !== 'alt') return sim.emit('ON/OFF works on what the UFC shows. ALT first, for the radar altimeter.', 'warn'); S.ra = !S.ra; }),
     insKnob(sim) { sim.S.knob = 1.5; },                                       // you pass SEA on the way to GND: it only speaks where the knob stays
 
+    /* ---------- the armament panel, and what only the drills at the ground have on the stick and the throttle ---------- */
+    ...Object.fromEntries(strike.ACP.map(id => [id, (sim, to) => strike.flick(sim, id, to)])),
+    ...Object.fromEntries([1, 2, 3, 5, 6, 7].map(n => ['sel' + n, pressed(sim => strike.selButton(sim, n))])),
+    pickle(sim, to) { if (to === 'in') strike.thumb(sim, 'pickle'); else auto.letGo(sim); },
+    ...Object.fromEntries(['undes', 'wpInc', 'tdc', 'tdcSlew', 'sssAft', 'sssFwd', 'sssFwdL', 'sssLeft', 'sssRightL', 'sssDown2', 'sendRec'].map(id => [id, pressed(sim => strike.thumb(sim, id))])),
+
+    commSw(sim, to) { if (to !== 'rest') radio.comms(sim, to === 'fwd' ? 1 : 2); },
+
     /* ---------- the gun, and the Sidewinder ---------- */
     trigger: pressed((sim, S) => {
+      if (strike.ground(S)) return strike.thumb(sim, 'trigger');
       const say = t => sim.emit(t, 'warn');
       if (onWheels(S)) return say('Not on the ground.');
       if (S.mode !== 'aa') return say('Nothing is selected to shoot with: the air-to-air switch on the stick first.');
@@ -617,7 +678,7 @@ export const sys = makeSystems({
     if (airborne(S) && a.ias < 60 && t.pitch !== undefined && t.pitch !== null) { S.nose += (t.pitch - S.nose) * Math.min(1, 1.2 * dt); a.pitch = S.nose / (1 - Math.min(1, 1.5 * dt)); }
     else S.nose = a.pitch;
 
-    if (fights(S)) battle(sim, dt, real);
+    if (S.strike) { runs.frame(sim, dt, real, gunAir(S)); chaff(S, real); } else if (fights(S)) battle(sim, dt, real);
     if (up) S.maxG = Math.max(S.maxG, a.g);
 
     for (const k in S.seen) if (!C[k]) delete S.seen[k];
@@ -625,6 +686,7 @@ export const sys = makeSystems({
   },
 
   radio: {
+    ...radio.CALLS,
     chocksOut: crew((S, sim) => { S.chocks = false; sim.emit('Ground: chocks are out.', 'good'); }),
     chocksIn: crew((S, sim) => { S.chocks = true; sim.emit('Ground: chocks are in.', 'good'); }),
     gpuOn: crew((S, sim) => { S.gpu = true; sim.emit('Ground: power is on the jet.', 'good'); }),
@@ -633,7 +695,8 @@ export const sys = makeSystems({
 
   /* found on its wheels or in the air, with all the starting up behind it */
   ready(sim, kind) {
-    const S = sim.S, L = S.sw, up = kind === 'flight', w = SCENE[S.air.scene] || SCENE.sto, none = { t: 0, ok: false };
+    const S = sim.S, L = S.sw; L.frontArm = L.masterArm = [L.masterArm, L.frontArm].includes('on') ? 'on' : 'off';
+    const up = kind === 'flight', w = SCENE[S.air.scene] || SCENE.sto, none = { t: 0, ok: false };
     Object.assign(S, { zfw: w.zfw, fuel: w.fuel, water: w.water ?? TANK, rpg: w.rpg, lpg: w.lpg || 'ehsd', noz: NOZ[L.nozzle], thr: L.throttle, hot: true, acc: 3000, volts: 28, gts: 0, canopy: 0, stab: -{ 0: 0, 2: 2, 4: 4 }[L.stabTrim], sit: up ? 0 : 1, nose: S.air.pitch,
       ra: true, chocks: false, kb: { open: false, page: w.kb || 0 }, entry: { lat: true, lon: true, mvar: true }, flaps: flapWant(S) / 62, gear: up && L.gear === 'up' ? 0 : 1, sortie: 610 });
     E(S).n2 = compFor(Math.max(28.5, fanWant(S)));
@@ -642,7 +705,7 @@ export const sys = makeSystems({
     S.flown = m ? [0, 0] : null;                                                // how far since then, nm north and east
     if (m) S.fight.foes = [{ type: m.type, rng: m.rng, brg: S.air.hdg + m.az, alt: S.air.alt, hdg: S.air.hdg, bank: 0, pitch: 0, v: m.v, burner: false, gone: null }];
     if (S.air.scene === 'gun') { S.roll = S.air.bank = TURN; S.nose = S.air.pitch = S.air.aoa * Math.cos(TURN / WAY); S.air.g = 1 / Math.cos(TURN / WAY); S.fight.foes[0].on = { x: m.x, y: m.y }; turnsWith(S, S.fight.foes[0], 0, m); }
-    S.on.gts = false;
+    S.on.gts = false; runs.arrive(S);
     S.seen = Object.fromEntries(WARN.map(([k]) => [k, 1]));
   },
 
@@ -651,9 +714,9 @@ export const sys = makeSystems({
     avionics: S.power ? .3 + (mpcdOn(S, 'l') ? .2 : 0) + (mpcdOn(S, 'r') ? .2 : 0) + (hudOn(S) ? .15 : 0) + (on(S, 'dmtSw') ? .15 : 0) : 0, air: S.power && comp(S) > 45 && S.canopy === 0 ? 1 : 0,
     starter: S.gts, burning: { E: S.noz > 45 && fan(S) > 70 }, cart: S.gpu ? 1 : 0, canopy: S.canopy, flaps: S.hyd.a > 1400 && S.power ? S.flaps : null, gear: S.hyd.a > 1400 ? S.gear : null, brake: null,
   }),
-  /* the Sidewinder in the headset: a low growl while it looks, a high one when it sees him */
+  /* the Sidewinder in the headset: a low growl while it looks, a high one when it sees him. The Sidearm does the same */
   marks,
-  seeker: S => !looksOut(S) || onWheels(S) ? null : sees(S) ? 'lock' : 'growl',
+  seeker: S => S.sa ? sidearm.tone(S) : !looksOut(S) || onWheels(S) ? null : sees(S) ? 'lock' : 'growl',
 
   running: {
     canopyLock: 'fwd', canopy: 'closed', lids: 'norm', oxySw: 'on', sasPitch: 'on', sasRoll: 'on', sasYaw: 'on', qFeel: 'on', rpsYaw: 'on', antiSkid: 'on', parkBrake: 'aft',
@@ -695,9 +758,12 @@ function battle(sim, dt, real) {
   S.burst = f ? Math.max(0, S.burst - real) : 0;
   gunTick(S, f, real, S.burst > 0 && !gunSet(S), { rate: RATE, vm: VM, need: 13, span: 23, rounds: ROUNDS });
   if (!was && killed(S)) { sim.emit(at === 'gun' ? 'Hits. He burns and goes down.' : 'Hit. He goes down burning.', 'good'); F.chase = false; }
-  /* chaff falls as the programme says */
-  const C = S.cm; if (C.run.length) { C.run = C.run.map(t => t - real); while (C.run.length && C.run[0] <= 0) { C.run.shift(); if (C.chf) { C.chf--; S.def.ch++; } } }
+  chaff(S, real);
   if (at === 'defend') hunted(sim, real);
+}
+/* chaff falls as the programme says */
+function chaff(S, real) {
+  const C = S.cm; if (C.run.length) { C.run = C.run.map(t => t - real); while (C.run.length && C.run[0] <= 0) { C.run.shift(); if (C.chf) { C.chf--; S.def.ch++; } } }
 }
 const RATE = 60;                                                             // rounds a second
 /* He waits until the receiver and the dispensers are ready, looks at you, locks you, fires; and if it finds you, he fires again */
@@ -717,17 +783,21 @@ function hunted(sim, real) {
   f.radar = D.ph ? { code: '29', air: 1, lock: ['lock', 'shot', 'again'].includes(D.ph) ? 1 : 0, shot: D.ph === 'shot' ? 1 : 0 } : undefined;
 }
 
+function toNav(sim, S) { if (S.power) { S.mode = 'nav'; if (S.ufc.page === 'vstol') pick(S, 'comm'); } }
 /* a button beside a display: dead while that is dark */
 function button(side, f) { return pressed((sim, S) => mpcdOn(S, side) ? f(S, sim) : sim.emit('The display is dark: its knob first.', 'warn')); }
 function vrest(page) { return (S, sim) => { if (['vrest', 'vl', 'vto', 'sto'].includes(S.rpg)) { S.rpg = page; if (['sto', 'fdat'].includes(S.ufc.page)) pick(S, S.mode === 'vstol' ? 'vstol' : 'comm'); } else sim.emit('That is on the VREST page: MENU, then VREST.', 'warn'); }; }
 function option(sim, S, n) {
   if (!crewOn(S)) return sim.emit('The option display is dark: the BRT knob of the UFC first.', 'warn');
-  const { page, field } = S.ufc;
+  const { page, field } = S.ufc; if (page === 'wpn' && S.jd && strike.kin(S) === 'jdam') return jdamOption(sim, n);
+  if (page === 'qa') return n === 3 ? pick(S, 'qa', 'tgpt') : sim.emit('This takes you elsewhere. For a target point: TGPT.', 'warn');
   if (page === 'sto' && n === 4) return pick(S, 'fdat');
   if (page === 'fdat' && n === 4) return pick(S, 'sto');
   if (page === 'fdat' && n === 5) { S.dry = !S.dry; return; }
   if (page === 'alt' && n === 4) { S.gpws = !S.gpws; if (!S.gpws) sim.emit('GPWS is off. It comes back by itself after 20 minutes.', 'warn'); return; }
+  const g = strike.ground(S) && strike.optionOf(S, page, n); if (g && oduPicture(S)[n - 1]) return pick(S, page, g);
   const f = (FIELD[page] || {})[n];
+  if (strike.ground(S) && page === 'wpn' && oduPicture(S)[n - 1]) return sim.emit('In this drill that is set with the switches of the armament panel.', 'warn');
   if (!f) return oduPicture(S)[n - 1] ? undefined : sim.emit('Nothing stands in that window.', 'warn');
   pick(S, page, f === 'pos' ? field === 'lat' ? 'lon' : 'lat' : f);
 }
