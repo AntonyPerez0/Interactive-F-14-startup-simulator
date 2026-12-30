@@ -1,7 +1,7 @@
 /* ============================================================
    AV-8B N/A HARRIER II · THE GROUND DRILLS
    How you are flown to him, where the marks of the HUD are, what goes at a press, and what the steps of the sheet ask. The cockpit side of it (master mode, stores, armament panel, pages, stick) is in strike.js, the
-   table of the drills in plans.js; the release by the computer is auto.js, the targeting pod pod.js, the TV in the nose dmt.js, and the missile that flies at radars sidearm.js. From Chuck's AV-8B guide, pages 236-295; the figures of the HUD are measured on its pictures.
+   table of the drills in plans.js; the release by the computer is auto.js, the targeting pod pod.js, the TV in the nose dmt.js, the missile that flies at radars sidearm.js, the Mavericks mav.js and, for the laser, lmav.js, and the JDAM jdam.js; a drill in which nothing is let go has `cruise` and is cas.js. From Chuck's AV-8B guide, pages 236-295; the figures of the HUD are measured on its pictures.
 
    ALL PLACES ON THE GLASS ARE IN DEGREES OF THE NOSE, right and up, as everywhere in this jet: the gun cross is at 0, CROSS. The nose stands over the path by the angle of attack, so the pilot's marker hangs that far under it.
 
@@ -17,25 +17,30 @@ import { autoMarks, AUTONEED, away, computed, frame as autoFrame, holds, marks, 
 import { GOES, guides, letterL, podFrame, PODNEED, podOn, podStart, slewing, undesignates } from './pod.js';
 import { awaits, DMTNEED, dmtStart, frame as dmtFrame, gives, pace as dmtPace, seized, tvOn } from './dmt.js';
 import { cages, circle, fires, frame as saFrame, pace as saPace, plan as saPlan, SANEED, sidearmStart, waitsSa } from './sidearm.js';
+import { jtacStart } from './radio.js';
+import { behind, fires as shootMav, halts, looks, mavFrame, mavMarks, MAVNEED, mavReads, mavStart, pace as mavPace, plan as mavPlan, uncages, waitsMav } from './mav.js';
+import { beyond, lets, lmavFrame, lmavMarks, LMAVNEED, lmavStart, pace as lmavPace, plan as lmavPlan, shoots, stays, waitsLmav } from './lmav.js';
+import { casFrame, casStart, cruise, pointOf } from './cas.js';
+import { barsRead, jdamFrame, jdamMarks, JDAMNEED, jdamReads, jdamStart, pace as jdamPace, plan as jdamPlan, presses, sentAll, termed, waitsJdam, waitsNext } from './jdam.js';
 import { armed, flickTo, fresh, groundMode, kin, now, STICK, STORES, topOf } from './strike.js';
 
 const no = (sim, why) => { sim.emit(why, 'warn'); return false; }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), comma = v => Math.round(v).toLocaleString('en-US');
 export const drill = S => S.strike ? RUNS[S.air.scene] : null;
 /* the kind this drill is about */
-const mineOf = S => { const Q = drill(S); return Q.plan.kind || (Q.post || Q.dmt).plan.kind; };
+const mineOf = S => { const Q = drill(S); return Q.cruise ? '' : Q.mine || Q.plan.kind || (Q.post || Q.dmt).plan.kind; };
 export const tactics = () => ({ went: false, laid: false, on: 0, steady: 0, burst: 0, dry: 0, let: null, air: true });
 
 /* the four strokes on the HUD have been seen, or what flies off has come up over the nose and gone away: now for the picture from outside */
-export const settledDown = S => S.tac.let === null || S.strike.now - S.tac.let > (kin(S) === 'bomb' ? 2.5 : 4.5);
+export const settledDown = S => S.tac.let === null || S.strike.now - S.tac.let > (['bomb', 'jdam'].includes(kin(S)) ? 2.5 : 4.5);
 /* where the hit is seen from: feet away, and up */
 export const seenFrom = S => drill(S)?.far || [900, 210];
 
 /* ---------------- the beginning ---------------- */
 export function arrive(S) {
   const Q = RUNS[S.air.scene]; if (!Q) return;
-  const { load, sel, g = {}, strike, foes, plan, pod, mode } = structuredClone(Q), gun = plan.kind === 'gau12';
-  S.stores = storesState(load, { sel }); Object.assign(S.g, g); if (sel) S.g.set[sel] ??= fresh(sel); S.pod = pod ? podStart(pod) : null; if (pod?.sensor) S.g.sensor = pod.sensor; if (mode) S.mode = mode; S.tac = tactics(); S.dmt = Q.dmt ? dmtStart() : null; S.sa = Q.sidearm ? sidearmStart() : null;
-  S.strike = strikeState(strike); foesFrom(S, ...foes); S.fight.trigger = gun ? 'trigger' : 'pickle'; if (Q.sidearm) S.fight.trigger = 'trigger'; if (Q.old) S.strike.mark = { ...Q.old }; if (!gun) S.fight.once = ['hydra', 'apkws', 'agm122'].includes(plan.kind) ? 'Fire' : 'Drop';
+  const { load, sel, g = {}, strike, foes, plan = {}, pod, mode } = structuredClone(Q), gun = plan.kind === 'gau12';
+  S.stores = storesState(load, { sel }); Object.assign(S.g, g); if (sel) S.g.set[sel] ??= fresh(sel); S.pod = pod ? podStart(pod) : null; if (pod?.sensor) S.g.sensor = pod.sensor; if (mode) S.mode = mode; S.tac = tactics(); S.dmt = Q.dmt ? dmtStart() : null; S.sa = Q.sidearm ? sidearmStart() : null; S.mav = Q.mav ? mavStart() : null; S.lmav = Q.lmav ? lmavStart() : null; S.jtac = Q.jtac ? jtacStart(Q.jtac) : null;
+  S.jd = Q.jdam ? jdamStart() : null; S.cas = null; S.strike = strikeState(strike); foesFrom(S, ...foes); if (Q.cas) casStart(S, Q.cas); S.fight.trigger = gun ? 'trigger' : 'pickle'; if (Q.sidearm) S.fight.trigger = 'trigger'; if (Q.old) S.strike.mark = { ...Q.old }; if (!gun) S.fight.once = ['hydra', 'apkws', 'agm122'].includes(plan.kind) || Q.mav || Q.lmav ? 'Fire' : 'Drop'; if (Q.cruise) groundTick(S, 0);
 }
 
 /* ---------------- what is up, and where it would hit ----------------
@@ -70,7 +75,7 @@ const dotOf = (S, kind) => { const f = impact(S, kind, { bore: TUBE }); return f
 /* The rockets that follow the laser are let go far beyond where a plain one would land: there the ring hangs so far under the marker, whatever the range (both pictures of page 287) */
 const LASERED = ['apkws'], HANGS = 2.05;
 function marksOf(S, P) {
-  const W = weapon(S), base = { how: '', fpm: fpm(S), at: null, held: false }; if (!W || kin(S) === 'missile') return base;
+  const W = weapon(S), base = { how: '', fpm: fpm(S), at: null, held: false }; if (!W || ['missile', 'mav', 'jdam'].includes(kin(S))) return base;
   if (LASERED.includes(W)) { const o = S.strike.mark || placeOf(S, S.strike.at), r = range(S, o); return { ...base, how: 'ring', at: { x: base.fpm.x, y: base.fpm.y - HANGS }, slant: r.slant }; }
   if (kin(S) !== 'bomb') {                                                     // too far away it hangs at the foot of the glass too
     const q = dotOf(S, W); if (!q) return { ...base, how: 'ring', at: { x: 0, y: -FOOT + 1 }, held: true, slant: 9e4 };
@@ -92,14 +97,14 @@ export const pullUp = S => { const down = falling(S), t = S.g.puc && down > 20 ?
 /* and the big arrow, from the ground proximity warning: so many seconds from the ground, whatever was typed */
 export const arrow = S => S.gpws && falling(S) > 20 && heightOver(S) / falling(S) < 4.5;
 /* the word that says who measures the height: the radar altimeter as long as it reaches down, else the GPS; with the TV in charge neither (247). In its place the number of Sidearms (294) */
-export const word = S => { const P = now(S); return kin(S) === 'missile' ? leftOf(S) + ' SA' : S.g.sensor === 'tv' && P && P.mode === 'AUT' ? 'AUTO' : !P && !S.g.gun || S.g.post ? '' : (S.ra && heightOver(S) < 5000 ? 'R' : 'G') + (P && P.mode === 'AUT' ? 'AUT' : 'CIP'); };
+export const word = S => { const P = now(S); return kin(S) === 'mav' ? '' : kin(S) === 'missile' ? leftOf(S) + ' SA' : S.g.sensor === 'tv' && P && P.mode === 'AUT' ? 'AUTO' : !P && !S.g.gun || S.g.post ? '' : (S.ra && heightOver(S) < 5000 ? 'R' : 'G') + (P && P.mode === 'AUT' ? 'AUT' : 'CIP'); };
 
 /* ---------------- letting go ---------------- */
 export const busy = T => T.queue.length > 0 || T.falling.some(f => f.over === null) || T.rounds.length > 0;
 const marksAt = (S, p) => { S.strike.mark = p && { n: p.n, e: p.e, u: groundAt(S, p.n, p.e) }; };
 const ON_IT = 'One is on its way to him already.';
 STICK.any.pickle = sim => {
-  const S = sim.S, W = now(S), Q = drill(S); if ((Q.auto || Q.post || Q.far_) && away(S)) return no(sim, struck(S) ? 'He burns already.' : ON_IT); const why = refuse(S, [
+  if (drill(sim.S).cruise) return no(sim, 'Nothing leaves: in this drill nothing is dropped.'); if (sim.S.jd) return presses(sim); if (sim.S.mav) return shootMav(sim); if (sim.S.lmav) return shoots(sim); const S = sim.S, W = now(S), Q = drill(S); if ((Q.auto || Q.post || Q.far_) && away(S)) return no(sim, struck(S) ? 'He burns already.' : ON_IT); const why = refuse(S, [
     [() => !drill(S).sidearm, 'Nothing leaves: this button is for bombs and rockets. The Sidearm goes with the trigger.'],
     [groundMode, 'Nothing leaves: this is not A/G. The A/G button first.'], [() => W || !S.g.gun, 'The gun is chosen, and it fires with the trigger. This button is for what hangs under the wings.'],
     [() => W, 'Nothing leaves: no store is chosen. Its word on the STRS page first.'], [() => drill(S).auto ? W.mode === 'AUT' : W.mode === 'CIP', drill(S).auto ? `Nothing leaves: MODE is at ${W && W.mode}, and there it goes by eye. For a release by the computer: AUT.` : `Nothing leaves: MODE is at ${W && W.mode}. This is a drop by eye: CIP.`],
@@ -119,11 +124,12 @@ STICK.any.pickle = sim => {
 const FLIES = { how: 'missile', tube: true, sec: 4, reach: [.5, 5.7], burn: 1.1 };
 /* the trigger: a press is a burst, however short the click */
 STICK.any.trigger = sim => {
-  if (drill(sim.S).sidearm) return fires(sim); const S = sim.S, why = refuse(S, [[groundMode, 'The gun does not fire: this is not A/G. The A/G button first.'], [s => s.g.gun, 'The gun does not fire: GUN is not chosen on the STRS page. Bombs and rockets go with the red button.'],
+  if (drill(sim.S).cruise || sim.S.jd) return no(sim, sim.S.jd ? 'Nothing leaves: the trigger is for the gun. The bombs go with the red button.' : 'Nothing leaves: in this drill nothing is fired.');
+  if (drill(sim.S).sidearm) return fires(sim); if (sim.S.mav || sim.S.lmav) return no(sim, 'Nothing leaves: the trigger is for the gun, and this drill is about the Maverick. That goes with the red button.'); const S = sim.S, why = refuse(S, [[groundMode, 'The gun does not fire: this is not A/G. The A/G button first.'], [s => s.g.gun, 'The gun does not fire: GUN is not chosen on the STRS page. Bombs and rockets go with the red button.'],
     [armed, 'The gun does not fire: MASTER ARM is off.'], [s => s.tac.air, 'Too little air from the engine, so the gun does not turn. Throttle up.'], [s => s.fight.gun.fired < DRUM, 'The drum is empty. The trainer fills it again.']]);
   if (why) return no(sim, why); S.tac.burst = 1.5; return true;
 };
-STICK.any.cage = sim => cages(sim);
+STICK.any.cage = sim => sim.S.jd ? termed(sim) : sim.S.mav ? uncages(sim) : sim.S.lmav ? lets(sim) : cages(sim);
 STICK.any.undes = sim => { const S = sim.S, did = gives(sim) ?? undesignates(sim); if (did !== null) { if (did) S.g.hold = false; return did; } if (!S.strike.mark) return no(sim, 'Nothing is designated, so there is nothing to take back.'); S.strike.mark = null; if (S.g.post) { S.g.post = null; S.g.hold = false; } return true; };
 /* what runs out is there again */
 function fill(sim, real) {
@@ -142,7 +148,7 @@ export const out = S => { const Q = drill(S), R = S.strike.run, d = S.tac.went ?
 const LEAST = .003;
 const eases = (T, to, dt) => { T.pace = Math.abs(to - T.pace) < .002 ? to : T.pace + (to - T.pace) * Math.min(1, 5 * dt); };
 function pace(S, Q, dt, ready) {
-  if (Q.sidearm) return eases(S.strike, saPace(S, ready), dt); if (Q.dmt) return eases(S.strike, dmtPace(S, Q, ready), dt); if (Q.auto || Q.post) return eases(S.strike, autoPace(S, Q, ready), dt); if (Q.far_) return eases(S.strike, rocketPace(S, Q, ready), dt);
+  if (Q.jdam) return eases(S.strike, jdamPace(S, ready), dt); if (Q.mav) return eases(S.strike, mavPace(S, ready), dt); if (Q.lmav) return eases(S.strike, lmavPace(S, ready), dt); if (Q.sidearm) return eases(S.strike, saPace(S, ready), dt); if (Q.dmt) return eases(S.strike, dmtPace(S, Q, ready), dt); if (Q.auto || Q.post) return eases(S.strike, autoPace(S, Q, ready), dt); if (Q.far_) return eases(S.strike, rocketPace(S, Q, ready), dt);
   const L = leg(S), T = S.strike, d = out(S); let to = 1;
   if (L === 'level' || L === 'start') to = !ready ? clamp(d / 2.5, LEAST, 1) : d > 1 ? 1.8 : 1;
   else if (L === 'wait') to = ready ? 3 : 1;
@@ -162,12 +168,14 @@ function soon(S) {
   const q = sight(S); if (!q || !q.at) return false; if (q.how === 'ring') return S.g.max > 0 && q.slant < S.g.max * 1.12;
   const m = !q.held && miss(S); return !!m && Math.abs(m.long) < 500;
 }
+/* straight on and level, with nobody to shoot at */
+function cruises(sim, dt, real) { const S = sim.S; eases(S.strike, cruise(S), dt); groundTick(S, dt, real); casFrame(sim, dt, real); podFrame(S, dt, real); fightTick(S, dt, real); tell(sim); }
 export function frame(sim, dt, real, air) {
-  const S = sim.S, Q = drill(S), T = S.strike, ready = !owes(S, Q.sidearm ? 'loose' : undefined) && !slewing(S); S.tac.air = air;      // it is let loose on the way in, and nobody waits for that
+  if (drill(sim.S).cruise) return cruises(sim, dt, real); const S = sim.S, Q = drill(S), T = S.strike, ready = !owes(S, Q.sidearm ? 'loose' : (Q.mav || Q.lmav)?.cold) && !slewing(S) && (!S.jd || barsRead(S)); S.tac.air = air;      // it is let loose on the way in, and nobody waits for that
   if (dt > 0 && real !== 0) pace(S, Q, dt, ready);
-  const more = Q.sidearm ? saPlan(S) : autoPlan(S); if (struck(S)) delete more.at;      // he burns: it is him the run looks at now, and not a place, or it would begin again
+  const more = Q.jdam ? jdamPlan(S) : Q.mav ? mavPlan(S) : Q.lmav ? lmavPlan(S) : Q.sidearm ? saPlan(S) : autoPlan(S); if (struck(S)) delete more.at;      // he burns: it is him the run looks at now, and not a place, or it would begin again
   run(S, dt, { ...Q.plan, what: Q.what, ready, dist: S.tac.went ? Q.again : Q.plan.dist, ...more, ...(!Q.reach && sight(S)?.how === 'ring' && !sight(S).held ? { aim: s => sight(s)?.at || { x: 0, y: -4 } } : {}) }, real);
-  groundTick(S, dt, real); podFrame(S, dt, real); dmtFrame(sim, dt, real); saFrame(S, dt, real);
+  groundTick(S, dt, real); podFrame(S, dt, real); dmtFrame(sim, dt, real); saFrame(S, dt, real); mavFrame(sim, dt, real); lmavFrame(sim, dt, real); casFrame(sim, dt, real); jdamFrame(sim, dt, real);
   const w = real === 0 ? 0 : dt * T.pace;
   if (w > 0) {
     const L = leg(S); if (L === 'aim') S.tac.went = true; S.tac.steady = diving(S) ? S.tac.steady + dt : 0; S.tac.burst = Math.max(0, S.tac.burst - w);
@@ -199,24 +207,24 @@ const NEED = {
   kind: S => { const k = mineOf(S); return S.stores.sel === k ? '' : drill(S).sidearm ? 'sel1' : strs(S) || 'gl' + topOf(S, k); }, gun: S => S.g.gun ? '' : strs(S) || 'glT5',
   mode: panel('mode', 'acpMode'), fuz: panel('fuz', 'acpFuz'), qty: panel('qty', 'acpQty'), mult: panel('mult', 'acpMult'), intv: panel('intv', 'acpInt'),
   ra: S => S.ra ? '' : ufc(S) || (S.ufc.page === 'alt' ? 'ufcOnOff' : 'ufcAlt'), puc: typed('puc', 'alt', 'ufcAlt', 'odu2'), max: typed('max', 'wpn', 'ufcWpn', 'odu5'), min: typed('min', 'wpn', 'ufcWpn', 'odu3'),
-  ...PODNEED, ...DMTNEED, ...SANEED, ...AUTONEED,
+  ...PODNEED, ...DMTNEED, ...SANEED, ...AUTONEED, ...MAVNEED, ...LMAVNEED, ...JDAMNEED,
   ralt: S => S.sw.altSel === 'rdr' ? '' : 'altSel', air: S => S.tac.air ? '' : 'throttle',
 };
 const FLICKS = { acpMode: 'mode', acpFuz: 'fuz', acpQty: 'qty', acpMult: 'mult', acpInt: 'intv' };
 /* Once it has gone, only what steers it counts */
-const STEERS = 'ag arm oper unmark sens free track laser lasr over point fire', wants = S => { const Q = drill(S); return away(S) && (Q.auto || Q.post || Q.far_ || Q.sidearm) ? Q.pod.laser ? STEERS : '' : Q.needs; };
+const STEERS = 'ag arm oper unmark sens free track laser lasr over point fire', wants = S => { const Q = drill(S); return away(S) && (Q.auto || Q.post || Q.far_ || Q.sidearm || Q.mav || Q.lmav || Q.jdam?.lase) ? Q.pod.laser ? Q.needs.includes(' big ') ? STEERS.replace(' over', ' big over') : STEERS : '' : Q.needs; };
 /* The first switch that is still wrong for this drill, or as far as `upTo` of its list; '' when nothing is. Nothing is asked for any more once he burns, or what is on its way will do it */
-export function owes(S, upTo) { if (good(S)) return ''; for (const k of wants(S).split(' ')) { if (k === upTo) return ''; const id = k && NEED[k](S); if (id) return id; if (k === 'over' && slewing(S)) return ''; } return ''; }
+export function owes(S, upTo) { if (good(S)) return ''; for (const k of wants(S).split(' ')) { if (k === upTo) return ''; const id = k && NEED[k](S); if (id) return id; if (['over', 'aover', 'jover'].includes(k) && slewing(S) || halts(S, k) || stays(S, k)) return ''; } return ''; }
 /* the pod's cross is on its way to him: what comes after that is not asked for before it is there, and is not done either */
-const later = (S, k) => slewing(S) && ['point', 't0', 'ehsd', 'fire'].includes(k);
+const later = (S, k) => slewing(S) && ['point', 't0', 'ehsd', 'fire', 'apoint', 'jpoint', 'jrange', 'jt0', 'jon'].includes(k) || behind(S, k) || beyond(S, k);
 /* what comes next on the way to `k`, with everything before it. A step may name after it, in quotes, what of the stick can be asked for though no step has it: then the page has it among the levers */
 export const keyFor = (S, k) => good(S) ? '' : owes(S, k) || (later(S, k) ? '' : NEED[k](S));
 /* it is right, and so is everything before it */
-export const has = (S, k) => good(S) || !later(S, k) && keyFor(S, k) === '';
+export const has = (S, k) => good(S) || !later(S, k) && !halts(S, k) && !stays(S, k) && keyFor(S, k) === '';
 /* which way the one goes that is named first: for `way` of a step */
 export const wayOf = S => { const id = owes(S), k = FLICKS[id]; return k ? flickTo(S, id, drill(S).set[k]) : { expKnob: 'AUT', throttle: '90% \u00b7 CRUISE' }[id] || ''; };
 /* STRS has been called up, or is not needed any more */
-export const stores = S => S.lpg === 'strs' || !!NEED.kind && S.stores.sel === mineOf(S) || S.g.gun;
+export const stores = S => S.lpg === 'strs' || !!S.mav && looks(S) || !!NEED.kind && S.stores.sel === mineOf(S) || S.g.gun;
 /* the option is chosen on the ODU, the figure stands on the UFC, and it has been taken over */
 export const picked = (S, f) => S.g[f] === drill(S).type[f] || S.ufc.field === f, keyed = (S, f) => S.g[f] === drill(S).type[f] || S.ufc.field === f && S.ufc.pad, taken = (S, f) => S.g[f] === drill(S).type[f];
 
@@ -232,7 +240,7 @@ function dealt(S, id) {
   return sum;
 }
 /* it has left, and it will do */
-export const good = S => drill(S).sidearm ? away(S) : S.fight.foes.every(f => dealt(S, f.id) >= 1);
+export const good = S => drill(S).sidearm || drill(S).mav || drill(S).lmav && !drill(S).pod.laser ? away(S) : drill(S).jdam ? drill(S).jdam.lase ? struck(S) : sentAll(S) : S.fight.foes.every(f => dealt(S, f.id) >= 1);
 /* feet from him to where the cross is, along your way and to the right */
 export function miss(S) {
   const W = weapon(S), p = W && impact(S, W, KINDS[nameOfKind(W)].how === 'rocket' ? { bore: TUBE } : {}), o = find(S, S.strike.at); if (!p || !o) return null;
@@ -266,6 +274,9 @@ export function coming(S) {
 /* the release: what is still to come before the button, or nothing */
 export function waits(S) {
   if (drill(S).sidearm) return away(S) ? down(S) : owes(S) ? '' : coming(S) || waitsSa(S);
+  if (S.jd) return sentAll(S) ? down(S) : owes(S) ? '' : S.jd.sent.length && diving(S) ? waitsNext(S) : coming(S) || waitsJdam(S);
+  if (S.mav) return away(S) ? down(S) : owes(S) ? '' : waitsMav(S) || coming(S);
+  if (S.lmav) return away(S) ? down(S) : owes(S) ? '' : coming(S) || waitsLmav(S);
   if (drill(S).auto || drill(S).post) return waitsAuto(S); if (good(S) || owes(S)) return ''; const c = coming(S), Q = drill(S), T = S.strike; if (c) return c; if (T.run.fired && busy(T)) return down(S);
   if (Q.far_) { const r = range(S, T.at).nm; return offCross(S) > .6 ? 'Bring the dot on to him first.' : r > Q.far_ ? `Wait: ${r.toFixed(1)} TGT. Fire from ${Q.far_}.` : ''; }
   if (!Q.reach) { const r = slant(S); return offCross(S) > .45 ? 'Bring the dot on to him first.' : r > S.g.max ? `Wait: ${comma(Math.round(r / 100) * 100)} ft. Fire from ${comma(S.g.max)}.` : ''; }
@@ -285,31 +296,35 @@ const FALLEN = 3;                                                            // 
 const three = v => String(Math.round((v % 360 + 360) % 360) % 360).padStart(3, '0');
 /* the waypoint and the bullseye, from where you are now */
 export function places(S) {
-  const Q = drill(S), m = S.strike.me, at = ([b, nm], back) => ({ n: Math.cos((b + back) * RAD) * nm * FT, e: Math.sin((b + back) * RAD) * nm * FT }), w = S.g.wp === 'T0' && S.g.t0 ? S.g.t0 : at(Q.wp.at, 0), o = at(Q.bull, 180), n = m.n - o.n, e = m.e - o.e;
-  return { wp: w, no: Q.wp.no, name: S.g.wp === 'T0' ? 'T 0' : 'W ' + Q.wp.no, nmTo: p => range(S, p).nm, nm: range(S, w).nm, bull: three(Math.atan2(e, n) / RAD) + '/' + (Math.hypot(n, e) / FT).toFixed(1) };
+  const Q = drill(S), m = S.strike.me, at = ([b, nm], back) => ({ n: Math.cos((b + back) * RAD) * nm * FT, e: Math.sin((b + back) * RAD) * nm * FT }), tp = S.cas && S.g.wp && pointOf(S, +S.g.wp.slice(1)), t0 = S.g.wp === 'T0', w = t0 && S.g.t0 ? S.g.t0 : tp || at(Q.wp.at, 0), o = at(Q.bull, 180), n = m.n - o.n, e = m.e - o.e;
+  return { wp: w, no: Q.wp.no, name: t0 ? 'T 0' : tp ? 'T ' + S.g.wp.slice(1) : 'W ' + Q.wp.no, nmTo: p => range(S, p).nm, nm: range(S, w).nm, bull: three(Math.atan2(e, n) / RAD) + '/' + (Math.hypot(n, e) / FT).toFixed(1) };
 }
 export function hudMarks(S) {
   const a = S.air, q = sight(S), W = places(S), T = S.strike, h = heightOver(S), rdr = S.sw.altSel === 'rdr', low = Math.round(Math.max(0, h) / 10) * 10, P = now(S), d = {
     pitch: r2(a.pitch), bank: r2(a.bank), vv: r2(pathOf(S)), tas: Math.round(a.tas), fpm: spot(q.fpm), word: word(S), h: rdr ? 0 : Math.round(a.alt / 10) * 10, low: S.ra || !rdr ? low : null, by: S.ra && h < 5000 ? 'R' : 'D', bull: W.bull };
   if (rdr && low === null) d.h = Math.round(a.alt / 10) * 10;
-  d.left = kin(S) === 'rocket' ? leftOf(S) + ' RKT' : S.g.gun && !P ? Math.max(0, DRUM - Math.round(S.fight.gun.fired)) + ' GUN' : '';
+  d.left = kin(S) === 'jdam' ? `${leftOf(S)} ${STORES[S.stores.sel].top[0]}` : kin(S) === 'rocket' ? leftOf(S) + ' RKT' : S.g.gun && !P ? Math.max(0, DRUM - Math.round(S.fight.gun.fired)) + ' GUN' : '';
   const fired = T.run && T.run.fired;                                          // once it has gone the line and the cross go too, and come back with the next run (237, 260)
   if (q.how === 'bomb' && q.at && !fired) { d.cross = { ...spot(q.at), dash: q.held ? 1 : 0 }; if (q.held && q.under < 60) { const k = clamp(q.under / Math.max(.1, q.fpm.y - q.at.y), 0, 1); d.bar = spot({ x: q.at.x + (q.fpm.x - q.at.x) * k, y: q.at.y + (q.fpm.y - q.at.y) * k }); } }
   const R = ring(S); if (R) d.ring = { ...spot(R), end: Math.round(R.end), forks: R.forks }; if (S.g.gun && P) d.plus = 1;
   if (q.how === 'auto' && !fired) { const A = autoMarks(S, q); if (A.line) d.line = A.line.map(spot); if (A.bar) d.cue = spot(A.bar); if (A.sec !== undefined) d.sec = A.sec; }
-  if (podOn(S) && S.g.sensor === 'tpod' && ['snow', 'des'].includes(S.pod.how)) { const p = podLook(S, S.pod).to, g = p && onGlass(S, p); if (g && Math.abs(g.x) < 8 && g.y < 3) d.pod = spot(g); }
+  if (podOn(S) && (S.g.sensor === 'tpod' && ['snow', 'des', 'map'].includes(S.pod.how) || S.pod.how === 'ins')) { const p = podLook(S, S.pod).to, g = p && onGlass(S, p); if (g && Math.abs(g.x) < 8 && g.y < 3) d.pod = spot(g); }
   if (letterL(S)) d.L = 1; { const c = circle(S); if (c) d.sa = { ...spot(c), dash: c.dash, lock: c.lock }; }
-  if (S.tac.let !== null && kin(S) === 'bomb' && T.now - S.tac.let < FALLEN) d.fell = 1;
+  if (S.tac.let !== null && (kin(S) === 'bomb' || S.jd && sentAll(S)) && T.now - S.tac.let < FALLEN) d.fell = 1;
   const t = pullUp(S); if (t !== null) d.tray = r2(t); if (arrow(S)) d.arrow = 1;
   if (T.mark) { const g = onGlass(S, T.mark), out_ = g && (Math.abs(g.x) > 7.4 || g.y < -14.8 || g.y > 2.6) ? 1 : 0; if (g && !(out_ && (fired || d.pod))) d.t0 = { ...spot(g), out: out_ }; if (out_ && fired) delete d.pod; d.tgt = range(S, T.mark).nm.toFixed(1) + ' TGT'; }
   else { d.tgt = `${W.nm.toFixed(1)} WYPT ${W.name}`; const g = onGlass(S, W.wp); if (g && Math.abs(g.x) < 9) d.wp = spot(g); }
   /* the TV: a dot in the marker as long as it looks there, and an oblong on what it has designated. The diamond is not there with it, but the circle of the waypoint, or of T0, is (247, 248) */
   if (S.dmt && tvOn(S) && !T.mark) d.tv = { ...d.fpm, dot: 1 }; if (seized(S)) { const g = onGlass(S, T.mark), w = onGlass(S, W.wp); delete d.t0; if (g && !fired) d.tv = { ...spot(g), big: S.dmt.hand ? 1 : 0 }; if (w && Math.abs(w.x) < 7.6 && w.y < 3 && w.y > -14.5 && !fired) d.wp = spot(w); }
-  const b = range(S, T.mark || W.wp).az; d.tick = { x: r2(clamp(b * .2, -3, 3)), ...(Math.abs(b) > 14 ? { s: three(a.hdg + b) } : {}) };
+  /* the Maverick: its own range once it has locked on, and the circle of the waypoint stays beside it (298, 308) */
+  const M = mavMarks(S) || lmavMarks(S); if (M) { d.mav = M; if (M.nm) d.tgt = M.nm + ' TGT'; const g = onGlass(S, W.wp); if (g && Math.abs(g.x) < 9) d.wp = spot(g); }
+  const J = jdamMarks(S); if (J) { d.jd = J; if (J.rng) d.jd.rng = 1; if (T.mark && sentAll(S) && S.cas) d.tgt = `${range(S, T.mark).nm.toFixed(1)} WYPT ${W.name}`; if (!S.cas && T.mark && S.g.wp === 'T0') { const g = onGlass(S, W.wp); if (g && Math.abs(g.x) < 7.6 && g.y > -14.5) d.wp = spot(g); } if (S.cas && d.t0) { if (d.t0.out || sentAll(S)) delete d.t0; else d.t0.out = 1; } }
+  const b = range(S, M ? W.wp : T.mark || W.wp).az;      // with a Maverick the stroke stays on the waypoint that is selected, whatever the pod or the missile has (307, 323)
+  d.tick = { x: r2(clamp(b * .2, -3, 3)), ...(Math.abs(b) > 14 ? { s: three(a.hdg + b) } : {}) };
   return d;
 }
 export function hudReads(S, d) {
-  return [d.word || (S.g.post ? 'the computer has the bombs' : 'nothing chosen'), d.left, `${d.tas} kt true`, d.h ? `${d.h} ft` : '', d.low !== null ? `${d.by} ${d.low} ft over the ground` : '', d.cross ? d.cross.dash ? 'broken cross, thick bar over it' : 'whole cross' : '',
+  return [d.jd ? jdamReads(d.jd) : '', d.mav ? mavReads(d.mav) : d.word || (S.g.post ? 'the computer has the bombs' : 'nothing chosen'), d.left, `${d.tas} kt true`, d.h ? `${d.h} ft` : '', d.low !== null ? `${d.by} ${d.low} ft over the ground` : '', d.cross ? d.cross.dash ? 'broken cross, thick bar over it' : 'whole cross' : '',
     d.ring ? d.ring.forks ? d.ring.end > 359 ? 'the ring is full' : d.ring.end > d.ring.forks[1] ? 'the ring runs back' : d.ring.end > d.ring.forks[0] ? 'the ring ends between its forks' : 'the ring ends past its near fork' : 'a full ring, no range set' : '', d.fell ? 'four strokes: they have gone' : '', d.tgt, d.line ? 'one whole line through him' : '', d.cue ? 'the bar is on it' : '', d.sec !== undefined ? `${d.sec} SEC` : '', d.pod ? 'eight-sided ring where the pod looks' : '', d.L ? 'L' : '', d.tv ? d.tv.dot ? 'a dot in the marker: the TV looks there' : d.tv.big ? 'a large oblong where the TV is being moved' : 'an oblong on the place the TV has' : '', d.sa ? d.sa.dash ? 'broken circle, caged' : d.sa.lock ? 'whole circle, on him' : 'whole circle, looking' : '', d.arrow ? 'big arrow: pull up' : ''].filter(Boolean).join(', ');
 }
 /* for tests/fight.mjs: the dot the gun fires at */

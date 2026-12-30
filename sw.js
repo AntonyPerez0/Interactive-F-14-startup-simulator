@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-4cdaf74c';
+const CACHE = 'dcs-trainer-3012a24e';
 const SHELL = [
   "./assets/a10c2/cdu-1.jpg",
   "./assets/a10c2/cdu-1.webp",
@@ -97,9 +97,9 @@ const SHELL = [
   "./assets/av8b/lfwd-1.webp",
   "./assets/av8b/parts-aft-1-67c5e148.webp",
   "./assets/av8b/parts-elec-1-3f223941.webp",
-  "./assets/av8b/parts-fight-1-19b9792c.webp",
-  "./assets/av8b/parts-front-1-e3e1af7a.webp",
-  "./assets/av8b/parts-frontR-1-ef822760.webp",
+  "./assets/av8b/parts-fight-1-46e3e460.webp",
+  "./assets/av8b/parts-front-1-68aa23ec.webp",
+  "./assets/av8b/parts-frontR-1-545af4b5.webp",
   "./assets/av8b/parts-instr-1-88e301ef.webp",
   "./assets/av8b/parts-lfwd-1-47015ba6.webp",
   "./assets/av8b/parts-ped-1-58a6abea.webp",
@@ -701,12 +701,14 @@ const SHELL = [
   "./src/aircraft/a10c2/parts.js",
   "./src/aircraft/a10c2/systems.js",
   "./src/aircraft/av8b/auto.js",
+  "./src/aircraft/av8b/cas.js",
   "./src/aircraft/av8b/dmt.js",
   "./src/aircraft/av8b/grips.js",
   "./src/aircraft/av8b/index.js",
   "./src/aircraft/av8b/instruments/aghud.js",
   "./src/aircraft/av8b/instruments/caut.art.js",
   "./src/aircraft/av8b/instruments/caut.js",
+  "./src/aircraft/av8b/instruments/charts.js",
   "./src/aircraft/av8b/instruments/elec.art.js",
   "./src/aircraft/av8b/instruments/elec.js",
   "./src/aircraft/av8b/instruments/fight.art.js",
@@ -730,9 +732,13 @@ const SHELL = [
   "./src/aircraft/av8b/instruments/saahs.js",
   "./src/aircraft/av8b/instruments/sill.art.js",
   "./src/aircraft/av8b/instruments/sill.js",
+  "./src/aircraft/av8b/jdam.js",
+  "./src/aircraft/av8b/lmav.js",
+  "./src/aircraft/av8b/mav.js",
   "./src/aircraft/av8b/parts.js",
   "./src/aircraft/av8b/plans.js",
   "./src/aircraft/av8b/pod.js",
+  "./src/aircraft/av8b/radio.js",
   "./src/aircraft/av8b/runs.js",
   "./src/aircraft/av8b/sidearm.js",
   "./src/aircraft/av8b/strike.js",

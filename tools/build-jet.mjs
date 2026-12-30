@@ -103,6 +103,9 @@ const sound = (v, args) => { try { new Function('own', 'nextOf', 'waitFor', 'slo
 const fn = (v, args = 'S') => `${args} => (${sound(v, args)})`;
 const words = v => String(v).toUpperCase();
 
+/* a row of a radio menu may have `when`, code: it is only there while that holds. `at` beside `title`, code: the page it opens on, '' for the first */
+const menuCode = M => `{${Object.entries(M || {}).map(([id, m]) => `${q(id)}:{${Object.entries(m).map(([p, v]) => `${q(p)}:${Array.isArray(v) ? `[${v.map(r => r.when ? `${q({ ...r, when: undefined }).slice(0, -1)},"when":${fn(r.when, 's')}}` : q(r)).join(',')}]` : p === 'at' ? fn(v, 's') : q(v)}`).join(',')}}`).join(',')}}`;
+
 function build(id) {
   const J = JSON.parse(readFileSync(at(`tools/jets/${id}.json`), 'utf8')), bad = [];
   const say = m => bad.push(m);
@@ -266,7 +269,7 @@ export default {
   initState:sys.initState, onChange:sys.onChange, tick:sys.tick, insPct:sys.insPct, radio:sys.radio, hear:sys.hear, seeker:sys.seeker, marks:sys.marks,
   sound:${q(J.sound ? { ...J.sound, why: undefined } : null)},
   start:${J.start ? `{ ${Object.entries(J.start).map(([k, v]) => `${k}:${v}`).join(', ')} }` : 'null'},
-  menus:${q(J.menus)},
+  menus:${J.menus && menuCode(J.menus)},
   kneeboard:${q({ pages: J.kneeboard })},
   scramble:${q(J.scramble || {})},
   strip:[

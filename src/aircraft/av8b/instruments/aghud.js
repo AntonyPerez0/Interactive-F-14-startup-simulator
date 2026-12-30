@@ -11,7 +11,10 @@
      pod    the eight-sided ring where the pod looks (205, 256). L: its laser, blinking while it fires (199)
      tv     the TV in the nose: a dot in the marker while it looks where you fly, an oblong on the place it has, larger and with four ticks while it is moved (175, 176, 248)
      sa     the circle of the Sidearm with its four ticks, broken as long as it is caged (294)
+     mav    the Maverick: the count, its name, in a box while the stick works it, U for uncaged; a second ring round the marker as long as it looks along that; a square with four ticks on whoever it has locked on to; IN RNG (298, 308, 309). For the laser one an X where it looks, and a plain square on the spot it has found (314, 322, 323)
      t0     what is designated: a diamond with a dot, four corners when it is off the glass. wp: the waypoint that is selected, a circle. tick: where that lies, beside the caret under the heading
+     jd     the JDAM (338 to 341): on: the circle, with the triangle at its foot, the most it can go; min: the one for the least, degrees from the top; end: the thick bow, that has run up to there; dot: how far to the side the
+            point lies; n: N or T, and behind it the points, large in range; cent: how near to the best place; turn: the arrow through the marker, with that many degrees to go
    Drawing tools come from glass.js, handed over: the two files must not need each other.
    ============================================================ */
 const RAD = Math.PI / 180, X0 = 961, Y0 = 104, DEG = 26, CROSS = -2.06;
@@ -38,6 +41,23 @@ function diamond(c, line, p) {
   c.beginPath(); c.arc(x, y, 1.5, 0, 7); c.fill();
 }
 function octagon(c, line, p) { const [x, y] = at(p), r = .65 * DEG / Math.cos(Math.PI / 8); c.lineWidth = 1.4; line(c, ...Array.from({ length: 9 }, (_, i) => go(c, r, i * 45 + 22.5)).map(([a, b]) => [x + a, y + b])); c.beginPath(); c.arc(x, y, 1.4, 0, 7); c.fill(); }
+/* 48 pixels to a degree on page 298: the name's box 1.75 x .76, the square .73, its ticks .13 */
+function mavMarks(c, line, ring, N, m, f) {
+  const y = from(-4.65), x = v => X0 + v * DEG; N(m.n, x(4.18), y, { align: 'right' }); N(m.name, x(5.42), y); if (m.box) { c.lineWidth = 1.4; c.strokeRect(x(4.55), y - .38 * DEG, 1.75 * DEG, .76 * DEG); } if (m.u) N('U', x(6.75), y);
+  if (m.rng) N('IN RNG', x(6.3), from(-5.42), { align: 'right' }); c.lineWidth = 1.4; if (m.ring) ring(c, ...f, .32 * DEG);
+  if (m.lock) { const [X, Y] = at(m.lock), r = .365 * DEG, t = r - .13 * DEG; c.strokeRect(X - r, Y - r, 2 * r, 2 * r); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) line(c, [X + a * r, Y + b * r], [X + a * t, Y + b * t]); }
+  if (m.eye) { const [X, Y] = at(edge(m.eye)), r = .375 * DEG; line(c, [X - r, Y - r], [X + r, Y + r]); line(c, [X - r, Y + r], [X + r, Y - r]); } if (m.spot) { const [X, Y] = at(edge(m.spot)), r = .3 * DEG; c.strokeRect(X - r, Y - r, 2 * r, 2 * r); }
+}
+/* 44 pixels to a degree on page 340, 36.4 on 339 */
+function jdam(c, line, ring, B, N, d, [fx, fy]) {
+  const x = X0, y = from(-.62), R = 2.38 * DEG, tri = a => { c.save(); c.translate(x, y); c.rotate(a * RAD); line(c, [0, -R - 1.6], [.285 * DEG, -R - .6 * DEG - 1.6], [-.285 * DEG, -R - .6 * DEG - 1.6], [0, -R - 1.6]); c.restore(); };
+  c.lineWidth = 1.5; if (d.on) { ring(c, x, y, R); tri(180); } if (d.min) tri(d.min);
+  if (d.end) { const r = 2.12 * DEG, e = Math.min(359.9, d.end); c.save(); c.lineCap = 'butt'; c.lineWidth = 2.7; c.beginPath(); c.arc(x, y, r, -Math.PI / 2, (e - 90) * RAD); c.stroke(); for (const a of [0, e]) { const p = go(c, 2.06 * DEG, a), q = go(c, 2.65 * DEG, a); line(c, [x + p[0], y + p[1]], [x + q[0], y + q[1]]); } c.restore(); }
+  c.beginPath(); c.arc(x + d.dot * DEG, y, .155 * DEG, 0, 7); c.fill();
+  { const Y = from(-3.77); N(d.n, x - .57 * DEG, Y + .345 * DEG, { h: .69 * DEG, w: 12, thick: 1.5 }); let X = x + .02 * DEG; for (const [q, big] of d.list || []) { const h = (big ? .66 : .45) * DEG; N(q, X, Y + .69 * DEG - h / 2, { h, w: big ? 10.6 : 8, thick: 1.5 }); X += (big ? .54 : .45) * DEG; } }
+  if (d.cent !== undefined) N(d.cent, x, from(-5.45)); if (d.rng) N('IN RNG', x + 6.3 * DEG, from(-6.2), { align: 'right' });
+  if (d.turn) { c.save(); c.translate(fx, fy); c.rotate(d.turn * RAD); c.lineWidth = 1.5; const h = .85 * DEG; line(c, [0, h], [0, -h * .35]); line(c, [0, -h], [.2 * DEG, -h * .3], [-.2 * DEG, -h * .3], [0, -h]); c.restore(); }
+}
 /* a mark off the glass stays at its edge */
 const edge = p => ({ ...p, x: Math.max(-7.6, Math.min(7.6, p.x)), y: Math.max(-14.3, Math.min(2.4, p.y)) });
 
@@ -51,6 +71,8 @@ export function agHud(c, d, { B, N, line, ring, ladder, marker, block }) {
   if (g.h) { thousand(g.h, 114); if (g.low !== null) { N(g.by, g.low < 10000 ? 1043 : 1031, 133.7); N(g.low, 1093.6, 133.7, R); } } else { thousand(g.low, 114); B(g.by, 1034, 114); }
   ladder(c, { pitch: g.pitch, vv: g.vv, bank: g.bank }, fy); c.lineWidth = 1.5; marker(c, fx, fy);
   block(c, { ...d, bull: g.bull }); N(three, 1072.6, 430);
+  if (g.mav) mavMarks(c, line, ring, N, g.mav, [fx, fy]);
+  if (g.jd) jdam(c, line, ring, B, N, g.jd, [fx, fy]);
   if (g.word) N(g.word, 1049, from(-4.75), L); if (g.left) N(g.left, 1064, from(-5.5), L); N(g.tgt, g.tgt.includes('TGT') ? 1129 : 1149.5, 336.4, { ...R, p: 9.6 }); N(d.clock, 1131.6, 374.4, R);
 
   if (g.wp) { c.lineWidth = 1.4; ring(c, ...at(g.wp), .65 * DEG); }

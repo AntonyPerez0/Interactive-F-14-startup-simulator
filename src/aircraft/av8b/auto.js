@@ -15,6 +15,7 @@ import { busy, circling, coming, down, drill, leg, out, owes, sight, string, str
 import { GOES, slewing } from './pod.js';
 import { plan as dmtPlan } from './dmt.js';
 import { CROSS } from './plans.js';
+import { lifts } from './jdam.js';
 
 const no = (sim, why) => { sim.emit(why, 'warn'); return false; }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* this drill is flown level to a release by the computer, now */
@@ -43,7 +44,7 @@ export function marks(sim, q) {
 const gap = S => { const o = find(S, S.strike.at), m = S.strike.mark; return m ? Math.hypot(m.n - o.n, m.e - o.e) : 1e9; }, wide = (S, by) => (Math.round(gap(S) / by) * by).toLocaleString('en-US');
 /* the button comes out: by itself when the bomb has gone, or because it was pressed again */
 export function letGo(sim) {
-  const S = sim.S; if (!S.g.hold || !S.strike) return; S.g.hold = false; if (astrayMark(S)) { drops(S); sim.emit('You have let go of it, and that place is forgotten. Lay the cross on him, then press and hold again.'); }
+  const S = sim.S; if (S.jd) return lifts(sim); if (!S.g.hold || !S.strike) return; S.g.hold = false; if (astrayMark(S)) { drops(S); sim.emit('You have let go of it, and that place is forgotten. Lay the cross on him, then press and hold again.'); }
   else if (S.g.post && !S.g.post.gone) { drops(S); no(sim, 'You let go of the button before they had gone, and the computer has forgotten the place. The cross on him, and press and hold again.'); }
   else if (!away(S)) no(sim, 'You let go of the button, so nothing will go. Press it again, and it stays in.');
 }

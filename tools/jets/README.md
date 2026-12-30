@@ -70,7 +70,7 @@ A step:
 - `want`: the switches and where they go; done when all are there, and `when` (code, `s` the state) holds too if given.
 - `look` with `when`: done when it is so. `look` alone: something to read, that ticks by itself after a few seconds.
 - `fly`: see `src/core/flight.js`: kt, ft and degrees whatever the jet's dials say. With no `want` it needs a `look`.
-- `call`: a row of `menus` with that `act`.
+- `call`: a row of `menus` with that `act`. A row may have `when`, code: it is only in the menu while that holds, so that the calls of a talk can all be F1, one after the other. With `stay` the menu stays open on that page after the call, for the next one; `at` beside the menu's `title`, code, is the page it opens on, '' for the first. A switch in the cockpit opens it by setting `S.menuUp` to `S.t`. The AV-8B's JTAC is the example.
 - `wait`: code that gives words while the step has to wait, `""` when it can go on. `waitFor(s,'align','Aligning')` counts one of the timers down.
 - `first`: code that gives the id of a switch that has to be put right before this step can go on, or something false.
 - `still`: true if there is nothing to press while `wait` speaks: the page then points at nothing. Without it a switch that is asked for by name in the title is pointed at all the same, and one that would come good some seconds after a press now.

@@ -18,6 +18,7 @@
    `clip` is the part that can be seen, where something stands in front.
    ============================================================ */
 import { agHud } from './aghud.js';
+import { chartOf, NM, SEA } from './charts.js';
 import { podPicture } from '../../kit/sensors.js';
 import * as own from '../systems.js';
 
@@ -76,10 +77,10 @@ const STROKES = {
   J: '4045361605', K: '0006 400346', L: '000646', M: '0600234046', N: '06004640', O: '103041453616050110', P: '06003041423303', Q: '103041453616050110 2446', R: '06003041423303 2346', S: '413010010213334445361605', T: '0040 2026',
   U: '000516364540', V: '002640', W: '0006234640', X: '0046 4006', Y: '002340 2326', Z: '00400646',
   0: '103041453616050110', 1: '112026 1636', 2: '01103041420646', 3: '01103041423313 334445361605', 4: '36300444', 5: '400003334445361605', 6: '4130100105163645443303', 7: '004016', 8: '103041423313020110 1304051636454433', 9: '4313020110304145361605',
-  '-': '1333', '\u2013': '0343', '+': '0343 2125', '/': '0640', ',': '2516', '*': '2125 0244 0442', "'": '2021', '%': '0640', '\u03b1': '4125150402112145', '|': '2026', '(': '30212536', ')': '10212516', '=': '0242 0444',
+  '?': '01103041422325', '#': '1016 3036 0242 0444', _: '0646', '-': '1333', '\u2013': '0343', '+': '0343 2125', '/': '0640', ',': '2516', '*': '2125 0244 0442', "'": '2021', '%': '0640', '\u03b1': '4125150402112145', '|': '2026', '(': '30212536', ')': '10212516', '=': '0242 0444',
 };
 /* x, y is the middle of the word, or of its first or last letter; w and h of a letter and p from one to the next. Wider than `most`, and it is squeezed */
-const RINGS = { '.': [[2, 5.5]], ':': [[2, 1.6], [2, 4.4]], '\u00b0': [[2, 1]], '%': [[.8, 1], [3.2, 5]] };
+const RINGS = { '?': [[2, 5.8]], '.': [[2, 5.5]], ':': [[2, 1.6], [2, 4.4]], '\u00b0': [[2, 1]], '%': [[.8, 1], [3.2, 5]] };
 function words(c, s, x, y, { w = 5, h = 8.7, p = w * 1.3, ink, align = 'center', thick = h * .14, box, most } = {}) {
   s = String(s);
   if (most && p * (s.length - 1) + w > most) { const k = most / (p * (s.length - 1) + w); w *= k; p *= k; }
@@ -275,10 +276,13 @@ function sheetOf(sea) {
 }
 /* the chart as bright as that photo is, and the letters over it: their ink, that of the dots, and what is dark round them */
 const OVER = { front: ['rgba(12,14,14,.13)', '#36b424', '#b2f440', 'rgba(8,50,10,.75)'], fight: ['rgba(8,14,18,.2)', '#54c42c', '#c0f450', 'rgba(14,50,10,.6)'], hud: ['rgba(8,16,24,.33)', '#a4e858', '#c8f866', 'rgba(20,60,10,.45)'], frontR: ['rgba(8,22,20,.2)', '#c6f046', '#d4fa50', 'rgba(50,80,10,.4)'], instr: ['rgba(8,22,20,.2)', '#c8f448', '#d4fa50', 'rgba(50,80,10,.4)'], lfwd: ['rgba(34,16,8,.28)', '#7fe45c', '#a4f07e', 'rgba(14,50,10,.6)'], sill: ['rgba(10,16,18,.5)', '#a4d84a', '#b4ea50', 'rgba(20,50,10,.5)'] };
+/* the chart of a ground drill: where on it you are is d.at, and it is as large as the marks on the page: PER of cas.js */
+function land(kind) { if (sheets[kind] === undefined) sheets[kind] = chartOf(kind, { home: kind === 'coast' ? sheetOf(0) : null, size: SHEET, fine: FINE, canvas, noise, line, wind }); return sheets[kind]; }
 function chart(c, d, view) {
-  const v = sheetOf(d.sea), turn = d.p === 'ehsd' ? d.hdg : 0;
-  c.fillStyle = d.sea ? 'rgb(186,196,209)' : 'rgb(204,190,130)'; c.fillRect(-20, -20, 480, 440);
-  if (v) { c.save(); c.translate(...MID); c.rotate(-turn * RAD); c.drawImage(v, -SHEET / 2, -SHEET / 2, SHEET, SHEET); c.restore(); }
+  const v = d.land ? land(d.land) : sheetOf(d.sea), turn = d.p === 'ehsd' ? d.hdg : 0, k = own.PER[d.scl || 25] / NM;
+  c.fillStyle = d.sea ? 'rgb(186,196,209)' : d.land === 'gulf' ? 'rgb(170,180,192)' : 'rgb(204,190,130)'; c.fillRect(-20, -20, 480, 440);
+  if (v) { c.save(); c.translate(...MID); c.rotate(-turn * RAD); if (d.at) { c.scale(k, k); c.translate(-clampOf(d.at[0], -300, 300), -clampOf(d.at[1], -300, 300)); if (d.land === 'coast') { c.fillStyle = 'rgb(204,146,92)'; c.fillRect(-900, SHEET / 2 - 2, 1800, 900); c.fillStyle = SEA; c.fillRect(-900, -900, 902 - SHEET / 2, 1800); } } c.drawImage(v, -SHEET / 2, -SHEET / 2, SHEET, SHEET); c.restore(); }
+  if (d.scl || d.p === 'data' && d.w) { c.fillStyle = d.term ? 'rgba(222,220,212,.62)' : 'rgba(222,220,212,.3)'; c.fillRect(-20, -20, 480, 440); if (d.term) return; }      // for a weapon DCS lays a paler chart (338)
   if (OVER[view][0]) { c.fillStyle = OVER[view][0]; c.fillRect(-20, -20, 480, 440); }
 }
 const ROSE = ['N', '3', '6', 'E', '12', '15', 'S', '21', '24', 'W', '30', '33'];
@@ -383,7 +387,27 @@ const GROUND = {
     for (const [n, s, on] of d.sta) { const [x, y] = WINGS[n], b = Math.max(56, s.length * TEXT.p + 6); words(c, s, x, y, TEXT); c.lineWidth = 1.6; if (on) c.strokeRect(x - b / 2, y - 12, b, 24); if (n === d.go) line(c, [x - b / 2 - 1, y - 25], [x - b / 2 + 12, y - 25], [x - b / 2 + 5.5, y - 14], [x - b / 2 - 1, y - 25]); }
     words(c, 'GPS EHPE 21FT', 201.5, 243, EDGE_WORD); words(c, 'GPS EVPE 21FT', 201.5, 260, EDGE_WORD);
     const L = { ...EDGE_WORD, align: 'left' }, R = { ...EDGE_WORD, align: 'right' }, at = i => 288 + i * 17.5;
+    if (d.foot) d.foot.forEach((s, i) => words(c, s, COL[0], 348 + i * 18, EDGE_WORD));
     d.left.forEach(([k, v], i) => { words(c, k, 57, at(i), L); words(c, v, 146, at(i), L); }); d.right.forEach(([k, v], i) => { words(c, k, 224, at(i), L); words(c, v, 318, at(i), R); });
+  },
+  /* the picture of the infrared Maverick (298, 308, 309), its marks white: the long cross, open until it has locked on, three rungs for 5, 10 and 15 degrees down, the little cross where it looks, off the nose, and the four corners
+     of the wide field, that are what the narrow one shows */
+  irmv(c, d, ink, dot) {
+    if (!d.video) return; const X = 200, Y = 198, white = ink === dot ? ink : '#e4f2da', k = 5.7, gap = 3 + 14 * d.shut, up = 2.5 + 10.5 * d.shut;
+    words(c, d.sens, 52, 48, { ...LOUD, p: 11.6 }); if (d.sta) d.sta.forEach((s, i) => words(c, s, COL[0], 348 + i * 18, EDGE_WORD));
+    c.save(); c.strokeStyle = white; c.lineWidth = 1.9; line(c, [40, Y], [X - gap, Y]); line(c, [X + gap, Y], [360, Y]); line(c, [X, 36], [X, Y - up]); line(c, [X, Y + up], [X, 358]);
+    for (const a of [5, 10, 15]) line(c, [X - 32, Y + a * k], [X + 32, Y + a * k]);
+    { const x = X + clampOf(d.eye[0], -28, 28) * k, y = Y - clampOf(d.eye[1], -28, 28) * k; line(c, [x - 28, y], [x + 28, y]); line(c, [x, y - 28], [x, y + 28]); }
+    if (d.wide) for (const a of [-1, 1]) for (const b of [-1, 1]) line(c, [X + a * 80, Y + b * 66], [X + a * 80, Y + b * 82], [X + a * 64, Y + b * 82]); c.restore();
+  },
+  /* the laser Maverick (311, 314, 324): it has no picture. The code in large figures, and while it is caged an X; after that a broken circle with a scale, where the X goes to and fro, and a filled square on the laser it has found */
+  lmav(c, d) {
+    const X = 200, Y = 198, R = 89; if (d.sta) d.sta.forEach((s, i) => words(c, s, COL[0], 348 + i * 18, EDGE_WORD));
+    c.save(); c.strokeStyle = '#a5e03a'; c.lineWidth = 2.7; c.lineCap = 'round'; [...d.code].forEach((s, i) => { const x = 121 + i * 35.4, at = { a: [0, 0, 1, 0], b: [1, 0, 1, 1], c: [1, 1, 1, 2], d: [0, 2, 1, 2], e: [0, 1, 0, 2], f: [0, 0, 0, 1], g: [0, 1, 1, 1] }; for (const k of SEVEN[s]) { const [a, b, u, v] = at[k]; line(c, [x + a * 26, 36 + b * 27], [x + u * 26, 36 + v * 27]); } }); c.restore();
+    c.lineWidth = 1.7; if (d.cage) { line(c, [X - 9, Y - 9], [X + 9, Y + 9]); line(c, [X - 9, Y + 9], [X + 9, Y - 9]); return; }
+    c.save(); c.setLineDash([7, 4.6]); ring(c, X, Y, R); line(c, [X - R, Y], [X + R, Y]); line(c, [X, Y - R], [X, Y + R]); for (const y of [-56, -28, 29, 58]) line(c, [X - 16, Y + y], [X + 16, Y + y]); c.restore(); line(c, [X - 6, Y + 118], [X + 6, Y + 118]);
+    const x = X + d.eye[0] * R, y = Y - d.eye[1] * R; if (!d.lock) { line(c, [x - 9, y - 9], [x + 9, y + 9]); line(c, [x - 9, y + 9], [x + 9, y - 9]); return; }
+    c.fillRect(x - 5, y - 5, 10, 10); c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill(); c.restore();
   },
   tpod(c, d) {
     const L = { ...POD, align: 'left' }, R = { ...POD, align: 'right' }, C = 202, Y = 203;
@@ -396,17 +420,17 @@ const GROUND = {
     { const [a, b] = d.looks, x = C + a * 158, y = Y + b * 158; c.fillRect(x - 4.5, y - 4.5, 9, 9); c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); c.restore(); }
     /* north, and the lie of the ground */
     { const [a, b] = d.north, X = 103, Q = 142, x = a * 32, y = b * 32, l = Math.hypot(x, y) || 1, u = [x / l, y / l], t = [X + x, Q + y]; c.lineWidth = 1.5; line(c, [X - x, Q - y], t); c.beginPath(); c.moveTo(t[0] + u[0] * 6, t[1] + u[1] * 6); c.lineTo(t[0] - u[1] * 4.5, t[1] + u[0] * 4.5); c.lineTo(t[0] + u[1] * 4.5, t[1] - u[0] * 4.5); c.closePath(); c.fill(); words(c, 'N', X, Q, { w: 13, h: 10, thick: 1.3 }); }
-    c.lineWidth = 1.7; const g = d.gate ? 11 : 10; for (const [x, y] of [[1, 0], [-1, 0]]) line(c, [C + x * g, Y], [C + x * 73, Y]); for (const y of [1, -1]) line(c, [C, Y + y * g], [C, Y + y * 74]);
+    c.lineWidth = 1.7; const g = d.gate ? 11 : 10; for (const [x, y] of [[1, 0], [-1, 0]]) line(c, [C + x * g, Y], [C + x * 73 * (d.long ? 1.55 : 1), Y]); for (const y of [1, -1]) line(c, [C, Y + y * g], [C, Y + y * 74 * (d.long ? 1.25 : 1)]);
     if (d.gate) c.strokeRect(C - 11, Y - 11, 22, 22); if (d.yard) words(c, d.yard, C + 54, 190, L);
     if (d.wide) for (const a of [-1, 1]) for (const b of [-1, 1]) line(c, [C + a * 53, Y + b * 43], [C + a * 53, Y + b * 60], [C + a * 34, Y + b * 60]);
     /* the little W of the nose, the marker and the horizon */
     c.lineWidth = 1.6; line(c, [C - 14, 293], [C - 7, 293], [C - 4, 303], [C, 295], [C + 4, 303], [C + 7, 293], [C + 14, 293]); { const y = 299 + clampOf(d.pitch - d.path, -6, 9) * 4.8; ring(c, C, y, 3.8); line(c, [C - 15, y], [C - 3.8, y]); line(c, [C + 3.8, y], [C + 15, y]); line(c, [C, y - 3.8], [C, y - 10]); }
     c.save(); c.translate(C, 299 + clampOf(d.pitch * 1.3, -10, 10)); c.rotate(-d.bank * RAD); for (const f of [-1, 1]) line(c, [f * 62, 3], [f * 21, 3], [f * 21, 8]); c.restore();
-    if (d.track) words(c, d.track, C - 24, 288, R); if (d.L) words(c, 'L', C + 60, 288, POD);
+    if (d.track) words(c, d.track, C - 24, 288, R); if (d.L) words(c, 'L', C + 60, 288, POD); if (d.rng) words(c, 'IN RNG', 372, 140, R);
     words(c, d.how[0], 277, 288, L); words(c, d.how[1], 277, 307, L); words(c, 'T' + d.tas, 62, 326, L); words(c, d.alt, 372, 326, R); if (d.brg) { words(c, d.brg, 30, 346, L); words(c, '000 / 0.0', 372, 346, R); } words(c, '1', 15, 363, POD);
   },
   ehsd(c, d, ink, dot) {
-    words(c, d.arm, 58, 48, { ...LOUD, p: 11 }); words(c, d.sens, 58, 67, { ...LOUD, p: 11 }); words(c, d.brg + '\u00b0', 292, 36, LOUD); words(c, d.nm, 374, 36, { ...LOUD, align: 'right' }); words(c, d.eta, 374, 54, { ...LOUD, align: 'right' });
+    if (d.map) return points(c, d, ink, dot); words(c, d.arm, 58, 48, { ...LOUD, p: 11 }); words(c, d.sens, 58, 67, { ...LOUD, p: 11 }); words(c, d.brg + '\u00b0', 292, 36, LOUD); words(c, d.nm, 374, 36, { ...LOUD, align: 'right' }); words(c, d.eta, 374, 54, { ...LOUD, align: 'right' });
     rose(c, d.hdg, ink, dot); jet(c, 0); c.lineWidth = 2; line(c, [MID[0], 188], [MID[0], 34]); { const x = MID[0], y = MID[1] - 150; line(c, [x, y - 9], [x + 7.5, y + 7], [x - 7.5, y + 7], [x, y - 9]); ring(c, x, y + 2, 3.4); }
     const put = ([a, nm]) => { const r = Math.min(150, nm * 8.1); return [MID[0] + Math.sin(a * RAD) * r, MID[1] - Math.cos(a * RAD) * r]; }, [x, y] = put(d.spot), rhomb = ([x, y]) => line(c, [x, y - 9.5], [x + 9.5, y], [x, y + 9.5], [x - 9.5, y], [x, y - 9.5]);
     c.lineWidth = 1.8; if (d.spot[2]) rhomb([x, y]); else ring(c, x, y, 7.5); spot(c, x, y, 1.7); if (d.t0) { const [a, b] = put(d.t0); ring(c, a, b, 7.5); }
@@ -415,6 +439,46 @@ const GROUND = {
     if (d.desg) down(c, d.desg, 34, 197 + (ROW[4] - 197) * (d.rows || 1), { ...DOWN_WORD, step: 12 }); words(c, 'SCL', 66, 318, EDGE_WORD); words(c, '25', 66, 333, EDGE_WORD); words(c, 'H 0021', 72, 349, EDGE_WORD); words(c, 'V 0021', 72, 364, EDGE_WORD); words(c, 'CRS', 354, 300, EDGE_WORD); words(c, '355', 354, 316, EDGE_WORD); words(c, 'W 180\u00b0/0', 336, 358, EDGE_WORD);
   },
 };
+/* the EHSD with its map and the target points (335, 338 to 341) */
+function points(c, d, ink, dot) {
+  const [X, Y] = MID, per = own.PER[d.scl], put = ([a, nm]) => [X + Math.sin(a * RAD) * nm * per, Y - Math.cos(a * RAD) * nm * per], L = { ...EDGE_WORD, align: 'left' }, R = { ...EDGE_WORD, align: 'right' }, y = i => 197 + (ROW[i] - 197) * (d.rows || 1);
+  rose(c, d.hdg, ink, dot); jet(c, 0); c.lineWidth = 2; line(c, [X, 188], [X, 22]); line(c, [X, 34], [X + 3, 41], [X, 48], [X - 3, 41], [X, 34]);
+  if (d.arm) words(c, d.arm, 58, 48, { ...LOUD, p: 11 }); words(c, d.sens, 58, 67, { ...LOUD, p: 11 }); words(c, d.brg + '\u00b0', 288, 37, LOUD); words(c, d.nm, 368, 37, { ...LOUD, align: 'right' }); words(c, d.eta, 368, 55, { ...LOUD, align: 'right' });
+  words(c, String(Math.round(d.hdg) % 360).padStart(3, '0') + '\u00b0', X - 44, 201, LOUD); words(c, d.gs + 'KTS', X + 24, 201, { ...LOUD, align: 'left' });
+  arrow(c, 389, y(1) + 10, y(1) - 10); arrow(c, 389, y(2) - 10, y(2) + 10); words(c, d.wp, 384, (y(1) + y(2)) / 2, { w: 8.4, h: 14, p: 10.4 });
+  words(c, 'SCL', 66, 318, EDGE_WORD); words(c, d.scl, 66, 333, EDGE_WORD); words(c, 'H 0006', 72, 349, EDGE_WORD); words(c, 'V 0009', 72, 364, EDGE_WORD); words(c, 'CRS', 356, 283, EDGE_WORD); words(c, '353', 356, 297, EDGE_WORD); if (d.desg) down(c, d.desg, 34, y(4), { ...DOWN_WORD, step: 12 });
+  c.lineWidth = 1.8; const tri = (x, y, r) => line(c, [x, y - r * 1.15], [x + r, y + r * .7], [x - r, y + r * .7], [x, y - r * 1.15]);
+  if (d.spot) { const [x, y] = put(d.spot); ring(c, x, y, 8); spot(c, x, y, 1.7); }
+  /* from the point towards you, a stroke across at the least and at the most: red with N, green with T */
+  for (const [a, nm, lo, hi] of d.bars || []) { const [x, y] = put([a, nm]), l = Math.hypot(X - x, Y - y) || 1, u = [(X - x) / l, (Y - y) / l], at = (m, s) => [x + u[0] * m * per - u[1] * s, y + u[1] * m * per + u[0] * s]; c.save(); if (d.term === 'N' && ink !== dot) c.strokeStyle = '#d8201a'; c.lineWidth = 1.7; for (const s of [-1.9, 1.9]) line(c, at(lo, s), at(hi, s)); for (const m of [lo, hi]) line(c, at(m, -6), at(m, 6)); c.restore(); }
+  if (d.aim) { const [x, y] = put(d.aim); c.lineWidth = 1.8; line(c, [x, y - 13], [x + 13, y], [x, y + 13], [x - 13, y], [x, y - 13]); spot(c, x, y, 1.7); }
+  for (const [a, nm, t] of d.pts) { const [x, y] = put([a, nm]); c.lineWidth = 1.8; tri(x, y, 7.6); spot(c, x, y, 1.7); words(c, t, x, y - 19, { w: 8, h: 12.6, thick: 1.8 }); }
+  if (d.foot) { const [t, nm, over, s, z] = d.foot; words(c, t, 318, 331, L); words(c, nm, 376, 331, R); words(c, over, 306, 346, L); words(c, s, 376, 346, R); words(c, z, 376, 361, R); } else words(c, 'W 180\u00b0/0', 336, 358, EDGE_WORD);
+}
+/* the form of the CAS page and the list behind it (333, 334, 346 to 348): where its columns are, and the line from which each row is counted */
+const FORM = { w: 6.2, h: 11.2, p: 8.1, thick: 1.6, align: 'left' }, COLS = [71, 111, 202, 256, 178, 217, 253, 290], LINE = i => 42 + i * 14.3 + (i > 16 ? -3 : 0);
+Object.assign(GROUND, {
+  cas(c, d) {
+    for (const [a, i] of [[1, 1], [2, -1]]) { const y = 197 + (ROW[a] - 197) * (d.rows || 1); c.lineWidth = 1.6; arrow(c, 13, y + i * 11, y - i * 11); }
+    const N = { ...FORM, align: 'right' }; words(c, 'REQ', 42, LINE(0), FORM); if (d.r) words(c, d.r, 76, LINE(0), FORM); if (d.on) words(c, 'ACTIVE', 156, LINE(0), FORM); for (const [n, i] of [[1, 1], [2, 2], [3, 4], [4, 6], [5, 7], [6, 9], [7, 11], [8, 12], [9, 13], [13, 17], [14, 20]]) words(c, n, 56, LINE(i), N);
+    for (const [k, i, a, b] of d.form) { words(c, a, COLS[k], LINE(i), FORM); if (b !== undefined && b !== '') words(c, b, COLS[1], LINE(i), FORM); } words(c, 'EGRS', COLS[0], LINE(13), { ...FORM, thick: 2.1 }); words(c, 'RTIME', COLS[0] - 2, LINE(21), FORM); words(c, d.time, COLS[1] + 2, LINE(21), FORM);
+  },
+  rcall(c, d) {
+    for (const [a, i] of [[1, 1], [2, -1]]) { const y = 197 + (ROW[a] - 197) * (d.rows || 1); c.lineWidth = 1.6; arrow(c, 13, y + i * 11, y - i * 11); }
+    const T = { w: 5.4, h: 10.8, p: 7, thick: 1.5, align: 'left' }, y = i => 74 + i * 16.4; words(c, 'REQ#', 79, 58, T); words(c, 'UTM', 156, 58, T); words(c, 'TIME', 300, 58, T);
+    for (let i = 0; i < 18; i++) { words(c, i + 1, 37, y(i), { ...T, align: 'right' }); words(c, 'CAS', 48, y(i), T); const r = d.list[i]; if (!r) continue; if (r.star) words(c, '*', 22, y(i), T); words(c, r.no, 76, y(i), T); words(c, r.at, 147, y(i), T); words(c, r.time, 275, y(i), T); if (r.t) words(c, 'T' + r.t, 349, y(i), { ...T, w: 6, thick: 1.8 }); }
+  },
+  /* north up, the point in the middle and you where you are */
+  data(c, d, ink, dot) {
+    const o = { w: 6.4, h: 11, p: 8, align: 'left' }, R = { ...o, align: 'right' }, [X, Y] = MID, y = i => 197 + (ROW[i] - 197) * (d.rows || 1); rose(c, 0, ink, dot); words(c, 'INS', 48, 72, { ...LOUD, p: 11 }); arrow(c, 389, y(1) + 10, y(1) - 10); arrow(c, 389, y(2) - 10, y(2) + 10); words(c, 'SCL', 66, 318, EDGE_WORD); words(c, '25', 66, 332, EDGE_WORD); if (d.none) return jet(c, d.hdg);
+    words(c, 'T ' + d.t, 384, (y(1) + y(2)) / 2, { w: 8.4, h: 14, p: 10.4 }); ring(c, X, Y, 8.4); ring(c, X, Y, 5.6); spot(c, X, Y, 1.7);
+    { const [a, nm] = d.me, r = Math.min(168, nm * own.PER[25]); c.save(); c.translate(Math.sin(a * RAD) * r, -Math.cos(a * RAD) * r); jet(c, d.hdg); c.restore(); }
+    words(c, d.lat, 32, 19, o); words(c, d.lng, 32, 34, o); words(c, 'WGS-84', 32, 50, o); words(c, 'ELEV', 262, 19, o); words(c, d.elev + ' FT', 384, 19, R); words(c, d.grid, 384, 34, R); words(c, 'TGT ' + String(d.t).padStart(2, '0'), 312, 50, o); words(c, 'MVAR E 0.0\u00b0', 374, 65, R);
+    words(c, 'BRG ' + d.brg + '\u00b0', 40, 348, o); words(c, 'RNG ' + d.rng, 40, 362, o); words(c, 'ELEV', 262, 348, o); words(c, d.elev + ' FT', 384, 348, R); words(c, d.grid, 384, 362, R);
+  },
+});
+/* figures of seven strokes: a the top, then round to the right, g the middle. The six has no top there */
+const SEVEN = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'fgcde', 7: 'abc', 8: 'abcdefg', 9: 'abcfg' };
 const POD = { w: 6.8, h: 11.6, p: 8.9 }, clampOf = (v, a, b) => Math.max(a, Math.min(b, v));
 /* what lies behind the letters of a page instead of the dark glass: the pod's video, as green as this display makes it. The camera is bright, the heat picture nearly black */
 const filmed = (c, d) => { podPicture(c, [-16, -16, 432, 432], d.video, { cross: null, brackets: 0, gate: false, grain: d.ir ? .5 : .25 }); return d.video; };
@@ -434,6 +498,11 @@ const BACK = {
     c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = d.ir ? 'rgb(30,215,40)' : 'rgb(8,112,8)'; c.fillRect(-20, -20, 440, 440); if (d.ir) { c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgb(0,16,2)'; c.fillRect(-20, -20, 440, 440); } c.restore(); return true;
   },
 };
+/* the missile's: brighter than the pod's heat picture, and coarser (308) */
+BACK.irmv = (c, d, sheet) => {
+  if (!d.video) return false; podPicture(c, [-16, -16, 432, 432], d.video, { cross: null, brackets: 0, gate: false, grain: .45 }); if (sheet) for (let i = 0; i < 2; i++) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'multiply'; c.drawImage(sheet, 0, 0); c.restore(); }
+  c.save(); if (sheet) { c.globalCompositeOperation = 'color-dodge'; c.fillStyle = 'rgb(85,85,85)'; c.fillRect(-20, -20, 440, 440); } c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(30,205,40)'; c.fillRect(-20, -20, 440, 440); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgb(0,18,4)'; c.fillRect(-20, -20, 440, 440); c.restore(); return true;
+};
 /* the letters of a dark page: yellow-green in the shade and a deeper green in the sun */
 const INK = { front: '#4fd83a', frontR: '#b9e86c', instr: '#cdf582', sill: '#96c854', hud: '#a4f04a', fight: '#6cd83c', lfwd: '#86e08a' };
 /* the dark glass: its middle, and the blue it has towards the sides */
@@ -443,13 +512,13 @@ function glassOf(c, view) {
   for (const [x, y, X, Y, a] of [[0, 0, 60, 0, .7], [400, 0, 330, 0, .8], [0, 0, 0, 46, .6]]) { const s = c.createLinearGradient(x, y, X, Y); s.addColorStop(0, `rgba(${DARK[view][1]},${a})`); s.addColorStop(1, `rgba(${DARK[view][1]},0)`); c.fillStyle = s; c.fillRect(-20, -20, 480, 440); }
 }
 function letters(c, d, ink, dot) {
-  c.strokeStyle = c.fillStyle = ink; if (d.w) { edges(c, d); return GROUND[d.p](c, d, ink, dot); } PAGES[d.p](c, d, ink, dot);
+  c.strokeStyle = c.fillStyle = ink; if (d.w) { edges(c, d); return GROUND[d.p]?.(c, d, ink, dot); } PAGES[d.p](c, d, ink, dot);
   if (d.qual) { const o = { w: 7, h: 10.8, p: 8.3, align: 'left' }; if (d.lat) { words(c, d.lat, 156, 129, o); words(c, d.lon, 156, 144.5, o); } words(c, 'QUAL:', 141, 251, o); words(c, d.qual, d.qual[0] === 'A' ? 206 : 218, 251, o); words(c, 'TIME:', 141, 269.5, o); words(c, d.qt, 212, 269.5, o); }
 }
 /* the page is made ready out of sight, glass and chart on one sheet, letters on another, so that what is dark round the letters lies under all of them */
 let pads;
 function layPage(c, s, d, view) {
-  const map = d.map, [, ink, dot, round] = map ? OVER[view] : [0, INK[view], '#b6f832', 'rgba(60,130,20,.38)'], q = s.q, all = { ...d, rows: s.rows, rings: s.rings };
+  const map = d.map, [, ink, dot, round] = map && d.p === 'data' && d.w ? [0, '#a80f12', '#f0222a', 'rgba(255,240,225,.3)'] : map && d.term ? [0, '#0c7a1a', '#c4f83a', 'rgba(244,250,236,.6)'] : map ? OVER[view] : [0, INK[view], '#b6f832', 'rgba(60,130,20,.38)'], q = s.q, all = { ...d, rows: s.rows, rings: s.rings };
   const k = Math.max(1, Math.min(3, Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) / 400 * (c.getTransform().a || 1) * 1.15)), past = 16, full = 400 + 2 * past, size = Math.ceil(full * k);
   pads ||= [canvas(size, size), canvas(size, size)]; const [P, Q] = pads;
   if (!P || !Q) return lay(c, q, 400, 400, n => { if (!BACK[d.p]?.(n, d)) glassOf(n, view); letters(n, all, ink, dot); });
@@ -654,7 +723,7 @@ export const armPanel = g => { const s = ARMS[g.view]; return record(g, 'ARMAMEN
   data: own.armPicture,
   draw(c, d, A) {
     if (g.face) A.face(g.face); const G = 'rgb(20,20,20)', wh = q => Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) / Math.hypot(q[2][0] - q[0][0], q[2][1] - q[0][1]) * 28;
-    s.box.forEach((q, i) => { const w = wh(q), t = [d.mode, d.fuz, d.qty, d.mult, d.intv][i]; lay(c, q, w, 28, k => { if (!g.face) { k.fillStyle = G; k.fillRect(0, 0, w, 28); } if (!t) return; if (i < 2 && !['\u2013', '\u2013\u2013', 'SAFE'].includes(t)) { k.strokeStyle = '#ecebe4'; const o = { w: 6.6, h: 16.5, thick: 2, gap: 2.4 }, [a, b] = i ? t.split(' ') : [t]; if (!b) return print(k, a, w / 2, 14, { ...o, w: 7 }); print(k, a, w * .27, 14, o); if (b === '\u2013') { k.fillStyle = '#ecebe4'; k.fillRect(w * .62, 12.6, w * .22, 2.6); } else print(k, b, w * .72, 14, o); } else if (i === 0) { k.fillStyle = '#ecebe4'; k.fillRect(w * .3, 11, w * .4, 2.6); } else if (i === 1 && t !== 'SAFE') { k.fillStyle = '#ecebe4'; for (const x of [.2, .58]) k.fillRect(w * x, 11, w * .22, 2.6); } else if (i === 1) { const o = { w: 6.6, h: 16.5, thick: 2, gap: 2.6 }; k.strokeStyle = '#ecebe4'; print(k, 'SA', w * .27, 14, o); print(k, 'FE', w * .74, 14, o); } else [...t].forEach((n, m) => figure(k, n, w * PLACES[i][0][m], 14, 10, 18, '#ecebe4', 2)); }); });
+    s.box.forEach((q, i) => { const w = wh(q), t = [d.mode, d.fuz, d.qty, d.mult, d.intv][i]; lay(c, q, w, 28, k => { if (!g.face) { k.fillStyle = G; k.fillRect(0, 0, w, 28); } if (!t) return; if (i < 2 && !['\u2013', '\u2013\u2013', 'SAFE'].includes(t)) { k.strokeStyle = '#ecebe4'; const o = { w: 6.6, h: 16.5, thick: 2, gap: 2.4 }, [a, b] = i ? t.split(' ') : [t]; if (!b) return print(k, a, w / 2, 14, { ...o, w: 7 }); k.fillStyle = '#ecebe4'; if (a === '\u2013') k.fillRect(w * .16, 12.6, w * .22, 2.6); else print(k, a, w * .27, 14, o); if (b === '\u2013') { k.fillRect(w * .62, 12.6, w * .22, 2.6); } else print(k, b, w * .72, 14, o); } else if (i === 0) { k.fillStyle = '#ecebe4'; k.fillRect(w * .3, 11, w * .4, 2.6); } else if (i === 1 && t !== 'SAFE') { k.fillStyle = '#ecebe4'; for (const x of [.2, .58]) k.fillRect(w * x, 11, w * .22, 2.6); } else if (i === 1) { const o = { w: 6.6, h: 16.5, thick: 2, gap: 2.6 }; k.strokeStyle = '#ecebe4'; print(k, 'SA', w * .27, 14, o); print(k, 'FE', w * .74, 14, o); } else [...t].forEach((n, m) => figure(k, n, w * PLACES[i][0][m], 14, 10, 18, '#ecebe4', 2)); }); });
     s.sel.forEach((q, i) => lay(c, q, 25, 23, k => { const on = d.sel.includes(i + 1); if (!g.face) { k.fillStyle = 'rgb(13,13,13)'; k.fillRect(0, 0, 25, 23); } if (on) { k.fillStyle = s.on[0]; k.fillRect(.4, .4, 24.2, 19.6); k.strokeStyle = s.on[1]; print(k, 'SEL', 12.5, 10.4, { w: 4.4, h: 8.6, thick: 1.4 }); } else if (d.mode) { k.fillStyle = '#d2d0c6'; k.fillRect(6, 8.2, 13, 1.7); } }));
   },
   read: own.armSays,
@@ -785,7 +854,7 @@ function flying(c, d) {
     for (let h = Math.ceil((d.hdg - 12.4) / 5) * 5; h <= d.hdg + 12.4; h += 5) { const X = x + (h - d.hdg) * 6.4, ten = h % 10 === 0; line(c, [X, ten ? 67.5 : 70], [X, ten ? 80 : 76.5]); if (ten) N(String((Math.round(h / 10) + 36) % 36).padStart(2, '0'), X, 59); }
     line(c, [x - 6, 92.5], [x, 81.5], [x + 6, 92.5]);
   }
-  B(d.ias, 876.4, 114, R); const k = Math.floor(d.baro / 1000), big = { w: 10.6, h: 15.8, p: 12.6 }; if (k) { B(k, 1060.5, 114, { ...big, ...R }); words(c, String(d.baro % 1000).padStart(3, '0'), 1087.2, 114, { ...SMALL, w: 6.5, p: 8, ...R }); } else B(d.baro, 1086, 114, R);
+  if (d.msg) N('MSG', 844, 279.5); B(d.ias, 876.4, 114, R); const k = Math.floor(d.baro / 1000), big = { w: 10.6, h: 15.8, p: 12.6 }; if (k) { B(k, 1060.5, 114, { ...big, ...R }); words(c, String(d.baro % 1000).padStart(3, '0'), 1087.2, 114, { ...SMALL, w: 6.5, p: 8, ...R }); } else B(d.baro, 1086, 114, R);
   N(d.low < 5000 ? 'R' : 'D', d.low < 10000 ? 1037 : 1031, 133.7); N(d.low, 1087, 133.7, R);
   /* where you are going: under the nose, as you sit, and on the line of the horizon when you fly level, however you bank. The ladder turns about it: rungs that slope to the horizon, whole above it and broken under it */
   const way = y + (d.pitch - d.vv) / Math.max(.3, Math.cos(d.bank * RAD)) * deg;

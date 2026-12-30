@@ -39,6 +39,7 @@
 "glL4": {"home": "out", "push": {"rect": [494, 737, 24, 21, 3]}},
 "glL5": {"home": "out", "push": {"rect": [496, 785, 22, 22, 3]}},
 "glR2": {"home": "out", "push": {"rect": [898, 649.5, 22, 12, 3]}},
+"glR2L": {"home": "out", "push": {"rect": [898, 649.5, 22, 12, 3]}},
 "glR3": {"home": "out", "push": {"rect": [898, 692, 23, 21, 3]}},
 "glR4": {"home": "out", "push": {"rect": [898, 742, 23, 21, 3]}},
 "glR5": {"home": "out", "push": {"rect": [898, 791, 22, 21, 3]}},

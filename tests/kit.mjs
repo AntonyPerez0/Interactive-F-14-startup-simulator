@@ -120,7 +120,7 @@ export function student(ac, proc, dt = 1 / 60) {
     const [kind, id] = t.split(':');
     if (kind === 'comms') {
       const m = ac.menus[id], rows = Array.isArray(m) ? m : Object.values(m).flat();
-      return rows.filter(r => r && r.act).map(r => ({ say: t + ' ' + r.act, do: s => ac.radio(s, r.act) }));
+      return rows.filter(r => r && r.act && (!r.when || r.when(S))).map(r => ({ say: t + ' ' + r.act, do: s => ac.radio(s, r.act) }));
     }
     if (kind === 'kb') return [{ say: t, do: s => {
       s.S.kb.open = id !== 'close';

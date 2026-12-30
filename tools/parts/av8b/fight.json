@@ -25,6 +25,7 @@
 "frL5": {"home": "out", "push": {"rect": [1158, 963, 17, 16, 2]}},
 "frR1": {"home": "out", "push": {"rect": [1463, 812, 17, 16, 2]}},
 "frR2": {"home": "out", "push": {"rect": [1462, 849, 16, 16, 2]}},
+"frR2L": {"home": "out", "push": {"rect": [1462, 849, 16, 16, 2]}},
 "frR3": {"home": "out", "push": {"rect": [1460, 888, 17, 15, 2]}},
 "frR4": {"home": "out", "push": {"rect": [1459, 924, 16, 16, 2]}},
 "frR5": {"home": "out", "push": {"rect": [1458, 961, 16, 15, 2]}},

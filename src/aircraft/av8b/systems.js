@@ -21,11 +21,21 @@ import * as strike from './strike.js';
 import * as runs from './runs.js';
 import * as auto from './auto.js';
 import * as sidearm from './sidearm.js';
+import * as radio from './radio.js';
+import * as cas from './cas.js';
+import { jdamOption, jdamWords } from './jdam.js';
+import { told } from './lmav.js';
 export { ground, groundMode, keyLive, keySays, flickTo, now } from './strike.js';
 export { away, cueFalls, held, holds, level, marked, near, onLine, onLineNow, untilCue, waitsAuto, wrongPlace } from './auto.js';
 export { onTarget, guides, offKey, slewing, widens } from './pod.js';
 export { mapRight, nearHim, placed, pulling, seized, targeted } from './dmt.js';
 export { broke, listens, loose, nearNow } from './sidearm.js';
+export { chill, cooled, eyeMoves, handRead, inRng, locked, lockRead, looks, ready as rdyRead, rngRead, waitsMav } from './mav.js';
+export { found, peekRead, peeks, podSeen, rngSeen, squareRead, talks, xRead } from './lmav.js';
+export { handed } from './pod.js';
+export { askFor, heard, jtacThere, jtacWants, menuPage, radioNeeds } from './radio.js';
+export { casAt, casNext, casRead, casSet, casTyped, casUsed, casWay, PER } from './cas.js';
+export { allChosen, barsRead, bothIn, chose, desgKey, dotIn, drove, fuzeSet, holding, listAt, listLeft, oduKey, podLoose, rngIn, sentAll, t0Read, waitsJdam } from './jdam.js';
 export { after, burns, climbs, coming, crossWhole, diving, dotOn, good, has, inRange, keyed, keyFor, lined, offCross, opens, owes, picked, ring, settled, settledDown, shoot, sight, slant, seenFrom, stores, struck, taken, waits, wayOf } from './runs.js';
 
 const E = S => S.eng.E, on = (S, id) => S.sw[id] === 'on';
@@ -49,6 +59,9 @@ const SCENE = {
   mk82: { zfw: 18300, fuel: 5200, rpg: 'ew' }, mk20: { zfw: 18600, fuel: 5200, rpg: 'ew' }, rockets: { zfw: 16100, fuel: 4600, rpg: 'ew' }, agun: { zfw: 15100, fuel: 4600, rpg: 'ew' },
   pbd: { kb: 9, zfw: 18300, fuel: 5200, rpg: 'ew', lpg: 'strs' }, tpod: { kb: 10, zfw: 18300, fuel: 5200, rpg: 'ew', lpg: 'strs' }, gbu12: { kb: 11, zfw: 18300, fuel: 5200, rpg: 'tpod', lpg: 'strs' }, apkws: { kb: 12, zfw: 16600, fuel: 4600, rpg: 'tpod', lpg: 'strs' },
   dmt: { kb: 13, zfw: 18300, fuel: 5200, rpg: 'ehsd', lpg: 'strs' }, sidearm: { kb: 14, zfw: 17400, fuel: 4600, rpg: 'tpod', lpg: 'menu' },
+  irmv: { kb: 15, zfw: 18300, fuel: 5200, rpg: 'ehsd', lpg: 'menu' }, irmvPod: { kb: 15, zfw: 18300, fuel: 5200, rpg: 'tpod', lpg: 'strs' },
+  casF10: { kb: 17, zfw: 15300, fuel: 5200, rpg: 'ew', lpg: 'menu' }, casJtac: { kb: 17, zfw: 17500, fuel: 5200, rpg: 'ew', lpg: 'menu' }, gbu38pp: { kb: 18, zfw: 17500, fuel: 5200, rpg: 'ew', lpg: 'strs' }, gbu38term: { kb: 18, zfw: 17500, fuel: 5200, rpg: 'ew', lpg: 'strs' }, gbu38too: { kb: 19, zfw: 17500, fuel: 5200, rpg: 'menu', lpg: 'strs' }, gbu54: { kb: 19, zfw: 17500, fuel: 5200, rpg: 'tpod', lpg: 'strs' },
+  lmav: { kb: 16, zfw: 18300, fuel: 5200, rpg: 'ehsd', lpg: 'menu' }, lmv2: { kb: 16, zfw: 18300, fuel: 5200, rpg: 'tpod', lpg: 'strs' },
 };
 
 /* ---------------- height, speed, attitude ---------------- */
@@ -175,12 +188,12 @@ export function typeNeeds(S, f) {
 }
 export function ufcPicture(S) {
   if (!crewOn(S)) return { l: '', r: '' };
-  const { page, pad } = S.ufc, f = fieldNow(S), g = figure(S), typed = strike.ground(S) && runs.drill(S).type || {};
+  const own = cas.typing(S); if (own) return own; const { page, pad } = S.ufc, f = fieldNow(S), g = figure(S), typed = strike.ground(S) && runs.drill(S).type || {};
   if (g) return { l: page === 'alt' ? S.ra ? 'ON' : 'OFF' : '', r: String(pad ? typed[g] ?? 0 : S.g[g]) };
   if (page === 'alt' && pad && typed.puc) return { l: S.ra ? 'ON' : 'OFF', r: String(typed.puc) };
   if (page === 'alt') return { l: S.ra ? 'ON' : 'OFF', r: pad || S.entry.law ? TYPED.law[1] : '500' };
   if (f) { const [l, r] = pad || S.entry[f] ? TYPED[f] : EMPTY[f]; return { l, r }; }
-  return { l: '', r: S.sw.comm1Vol === 'up' ? FREQ[S.sw.comm1Ch] : '' };
+  return { l: '', r: S.sw.comm1Vol === 'up' ? S.sw.comm1Ch === 'm' && S.jtac?.freq || FREQ[S.sw.comm1Ch] : '' };
 }
 const FREQ = { m: '127.500', 1: '257.800', 2: '264.000', 3: '265.000' };
 export const ufcSays = S => { const { l, r } = ufcPicture(S); return !crewOn(S) ? 'dark' : (l + ' ' + r).trim() || 'blank'; };
@@ -197,7 +210,8 @@ export function oduPicture(S) {
     case 'fdat': return [c('rdis') + 'RDIS', c('rhdg') + 'RHDG', c('gwnd') + 'GWND', ':FDAT', S.dry ? ':RDRY' : 'RDRY'];
     case 'cmc': return [c('bint') + 'BINT', c('sint') + 'SINT', '', c('bqty') + 'BQTY', c('sqty') + 'SQTY'];      // page 402
     case 'vstol': return [c('nras') + 'NRAS', c('pc') + 'PC', '', '', ''];
-    case 'wpn': return strike.weaponWords(S);
+    case 'wpn': return S.jd && strike.kin(S) === 'jdam' ? jdamWords(S) : strike.weaponWords(S);
+    case 'tgt': return ['', '', '', '', '']; case 'qa': return ['WYPT', 'MKPT', c('tgpt') + 'TGPT', 'NSEQ', 'TOT'];      // page 338
     case 'code': return [c('code') + 'C', '', '', '', ''];                     // page 265
     default: return S.sw.comm1Vol === 'up' ? S.sw.comm1Ch === 'm' ? ['T/R', '', ':SQL', 'PLN', ''] : ['T/R', 'AM', ':SQL', 'PLN', 'CD 0'] : ['', '', '', '', ''];
   }
@@ -240,7 +254,7 @@ export function mpcdPicture(S, side) {
 const mmssz = S => zulu(S).join(':');
 /* the middle of the EW page: who looks at you, and what is in the dispensers. One who flies blinks when he has locked you (396); the SA-8 of page 294 is steady */
 const ewPicture = S => ({ rwr: S.sw.rwrKnob === 'off' ? 0 : 1, exp: { off: 'OFF', aut: 'AUTO', up: 'UP', dwn: 'DOWN', rwr: 'RWR' }[S.sw.expKnob], ecm: S.sw.ecmKnob === 'off' ? 0 : 1, chf: S.cm.chf, flr: S.cm.flr, how: S.cm.how, seen: radars(S).filter(t => !t.lock || beat(S)).map(({ a, code, r, air }) => ({ a, code, r, air })) });
-const PAGE = { menu: 'main menu', eng: 'engine page', ew: 'EW page', prog: 'PROG page', strs: 'stores page', vrest: 'VREST page', vl: 'VREST page, VL', vto: 'VREST page, VTO', sto: 'VREST page, STO', ehsd: 'EHSD', tpod: 'TPOD page', dmt: 'DMT page', data: 'EHSD, DATA', ac: 'EHSD, DATA, A/C' };
+const PAGE = { menu: 'main menu', eng: 'engine page', ew: 'EW page', prog: 'PROG page', strs: 'stores page', vrest: 'VREST page', vl: 'VREST page, VL', vto: 'VREST page, VTO', sto: 'VREST page, STO', ehsd: 'EHSD', tpod: 'TPOD page', dmt: 'DMT page', cas: 'CAS page', rcall: 'RCALL page', irmv: 'IRMV page', lmav: 'LMAV page', data: 'EHSD, DATA', ac: 'EHSD, DATA, A/C' };
 export function mpcdSays(S, side) {
   const d = mpcdPicture(S, side);
   if (!d.p) return 'dark';
@@ -336,7 +350,7 @@ export function hudPicture(S) {
   /* for the picture as it is in flight: both heights, the g, and where the bullseye lies */
   Object.assign(d, { air: fights(S) ? 1 : 0, baro: Math.round(Math.max(0, a.alt) / 10) * 10, low: Math.round(Math.max(0, height(S) - (fights(S) && !S.strike ? HILLS : 0)) / 10) * 10, maxG: Math.max(S.maxG || 1, a.g).toFixed(1), ...far(S) });
   const R = radars(S).filter(t => !t.shot || beat(S)).map(({ a, code, stem }) => ({ a, code, stem })); if (R.length) d.radars = R;
-  if (strike.groundMode(S)) d.ag = runs.hudMarks(S);
+  if (strike.groundMode(S)) d.ag = runs.hudMarks(S); if (S.cas?.msg || told(S)) d.msg = 1;
   if (S.mode === 'aa' && !S.strike) {
     const m = marks(S);
     Object.assign(d, { wpn: S.wpn, left: S.wpn === 'gun' ? roundsLeft(S) : 4 - S.shots, lock: m.locked ? 1 : 0, short: S.pip === 'short' ? 1 : 0, sees: spot(m.sees), pipper: spot(m.pipper), tail: spot(m.tail) });
@@ -352,7 +366,7 @@ export function hudSays(S) {
   if (d.ag) return `A/G: heading ${three(Math.round(d.hdg) % 360)}, ` + runs.hudReads(S, d.ag);
   if (d.mode === 'aa' && !d.wpn) return `A/A: ${all}`;
   if (d.mode === 'aa') return `A/A: ${all}, ` + (d.wpn === 'gun' ? `${d.left} GUN, ${d.short ? 'short' : 'long'} range pipper` : `${d.left} 9M, ` + (!d.sees ? 'the seeker wakes' : d.lock ? 'solid circle, it sees him' : 'broken circle, looking'));
-  return `${d.mode === 'ag' ? 'A/G' : 'NAV'}: ${all}` + (d.radars ? ', ' + threatSays(S) : '');
+  return `${d.mode === 'ag' ? 'A/G' : 'NAV'}: ${all}` + (d.msg ? ', MSG' : '') + (d.radars ? ', ' + threatSays(S) : '');
 }
 
 /* ---------------- the lights ---------------- words and order as they are in the cockpit */
@@ -418,9 +432,9 @@ export const sys = makeSystems({
   },
   align: 'align',
   hyd: { a: ['E', 3000], b: ['E', 3000] },
-  springs: { engStart: { to: 'off', after: .1, when: S => E(S).lit && fan(S) >= 13.5 }, aaSel: { to: 'rest', after: 1.2 }, ecmDisp: { to: 'rest', after: 1 }, ...Object.fromEntries(strike.ACP.map(id => [id, { to: 'rest', after: .2 }])) },
+  springs: { engStart: { to: 'off', after: .1, when: S => E(S).lit && fan(S) >= 13.5 }, aaSel: { to: 'rest', after: 1.2 }, ecmDisp: { to: 'rest', after: 1 }, commSw: { to: 'rest', after: 1 }, ...Object.fromEntries(strike.ACP.map(id => [id, { to: 'rest', after: .2 }])) },
   stays: { pickle: S => S.g.hold },                                           // the computer lets the bomb go, and until then the thumb stays on it
-  quick: (S, id) => strike.ground(S) && /^(g|f)[lr][TLRB]\d|^odu|^ufc/.test(id),      // the buttons round the displays and the keys: twice, quickly, is two
+  quick: (S, id) => strike.ground(S) && (/^(g|f)[lr][TLRB]\d|^odu|^ufc/.test(id) || id === 'sssAft' && !!S.jd),      // the buttons round the displays and the keys: twice, quickly, is two
   gear: S => S.sw.gear === 'down', gearTime: 6,
   flaps: S => S.power && on(S, 'flapPwr') && S.hyd.a > 1400 ? flapWant(S) / 62 : S.flaps,
   lamps: {
@@ -446,7 +460,7 @@ export const sys = makeSystems({
   state: () => ({
     noz: 0, water: TANK, acc: 2860, stab: 0, volts: 0, gts: 0, slow: false, hot: false, cut: false, gpu: false, canopy: 1, zfw: 20543, exceeded: false, sortie: 20,
     ra: false, gpws: true, dry: false, abort: false, mode: 'nav', wpn: 'seam', lpg: 'menu', rpg: 'menu', ufc: { page: 'comm', field: '', pad: false }, entry: {}, seen: {}, spray: 0, knob: 0,
-    flaps: 5 / 62, thr: 'off', high: false, nose: 0, sit: 1, lift: 0, sag: null, heavy: false, shots: 0, pip: 'long', maxG: 1, burst: 0, roll: 0, cm: { chf: 60, flr: 120, how: 'S', run: [] }, def: { ph: '', t: 0, ch: 0, fired: 0 }, from: null, fight: { ...fightState(), bore: BORE }, ...strike.groundState(), tac: runs.tactics(),
+    flaps: 5 / 62, thr: 'off', high: false, nose: 0, sit: 1, lift: 0, sag: null, heavy: false, shots: 0, pip: 'long', maxG: 1, burst: 0, roll: 0, cm: { chf: 60, flr: 120, how: 'S', run: [] }, def: { ph: '', t: 0, ch: 0, fired: 0 }, from: null, fight: { ...fightState(), bore: BORE }, ...strike.groundState(), tac: runs.tactics(), comm: 0, menuUp: 0,      // comm: the radio whose menu is up, see radio.js
   }),
 
   on: {
@@ -569,7 +583,7 @@ export const sys = makeSystems({
     }),
     ufcEnt: pressed((sim, S) => {
       const f = fieldNow(S);
-      if (!crewOn(S) || !f) return;
+      if (!crewOn(S) || !f || cas.enters(sim)) return;
       const g = figure(S); if (g) { if (!S.ufc.pad) return sim.emit('Nothing typed yet, so there is nothing to enter.', 'warn'); S.g[g] = runs.drill(S).type?.[g] ?? S.g[g]; S.ufc.pad = false; return; }
       if (strike.ground(S) && S.ufc.page === 'alt') { S.ufc.pad = false; return sim.emit('Not taken: PUC has no colon before it, so this would go to the low altitude warning. PUC on the ODU first, then type it again.', 'warn'); }
       if (!S.ufc.pad && !S.entry[f] && f !== 'pc') return sim.emit('Nothing typed yet, so there is nothing to enter.', 'warn');
@@ -577,7 +591,7 @@ export const sys = makeSystems({
       S.ufc.pad = false;
     }),
     ufcAlt: pressed((sim, S) => { if (crewOn(S)) pick(S, 'alt'); }),
-    ufcWpn: pressed((sim, S) => { if (crewOn(S)) pick(S, 'wpn'); }),
+    ufcWpn: pressed((sim, S) => { if (crewOn(S)) { pick(S, 'wpn'); if (S.jd) S.jd.sub = ''; } }),
     ufcOnOff: pressed((sim, S) => { if (!crewOn(S)) return; if (S.ufc.page !== 'alt') return sim.emit('ON/OFF works on what the UFC shows. ALT first, for the radar altimeter.', 'warn'); S.ra = !S.ra; }),
     insKnob(sim) { sim.S.knob = 1.5; },                                       // you pass SEA on the way to GND: it only speaks where the knob stays
 
@@ -585,7 +599,9 @@ export const sys = makeSystems({
     ...Object.fromEntries(strike.ACP.map(id => [id, (sim, to) => strike.flick(sim, id, to)])),
     ...Object.fromEntries([1, 2, 3, 5, 6, 7].map(n => ['sel' + n, pressed(sim => strike.selButton(sim, n))])),
     pickle(sim, to) { if (to === 'in') strike.thumb(sim, 'pickle'); else auto.letGo(sim); },
-    ...Object.fromEntries(['undes', 'wpInc', 'tdc', 'tdcSlew', 'sssAft', 'sssLeft', 'sssRightL', 'sssDown2'].map(id => [id, pressed(sim => strike.thumb(sim, id))])),
+    ...Object.fromEntries(['undes', 'wpInc', 'tdc', 'tdcSlew', 'sssAft', 'sssFwd', 'sssFwdL', 'sssLeft', 'sssRightL', 'sssDown2', 'sendRec'].map(id => [id, pressed(sim => strike.thumb(sim, id))])),
+
+    commSw(sim, to) { if (to !== 'rest') radio.comms(sim, to === 'fwd' ? 1 : 2); },
 
     /* ---------- the gun, and the Sidewinder ---------- */
     trigger: pressed((sim, S) => {
@@ -670,6 +686,7 @@ export const sys = makeSystems({
   },
 
   radio: {
+    ...radio.CALLS,
     chocksOut: crew((S, sim) => { S.chocks = false; sim.emit('Ground: chocks are out.', 'good'); }),
     chocksIn: crew((S, sim) => { S.chocks = true; sim.emit('Ground: chocks are in.', 'good'); }),
     gpuOn: crew((S, sim) => { S.gpu = true; sim.emit('Ground: power is on the jet.', 'good'); }),
@@ -772,7 +789,8 @@ function button(side, f) { return pressed((sim, S) => mpcdOn(S, side) ? f(S, sim
 function vrest(page) { return (S, sim) => { if (['vrest', 'vl', 'vto', 'sto'].includes(S.rpg)) { S.rpg = page; if (['sto', 'fdat'].includes(S.ufc.page)) pick(S, S.mode === 'vstol' ? 'vstol' : 'comm'); } else sim.emit('That is on the VREST page: MENU, then VREST.', 'warn'); }; }
 function option(sim, S, n) {
   if (!crewOn(S)) return sim.emit('The option display is dark: the BRT knob of the UFC first.', 'warn');
-  const { page, field } = S.ufc;
+  const { page, field } = S.ufc; if (page === 'wpn' && S.jd && strike.kin(S) === 'jdam') return jdamOption(sim, n);
+  if (page === 'qa') return n === 3 ? pick(S, 'qa', 'tgpt') : sim.emit('This takes you elsewhere. For a target point: TGPT.', 'warn');
   if (page === 'sto' && n === 4) return pick(S, 'fdat');
   if (page === 'fdat' && n === 4) return pick(S, 'sto');
   if (page === 'fdat' && n === 5) { S.dry = !S.dry; return; }

@@ -149,6 +149,7 @@ export function clear(S, a, b) {
    how      stone: falls as in no air at all, which is what the bomb sights of the guides agree with. drag: the same with `k` per foot of air once `late` seconds are over.
             rocket: `push` ft/s out of the tube, `a` ft/s² for `burn` seconds, then drag. round: `vm` ft/s from the muzzle, drag. missile: it is there after `sec` seconds a mile. glide: it stretches its fall
    guide    laser, gps, seeker, antiradar, tv (steered by its picture: steer()), beam (goes where a mark on your glass is). `pull`: how hard a bomb can steer, ft/s²
+   lases    of a GPS one: a laser spot with its code goes before the coordinates, for as long as it sees one. into: { way, down } the heading and the angle it is to come down with, degrees; left out, it takes its own
    pow, kill    how much it does, and to how many feet from it; arm: seconds of fall its fuse needs; open: a cluster opens at this height, ft, and lies `wide` ft to each side */
 const bomb = (pow, kill, o) => ({ how: 'stone', pow, kill, arm: 4, size: pow > 9 ? 'big' : 'bomb', ...o }), smart = (guide, o) => ({ guide, ...(guide === 'laser' ? { pull: 14, wild: 170 } : { how: 'glide', glide: 1.1 }), ...o });
 const cluster = o => bomb(5, 200, { open: 1500, wide: 260, k: 2.5e-4, late: 99, arm: 3.5, bits: 14, size: 'bomblet', ...o });
@@ -159,7 +160,7 @@ export const KINDS = {
   mk82air: bomb(6, 150, { how: 'drag', k: 9e-4, late: .8, arm: 2.2 }), snakeye: bomb(6, 150, { how: 'drag', k: 6e-4, late: .5, arm: 2 }), mk84air: bomb(15, 280, { how: 'drag', k: 6e-4, late: .8, arm: 2.2 }),
   durandal: bomb(10, 60, { how: 'drag', k: 9e-4, late: .5, arm: 2 }), bap100: bomb(3, 30, { how: 'drag', k: 9e-4, late: .4, arm: 1.5 }),
   mk20: cluster(), cbu87: cluster({ wide: 320 }), cbu97: cluster({ pow: 7, wide: 320 }), cbu103: cluster({ ...smart('gps'), wide: 320 }), cbu105: cluster({ ...smart('gps'), pow: 7, wide: 320 }), belouga: cluster({ open: 300, wide: 180, arm: 1.5 }), type200: cluster(), rbk250: cluster(),
-  gbu12: bomb(6, 150, smart('laser')), gbu16: bomb(10, 200, smart('laser')), gbu10: bomb(15, 280, smart('laser')), gbu24: bomb(15, 280, smart('laser', { pull: 22 })), gbu54: bomb(6, 150, smart('gps')),
+  gbu12: bomb(6, 150, smart('laser')), gbu16: bomb(10, 200, smart('laser')), gbu10: bomb(15, 280, smart('laser')), gbu24: bomb(15, 280, smart('laser', { pull: 22 })), gbu54: bomb(6, 150, smart('gps', { lases: true })),
   gbu38: bomb(6, 150, smart('gps')), gbu32: bomb(10, 200, smart('gps')), gbu31: bomb(15, 280, smart('gps')), ls6: bomb(10, 200, smart('gps', { glide: 6 })), agm154: cluster({ ...smart('gps', { glide: 7 }), pow: 7, bits: 24 }), gb6: cluster({ ...smart('gps', { glide: 7 }), wide: 320 }),
   hydra: rocket(), zuni: rocket({ pow: 3, kill: 45, a: 1700, burn: 1.4 }), s5: rocket({ pow: 1 }), s24: rocket({ pow: 7, kill: 110, a: 1100, burn: 1.1, size: 'bomb' }), sneb: rocket(), type90: rocket({ pow: 1.6 }), brm1: rocket({ guide: 'laser', pull: 90, wild: 0 }), apkws: rocket({ guide: 'laser', pull: 90, wild: 0 }),
   gau8: round_(3324, 6.2e-5, .05, 1.6), gau12: round_(3400, 9e-5, .035, 1.4), m61: round_(3380, 1.2e-4, .02, 1.3), gsh23: round_(2350, 1.3e-4, .025, 1), defa: round_(2660, 9e-5, .035, 1.2),
@@ -349,14 +350,16 @@ export function steer(S, x, y, dt, id) {
 /* ---------------- on its way ---------------- */
 export function laserSpot(S) { const L = S.strike.laser; return L.on ? placeOf(S, L.at || S.strike.mark) : null; }
 /* `lack`: why a laser weapon sees no spot. off: the laser is; code: it is another one; hid: a hill; past: the spot is beside or behind it, it cannot see round */
+function spotFor(S, s) {
+  const L = S.strike.laser, q = laserSpot(S), no = why => { s.lack = why; return null; }; if (!q) return no('off'); if (L.code !== s.code) return no('code');
+  const to = [q.n, q.e, q.u + 5]; if (dot(unit([q.n - s.p[0], q.e - s.p[1], q.u - s.p[2]]), unit(s.v)) <= .35) return no('past');
+  return clear(S, s.p, to) && (L.by === 'man' || clear(S, eye(S), to)) ? q : no('hid');
+}
 function goalOf(S, s) {
-  if (s.guide === 'laser') {
-    const L = S.strike.laser, q = laserSpot(S), no = why => { s.lack = why; return null; }; if (!q) return no('off'); if (L.code !== s.code) return no('code');
-    const to = [q.n, q.e, q.u + 5]; if (dot(unit([q.n - s.p[0], q.e - s.p[1], q.u - s.p[2]]), unit(s.v)) <= .35) return no('past');
-    return clear(S, s.p, to) && (L.by === 'man' || clear(S, eye(S), to)) ? q : no('hid');
-  }
+  if (s.guide === 'laser') return spotFor(S, s);
   if (s.guide === 'beam') return under(S, s.at ? s.at.x : 0, s.at ? s.at.y : 0);
   if (!s.aim) return null;
+  if (s.guide === 'gps' && KINDS[s.kind].lases) { const q = spotFor(S, s); if (q) { s.spot = (s.spot || 0) + H; return q; } }
   if (s.guide === 'antiradar') { const o = find(S, s.aim); if (o && !o.radiates && !s.memory && o.gone === null) { s.lack = 'quiet'; return null; } }
   return placeOf(S, s.aim);
 }
@@ -389,7 +392,7 @@ function guided(S, s, K, h) {
     const T = s.T - s.t;
     if (g && T > h * 1.5) {
       const d = [g.n - s.p[0], g.e - s.p[1], g.u - s.p[2]]; let a;
-      if (K.how === 'glide') { const l = hypot(d[0], d[1]) || 1, V = 640, e = [d[0] / l * V * .55, d[1] / l * V * .55, -V * .83]; a = d.map((x, i) => 6 * (x - s.v[i] * T) / T / T - 2 * (e[i] - s.v[i]) / T); }
+      if (K.how === 'glide') { const l = hypot(d[0], d[1]) || 1, V = 640, I = K.into, e = I ? polar(V, I.way, -I.down) : [d[0] / l * V * .55, d[1] / l * V * .55, -V * .83]; a = d.map((x, i) => 6 * (x - s.v[i] * T) / T / T - 2 * (e[i] - s.v[i]) / T); }
       else if (s.t < .45 && !K.tube) a = [0, 0, -G];                                      // off the rail or the rack, and then the motor: soon it is as fast as it has to be, and straight at him, so that it is seen over the nose
       else if (s.t < (K.straight || 0)) { const l = hypot(...s.v); a = s.v.map(x => x / l * 300); }      // on ahead of you with the motor burning, and only then round to him
       else { const c = clamp((T / s.T - .35) / .4, 0, 1), up = max(0, s.flat * hypot(d[0], d[1]) - d[2]) * .8 * c * c * (3 - 2 * c); a = [d[0], d[1], d[2] + up].map((x, i) => (x / T - s.v[i]) * max(1.8, 2.5 / T)); }      // first the way you went when it left, and only half way down on to him: straight at him it would be under the nose all the time
@@ -477,7 +480,9 @@ function blame(S, s, K, o, m, was) {
   if (s.guide === 'antiradar') return s.mute ? 'It heard nothing: that radar was not on the air when you let go.' : s.blind > .5 ? 'It lost him: the radar went off the air.' : 'It could not turn on to him any more: your nose was too far off him when you let go.';
   if (!s.aim && s.guide !== 'beam') return s.guide === 'gps' ? 'It had no place to go to: nothing was designated.' : 'It had no lock when it left.';
   const q = s.last, d = q && o ? offFrom(o, q.n, q.e) : 0;
-  if (d > 25) return s.guide === 'gps' ? movedOn(S, o, m, was) || `It went where it was sent, but that was ${far(S, d)} from the ${him}.` : s.guide === 'beam' || s.guide === 'tv' ? `It went where you pointed it: ${far(S, d)} from the ${him}.` : 'It went for something else.';
+  /* one that would have followed the laser: how that was */
+  const dark = !KINDS[s.kind]?.lases ? '' : s.lack === 'code' && !s.spot ? ` It looks for code ${s.code}, and the laser was on ${L.code}.` : s.lack === 'off' ? s.spot ? ' The laser went off too early.' : ' There was no laser on him.' : '', on = s.guide === 'gps' && movedOn(S, o, m, was);
+  if (d > 25) return s.guide === 'gps' ? on && on + dark || `It went where it was sent, but that was ${far(S, d)} from the ${him}.` : s.guide === 'beam' || s.guide === 'tv' ? `It went where you pointed it: ${far(S, d)} from the ${him}.` : 'It went for something else.';
   return `It hit, but that was not enough for the ${him}.`;
 }
 function done(S, id) { const T = S.strike, g = T.sticks[id]; if (--g.left > 0) return; delete T.sticks[id]; result(S, g, id); }

@@ -2470,6 +2470,7 @@
 "grL5": {"home": "out", "push": {"rect": [832, 859, 27, 28, 3]}},
 "grR1": {"home": "out", "push": {"rect": [1315, 603, 27, 27, 3]}},
 "grR2": {"home": "out", "push": {"rect": [1314, 663, 27, 27, 3]}},
+"grR2L": {"home": "out", "push": {"rect": [1314, 663, 27, 27, 3]}},
 "grR3": {"home": "out", "push": {"rect": [1314, 725, 26, 27, 3]}},
 "grR4": {"home": "out", "push": {"rect": [1313, 784, 26, 26, 3]}},
 "grR5": {"home": "out", "push": {"rect": [1312, 842, 27, 26, 3]}},
