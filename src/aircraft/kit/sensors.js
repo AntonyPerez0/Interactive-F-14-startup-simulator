@@ -19,16 +19,18 @@
      limit, shade   how far its head turns: { off, up, down } degrees; and where a wing or the belly is in the way: [[az from, to, el from, to], …]
      podLook(S, P)  { hdg, pitch, az, el, off, to:{ n, e, u } or null, slant ft, nm, hidden:'' | 'turn' | 'wing' | 'hill' }. A HUD puts its diamond on `to` with onGlass()
      slave(S, P, w) looks at a place or an id now. The seeker has the same
+     slewTo(S, P, w)  the hand that brings the cross on to w: { x, y } for the tick, null when it is there. For a page where SLEW is one press. The seeker and the map have it too
    THE SEEKER       S.mav = seekerState({ mode:'ir' | 'irbhot' | 'ccd', fov, reach nm, limit:{ off, up, down }, hole:{ az, el } })
      seekerLock(S, Q)        locks on to what is under its cross; `gate` runs from 1 to 0 while it closes. unlock(Q)
      seekerZone(S, Q, kind)  { min, max, best, nm, az, el, hole, inRange, ok }: hole is whether it looks near enough straight ahead
      drop(S, { kind, aim:Q.id, locked:Q.lock, … })
    THE GROUND MAP   S.map = mapState({ shape:'ppi' | 'b', range nm, side deg, sweep s, tall })
+     grain: how much of it is the snow of the receiver, 1 as an old one has it
      tall: how much of the height the full range takes, 1 for all of it; left out, as much as lets both sides in
      the antenna goes from one side to the other in `sweep` seconds, and the picture is what it met on its way: `is` where it has been, `was` before that
-     cur, patch     the cursor, 0 to 1 from the left and from the top. patch: { n, e, wide ft }: only that much of the country, sharper. gmt: only what moves, as blocks
+     cur, patch     the cursor, 0 to 1 from the left and from the top. patch: { n, e, wide ft }: only that much of the country, sharper. gmt: only what moves, as blocks; `under` as well: with the ground map under them
      mapPlace(M, x, y) → { n, e }, mapSpot(M, w) → { x, y, in }: from the picture to the ground and back. mapMark(S, M) designates what the cursor is on
-   THE HUD          bombMarks(S, kind, mark, { floor, from, high, n, gap, zone }): numbers in degrees of the gun cross, as onGlass() has them; the drawing is the jet's. See there
+   THE HUD          bombMarks(S, kind, mark, { floor, from, high, n, gap, pair, zone }): numbers in degrees of the gun cross, as onGlass() has them; the drawing is the jet's. See there
    THE LOAD         S.stores = storesState([{ no, kind, left }, …], { mode, qty, gap, fuze }), nextStore, take, refill, leftOf; storesPage() and pageWords() draw on a page of 480 x 480
    ============================================================ */
 import { axes, clear, eye, find, FT, glassOf, groundAt, impact, KINDS, KT, nameOf, noise, onGlass, placeOf, RAD, ray, seen, sizeOf, solve, velocity, whole, zone as reachOf } from './ground.js';
@@ -71,6 +73,17 @@ function underCross(S, H, fov, { least = .01, reach = 99, near = .05 } = {}) {
   if (best.r > reach * FT) return { why: 'Too far away to lock on yet: get closer.', o: best.o };
   if (best.big < fov * least) return { why: 'He is too small in the picture to lock on: zoom in, or get closer.', o: best.o };
   return { why: '', o: best.o };
+}
+/* The hand of somebody who has only one press for the cursor: { x, y } for podTick, seekerTick or mapTick that brings the cross to `w`, an id or a place, as fast as that display is slewed by hand and slower at
+   the end, or null once it is there. null as well for what the map does not show: ask mapSpot first. { x:0, y:0 } if it is as far round as it goes */
+export function slewTo(S, H, w, { near = .012 } = {}) {
+  const go = v => clamp(v / .3, -1, 1);
+  if (H.cur) { const p = mapSpot(H, (typeof w === 'string' && H.is && H.is.things.find(t => t.id === w)) || placeOf(S, w)); if (!p || !p.in) return null; const x = p.x - H.cur.x, y = H.cur.y - p.y; return hypot(x, y) < near ? null : { x: go(x / H.rate), y: go(y / H.rate) }; }
+  const g = placeOf(S, w); if (!g) return null;
+  const L = lookOf(S, H), A = axes(L.hdg, L.pitch, 0), m = eye(S), v = unit([g.n - m[0], g.e - m[1], g.u - m[2]]), f = dot(v, A.f), a = dot(v, A.r), b = dot(v, A.u), off = atan2(hypot(a, b), f) / RAD, l = hypot(a, b) || 1, fov = H.fovs ? podFov(H) : H.fov, q = off / (H.rate * fov);
+  if (off < fov * near) return null;
+  const at = fromNose(S, v); if (at.off > H.limit.off || at.el > H.limit.up || at.el < -H.limit.down) return { x: 0, y: 0 };
+  const k = min(1, q / .3); return { x: a / l * k, y: b / l * k };
 }
 const headTick = (S, H, dt) => {
   const o = H.id && find(S, H.id), L = lookOf(S, H); if (o) H.at = placeOf(S, o); else if (H.id) H.id = null;
@@ -193,8 +206,8 @@ export function seekerPicture(k, box, d, { ink = '#e6e8ea', line = box[2] / 210,
 }
 
 /* ---------------- the ground map ---------------- */
-export const mapState = (o = {}) => ({ on: true, shape: 'ppi', range: 20, side: 60, sweep: 2.4, gain: .5, patch: null, gmt: false, cur: { x: .5, y: .5 }, rate: .35, beam: -1, dir: 1, is: null, was: null, ...o });
-const frameOf = S => ({ n: round(S.strike.me.n), e: round(S.strike.me.e), u: round(S.air.alt), hdg: r2(S.air.hdg), no: round(S.strike.now * 10), things: S.strike.things.map(t => ({ id: t.id, type: t.type, n: whole(t.n), e: whole(t.e), ...(t.home && { home: t.home }), hdg: round(t.hdg), v: round(t.v), size: t.size, gone: t.gone === null ? null : 1 })) });
+export const mapState = (o = {}) => ({ on: true, shape: 'ppi', range: 20, side: 60, sweep: 2.4, gain: .5, grain: 1, patch: null, gmt: false, under: false, cur: { x: .5, y: .5 }, rate: .35, beam: -1, dir: 1, is: null, was: null, ...o });
+const frameOf = S => ({ n: round(S.strike.me.n), e: round(S.strike.me.e), u: round(S.air.alt), hdg: r2(S.air.hdg), no: round(S.strike.now * 10), things: S.strike.things.map(t => ({ id: t.id, type: t.type, n: whole(t.n), e: whole(t.e), ...(t.home && { home: t.home }), hdg: round(t.hdg), v: round(t.v), ...(t.size && { size: t.size }), gone: t.gone === null ? null : 1 })) });
 export function mapTick(S, M, dt, { x = 0, y = 0, real = dt } = {}) {
   if (!M.on) { M.is = M.was = null; M.beam = -1; M.dir = 1; return; }
   if (!M.is) M.is = frameOf(S);
@@ -228,7 +241,7 @@ function painted(S, M, list, high = 25) {
 export function mapPatch(S, M, wide, w = mapPlace(M)) { const p = M.patch; M.patch = wide && w ? { n: w.n, e: w.e, wide } : null; M.was = null; M.is = null; M.beam = -1; M.dir = 1; mapTick(S, M, 0); if (M.patch) M.cur = { x: .5, y: .5 }; else if (p) { const q = mapSpot(M, p); if (q && q.in) M.cur = { x: q.x, y: q.y }; } }
 /* how much of it comes back: a thing of the ground map; a small one is there only in a patch */
 const ECHO = { warship: 4, tanker: 5, boat: 1.2, building: 2, hangar: 2.6, bunker: 1.6, tower: 1.8, tanks: 2.6, bridge: 2, parked: 1.3, radar: 1.2, sam: 1.1, group: 1.3, tank: 1.1, apc: 1, truck: 1, gun: .8, car: .6 };
-const shows = (M, t) => M.gmt ? t.v > 4 : (ECHO[t.type] || 0) > (M.patch ? .4 : 1.5);
+const moves = t => t.v > 4, echoes = (M, t) => (ECHO[t.type] || 0) > (M.patch ? .4 : 1.5), shows = (M, t) => M.gmt ? moves(t) : echoes(M, t);
 /* designates what the cursor is on: a thing if there is an echo of one close by, else the ground there. S.strike.mark; null if the cursor is outside the picture */
 export function mapMark(S, M, { snap = .035 } = {}) {
   const g = mapPlace(M); if (!g) return null; let best = null, d = snap;
@@ -247,7 +260,7 @@ export function mapCells(d, M, F, N = 200) {
   const field = C.L.parcels ? C.turn : null, big = M.patch ? 1 : 0;
   for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
     const g = toGround(M, F, (x + .5) / N, (y + .5) / N); if (!scans(M, g)) { Z[i] = -1; continue; }
-    if (M.gmt) continue;
+    if (M.gmt && !M.under) continue;
     const { n, e, r } = g, sea = wet === 1 ? 1e6 : wet === 2 ? seaAt(C, n, e) : -1e6;
     if (sea > 0) { Z[i] = .035 + .3 * exp(-r / 9000) + (sea < cell * 1.5 ? .25 : 0); continue; }
     const u = hills.length ? groundAt(s, n, e) : 0; if (dark(g.az, r, u)) { Z[i] = .02; continue; }
@@ -256,7 +269,7 @@ export function mapCells(d, M, F, N = 200) {
     if (hills.length) { const h = 120, k = 1 / max(1, r), f = (groundAt(s, n + (n - F.n) * k * h, e + (e - F.e) * k * h) - u) / h; v *= clamp(1 + 3.2 * f, .25, 2.6); }
     Z[i] = v + (wet === 2 && -sea < cell * 2 ? .22 : 0);
   }
-  if (M.gmt) return Z;
+  if (M.gmt && !M.under) return Z;
   /* one echo: as wide as the beam is there, and as deep as a pulse; `to`: instead of adding, everything there becomes this */
   const spot = (n, e, much, l, w, hdg, to) => {
     const r = hypot(n - F.n, e - F.e), c = toPicture(M, F, n, e), az = atan2(e - F.e, n - F.n), a = hdg === null ? az : hdg * RAD, beam = r * (M.patch ? .0014 : .007), sa = max(l / 2, hdg === null ? cell * .85 : cell * .5), sb = max(w / 2, hdg === null ? beam : 0, cell * (hdg === null ? .85 : .5)), k = M.shape === 'b' && !M.patch ? max(1, R / max(r, R * .05) / (M.side * RAD) / 2) : 1, m = ceil(max(sa, sb) * 2.2 / cell * k) + 1;
@@ -271,13 +284,13 @@ export function mapCells(d, M, F, N = 200) {
   for (const h of C.houses) { const p = toPicture(M, F, h.n, h.e); if (p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1) spot(h.n, h.e, M.patch ? .1 + h.h * .008 + .35 * noise(h.n) ** 4 : .07, h.l, h.w, null); }
   for (const t of F.things) {
     const [l, w] = sizeOf(t), h = t.hdg * RAD, e = ECHO[t.type]; if (t.type === 'runway') { const st = max(200, cell); for (let q = -l / 2; q <= l / 2; q += st) spot(t.n + q * cos(h), t.e + q * sin(h), 0, st * 1.2, max(w, cell * 1.6), t.hdg, .03); continue; }
-    if (!e || !(shows(M, t))) continue; const m = l > cell * 2 ? min(7, ceil(l / cell / 1.5)) : 1; for (let i = 0; i < m; i++) { const q = m > 1 ? (i / (m - 1) - .5) * l * .85 : 0; spot(t.n + q * cos(h), t.e + q * sin(h), e * (m > 1 ? .75 : 1), min(l / m, 90), min(w, 60), null); }
+    if (!e || !echoes(M, t) || M.gmt && moves(t)) continue; const m = l > cell * 2 ? min(7, ceil(l / cell / 1.5)) : 1; for (let i = 0; i < m; i++) { const q = m > 1 ? (i / (m - 1) - .5) * l * .85 : 0; spot(t.n + q * cos(h), t.e + q * sin(h), e * (m > 1 ? .75 : 1), min(l / m, 90), min(w, 60), null); }
   }
   return Z;
 }
 export function mapData(S, M) {
   if (!M.on || !M.is) return { on: 0, words: 'The ground map is off' }; const s = S.strike;
-  return { on: 1, strike: { land: s.land, seed: s.seed, floor: s.floor, hills: s.hills, scene: s.scene || null }, M: { shape: M.shape, range: M.range, side: M.side, patch: M.patch, gmt: M.gmt ? 1 : 0 }, gain: r2(M.gain), beam: r2(M.beam), dir: M.dir, is: M.is, was: M.was, cur: { x: r4(M.cur.x), y: r4(M.cur.y) }, words: mapWords(S, M) };
+  return { on: 1, strike: { land: s.land, seed: s.seed, floor: s.floor, hills: s.hills, scene: s.scene || null }, M: { shape: M.shape, range: M.range, side: M.side, patch: M.patch, gmt: M.gmt ? 1 : 0, ...(M.gmt && M.under && { under: 1 }), ...(M.tall && { tall: M.tall }), ...(M.grain !== 1 && { grain: M.grain }) }, gain: r2(M.gain), beam: r2(M.beam), dir: M.dir, is: M.is, was: M.was, cur: { x: r4(M.cur.x), y: r4(M.cur.y) }, words: mapWords(S, M) };
 }
 export function mapWords(S, M) {
   if (!M.on || !M.is) return 'The ground map is off';
@@ -289,16 +302,17 @@ const sheets = new Map();
 function sheetOf(d, F, tint) {
   const key = JSON.stringify([d.strike, d.M, d.gain, F, tint]); if (sheets.has(key)) return sheets.get(key);
   const N = 200, o = typeof document !== 'undefined' && document.createElement('canvas'), k = o && o.getContext && o.getContext('2d'); if (!k || typeof ImageData === 'undefined') return null;
-  const Z = mapCells(d, d.M, F, N), im = k.createImageData(N, N), D = im.data, g = .5 + d.gain * 1.6; o.width = o.height = N;
-  for (let i = 0, p = 0; i < N * N; i++, p += 4) { const z = Z[i]; if (z < 0) continue; const q = noise(i * .917 + F.no * 7.3), v = 1 - exp(-z * g * (.55 + .9 * q) * 1.35), w = max(0, v - .72) * 1.6; for (let c = 0; c < 3; c++) D[p + c] = tint[c] * v + (255 - tint[c]) * w; D[p + 3] = 255; }
+  const Z = mapCells(d, d.M, F, N), im = k.createImageData(N, N), D = im.data, g = .5 + d.gain * 1.6, snow = d.M.grain ?? 1; o.width = o.height = N;
+  for (let i = 0, p = 0; i < N * N; i++, p += 4) { const z = Z[i]; if (z < 0) continue; const q = noise(i * .917 + F.no * 7.3), v = 1 - exp(-z * g * (1 + .9 * snow * (q - .5)) * 1.35), w = max(0, v - .72) * 1.6; for (let c = 0; c < 3; c++) D[p + c] = tint[c] * v + (255 - tint[c]) * w; D[p + 3] = 255; }
   k.putImageData(im, 0, 0); if (sheets.size > 7) sheets.delete(sheets.keys().next().value); sheets.set(key, o); return o;
 }
-/* look: tint: the colour of the echoes; ink: of the marks; cursor: 'cross' or 'bars' (two short lines either side); rings: how many range arcs; beam: the bright line where the antenna is */
-export function mapPicture(k, box, d, { tint = [86, 226, 120], ink = '#d8f5dc', line = box[2] / 260, cursor = 'cross', rings = 0, beam = true } = {}) {
+/* look: tint: the colour of the echoes; ink: of the marks; cursor: 'cross' or 'bars' (two short lines either side); rings: how many range arcs; beam: the bright line where the antenna is;
+   blocks: half the side of what moves, in parts of the picture; 0 for a jet that draws them itself */
+export function mapPicture(k, box, d, { tint = [86, 226, 120], ink = '#d8f5dc', line = box[2] / 260, cursor = 'cross', rings = 0, beam = true, blocks = .013 } = {}) {
   const [x, y, w, h] = box; k.save(); k.beginPath(); k.rect(...box); k.clip(); k.fillStyle = '#040605'; k.fillRect(...box); if (!d.on) { k.restore(); return d.words; }
   const { M } = d, fan = M.shape === 'ppi' && !M.patch, cx = x + w / 2, cy = y + h, lay = F => {
     const o = F && sheetOf(d, F, tint); if (o) k.drawImage(o, 0, 0, o.width, o.height, x, y, w, h);
-    if (F && M.gmt) for (const t of F.things) { if (!(t.v > 4)) continue; const p = toPicture(M, F, t.n, t.e); if (!scans(M, toGround(M, F, p.x, p.y))) continue; const s = w * .013; k.fillStyle = ink; k.fillRect(x + p.x * w - s, y + p.y * h - s, 2 * s, 2 * s); }
+    if (F && M.gmt && blocks) for (const t of F.things) { if (!moves(t)) continue; const p = toPicture(M, F, t.n, t.e); if (!scans(M, toGround(M, F, p.x, p.y))) continue; const s = w * blocks; k.fillStyle = ink; k.fillRect(x + p.x * w - s, y + p.y * h - s, 2 * s, 2 * s); }
   };
   lay(d.was);
   const b = d.beam * M.side * RAD, from = -d.dir * M.side * RAD; k.save(); k.beginPath();
@@ -313,7 +327,7 @@ export function mapPicture(k, box, d, { tint = [86, 226, 120], ink = '#d8f5dc', 
 /* ---------------- the bombing marks of the HUD ----------------
    bombMarks(S, kind, mark, o)     mark: an id, a place, or left out: S.strike.mark. All places { x, y } in degrees of the gun cross, x right and y up
      o      floor: so many degrees under the cross the glass ends, or the mark is held; from: the seconds at which the release cue starts to move; high: how many degrees over your path it then stands;
-            n, gap ft: the ripple; zone: { min, max, best } of a jet that knows better
+            n, gap ft, pair: the ripple; zone: { min, max, best } of a jet that knows better
      fpm    where you go: the velocity vector
      point  where a bomb let go now would hit, null if that is behind you. shown: the same, but `held` at the floor, and `under`: how many degrees below it the true one is
      line   [from, to]: the fall line, from the velocity vector down to what is shown
@@ -322,7 +336,7 @@ export function mapPicture(k, box, d, { tint = [86, 226, 120], ink = '#d8f5dc', 
      box    the mark itself on the glass, null if behind you. slant ft, nm, x ft along the ground
      min, max, best nm for what is guided to a place; inZone: let go now it gets there. why: '' or what is wrong, in words */
 const beside = (S, h, el) => { const g = glassOf(S, [cos(el * RAD) * cos(h * RAD), cos(el * RAD) * sin(h * RAD), sin(el * RAD)]); return g.z > .05 ? { x: g.x, y: g.y } : null; };
-export function bombMarks(S, kind, mark = S.strike.mark, { floor: low = 99, from = 10, high = 9, n = 1, gap = 0, zone } = {}) {
+export function bombMarks(S, kind, mark = S.strike.mark, { floor: low = 99, from = 10, high = 9, n = 1, gap = 0, pair, zone } = {}) {
   const v = velocity(S), course = atan2(v[1], v[0]) / RAD, up = atan2(v[2], hypot(v[0], v[1])) / RAD, fpm = beside(S, course, up) || { x: 0, y: 0 }, K = KINDS[kind] || {}, f = K.how === 'missile' ? null : impact(S, kind);
   const o = { fpm, point: null, shown: null, held: false, under: 0, line: null, t: null, cue: 1, bar: null, fall: f ? f.t : 0, steer: null, box: null, slant: f ? f.slant : null, nm: null, x: f ? f.x : null, min: null, max: null, best: null, inZone: false, why: '' };
   if (f) {
@@ -330,7 +344,7 @@ export function bombMarks(S, kind, mark = S.strike.mark, { floor: low = 99, from
     if (p && p.y >= -low) o.shown = { ...o.point }; else if (down && down.y < fpm.y) { const k = (-low - fpm.y) / (down.y - fpm.y); o.shown = { x: fpm.x + (down.x - fpm.x) * k, y: -low }; o.held = true; o.under = p ? -low - p.y : 90; }
     if (o.shown) o.line = [{ ...fpm }, { ...o.shown }];
   }
-  const w = mark && placeOf(S, mark), q = w && solve(S, kind, w, { n, gap, zone }); if (!q) { o.why = 'No target is designated.'; return o; }
+  const w = mark && placeOf(S, mark), q = w && solve(S, kind, w, { n, gap, pair, zone }); if (!q) { o.why = 'No target is designated.'; return o; }
   const b = onGlass(S, w), h = S.air.hdg + q.steer; o.box = b && { x: b.x, y: b.y };
   Object.assign(o, { t: q.t, slant: q.slant, nm: q.nm, x: q.x, min: q.min ?? null, max: q.max ?? null, best: q.best ?? null, inZone: q.inZone, cue: q.t === null ? 1 : clamp(q.t / from, 0, 1), steer: { off: q.steer, top: beside(S, h, up + high), mid: beside(S, h, up), foot: beside(S, h, up - 12) } });
   o.bar = abs(q.steer) < 60 ? beside(S, h, up + high * o.cue) : null;

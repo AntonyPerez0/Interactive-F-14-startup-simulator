@@ -14,8 +14,8 @@
             tone   'ccd' grey, 'whot' hot is white, 'bhot' hot is black; left out: colours
    S.strike.land   'desert' the brown Gulf coast; 'plain' yellow grass with round irrigated fields; 'field' green farmland with woods; 'sea'; 'coast' desert with the sea
                    on one side. Roads, a town, trees and fields are laid from `seed` round `mid`, never on the things. To say where they go:
-     scene  { mid:{ n, e } the middle of it all, else the first of the things as groundTick() first finds it, towns:[{ n, e, r }], coast:{ n, e, hdg } the sea is that way, roads:[{ to:[[n, e], …], w }], bare:true for nothing at all }
-   Things are those of SIZES in ground.js. A group is a column: `of` what (a type, or some in turn, 'truck' if left out) and `count` of them; size: [long, wide, high] makes one larger or smaller.
+     scene  { mid:{ n, e } the middle of it all, else the first of the things as groundTick() first finds it, towns:[{ n, e, r }], coast:{ n, e, hdg } the sea is that way, roads:[{ to:[[n, e], …], w, bed: true for a dry river bed: pale }], bare:true for nothing at all }
+   Things are those of SIZES in ground.js. A `field` is a round one; `cut`: a quarter of it was never sown, from that bearing on round to the right, so that it can be told from the others round it. A group is a column: `of` what (a type, or some in turn, 'truck' if left out) and `count` of them; size: [long, wide, high] makes one larger or smaller.
 
    The land is painted by WebGL on one canvas that all share. Where there is none, only one that a program plays, or it was lost, a coarser one is worked out by hand (slowly()), with everything in
    the same place. Nothing is touched before the first picture is asked for. What it draws depends only on the state.
@@ -50,7 +50,7 @@ export function groundData(S, from) {
     strike: {
       me: at ? { n: r1(at[0]), e: r1(at[1]) } : { n: r1(s.me.n), e: r1(s.me.e) }, floor: s.floor, land: s.land, seed: s.seed, hills: s.hills, scene: s.scene || null,
       now: landOf(s).wet ? r1(s.now) : 0,
-      things: s.things.map(t => ({ id: t.id, type: t.type, n: r1(t.n), e: r1(t.e), hdg: r1(t.hdg || 0), v: Math.round(t.v || 0), ...only(t, 'alt', 'size', 'of', 'count', 'home'), hot: t.hot ? 1 : 0, radiates: t.radiates ? 1 : 0, smoke: t.smoke ? 1 : 0, gone: t.gone === null || t.gone === undefined ? null : r3(t.gone) })),
+      things: s.things.map(t => ({ id: t.id, type: t.type, n: r1(t.n), e: r1(t.e), hdg: r1(t.hdg || 0), v: Math.round(t.v || 0), ...only(t, 'alt', 'size', 'of', 'count', 'home', 'cut'), hot: t.hot ? 1 : 0, radiates: t.radiates ? 1 : 0, smoke: t.smoke ? 1 : 0, gone: t.gone === null || t.gone === undefined ? null : r3(t.gone) })),
       falling: s.falling.map(f => Object.defineProperty({ kind: f.kind, t: r3(f.t), over: f.over === null ? null : r3(f.over), open: f.open === null ? null : r3(f.open), p: f.p.map(r1), v: f.v.map(r1) }, 'trail', { value: f.trail })),      // its trail is long, and changes only with t: nobody has to compare it
       bursts: s.bursts.map(b => ({ n: r1(b.n), e: r1(b.e), u: r1(b.u), t: r3(b.t), size: b.size, hit: b.hit ? 1 : 0, dud: b.dud ? 1 : 0 })),
     },
@@ -68,7 +68,7 @@ export const countryOf = d => country(d), seaAt = (C, n, e) => wetAt(C.coast, n,
 function country(d) {
   const s = d.strike, L = landOf(s), scene = s.scene || {}, at0 = t => t.home || [whole(t.n), whole(t.e)];
   /* nothing is laid anew because somebody drives, or stops when he is hit: he counts where he set off */
-  const all = s.things.map(t => [t.type, ...at0(t)]), [n0, e0] = s.things.length ? at0(s.things[0]) : [0, 0], mid = scene.mid || { n: n0, e: e0 };
+  const all = s.things.map(t => t.cut === undefined ? [t.type, ...at0(t)] : [t.type, ...at0(t), t.cut]), [n0, e0] = s.things.length ? at0(s.things[0]) : [0, 0], mid = scene.mid || { n: n0, e: e0 };
   const key = JSON.stringify([s.land, s.seed, s.floor, s.hills, { ...scene, mid: 0 }, mid, all]);
   if (lands && lands.key === key) return lands;
   let i = s.seed * 977 + 13; const R = () => noise(i++), a0 = R() * Math.PI, C = { key, mid, L, roads: [], houses: [], trees: [], towns: [], rounds: [], parcels: [], woods: [], coast: null };
@@ -109,7 +109,7 @@ function country(d) {
     }
     for (let j = 0; j < (L.trees || 0); j++) { const g = R() * 6.283, q = 500 + R() ** .7 * 15000, m = 1 + Math.floor(R() * 5), c = go(g, q); for (let l = 0; l < m; l++) { const n = c.n + (R() - .5) * 300, e = c.e + (R() - .5) * 300; if (!near(n, e, 140) && dry(n, e)) C.trees.push([n, e, 13 + R() * 17]); } }
   }
-  for (const t of s.things) if (t.type === 'field') C.rounds.push({ n: t.n, e: t.e, r: sizeOf(t)[0] / 2, a: 0, dry: 0 });
+  for (const t of s.things) if (t.type === 'field') C.rounds.push({ n: t.n, e: t.e, r: sizeOf(t)[0] / 2, a: 0, dry: 0, ...only(t, 'cut') });
   if (C.rounds.length) C.trees = C.trees.filter(([n, e]) => !C.rounds.some(q => Math.hypot(q.n - n, q.e - e) < q.r + 30));
   C.maps = null; lands = C; return C;
 }
@@ -128,11 +128,12 @@ function chart(d, C, px, ft) {
   for (const r of C.roads) for (const side of r.twin ? [-46, 46] : [0]) {
     const P = side ? r.to.map(([n, e], i) => { const [a, b] = [r.to[Math.max(0, i - 1)], r.to[Math.min(r.to.length - 1, i + 1)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [n - (b[1] - a[1]) / l * side, e + (b[0] - a[0]) / l * side]; }) : r.to, w = r.w || 26;
     /* where a dot of the chart is wider than the road, it is as much paler */
-    const wide = Math.max(w, one * 1.1); way(P); if (w > one) { k.strokeStyle = rgb([92, 78, 68], .28); k.lineWidth = w * 2; k.stroke(); } k.strokeStyle = rgb([84, 69, 58], .88 * w / wide); k.lineWidth = wide; k.stroke();
+    const wide = Math.max(w, one * 1.1); way(P);
+    if (r.bed) { for (const [a, b, c] of [[1.5, [168, 140, 116], .5], [1, [222, 204, 178], .95], [.35, [238, 224, 202], .8]]) { k.strokeStyle = rgb(b, c * Math.min(1, w * a / one)); k.lineWidth = Math.max(w * a, one * 1.1); k.stroke(); } continue; } if (w > one) { k.strokeStyle = rgb([92, 78, 68], .28); k.lineWidth = w * 2; k.stroke(); } k.strokeStyle = rgb([84, 69, 58], .88 * w / wide); k.lineWidth = wide; k.stroke();
   }
   const crop = tile('crop');
   for (const q of C.rounds) {
-    k.save(); k.translate(q.e, -q.n); k.rotate(q.a * RAD); k.fillStyle = rgb([92, 84, 72], .8); k.beginPath(); k.arc(0, 0, q.r + 26, 0, 7); k.fill(); k.globalAlpha = q.dry > .75 ? .45 : 1;
+    k.save(); k.translate(q.e, -q.n); if (q.cut !== undefined) { k.beginPath(); k.moveTo(0, 0); k.arc(0, 0, q.r + 27, q.cut * RAD, (q.cut + 270) * RAD); k.closePath(); k.clip(); } k.rotate(q.a * RAD); k.fillStyle = rgb([92, 84, 72], .8); k.beginPath(); k.arc(0, 0, q.r + 26, 0, 7); k.fill(); k.globalAlpha = q.dry > .75 ? .45 : 1;
     if (crop.ok) k.drawImage(crop.img, -q.r, -q.r, 2 * q.r, 2 * q.r); else { k.fillStyle = rgb([78, 96, 54]); k.beginPath(); k.arc(0, 0, q.r, 0, 7); k.fill(); }
     k.restore();
   }
@@ -440,6 +441,7 @@ const MODELS = {
   truck(F) { lorry(F); box(F, -13, 4.2, -4, 4, 5, 9.8, [120, 114, 86], [138, 130, 98], .4); return { long: 27, heat: [12, 0, 4.5] }; },
   tank(F) { track(F, 11, 4.9, 3.1); box(F, -10.5, 10, -3.9, 3.9, 1.6, 4.1, OLIVE); quad(F, [[10, -3.9, 4.1], [12, -3.9, 2.6], [12, 3.9, 2.6], [10, 3.9, 4.1]], [112, 112, 84], DARK, 1); body(F, [[5.2, 2.6, .9, 5.2], [3, 4, 1.35, 5.2], [-3, 4.1, 1.35, 5.2], [-5.6, 2.8, 1, 5.2]], [106, 106, 78], OLIVE, 8, .6); tube(F, [4.5, 0, 5.4], [20.5, 0, 6], .3, DARK); box(F, -1.4, .8, 1, 2.8, 6.3, 7.3, DARK); box(F, -10.6, -7, -3.4, 3.4, 4.1, 4.7, [76, 76, 58]); return { long: 23, heat: [-9, 0, 4] }; },
   apc(F) { body(F, [[12.5, 3, .5, 3.6], [8, 4.6, 2, 4.1], [-9, 4.7, 2.2, 4.3], [-12.5, 4, 1.7, 4.1]], [108, 106, 80], OLIVE, 8, .85); for (const x of [8.2, 3.4, -2.6, -7.6]) for (const s of [-1, 1]) wheel(F, x, s * 4.1, 1.95, 1.2); body(F, [[4.6, 1, .5, 7], [2.8, 1.7, .7, 7], [.6, 1.6, .7, 7]], [104, 102, 78], OLIVE, 8); tube(F, [4, 0, 7.1], [9, 0, 7.4], .16, DARK); return { long: 25, heat: [-10, 0, 5] }; },
+  ifv(F) { track(F, 10.4, 4.2, 2.9); body(F, [[11.2, 3.6, .5, 3.3], [6.6, 4.5, 1.5, 3.9], [-9.6, 4.5, 1.6, 4], [-10.6, 4.2, 1.3, 4]], [108, 108, 80], OLIVE, 8, .7); body(F, [[3.4, 1.4, .5, 6.1], [1.8, 2.3, .95, 6.1], [-1.4, 2.4, .95, 6.1], [-2.8, 1.5, .6, 6.1]], [106, 106, 78], OLIVE, 8, .6); tube(F, [3, 0, 6.3], [8.4, 0, 6.6], .24, DARK); return { long: 23, heat: [8, 1, 4.5] }; },
   sam(F) { track(F, 11.5, 4.6, 3.2); box(F, -11, 11, -4.8, 4.8, 3, 6, OLIVE, [112, 110, 82], .5); body(F, [[4, 3.4, 1, 7], [-4, 3.4, 1, 7]], OLIVE, OLIVE, 8, .6); for (const s of [-1, 0, 1]) { tube(F, [-9, s * 2.4, 8.6], [8, s * 2.4, 13], .62, [212, 212, 204]); tube(F, [8, s * 2.4, 13], [11, s * 2.4, 13.8], .3, [196, 92, 60]); } return { long: 24, heat: [-9, 0, 5] }; },
   radar(F) { lorry(F); box(F, -13, 3, -4, 4, 5, 11, OLIVE, [112, 110, 82]); tube(F, [-5, 0, 11], [-5, 0, 15], .6, DARK); for (let i = -3; i < 3; i++) { const g = v => -4 - (v / 9) ** 2 * 3; quad(F, [[g(i * 3), i * 3, 14.2], [g(i * 3 + 3), i * 3 + 3, 14.2], [g(i * 3 + 3) - .8, i * 3 + 3, 20.5], [g(i * 3) - .8, i * 3, 20.5]], [128, 130, 108], [98, 100, 84], 1); } return { long: 27, heat: [-6, 0, 8] }; },
   bunker(F) { box(F, -35, 30, -25, 25, 0, 9, [140, 121, 98], [128, 110, 90], 11); box(F, -24, 19, -14, 14, 9, 13, [140, 121, 98], [126, 108, 88], 8); box(F, 21, 35, -9, 9, 0, 11, [152, 148, 140], [170, 164, 152]); quad(F, [[35.2, -5, 0], [35.2, 5, 0], [35.2, 5, 8], [35.2, -5, 8]], [40, 38, 36], DARK, 1); return { long: 70, heat: [30, 0, 5] }; },
@@ -573,7 +575,7 @@ function thing(k, V, t) {
   /* on a slope it stands as the slope does */
   let pitch = 0, bank = 0; if (d.strike.hills.length && !m.sea && m.long < 130) { const s = 12, up = (a, b) => groundAt(d, t.n + a, t.e + b); pitch = Math.atan2(up(Math.cos(h) * s, Math.sin(h) * s) - up(-Math.cos(h) * s, -Math.sin(h) * s), 2 * s) * DEG; bank = Math.atan2(up(Math.sin(h) * s, -Math.cos(h) * s) - up(-Math.sin(h) * s, Math.cos(h) * s), 2 * s) * DEG; }
   const s = Math.floor(noise(String(t.id).split('').reduce((a, c) => a * 7 + c.charCodeAt(0), 3)) * 700), size = Math.min(m.long, 120), sink = m.sea && g !== null ? clamp(g / 90, 0, 1) : 0;
-  stand(k, V, name, [at[0], at[1], at[2] - sink * 24], axes(t.hdg, pitch + sink * -5, bank + sink * 14), { size: by, hot: g !== null ? .8 : t.v || t.hot ? .75 : .25, burnt: g === null ? 0 : .72 * clamp(g * 2, 0, 1) });
+  stand(k, V, name, [at[0], at[1], at[2] - sink * 24], axes(t.hdg, pitch + sink * -5, bank + sink * 14), { size: by, hot: g !== null ? .8 : t.v || t.hot ? .75 : .25, burnt: g === null ? t.dark || 0 : .72 * clamp(g * 2, 0, 1) });
   const top = [at[0], at[1], at[2] + Math.min(8, size * .2)];
   if (m.sea && g === null && name === 'warship') { const A = axes(t.hdg, 0, 0), f = m.heat, c = [0, 1, 2].map(i => at[i] + A[0][i] * f[0] + A[2][i] * f[2]); plume(k, V, c, 900, { life: 9, gap: .8, r0: 7, grow: 2.2, rise: 12, col: [120, 118, 116], pale: [168, 170, 170], a: .22, s }); }
   if (g === null) { if (t.smoke) plume(k, V, top, 900, { life: 26, gap: .7, r0: 4, grow: 1.1, rise: 15, col: [72, 68, 66], pale: [140, 136, 132], a: .5, s }); return; }

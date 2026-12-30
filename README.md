@@ -79,6 +79,22 @@ add another. Switch positions in a cold jet that the source does not show are a 
 | combat | Pilot | AIM-120C · single target | 22 |
 | combat | Pilot | AIM-120C · two targets | 21 |
 | combat | Pilot | Defend · beat a radar missile | 15 |
+| combat | Pilot | Mk-82 · CCIP in a dive | 16 |
+| combat | Pilot | Mk-82 Snakeye · CCRP | 19 |
+| combat | Pilot | Mk-84 · CCRP with the pod | 25 |
+| combat | Pilot | Mk-82AIR · CCIP, post-designate | 23 |
+| combat | Pilot | Mk-82 · DTOS with the helmet | 21 |
+| combat | Pilot | CBU-87 · CCIP on a column | 22 |
+| combat | Pilot | CBU-105 · VIS on the HUD | 21 |
+| combat | Pilot | CBU-105 · PRE with the pod | 15 |
+| combat | Pilot | GBU-12 · CCRP and the laser | 27 |
+| combat | Pilot | Gun · strafe | 17 |
+| combat | Pilot | Rockets · CCIP | 15 |
+| combat | Pilot | AGM-65 · boresight both stations | 25 |
+| combat | Pilot | AGM-65G · PRE with the pod | 24 |
+| combat | Pilot | AGM-65D · BORE without the pod | 19 |
+| combat | Pilot | AGM-65H · VIS without the pod | 21 |
+| combat | Pilot | AGM-65K · PRE with the radar | 19 |
 | shutdown | Pilot | Shutdown | 22 |
 
 From Chuck's DCS F-16C guide, Parts 4-6 and 9-12.

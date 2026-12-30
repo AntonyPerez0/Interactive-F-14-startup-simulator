@@ -6,7 +6,7 @@
 
    Version is a hash of file contents, so any edit invalidates the old cache.
    Regenerate with: python3 tools/build-sw.py */
-const CACHE = 'dcs-trainer-dc9a8c7f';
+const CACHE = 'dcs-trainer-b0ad382d';
 const SHELL = [
   "./assets/a10c2/cdu-1.jpg",
   "./assets/a10c2/cdu-1.webp",
@@ -314,13 +314,13 @@ const SHELL = [
   "./assets/f16c/inst-start-bddf36e9.webp",
   "./assets/f16c/instr-1.jpg",
   "./assets/f16c/instr-1.webp",
-  "./assets/f16c/parts-arm-1-826a344d.webp",
+  "./assets/f16c/parts-arm-1-86c25845.webp",
   "./assets/f16c/parts-avionics-1-d800adbe.webp",
   "./assets/f16c/parts-elec-1-e67b317c.webp",
   "./assets/f16c/parts-engine-1-823f16ce.webp",
   "./assets/f16c/parts-front-1-89951ee4.webp",
   "./assets/f16c/parts-gear-1-f1ec0793.webp",
-  "./assets/f16c/parts-hud-1-f3b341c3.webp",
+  "./assets/f16c/parts-hud-1-eb26a4ad.webp",
   "./assets/f16c/parts-instr-1-4bc01081.webp",
   "./assets/f16c/parts-ped-1-9e150973.webp",
   "./assets/f16c/parts-sensor-1-ba1967c3.webp",
@@ -820,6 +820,7 @@ const SHELL = [
   "./src/aircraft/f16c/index.js",
   "./src/aircraft/f16c/instruments/arm.art.js",
   "./src/aircraft/f16c/instruments/arm.js",
+  "./src/aircraft/f16c/instruments/bombsight.js",
   "./src/aircraft/f16c/instruments/caution.art.js",
   "./src/aircraft/f16c/instruments/caution.js",
   "./src/aircraft/f16c/instruments/engine.art.js",
@@ -839,7 +840,14 @@ const SHELL = [
   "./src/aircraft/f16c/instruments/sensor.js",
   "./src/aircraft/f16c/instruments/start.art.js",
   "./src/aircraft/f16c/instruments/start.js",
+  "./src/aircraft/f16c/mark.js",
+  "./src/aircraft/f16c/mav.js",
   "./src/aircraft/f16c/parts.js",
+  "./src/aircraft/f16c/plans.js",
+  "./src/aircraft/f16c/pod.js",
+  "./src/aircraft/f16c/radar.js",
+  "./src/aircraft/f16c/runs.js",
+  "./src/aircraft/f16c/strike.js",
   "./src/aircraft/f16c/systems.js",
   "./src/aircraft/f4e/combat.js",
   "./src/aircraft/f4e/grips.js",
@@ -956,6 +964,7 @@ const SHELL = [
   "./src/aircraft/kit/outside.js",
   "./src/aircraft/kit/paint.js",
   "./src/aircraft/kit/sensors.js",
+  "./src/aircraft/kit/spotter.js",
   "./src/aircraft/kit/systems.js",
   "./src/aircraft/kit/terrain.js",
   "./src/aircraft/m2000/combat.js",

@@ -182,6 +182,8 @@ export function student(ac, proc, dt = 1 / 60) {
     const t = target(st, S), all = presses(t);
     if (helps(st, null, 1.5, .05)) return null;
     for (const p of all) if (helps(st, p.do, 1.5, .05)) return p;
+    // the step says that there is nothing to press while it waits, and the page points at nothing
+    if (K.rests(st)) return null;
     const turn = (secs, tick) => { const way = t && towards(st, t, secs, tick); return way && (all.find(p => p.dir === way) || all[0]); };
     let p = turn(1, .05);
     if (p) return p;

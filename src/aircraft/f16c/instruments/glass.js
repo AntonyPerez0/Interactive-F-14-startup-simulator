@@ -6,8 +6,10 @@
    were measured on the pictures of pages 531 to 570 of Chuck's guide. `big` is how much larger the
    letters are where the glass is small.
    ============================================================ */
+import { pageData, pageRead } from '../strike.js';
 import { insStatus, mfd as mfdOn, ded as dedOn, mode, typeOf, left, station, round, armed, radarOn, target, zone, countdowns, steering, inbound, TYPES, GUN, seeker, fromBull } from '../systems.js';
 import { azOf, elOf, aspect, closure } from '../../kit/fight.js';
+import { inPicture, mapPicture, podPicture, seekerPicture } from '../../kit/sensors.js';
 import { text } from '../../../core/glyphs.js';
 
 const RAD = Math.PI / 180, INK = '#e4e6ea', BLUE = '#2d74d6', CYAN = '#37c6dc', GOLD = '#e2cf56', GREEN = '#35b552', PINK = '#a02cb0';
@@ -143,6 +145,113 @@ const PAGES = {
     word(c, 'FR', 454, 312, { align: 'right' }); word(c, 'ON', 454, 312 + 18 * BIG, { align: 'right' });
   },
 };
+/* ---------------- the pages of A-G ----------------
+   strike.js has their words and where the stick is; what stands in the middle is here, by page: MIDDLE[page](c, d) */
+const ROW = [98, 170, 241, 312, 383];
+const beside = n => n < 6 ? [COL[n - 1], BIG > 1 ? 28 : 31] : n < 11 ? [456, ROW[n - 6], 'right'] : n < 16 ? [COL[15 - n], BIG > 1 ? 455 : 446] : [24, ROW[20 - n], 'left'];
+/* What lies under everything else on a page: the video of the pod. Pages 347, 348 and 385: the arms of the cross are long as long as it follows the steerpoint and short with a track, the four corners show in WIDE
+   what NARO will have, and the display makes it dark and blue */
+const FILM = [19, 18, 440, 440];
+const UNDER = {
+  tgp(c, d) {
+    if (!d.video) return; podPicture(c, FILM, d.video, { ink: '#ffffff', line: 2, cross: d.track || d.sp ? [.055, .2] : [.06, .4], brackets: d.wide ? .29 : 0, gate: false });
+    c.fillStyle = 'rgba(8,12,50,.6)'; c.fillRect(...FILM);
+  },
+};
+UNDER.fcr = (c, d) => { if (d.map) mapPicture(c, FILM, d.map, { tint: [150, 152, 156], ink: INK, line: 1.7, cursor: false, rings: 4, beam: false, blocks: d.set ? 0 : .011 }); };
+/* the eye of a Maverick: an infrared one dark and blue, a camera grey. Pages 402 and 424 */
+UNDER.wpn = (c, d) => { if (!d.film) return; seekerPicture(c, FILM, d.film, { cross: 0, marks: null, brackets: 0, pointer: null, grain: .7 }); c.fillStyle = d.tone ? 'rgba(5,9,34,.76)' : 'rgba(22,24,27,.5)'; c.fillRect(...FILM);
+  /* whoever is hot is a bright dot in it, however small he is; and for the camera he is paler than the ground he stands on, or WB, which the guide has in every picture, could not hold him */
+  for (const t of d.film.strike.things) { if (d.tone && !t.hot || t.gone !== null || ['field', 'runway'].includes(t.type)) continue; const p = inPicture(d.film, FILM, [t.n, t.e, d.film.strike.floor + 4]); if (!p) continue; const w = Math.max(d.wide ? 3.2 : 4.6, 13 * p.px), h = w * .55; c.save(); c.beginPath(); c.rect(...FILM); c.clip(); c.fillStyle = d.tone ? '#eef2f6' : '#dfe2e4'; if (d.tone) { c.shadowColor = '#cfd8e4'; c.shadowBlur = 3; } c.beginPath(); c.ellipse(p.x, p.y, w, h, 0, 0, 7); c.fill(); c.restore(); } };
+/* the CBU-105, pages 370 and 371: what it has been given, one triangle for one bomb, and the two stations, the next one in a box */
+function wcmd(c, d) {
+  if (d.wakes) word(c, d.wakes, 303, ROW[0]); if (d.cntl) return;
+  d.says.forEach((s, i) => word(c, s, 158, 148 + i * 23, { align: 'left', h: BIG > 1 ? 13 : 14.5 }));
+  c.strokeStyle = INK; c.lineWidth = 1.7; tri(c, 38, 177, 33, 17);
+  for (const n of d.all) word(c, n, n < 5 ? 31 : 450, n < 5 ? 382 : 376, { box: n === d.sta });
+}
+const MIDDLE = {
+  /* page 340: rings 10 miles apart round your own jet, the way you go at the top, and the route */
+  hsd(c, d) {
+    const X = X0, Y = 318, per = 94 / 10, at = ([, a, b]) => [X + b * per, Y - a * per]; c.save(); c.beginPath(); c.rect(66, 46, 330, 380); c.clip(); c.lineWidth = 1.8; c.strokeStyle = PINK; for (const r of [94, 188, 282]) { c.beginPath(); c.arc(X, Y, r, 0, 7); c.stroke(); }
+    { const u = -d.hdg * RAD; line(c, [X + Math.sin(u) * 94, Y - Math.cos(u) * 94], [X + Math.sin(u) * 106, Y - Math.cos(u) * 106]); }
+    c.strokeStyle = c.fillStyle = INK; if (d.route.length > 1) line(c, ...d.route.map(at)); for (const p of d.route) { const [x, y] = at(p); c.beginPath(); c.arc(x, y, 6, 0, 7); c.fillStyle = p[0] === d.at ? INK : '#07080a'; c.fill(); c.stroke(); }
+    c.restore(); c.strokeStyle = CYAN; c.lineWidth = 2; line(c, [X - 11, Y], [X + 11, Y]); line(c, [X, Y - 8], [X, Y + 22]);
+    c.strokeStyle = INK; c.lineWidth = 1.7; tri(c, 38, 112, 32, 17); c.save(); c.translate(0, 320); c.scale(1, -1); tri(c, 38, 160, 32, 17); c.restore(); word(c, '30', 38, 136);
+  },
+  sms(c, d) {
+    if (d.pad) { const [title, v] = d.pad; word(c, 'ENTER', X0, 184); word(c, title, X0, 221); for (const x of [150, 324]) word(c, '*', x, 266, { box: true }); word(c, v, X0, 266, { box: true }); return; }
+    if (d.rdy) { word(c, 'RDY', 303, ROW[0]); word(c, 'RDY', X0, BIG > 1 ? 421 : 415); } if (d.wc) wcmd(c, d.wc); if (d.sta) for (const n of d.sta.all) word(c, n, n < 5 ? 31 : 450, n < 5 ? 382 : 376, { box: n === d.sta.at }); if (d.note) word(c, d.note, 216, ROW[2], {});
+  },
+  /* the radar only measures: the horizon, where the beam meets the ground, and the time to the steerpoint. Page 369. With a map, pages 429 to 434: the crosshair right across it, and the T under it goes
+     from side to side with the antenna; with the list of modes, page 232, neither */
+  fcr(c, d) {
+    if (!d.live) return; const G = BIG > 1 ? 11.5 : 8, lead = BIG > 1 ? 32 : 26, down = y => { c.save(); c.translate(0, 2 * y); c.scale(1, -1); tri(c, 38, y, 24, 15); c.restore(); };
+    c.strokeStyle = INK; c.lineWidth = 1.7; if (!d.list) { tri(c, 38, 110, 24, 15); word(c, d.scale || '5', 38, 133); if (d.map) down(156); else { word(c, 'A', lead, 241 - G); word(c, '6', lead, 241 + G); } }
+    c.strokeStyle = CYAN; for (let i = 0; i < 7; i++) { line(c, [60, 130 + i * 36.5], [i === 3 ? 81 : 75, 130 + i * 36.5]); line(c, [133 + i * 37, i === 3 ? 412 : 417], [133 + i * 37, 431]); }
+    line(c, [42, 277], [56, 277]); line(c, [56, 271], [56, 283]); line(c, [26, 429], [34, 429], [38, 438], [43, 423], [47, 438], [51, 429], [59, 429]); line(c, [40, 412], [40, 448]);
+    c.save(); c.translate(X0, 240 + Math.max(-60, Math.min(60, d.pitch * .8))); c.rotate(-d.bank * RAD); c.strokeStyle = BLUE; c.lineWidth = 1.8; line(c, [-106, 9], [-106, 0], [-14, 0]); line(c, [24, 0], [118, 0], [118, 4]); c.restore();
+    word(c, d.time, d.map ? 429 : 440, BIG > 1 ? d.list ? 409 : 404 : 410, { align: 'right' }); if (d.map) return radarMap(c, d, down); if (d.list) return;
+    c.fillStyle = INK; c.fillRect(X0 - 11, 275, 16, 6); c.fillRect(X0 - 6, 270, 6, 16);
+    [...'BARO'].forEach((s, i) => word(c, s, 455, 72 + i * 16 * (BIG > 1 ? 1.12 : 1), { h: BIG > 1 ? 11.5 : 14 })); c.strokeStyle = INK; c.lineWidth = 1.7; for (const y of [125, 236, 355]) line(c, [424, y], [441, y]); c.beginPath(); c.moveTo(413, 117); c.lineTo(421, 125); c.lineTo(413, 133); c.lineTo(405, 125); c.fill();
+  },
+};
+/* The crosshair, open in the middle, and closed on what is designated: a diamond. In EXP it has no ticks, and a thin cross shows where it will be on the whole map. At the left the gain of the ground under what
+   moves, and under that where the crosshair is; designated: bearing, miles, and at the top right the place */
+function radarMap(c, d, down) {
+  const x = FILM[0] + d.map.cur.x * FILM[2], y = FILM[1] + d.map.cur.y * FILM[3], near = d.set ? 6 : 9, h = BIG > 1 ? 11.5 : 13.5, T = (s, X, Y, o) => word(c, s, X, Y, { h, align: 'left', ...o });
+  c.strokeStyle = INK; c.lineWidth = 1.8; for (const s of [-1, 1]) { line(c, [x + s * near, y], [x + s * 460, y]); line(c, [x, y + s * near], [x, y + s * 460]); if (!d.thin) { line(c, [x + s * 52, y - 5], [x + s * 52, y + 5]); line(c, [x - 5, y + s * 52], [x + 5, y + s * 52]); } }
+  line(c, [40, 33], [28, 33], [28, 85], [31, 85]); line(c, [41, 78], [32, 84], [41, 90]);
+  { const X = X0 + d.map.beam * 190; c.strokeStyle = CYAN; c.lineWidth = 2.6; line(c, [X - 6, 432], [X + 6, 432]); line(c, [X, 432], [X, 440]); c.strokeStyle = INK; c.lineWidth = 1.7; }
+  if (d.thin) { const [u, v] = [FILM[0] + d.thin[0] * FILM[2], FILM[1] + d.thin[1] * FILM[3]]; line(c, [u - 9, v], [u + 9, v]); line(c, [u, v - 9], [u, v + 9]); line(c, [56, 70], [56, 62], [63, 62], [63, 70]); }
+  if (d.gain) { tri(c, 38, 321, 24, 15); word(c, 'MAP', 40, 344, { h: BIG > 1 ? 12.5 : 14 }); down(368); if (d.bull) T(d.bull, 25, 388); }
+  if (!d.set) return; c.fillStyle = INK; c.beginPath(); c.moveTo(x, y - 8.5); c.lineTo(x + 8.5, y); c.lineTo(x, y + 8.5); c.lineTo(x - 8.5, y); c.closePath(); c.fill();
+  T(d.set.way, 32, 386); T(d.set.nm + ' NM', 32, 386 + 16.5 * (BIG > 1 ? 1.08 : 1)); d.set.at.forEach((s, i) => T(s, 434, 65 + i * 19 * (BIG > 1 ? 1.05 : 1), { align: 'right' }));
+}
+/* the pod: page 247 has the name of everything on it */
+MIDDLE.tgp = (c, d) => {
+  if (!d.video) { if (d.cold) word(c, 'NOT TIMED OUT', X0, 128); else { word(c, 'TGP', X0, 128, { h: 10 }); word(c, 'OFF', X0, 160, { h: 24 }); } return; }
+  const h = BIG > 1 ? 10.5 : 12, T = (s, x, y, o) => word(c, s, x, y, { h, ...o }), step = BIG > 1 ? 15.5 : 13;
+  d.at.forEach((s, i) => T(s, 181, 46 + i * (step - 2), { align: 'right', h: BIG > 1 ? 9 : 12 })); T(d.z + 'Z', 241, 58, { h: 14 }); if (d.high !== '') T(d.high, 436, 58, { align: 'right' });
+  T(d.code2, 414, 142, { align: 'right' }); T('LSS', 414, 142 + step + 5, { align: 'right' }); T(d.yard, 348, 226, { ink: 'rgba(226,230,236,.75)' });
+  /* with a Maverick up its stations stand in a line with the L, over the word for the track: page 401 */
+  const m = !!d.sta; if (m) stationsAt(c, d.sta, 84, 412, 368, 368);
+  if (d.how) T(d.how, 241, m ? 391 : 366, { h: 13 }); if (d.las) T('L', 291, m ? 368 : 366, { h: 13 }); if (d.rng && d.track) T(d.rng, 76, m ? 402 : 398, { align: 'left', h: 13 }); if (d.code) T(d.code, X0, 418, { h: 13 }); T(d.time, 430, 419, { align: 'right', h: 13 });
+  c.strokeStyle = INK; c.lineWidth = 1.6; if (d.how === 'POINT') c.strokeRect(X0 + 2 - 11, 238 - 11, 22, 22);
+  c.save(); c.translate(X0 + 2 + d.looks[0] * 220, 238 + d.looks[1] * 220); c.rotate(Math.PI / 4); c.strokeRect(-3.4, -3.4, 6.8, 6.8); c.restore();
+  const [x, y] = [352, 92], [u, v] = d.north; line(c, [x - u * 29, y + v * 29], [x + u * 29, y - v * 29]); { const l = Math.hypot(u, v) || 1, a = u / l, b = -v / l; line(c, [x + u * 29 - a * 6 - b * 3.5, y - v * 29 - b * 6 + a * 3.5], [x + u * 29, y - v * 29], [x + u * 29 - a * 6 + b * 3.5, y - v * 29 - b * 6 - a * 3.5]); } T('N', x, y, { h: 13 });
+  c.strokeStyle = CYAN; c.lineWidth = 1.7; line(c, [22, 423], [31, 423], [37, 433], [42, 418], [47, 433], [53, 423], [62, 423]); line(c, [42, 410], [42, 446]);
+};
+/* the numbers of the stations, the one that is up dark on a light box, and the letter of the handoff over it */
+function stationsAt(c, { at, all, is }, x3, x7, y3, y7) { for (const n of all) { const [x, y] = n < 5 ? [x3, y3] : [x7, y7]; word(c, n, x, y, { box: n === at }); if (n === at && is) word(c, is, x, y - 14.5 * BIG - 4); } }
+/* The Maverick, pages 402, 411 and 424. The long lines leave a gap in the middle that closes on him; the bars under it are 5, 10 and 15 degrees down, and the small cross is where the missile looks, on the same measure;
+   in the wide field four corners show what the narrow one has */
+MIDDLE.wpn = (c, d) => {
+  if (!d.sta) return; const mx = FILM[0] + FILM[2] / 2, my = FILM[1] + FILM[3] / 2, u = FILM[2] / 2, per = u * .032;
+  stationsAt(c, d.sta, BIG > 1 ? 52 : 48, 440, 388, 397);
+  if (d.scale !== null) {                                                      // the range scale: nought at the lowest line
+    const x = 445, y = nm => 374 - Math.min(20, nm) * 9.2; c.strokeStyle = INK; c.lineWidth = 1.8; line(c, [x + 13, y(9.5)], [x, y(9.5)], [x, y(.9)], [x + 13, y(.9)]); line(c, [x, y(0)], [x + 13, y(0)]);
+    const v = y(d.scale); line(c, [x - 13, v - 6], [x - 3, v], [x - 13, v + 6]); word(c, Math.round(d.scale), x - 18, v, { align: 'right', h: 13 });
+  }
+  if (!d.film) { if (d.cools) word(c, 'NOT TIMED OUT', X0, 238, { h: BIG > 1 ? 17 : 20 }); return; }
+  const g = d.lock ? .07 * d.shut * u : .07 * u; c.strokeStyle = INK; c.lineWidth = 2;
+  line(c, [mx - u, my], [mx - g, my]); line(c, [mx + g, my], [mx + u, my]); line(c, [mx, my - u], [mx, my - g]); line(c, [mx, my + g], [mx, my + u]);
+  for (const a of [5, 10, 15]) line(c, [mx - 11, my + a * per], [mx + 11, my + a * per]);
+  if (d.wide) for (const s of [-1, 1]) for (const t of [-1, 1]) line(c, [mx + s * u * .44, my + t * u * .5], [mx + s * u * .5, my + t * u * .5], [mx + s * u * .5, my + t * u * .43]);
+  if (!d.out) { const X = mx + Math.max(-.92 * u, Math.min(.92 * u, d.eye[0] * per)), Y = my + Math.max(-.92 * u, Math.min(.92 * u, -d.eye[1] * per)), a = u * .16; c.lineWidth = 1.6; line(c, [X - a, Y], [X + a, Y]); line(c, [X, Y - a], [X, Y + a]); }
+  if (d.rdy) word(c, 'RDY', X0, BIG > 1 ? 421 : 415, { h: 16 }); word(c, d.time, 436, 422, { align: 'right', h: 12.5 });
+  if (d.give) { word(c, 'HANDOFF IN PROGRESS', X0, 62, { h: 12.5 }); word(c, 'STATION ' + d.give, X0, 62 + 17 * BIG, { h: 12.5 }); }
+};
+function ag(c, d) {
+  UNDER[d.page]?.(c, d);
+  if (d.hand) { frame(c, d.soi); if (!d.soi) word(c, 'NOT SOI', X0, ['fcr', 'tgp'].includes(d.page) ? 128 : d.page === 'wpn' ? 132 : 84); }
+  MIDDLE[d.page]?.(c, d);
+  for (const [n, w] of Object.entries(d.w)) {
+    const s = String(w), box = s[0] === '*', [x, y, align] = beside(+n), L = (box ? s.slice(1) : s).split('|'), foot = +n > 10 && +n < 16, top = +n < 6;
+    L.forEach((q, i) => word(c, q, x, y + (top ? i : foot ? i - L.length + 1 : i - (L.length - 1) / 2) * (L.length > 3 ? 15.5 : 19) * BIG, { box, align, ...(L.length > 3 ? { h: 12 } : {}) }));
+  }
+}
+PAGES.ag = ag;
 /* ---------------- a multifunction display ---------------- { id, view, side:'l'|'r', name, corners, big } */
 const pageOf = (S, side) => side === 'l' ? S.did.osbDte !== undefined && !(S.did.osbFcr > S.did.osbDte) ? 'dte' : 'fcr' : mode(S) !== 'nav' ? 'sms' : 'hsd';
 const says = {
@@ -152,9 +261,10 @@ const says = {
   dte: S => 'DTE page' + (S.load ? ', loaded' : ''),
   hsd: S => 'HSD page' + (S.tndl ? ', TNDL' : ''),
 };
-export const mfd = g => ({ id: g.id, view: g.view, kind: 'inst', name: g.name, deco: g.deco, art: g.art, ...boxOf(g.corners),
+export const mfd = g => ({ id: g.id, view: g.view, kind: 'inst', name: g.name, deco: g.deco, art: g.art, ...(g.near ? { near: g.near } : {}), ...boxOf(g.corners),
   data(S) {
     if (!mfdOn(S)) return { on: 0 };
+    if (mode(S) === 'ag') { const d = pageData(S, g.side.toUpperCase()); return { on: 1, p: 'ag', ...d }; }
     const p = pageOf(S, g.side), d = { on: 1, p };
     if (p === 'fcr') Object.assign(d, radarData(S));
     if (p === 'dte') d.load = S.load ? 1 : 0;
@@ -172,18 +282,20 @@ export const mfd = g => ({ id: g.id, view: g.view, kind: 'inst', name: g.name, d
     if (d.on) { BIG = g.big || 1; PAGES[d.p](c, d); BIG = 1; }
     c.restore();
   },
-  read: S => mfdOn(S) ? says[pageOf(S, g.side)](S) : 'dark',
+  read: S => !mfdOn(S) ? 'dark' : mode(S) === 'ag' ? pageRead(S, g.side.toUpperCase()) : says[pageOf(S, g.side)](S),
 });
 
 /* ---------------- the data entry display ----------------  { id, view, name, corners, rows } : five lines of 25, or the three of them that have anything on the first page */
 const two = n => String(Math.floor(n)).padStart(2, '0');
 const clock = S => { const t = 55800 + S.t; return `${two(t / 3600 % 24)}:${two(t / 60 % 60)}:${two(t % 60)}`; };
 const LINES = {
-  cni: S => [' UHF  305.00  STPT \u2195  1', '', ' VHF  121.00   ' + clock(S), '', ' M1 34C  7000    T   1X'],
+  cni: S => [' UHF  305.00  STPT \u2195  ' + (S.nav.no || 1), '', ' VHF  121.00   ' + clock(S), '', ' M1 34C  7000    T   1X'],
   ins: S => [`  INS ${two(S.tm.align.t / 60)}.${Math.floor(S.tm.align.t % 60 / 6)}/${insStatus(S)} ${S.tm.align.ok ? 'RDY' : ''}`, '  LAT *N 41\u00b055.7\'*', '  LNG  E 41\u00b051.8\'', '  SALT     59FT', '  THDG  070.0\u00b0   G/S   0'],
   time: S => ['     TIME      ' + (S.tm.gps.ok ? 'GPS SYSTEM' : ''), ' SYSTEM   ' + clock(S), ' HACK     00:00:00', ' DELTA TOS 00:00:00', ' MM/DD/YY  06/01/16'],
   list: () => ['         LIST        1', ' 1DEST 2BNGO 3VIP  RINTG', ' 4NAV  5MAN  6INS  EDLNK', ' 7CMDS 8MODE 9VRP  0MISC', ''],
   man: S => ['     MAN          1 \u2195', ` WSPAN *${(S.w.key || String(S.w.wspan)).padStart(3)}FT*`, '     MBAL', '   RNG  12000FT', '   TOF   10.0SEC'],
+  misc: () => ['         MISC        1', ' 1CORR 2MAGV 3OFP  R', ' 4INSM 5LASR 6GPS  E', ' 7DRNG 8BULL 9     0HARM', ''],
+  lasr: S => ['         LASR', `  TGP CODE   *${(S.w.key || String(S.g.code)).padStart(4)}*`, '  LST CODE    1688', '', ''],
   dlnk: S => ['       NET STATUS     1', ` GPS TIME  ${S.gpsTime ? 'ON' : 'OFF'}`, ' NTR       OFF', ' MISSION CH    ', ` SYNC      ${S.gpsTime && S.tm.sync.ok ? 'FINE' : 'COARSE'}`],
   iff: S => [' IFF  ' + (S.sw.iffMaster === 'norm' ? 'ON  ' : 'STBY') + '  STAT', ' M1 :42  M4 :  (6)', ' M2 :6174 MC (5)  ', ' M3 :7000 OUT (7)', ''],
 };

@@ -13,7 +13,7 @@
    the side its name is on: l, r, t or b, and `nudge:[x, y]` moves it from there; `name` is a shorter one. `to` says where each place
    lies: n, s, e, w, c for pressed in, and nn, ss, ee, ww further out (held longer).
    `with` puts other controls on the same hat, by id: a side, a side and a word, or for one with places of its own what `to` is. The
-   key is a control, or any word if all of the hat is in `with`. `over`: on top of a bigger ring.
+   key is a control, or any word if all of the hat is in `with`. A button with another on its hat has a place in `to` for being pressed, and is a plain ring in a checklist that wants only it. `over`: on top of a bigger ring.
    ============================================================ */
 
 export function createGrips({ ac, el, legend, placard }) {

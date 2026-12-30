@@ -25,6 +25,9 @@
      lamps:   { id: S => bool }    warning lamps; warn: ids that are cautions, for the strip
      master:  { on:[ids], reset:'switch id' }
      springs: { id:{ to:'off', after: 2 } }     a held switch: back by itself. `to` may be a function of S
+     stays:   { id: S => bool }    a push button that stays in for as long as this says, without a finger on it: a release that is held until the computer lets the bomb go
+     quick:   (S, id) => bool      a push button that is pressed again while it is still in from the last press: where this says so that is a new press, for keypads and for what is pressed
+                                   until something is up. Else the second press only lets it out
      gear:    S => bool   flaps: S => 0..1   gearTime
      fuel:    lb (or kg) on board
      on:      { switchId(sim, to) { … } }        anything else a switch sets off
@@ -50,6 +53,7 @@ export function makeSystems(cfg) {
   const keys = cfg.engines.map(e => e.key);
   const need = (t, S) => typeof t.need === 'function' ? t.need(S) : t.need;
   let buttons = [];                          // the jet's push buttons, told by index.js
+  let own = false;                           // it is let out by itself, not by a second press
 
   function initState(S, sw) {
     const eng = {};
@@ -75,6 +79,7 @@ export function makeSystems(cfg) {
 
   function onChange(sim, id, to) {
     const S = sim.S;
+    if (to === 'out' && !own && cfg.quick && buttons.includes(id) && !cfg.stays?.[id]?.(S) && cfg.quick(S, id)) { cfg.on?.[id]?.(sim, to); sim.set(id, 'in'); return; }
     if (to === 'in') S.did[id] = S.t;
     S.held[id] = 0;
     if (cfg.master && id === cfg.master.reset && to === 'in') for (const k of cfg.master.on) S.ack[k] = !!S.caution[k];
@@ -141,8 +146,9 @@ export function makeSystems(cfg) {
     }
     for (const id of buttons) {
       if (S.sw[id] !== 'in') continue;
+      if (cfg.stays?.[id]?.(S)) { S.held[id] = 0; continue; }                // held down for as long as this says, or until it is pressed again
       S.held[id] = (S.held[id] || 0) + real;
-      if (S.held[id] >= OUT_AFTER) { S.held[id] = 0; sim.set(id, 'out'); }
+      if (S.held[id] >= OUT_AFTER) { S.held[id] = 0; own = true; try { sim.set(id, 'out'); } finally { own = false; } }
     }
     cfg.tick?.(sim, dt, real);
   }

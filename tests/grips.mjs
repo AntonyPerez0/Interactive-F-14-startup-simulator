@@ -50,7 +50,7 @@ for (const ac of aircraft.filter(a => a.grips && (!process.argv[2] || a.id === p
   const G = createGrips({ ac, el, legend, placard }), mine = ac.controls.filter(c => c.tray && G.of(c.id)), nodes = {}, row = el('div');
   const levers = G.build(mine, row, nodes), inside = n => n === row || !!n.parentNode && inside(n.parentNode);
   ok('every one of them is on its picture, once', mine.filter(c => levers.filter(l => l.c === c).length !== 1 || !inside(nodes['tray:' + c.id])).map(c => c.id));
-  ok('a step that wants one opens it and rings the place to press', levers.flatMap(l => (l.kind === 'modes' ? l.c.states.filter(s => !(l.c.spring && s === l.c.init)) : [null]).filter(s => {
+  ok('a step that wants one opens it and rings the place to press', levers.flatMap(l => (l.kind === 'modes' ? l.c.states.filter(s => !((l.c.spring || l.c.kind === 'push') && s === l.c.init)) : [null]).filter(s => {
     G.leave(''); const n = G.cue(l, s === null ? -1 : l.c.states.indexOf(s)), k = n.dataset;
     return !inside(n) || (l.hat.gate ? !l.hat.isOpen : false) || (s === null ? k.tray !== l.c.id : k.lever !== l.c.id || k.to !== s);
   }).map(s => l.c.id + (s ? ' ' + s : ''))));
@@ -58,7 +58,7 @@ for (const ac of aircraft.filter(a => a.grips && (!process.argv[2] || a.id === p
     G.leave(''); G.cue(l, 0); const was = l.hat.isOpen; G.open(null); const ring = G.cue(l, 0) === l.hat.ring && !l.hat.isOpen;
     G.leave(''); G.cue(l, 0); G.leave('somethingElse'); return !(was && ring && !l.hat.isOpen);
   }).map(l => l.c.id));
-  ok('its own places are only given to one with more than two', each(({ at, own }) => at.to && own && own.states.length < 3 && 'two places: it is worked by the ring'));
+  ok('its own places are only given to one with more than two, or one that has another on its hat', each(({ at, own }) => at.to && own && own.states.length < 3 && !at.with && 'two places: it is worked by the ring'));
 }
 console.log(failed ? `\n${failed} FAILURE(S)\n` : '\nEverything on the stick is where it belongs\n');
 process.exit(failed ? 1 : 0);

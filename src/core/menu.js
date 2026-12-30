@@ -62,8 +62,11 @@ const phasesOf = procedures => {
   const extra = [...new Set(procedures.map(p => p.meta.phase))].filter(id => !known.includes(id));
   return PHASES.concat(extra.map(id => ({ id, label: id || 'Other' })));
 };
+/* and one phase may be more than one list: `group` on a procedure is the heading it stands under, after those that have none */
+export const partsOf = procedures => phasesOf(procedures).flatMap(ph => [{ ...ph, group: '' },
+  ...[...new Set(procedures.filter(p => p.meta.phase === ph.id && p.meta.group).map(p => p.meta.group))].map(g => ({ id: ph.id, label: g, group: g }))]);
 export const inOrder = procedures =>
-  phasesOf(procedures).flatMap(ph => procedures.filter(p => p.meta.phase === ph.id));
+  partsOf(procedures).flatMap(ph => procedures.filter(p => p.meta.phase === ph.id && (p.meta.group || '') === ph.group));
 
 const SEATS = { pilot:'Pilot', rio:'RIO', wso:'WSO' };
 const seatsOf = ac => Object.keys(SEATS).filter(s => ac.procedures.some(p => p.meta.crew === s));
@@ -635,9 +638,10 @@ export function createMenu(catalogue, onPick, stats, presence) {
       const missing = [], notes = [];
       if (list.some(finished))
         notes.push('A clean run has no skipped steps and no faults; only those set a best time. Times are aircraft time.');
-      phasesOf(ac.procedures).forEach(ph => {
-        const some = list.filter(p => p.meta.phase === ph.id);
+      partsOf(ac.procedures).forEach(ph => {
+        const some = list.filter(p => p.meta.phase === ph.id && (p.meta.group || '') === ph.group);
         if (!some.length) {
+          if (ph.group) return;
           if (!ac.procedures.some(p => p.meta.phase === ph.id)) missing.push(ph.label);
           return;
         }

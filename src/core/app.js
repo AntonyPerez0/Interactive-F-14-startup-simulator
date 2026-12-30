@@ -834,7 +834,9 @@ const viewsOf = r => !r || r.tray ? [] : V.viewsOf(r).length ? V.viewsOf(r) : [r
 const readable = (r, z) => z >= .36 && (r.w * r.h > 40000 ? Math.min(r.w, r.h) * z >= 118 : Math.max(r.w, r.h) * z >= 38);
 const EDGE = 8;
 /* and how far in to go for it, at most: enough to read the smallest of them with ease */
-const closeTo = rects => Math.max(...rects.map(r => V.reach(r, r.states ? 34 : Math.min(r.w, r.h) / Math.max(r.w, r.h) * (r.w * r.h > 40000 ? 230 : 80))));
+/* A display with small print says itself how large it is to be, `near`, in pixels: the page of a multifunction display with a picture on it */
+const nearOf = r => (typeof r.near === 'function' ? r.near(sim.S) : r.near) || 0;
+const closeTo = rects => Math.max(...rects.map(r => nearOf(r) ? V.reach(r, nearOf(r), 2.2) : V.reach(r, r.states ? 34 : Math.min(r.w, r.h) / Math.max(r.w, r.h) * (r.w * r.h > 40000 ? 230 : 80))));
 /* The biggest lot of them that can still be read when they are all in the picture.
    Of two the same size, the one with the earlier dials in it. */
 function together(rects) {
@@ -846,6 +848,8 @@ function together(rects) {
   return best;
 }
 function lookAt(st, more) {
+  const button = controlOf(st && st.tgt);
+  if (pageOf(button) && lookIds(st).every(id => id === button.beside)) return framePage(button);
   const all = lookIds(st).map(id => gaugeOf(id) || controlOf(id)).filter(r => viewsOf(r).length);
   if (!all.length) return false;
   const on = v => all.filter(r => viewsOf(r).includes(v)).length;
@@ -911,8 +915,20 @@ const hint = keys => {
   if (keys && n) { if (n._works) V.stopAt(n); n.focus({ preventScroll: true }); }
 };
 
+/* A button round a display (`beside` names it) is pressed by what the page says, and one often follows another: the page is shown with all of its buttons,
+   as large as `near` of the display has it, and the photo stays there from one to the next. */
+const pageOf = c => { const g = c && c.beside && gaugeOf(c.beside); return g && nearOf(g) && g.view === c.view ? g : null; };
+function framePage(c) {
+  const g = pageOf(c); if (!g) return false;
+  if (!docked) V.shutTray(true);
+  V.setView(c.view);
+  V.frameOn([g, ...ac.controls.filter(o => o.beside === c.beside && o.view === c.view)], closeTo([g]), EDGE);
+  KB.clear([V.nodes[c.id], V.gnodes[g.id]]);
+  return true;
+}
 /* A switch in the photos, and what it is worked by, in the picture. */
 function frameSwitch(c, step) {
+  if (framePage(c)) return;
   if (!docked) V.shutTray(true);             // open, it covers part of the cockpit
   const views = V.viewsOf(c).length ? V.viewsOf(c) : [c.view];
   if (!views.includes(V.view)) V.setView(views[0]);
@@ -1212,7 +1228,7 @@ window.addEventListener('keydown', e => {
 /* ---------------- the stick ----------------
    Behind somebody with the gun (S.fight.chase, kit/fight.js) the aiming can be done by hand: the pad in the
    corner, or the arrow keys, with Space for the trigger (S.fight.trigger names the control). Whoever leaves it alone is flown by the trainer. */
-const fly = { x: 0, y: 0, keys: new Set(), pad: null, fire: false, was: false, all: false, up: false, told: false };
+const fly = { x: 0, y: 0, keys: new Set(), pad: null, fire: false, tap: false, was: false, all: false, up: false, told: false };
 const ARROWS = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };        // down is pull, as on the real one
 const windows = new Set(ac.gauges.filter(g => g.name === 'OUTSIDE').map(g => g.view));             // the photos he can be seen from
 const chasing = () => !menu.isOpen && !!(sim.S.fight && sim.S.fight.chase) && windows.has(V.view);
@@ -1221,7 +1237,7 @@ window.addEventListener('keydown', e => {
   if (!chasing() || e.ctrlKey || e.metaKey || e.altKey || !$('#helppanel').hidden || elsewhere(e)) return;
   const k = e.key.toLowerCase();
   if (ARROWS[k]) { fly.keys.add(k); e.preventDefault(); e.stopImmediatePropagation(); }
-  else if (k === ' ' && sim.S.fight.trigger) { fly.fire = true; e.preventDefault(); e.stopImmediatePropagation(); }
+  else if (k === ' ' && sim.S.fight.trigger) { fly.tap ||= !fly.fire; fly.fire = true; e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 window.addEventListener('keyup', e => { fly.keys.delete(e.key.toLowerCase()); if (e.key === ' ') fly.fire = false; }, true);
 window.addEventListener('blur', () => { fly.keys.clear(); fly.fire = false; fly.pad = null; });
@@ -1230,17 +1246,19 @@ window.addEventListener('blur', () => { fly.keys.clear(); fly.fire = false; fly.
   pad.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); pad.setPointerCapture(e.pointerId); pad.focus({ preventScroll: true }); at(e); });
   pad.addEventListener('pointermove', e => { if (fly.pad) at(e); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => pad.addEventListener(t, () => { fly.pad = null; }));
-  const shoot = $('#flyfire'), hold = on => { fly.fire = on; shoot.classList.toggle('on', on); };
+  const shoot = $('#flyfire'), hold = on => { fly.fire = on; if (on) fly.tap = true; shoot.classList.toggle('on', on); };
   shoot.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); shoot.setPointerCapture(e.pointerId); hold(true); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => shoot.addEventListener(t, () => hold(false)));
 }
 /* no longer behind him, or he looks elsewhere: nobody holds the stick, and it goes back to the middle */
-function handsOff() { fly.keys.clear(); fly.fire = false; fly.pad = null; fly.x = fly.y = 0; const T = sim.S.fight && sim.S.fight.stick; if (T) T.x = T.y = 0; }
+function handsOff() { fly.keys.clear(); fly.fire = fly.tap = false; fly.pad = null; fly.x = fly.y = 0; const T = sim.S.fight && sim.S.fight.stick; if (T) T.x = T.y = 0; }
 function flyFrame(dt) {
   const on = chasing();
   if (on !== fly.up) { fly.up = on; $('#flystick').classList.toggle('gone', !on); $('#flyfire').classList.toggle('gone', !sim.S.fight?.trigger); if (!on) handsOff(); else if (!fly.told) { fly.told = true; $('#flysays').classList.add('new'); setTimeout(() => $('#flysays').classList.remove('new'), 8000); } }
   if (!on) return;
-  const F = sim.S.fight, want = fly.pad || [...fly.keys].reduce((a, k) => [a[0] + ARROWS[k][0], a[1] + ARROWS[k][1]], [0, 0]), ease = fly.pad ? 1 : Math.min(1, dt * 7);
+  /* a tap that is over before the frame comes round counts all the same. `once`: what one press lets go, a bomb, goes once however long it is held; it is the word on the button */
+  const F = sim.S.fight, fire = fly.fire || fly.tap, want = fly.pad || [...fly.keys].reduce((a, k) => [a[0] + ARROWS[k][0], a[1] + ARROWS[k][1]], [0, 0]), ease = fly.pad ? 1 : Math.min(1, dt * 7);
+  fly.tap = false; put($('#flyfire'), F.once || 'Fire'); put($('#flykey'), F.once ? 'is the release button' : 'is the trigger'); if (F.once !== fly.once) { fly.once = F.once; $('#flyfire').setAttribute('aria-label', F.once ? 'Weapon release. One press' : 'Trigger. Hold it down to keep firing'); }
   $('#flyfire').classList.toggle('cue', !K.completed && K.target() === F.trigger && !K.idle());
   fly.x += (want[0] - fly.x) * ease; fly.y += (want[1] - fly.y) * ease;
   for (const k of ['x', 'y']) if (Math.abs(fly[k]) < .02) fly[k] = 0;
@@ -1248,12 +1266,12 @@ function flyFrame(dt) {
   $('#flyknob').style.transform = `translate(${fly.x * 34}px,${fly.y * 34}px)`;
   $('#flystick').classList.toggle('on', F.stick.idle < 2.5);
   /* A trigger with a detent on the way goes there first, and all the way with the next squeeze. At once if that is what the step asks for; and whoever keeps it there goes on firing */
-  const at = () => sim.S.sw[F.trigger], end = controlOf(F.trigger)?.states.at(-1), fresh = fly.fire && !fly.was;
-  if (fly.fire && at() !== end && (fresh || fly.all || at() === 'out')) {
+  const at = () => sim.S.sw[F.trigger], end = controlOf(F.trigger)?.states.at(-1), fresh = fire && !fly.was;
+  if (fire && at() !== end && (fresh || !F.once && (fly.all || at() === 'out'))) {
     const through = fly.all || fresh && K.target() === F.trigger && K.wants()?.to === end;
     K.hurry(); sim.click(F.trigger, 1); if (through && at() !== end) sim.click(F.trigger, 1);
   }
-  fly.all = fly.fire && (fly.all || at() === end); fly.was = fly.fire;
+  fly.all = fire && (fly.all || at() === end); fly.was = fire;
 }
 
 /* ---------------- frame loop ---------------- */
@@ -1277,7 +1295,9 @@ document.fonts?.ready.then(() => { barWas = {}; layout(); });   // measured agai
 /* On this photo but out of sight, the ring would be too: show the whole of it. Under a
    button or a message, it only has to move clear. */
 function seeCue(c) {
-  if (!V.guided || !c || c.tray || c.peek || !viewsOf(c).includes(V.view) || V.onScreen(V.at(c))) return;
+  if (!V.guided || !c || c.tray || c.peek || !viewsOf(c).includes(V.view)) return;
+  const g = pageOf(c); if (g && !(V.onScreen(V.at(c)) && V.inFrame(g) && Math.min(g.w, g.h) * V.zoom > .65 * Math.min(nearOf(g), innerWidth))) { framePage(c); return; }
+  if (V.onScreen(V.at(c))) return;
   if (!V.inFrame(V.at(c))) V.reset(true);
   if (!V.onScreen(V.at(c))) V.bring(V.at(c));
 }

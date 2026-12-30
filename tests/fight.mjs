@@ -8,7 +8,7 @@
      the gun misses while the nose is held off him, and hits when it is not; a hand on the stick moves him across the glass.
    A procedure says so when nobody has to go down: meta.fight 'defend' (what was shot at you must not hit).
    With meta.fight 'ground' and S.strike (kit/ground.js) it is a target on the ground: it has to be destroyed at the end, the gun's mark (`dots` of marks) on it when it fires, and
-   the same squeeze from too far out, or with the nose held off to the side, must not hit, and has to say why.
+   the same squeeze from too far out, or with the nose held off to the side, must not hit, and has to say why. 'friend': one on the ground that weapons are only lined up on. Nothing may be let go at him.
 
    A jet none of whose drills keeps a fight yet is named and passed over.
 
@@ -125,7 +125,8 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
     }
     if (me.S.strike) {
       const L = me.S.strike.things.filter(o => me.S.fight.foes.some(f => f.id === o.id));
-      ok(`${name}: every target is destroyed`, L.length > 0 && L.every(o => o.gone !== null), L.map(o => `${G.nameOf(o)} ${o.gone === null ? 'stands' : 'burns'}`).join(', '));
+      if (kind === 'friend') ok(`${name}: he is a friend: nothing is let go, and he stands at the end`, L.length > 0 && L.every(o => o.gone === null && !o.hurt) && !me.S.strike.last && !me.S.strike.count);
+      else ok(`${name}: every target is destroyed`, L.length > 0 && L.every(o => o.gone !== null), L.map(o => `${G.nameOf(o)} ${o.gone === null ? 'stands' : 'burns'}`).join(', '));
       ok(`${name}: its things and the ones to be shot at are the same`, me.S.fight.foes.every(f => { const r = G.range(me.S, f.id); return f.ground && Math.abs(f.slant - r.nm) < .02 && (f.gone === null) === (G.find(me.S, f.id).gone === null); }), me.S.fight.foes.map(f => f.id + ' ' + (f.slant - G.range(me.S, f.id).nm).toFixed(3)).join(', '));
       ok(`${name}: the run can be flown as it is planned`, !(me.S.strike.run && me.S.strike.run.cannot), me.S.strike.run ? me.S.strike.run.cannot : '');
       if (aimed.length) ok(`${name}: the gun's mark is on it when it fires`, Math.max(...aimed) < .2, aimed.map(d => d.toFixed(2) + '\u00b0').join(', '));
