@@ -162,16 +162,12 @@ From Chuck's DCS F-15E guide, Parts 4-6 and 10-12.
 | combat | Pilot | MK-82 · AUTO with the targeting pod | 29 |
 | combat | Pilot | GBU-12 · pod and laser | 31 |
 | combat | Pilot | APKWS · rockets that follow the laser | 24 |
-| combat | Pilot | AGM-65F Maverick · its own eye | 16 |
-| combat | Pilot | AGM-65F Maverick · shown by the pod | 23 |
 | combat | Pilot | AGM-65E laser Maverick · the JTAC shines | 23 |
 | combat | Pilot | AGM-65E2 laser Maverick · your own laser | 28 |
 | combat | Pilot | CAS page · targets from the F10 map | 17 |
 | combat | Pilot | GBU-38 JDAM · two targets, one pass | 28 |
-| combat | Pilot | CAS page · 9-line from the JTAC | 15 |
 | combat | Pilot | GBU-38 JDAM · from the side you choose | 32 |
 | combat | Pilot | GBU-38 JDAM · at what the pod finds | 34 |
-| combat | Pilot | GBU-54 laser JDAM · at one who drives | 32 |
 | combat | Pilot | AGM-122 Sidearm · at a radar | 19 |
 | shutdown | Pilot | Shutdown | 22 |
 

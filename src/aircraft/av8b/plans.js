@@ -1,6 +1,8 @@
 /* ============================================================
    AV-8B N/A HARRIER II · THE GROUND DRILLS, THE TABLE
-   What each one begins with and how it is flown. Only data, and it imports nothing of the jet: runs.js reads it, and whatever comes to stand beside that. From Chuck's AV-8B guide, pages 236-295.
+   What each one begins with and how it is flown. Only data, and it imports nothing of the jet: runs.js reads it, and whatever comes to stand beside that. From Chuck's AV-8B guide, pages 236-385.
+
+   No drill uses irmv, irmvPod, casJtac and gbu54: their drills have moments a student cannot get out of, and are left out of tools/jets/av8b.json until that is put right.
 
    RUNS, by S.air.scene:
      load, sel     the stations and what hangs there, and the kind that is chosen when it begins (null: none); g: what of S.g is other than in groundState()
