@@ -25,7 +25,7 @@ export const titled = c => c.name.replace(/\s*\([^)]*\)\s*$/, '');
 export function howTo(K, { touch = false, tap = 1, knob = () => false } = {}) {
   const S = K.sim.S, st = K.current(), id = K.target();
   const c = K.ac.controls.find(x => x.id === id);
-  if (K.already || !c || !c.states) return '';
+  if (K.already || !c || !c.states || K.rests(st)) return '';               // nothing is to be pressed while a step says that it waits
   const out = K.astray(), says = () => order(K, c, { touch, tap, knob });
   if (out) return 'You moved this. ' + (K.wants() || c.sets ? says() : 'It was at ' + placard(c, out.value) + '.');
   const pre = st.first && st.first(S);

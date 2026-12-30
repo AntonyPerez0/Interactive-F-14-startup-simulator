@@ -464,7 +464,7 @@ export function createChecklist(sim, ac) {
         const said = c.states.filter(v => name(v) && says.includes(' ' + name(v) + ' ')
           || first(v).length > 3 && says.includes(' ' + first(v) + ' ') && c.states.filter(x => first(x) === first(v)).length === 1);
         const last = v => Math.max(says.lastIndexOf(' ' + name(v) + ' '), says.lastIndexOf(' ' + first(v) + ' '));
-        said.sort((a, b) => last(b) - last(a));                  // 'OFF to IDLE': the last one named is where it ends up
+        said.sort((a, b) => last(b) - last(a) || name(b).length - name(a).length);      // 'OFF to IDLE': the last one named is where it ends up. And 'UP long' is not UP
         if (said.length && said[0] !== cur) way = ways.get(said[0]);
       }
       if (!way) return;

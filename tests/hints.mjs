@@ -65,6 +65,8 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
 
       /* what it points at */
       const cue = (S, after) => {
+        /* that press was the step itself: the page is at the next one, and a button that has done its work may be gone */
+        if (after && !st.ack && (() => { try { return !!st.done(S); } catch (e) { return false; } })()) return;
         const id = at(i, S).K.target();
         cues++;
         const no = id && missing(id, S);

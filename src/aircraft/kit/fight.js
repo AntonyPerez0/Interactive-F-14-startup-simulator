@@ -14,7 +14,8 @@
        hit: true, or false for one that goes past }
    Always knots, feet, miles and degrees, whatever the jet's dials say. Everything here survives structuredClone.
 
-     chase                                      you are behind him with the gun: the page shows its stick (core/app.js). `trigger` is the switch that Space presses
+     chase                                      you are behind him with the gun: the page shows its stick (core/app.js). `trigger` is the switch that Space presses,
+                                                and `once`, if what it lets go goes once for a press however long it is held, is the word on the page's button: 'Drop'
      stick: { x, y, idle }                      what it asks for, -1 to 1: right, and pull; and the seconds since it was let go
 
      bore                                       for a gun that points up or down: the degrees from the nose (the cam of outside.js) up to where its rounds start

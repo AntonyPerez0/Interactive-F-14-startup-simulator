@@ -127,6 +127,7 @@ const vvi = {
       if (edge > -3) bar(c, 1070.4, r, edge, 1.6);
     }
     for (let i = Math.floor((d.v + .2) * 10); i >= (d.v - 1.4) * 10; i--) {
+      if (Math.abs(i) > 60) continue;                     // the tape ends there, and a dive goes past it
       const v = i / 10, at = y(v), up = v > -.05, ink = up ? INK : WHITE;
       c.strokeStyle = c.fillStyle = ink;
       if (i === 0) {

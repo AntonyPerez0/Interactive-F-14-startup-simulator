@@ -229,6 +229,7 @@ button.srow:disabled{opacity:.5;cursor:default;background:none}
     transition:background .12s,border-color .12s,box-shadow .12s}
 body.labels .hs,.noart .hs:not(.ro){border-color:rgba(236,238,233,.42)}
 body.labels .hs.idle{border-color:transparent}
+.hs.shares.idle{pointer-events:none}
 @media (hover:hover){.hs:hover,body.labels .hs:hover{border-color:rgba(236,238,233,.8)}}      /* a finger leaves its hover behind on the last thing it touched */
 .hs.ro{cursor:help}
 .hs.ro:hover{border-color:transparent;box-shadow:none}

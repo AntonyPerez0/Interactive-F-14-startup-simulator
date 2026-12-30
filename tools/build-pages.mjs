@@ -13,7 +13,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { catalogue } from '../src/aircraft/registry.js';
 import { EXTERIORS } from '../src/core/exteriors.js';
-import { PHASES, briefOf, nameOf } from '../src/core/menu.js';        // the same order and lines as the app
+import { partsOf, briefOf, nameOf } from '../src/core/menu.js';        // the same order and lines as the app
 
 const ROOT = new URL('../', import.meta.url);
 const SITE = 'https://sortieprep.com';
@@ -82,8 +82,8 @@ function landing({ module: ac, maker }) {
   const others = built.filter(c => c.module !== ac)
     .map(c => `<a href="/${c.module.id}/">${esc(c.module.name)}</a>`).join(' · ');
 
-  const phases = PHASES.map(({ id, label }) => {
-    const list = ac.procedures.filter(p => p.meta.phase === id);
+  const phases = partsOf(ac.procedures).map(({ id, label, group }) => {
+    const list = ac.procedures.filter(p => p.meta.phase === id && (p.meta.group || '') === group);
     if (!list.length) return '';
     return `
     <h2>${label}</h2>

@@ -121,7 +121,8 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
   ok('and never the one a step is asking for', !solves.length, solves.join(', '));
 
   /* Two boxes on the same patch of photo: the lower one cannot be clicked. A
-     key inside its keypad is fine, so only a mostly hidden control counts. */
+     key inside its keypad is fine, so only a mostly hidden control counts. Nor are two in the very same place,
+     each of them `live` on a page of its own: views.js lets go of the one that is not. */
   const buried = [];
   for (const v of ac.views) {
     const on = ac.controls.filter(c => c.x != null && !c.tray && !c.peek && c.states &&
@@ -129,6 +130,7 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
     on.forEach((a, i) => on.slice(i + 1).forEach(b => {      // later ones are drawn on top
       const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
       const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      if (a.live && b.live && ['x', 'y', 'w', 'h'].every(k => a[k] === b[k])) return;
       if (w > 0 && h > 0 && w * h > 0.4 * a.w * a.h) buried.push(`${v.id}: ${a.id} under ${b.id}`);
     }));
     const out = on.filter(c => c.x + c.w < 8 || c.y + c.h < 8 || c.x > 1912 || c.y > 1072);

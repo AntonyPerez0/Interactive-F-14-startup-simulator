@@ -498,6 +498,8 @@ export function createViews(sim, ac) {
         this.nodes[c.id] = n;
         this.hot.push({ c, n, v, name, short: shortName(c), lamp });
       });
+      /* one button that is two controls, for two pages, or a hat whose two ways lie across each other: the one that is asleep lets the other be pressed */
+      this.hot.forEach(({ c, n }) => n.classList.toggle('shares', !!c.live && this.hot.some(o => o.c !== c && o.c.live && o.c.x < c.x + c.w && c.x < o.c.x + o.c.w && o.c.y < c.y + c.h && c.y < o.c.y + o.c.h)));
       this.near = this.hot.filter(h => this.shows(h.c)).map(h => h.c).concat(this.readers.map(r => r.g));
       this.stop = this._named = null;
       this.stopAt((this.hot.find(h => h.n._works && this.shows(h.c)) || {}).n);
@@ -698,11 +700,11 @@ export function createViews(sim, ac) {
     },
     /* How far in to go to show somebody a thing: a little closer than the photo as it
        comes, so that the panel round it still tells you where you are, and more only
-       as far as something small needs it to be `size` pixels on the screen. */
-    reach(b, size = 34) {
+       as far as something small needs it to be `size` pixels on the screen, `most` times the photo's own at the utmost. */
+    reach(b, size = 34, most = 1.35) {
       const st = $('#stage'), x = st.clientWidth / 1920, y = st.clientHeight / 1080;
       const whole = st.clientHeight / Math.max(1, st.clientWidth) > 1.15 ? Math.max(x, y) : Math.min(x, y);
-      return Math.min(1.35, Math.max(whole * 1.3, size / Math.min(b.w || 40, b.h || 40)));
+      return Math.min(most, Math.max(whole * 1.3, size / Math.min(b.w || 40, b.h || 40)));
     },
     /* Fit everything in `rects` on screen at once, rather than slamming the
        zoom to a fixed level and centring on one control. That keeps a readout

@@ -79,9 +79,35 @@ add another. Switch positions in a cold jet that the source does not show are a 
 | combat | Pilot | AIM-120C · single target | 22 |
 | combat | Pilot | AIM-120C · two targets | 21 |
 | combat | Pilot | Defend · beat a radar missile | 15 |
+| combat | Pilot | Mk-82 · CCIP in a dive | 16 |
+| combat | Pilot | Mk-82 Snakeye · CCRP | 19 |
+| combat | Pilot | Mk-84 · CCRP with the pod | 25 |
+| combat | Pilot | Mk-82AIR · CCIP, post-designate | 23 |
+| combat | Pilot | Mk-82 · DTOS with the helmet | 21 |
+| combat | Pilot | CBU-87 · CCIP on a column | 22 |
+| combat | Pilot | CBU-105 · VIS on the HUD | 21 |
+| combat | Pilot | CBU-105 · PRE with the pod | 15 |
+| combat | Pilot | GBU-12 · CCRP and the laser | 27 |
+| combat | Pilot | Gun · strafe | 17 |
+| combat | Pilot | Rockets · CCIP | 15 |
+| combat | Pilot | AGM-65 · boresight both stations | 25 |
+| combat | Pilot | AGM-65G · PRE with the pod | 24 |
+| combat | Pilot | AGM-65D · BORE without the pod | 19 |
+| combat | Pilot | AGM-65H · VIS without the pod | 21 |
+| combat | Pilot | AGM-65K · PRE with the radar | 19 |
+| combat | Pilot | AGM-88C HARM · HAS | 23 |
+| combat | Pilot | AGM-88C HARM · POS PB | 25 |
+| combat | Pilot | AGM-88C HARM · POS RUK | 21 |
+| combat | Pilot | AGM-88C HARM · HTS pod and HAD | 24 |
+| combat | Pilot | CBU-105 · after the HARM | 19 |
+| combat | Pilot | GBU-38 JDAM · PRE with the pod | 26 |
+| combat | Pilot | GBU-38 JDAM · VIS on the HUD | 14 |
+| combat | Pilot | AGM-154A JSOW · PRE on a steerpoint | 20 |
+| combat | Pilot | AGM-154A JSOW · PRE with the radar | 19 |
+| combat | Pilot | AGM-154A JSOW · four in one pass | 17 |
 | shutdown | Pilot | Shutdown | 22 |
 
-From Chuck's DCS F-16C guide, Parts 4-6 and 9-12.
+From Chuck's DCS F-16C guide, Parts 4-6, 9-12 and 16.
 
 ### A-10C II Warthog
 

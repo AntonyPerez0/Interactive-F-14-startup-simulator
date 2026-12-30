@@ -10,8 +10,12 @@
    S.cm   chaff and flares
    S.nav  where you are and where steerpoint 1 is, nm north and east of the bullseye
    S.tac  how far the drill has got: which of them is flown is S.air.scene
+   The A-G master mode is in strike.js and its drills in runs.js: mode() says 'ag' then, and the presses go there.
    ============================================================ */
 import { fightTick, gunTick, turnsWith, closes, closure, glass, putOn, aim, launch, launchAt, dodge, offBeam, azOf, bullet, timeTo, off180 } from '../kit/fight.js';
+import { groundMode, hand, pickle, step as nextDelivery } from './strike.js';
+import { arrive, burst, frame, now, sight, scope } from './runs.js';
+export const GUN = 510;                                                        // the air drills'; at the ground it is the drum of strike.js
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), RAD = Math.PI / 180, FT = 6076.12;
 export const TYPES = {
@@ -22,7 +26,6 @@ export const TYPES = {
 const ORDER = ['X', 'M', 'C'], STATIONS = [1, 2, 3, 7, 8, 9], SCALES = [10, 20, 40, 80, 160];
 /* where each hangs: feet right, up and forward of the eye */
 const HUNG = { 1: [-15.5, -2.5, -6], 2: [-13, -4.5, -5], 3: [-10, -4.5, -4], 7: [10, -4.5, -4], 8: [13, -4.5, -5], 9: [15.5, -2.5, -6] };
-export const GUN = 510;
 
 export const arms = () => ({
   w: { aa: false, load: { 1: 'X', 2: 'C', 3: 'C', 7: 'C', 8: 'C', 9: 'X' }, typ: { aam: 'C', dgft: 'X', msl: 'C' }, at: { C: 3, M: 3, X: 1 }, gun: false, spot: 'spot', los: 'slave', cool: false, cold: 0, free: false, wspan: 33, key: '', most: 1.2 },
@@ -33,8 +36,9 @@ export const arms = () => ({
 });
 
 /* ---------------- what is up ---------------- */
-export const mode = S => S.sw.dgft === 'dogfight' ? 'dgft' : S.sw.dgft === 'msl' ? 'msl' : S.w.aa ? 'aam' : 'nav';
-export const typeOf = S => mode(S) === 'nav' ? null : S.w.typ[mode(S)];
+export const mode = S => S.sw.dgft === 'dogfight' ? 'dgft' : S.sw.dgft === 'msl' ? 'msl' : S.w.aa ? 'aam' : groundMode(S) ? 'ag' : 'nav';
+export const aerial = S => !['nav', 'ag'].includes(mode(S));
+export const typeOf = S => aerial(S) ? S.w.typ[mode(S)] : null;
 export const left = (S, k = typeOf(S)) => STATIONS.filter(n => S.w.load[n] === k);
 export const station = S => { const k = typeOf(S), all = left(S, k); return all.includes(S.w.at[k]) ? S.w.at[k] : all[0] || 0; };
 /* a missile is up: not while the gun has the A-A page to itself */
@@ -100,6 +104,7 @@ export function marks(S) {
   if (g && (inHud(g) || helmet(S))) M.box = g;
   if (k) { M.sees = { x: k.x, y: k.y }; M.locked = k.held; }
   if (gunSight(S) && locked(S) && f.rng * FT < 6000) { M.pipper = aim(S, f); M.tracking = true; }
+  if (S.strike) { const q = sight(S); if (q && q.how === 'STRF' && q.at) M.dots = { ...q.at, far: q.slant / FT }; }
   return M;
 }
 export const funnelAt = (S, f) => { const a = aim(S, f), g = glass(S, f); return Math.hypot(a.x - g.x, a.y - g.y); };
@@ -108,7 +113,7 @@ export const framed = S => { const f = S.fight.foes[0]; return !!f && (f.gone !=
 
 /* ---------------- the warning receiver ---------------- */
 export const listening = S => S.power && S.sw.rwrPower === 'on';
-export const threats = S => !listening(S) ? [] : S.fight.foes.filter(f => alive(f) && f.radar).map(f => ({ id: '29', az: azOf(S, f), rng: f.rng, lock: f.radar !== 'search', launch: f.radar === 'launch' }));
+export const threats = S => !listening(S) ? [] : S.strike ? scope(S) : S.fight.foes.filter(f => alive(f) && f.radar).map(f => ({ id: '29', az: azOf(S, f), rng: f.rng, lock: f.radar !== 'search', launch: f.radar === 'launch' }));
 
 /* ---------------- what is still wrong ----------------
    The first switch that a step needs to be somewhere else, for `first` in the sheet; '' when nothing is. */
@@ -154,6 +159,8 @@ const no = (sim, why) => { sim.emit(why, 'warn'); return false; };
 export function release(sim) {
   const S = sim.S, m = mode(S), k = typeOf(S), q = TYPES[k], f0 = target(S);
   if (S.air.ias < 100) return no(sim, 'Nothing leaves the rail on the ground.');
+  if (m === 'ag') return pickle(sim, now);
+  if (m === 'nav' && S.strike) return no(sim, 'Nothing leaves: this is NAV, and no weapon is up. Press A-G.');
   if (m === 'nav') return no(sim, 'Nothing leaves the rail: this is NAV, and no weapon is up. Press A-A, or slide the dogfight switch.');
   if (!armed(S)) return no(sim, 'Nothing leaves the rail: MASTER ARM is not at ARM.');
   if (m === 'aam' && S.w.gun) return no(sim, 'The gun is up, and it fires with the trigger. This button is for missiles.');
@@ -185,8 +192,10 @@ export function release(sim) {
 }
 export function squeeze(sim) {
   const S = sim.S;
+  if (mode(S) === 'ag') return burst(sim);
   if (gunHot(S)) { S.tac.burst = 1.1; return; }                            // a press is one burst, however short the click
-  if (!gunSight(S)) no(sim, mode(S) === 'nav' ? 'The gun is not up: this is NAV. Press A-A, or slide the dogfight switch to DOGFIGHT.' : 'The gun is not up. Press the button over AAM until it reads GUN, or go to DOGFIGHT.');
+  if (mode(S) === 'nav' && S.strike) no(sim, 'The gun is not up: this is NAV. Press A-G.');
+  else if (!gunSight(S)) no(sim, mode(S) === 'nav' ? 'The gun is not up: this is NAV. Press A-A, or slide the dogfight switch to DOGFIGHT.' : 'The gun is not up. Press the button over AAM until it reads GUN, or go to DOGFIGHT.');
   else if (!armed(S)) no(sim, 'The gun does not fire: MASTER ARM is not at ARM.');
   else { S.fight.gun.fired = 0; no(sim, 'The drum is empty: 510 rounds are five seconds. The trainer fills it again. Short bursts.'); }
 }
@@ -206,6 +215,8 @@ export const under = S => { const c = S.r.cur; return S.fight.foes.findIndex((f,
 export function tms(sim, to) {
   const S = sim.S, R = S.r, m = mode(S);
   if (to === 'centre') return;
+  if (m === 'ag') return hand(sim, 'tms', to);
+  if (to === 'left') return;
   if (!radarOn(S)) return no(sim, S.sw.fcrPwr === 'on' ? 'The radar is silent: the RF switch is at SILENT.' : 'The radar is off: the FCR switch is on the right console.');
   if (m === 'dgft') {
     if (to === 'up') { if (!R.stt) { R.sub = 'bore'; R.hmcs = false; } }
@@ -232,14 +243,16 @@ export function tms(sim, to) {
   R.bug = i; R.go = i;
 }
 export function slew(sim, to) {
-  const S = sim.S, R = S.r; if (to !== 'slew') return;
+  const S = sim.S, R = S.r;
+  if (mode(S) === 'ag') { if (to !== 'centre') hand(sim, to); return; }
+  if (to !== 'slew') return;
   if (mode(S) === 'dgft') return;
   if (R.soi !== 'fcr') return no(sim, 'The cursor does not move: the stick is not on the radar page. DMS DOWN first.');
   const seen = S.fight.foes.map((f, i) => i).filter(i => ready(S, i)).sort((a, b) => R.p[a].r - R.p[b].r);
   if (!seen.length) return no(sim, 'There is no contact to put it on yet.');
   R.go = seen[0];
 }
-export const step = S => { const k = typeOf(S), all = left(S, k); if (k && all.length > 1) { S.w.at[k] = all[(all.indexOf(station(S)) + 1) % all.length]; S.w.free = false; } };
+export const step = S => { if (mode(S) === 'ag') { nextDelivery(S); return; } const k = typeOf(S), all = left(S, k); if (k && all.length > 1) { S.w.at[k] = all[(all.indexOf(station(S)) + 1) % all.length]; S.w.free = false; } };
 export const nextType = S => { const m = mode(S), had = ORDER.filter(k => left(S, k).length); if (m !== 'nav' && had.length) { S.w.typ[m] = had[(had.indexOf(S.w.typ[m]) + 1) % had.length]; S.w.free = false; } };
 export const scale = (S, d) => { S.r.rng = SCALES[clamp(SCALES.indexOf(S.r.rng) + d, 0, SCALES.length - 1)]; S.r.p = {}; };
 
@@ -270,7 +283,7 @@ const SCENES = {
 };
 export function scene(sim) {
   const S = sim.S, Q = SCENES[S.air.scene], h = S.air.hdg * RAD, far = Q ? 30 : 14, me = [15 * Math.cos(189 * RAD), 15 * Math.sin(189 * RAD)];
-  S.nav = { me, stp: [me[0] + far * Math.cos(h), me[1] + far * Math.sin(h)] }; if (!Q) return;
+  S.nav = { me, stp: [me[0] + far * Math.cos(h), me[1] + far * Math.sin(h)] }; if (!Q) { arrive(S); return; }
   if (Q.load) S.w.load = { ...Q.load };
   Object.assign(S.w, structuredClone(Q.w || {})); Object.assign(S.r, structuredClone(Q.r || {}));
   S.w.at = { C: S.w.load[1] === 'C' ? 1 : 2, M: S.air.scene === 'm9' ? 1 : 3, X: S.w.load[1] === 'X' ? 1 : 3 };
@@ -400,6 +413,7 @@ function head(S, r) {
 
 export function fight(sim, dt, real) {
   const S = sim.S, k = S.air.scene, f = S.fight.foes[0], r = real;
+  if (S.strike) { frame(sim, dt, real); return; }
   if (S.air.ias > 60) { const d = S.air.tas / 3600 * r, h = S.air.hdg * RAD; S.nav.me = [S.nav.me[0] + d * Math.cos(h), S.nav.me[1] + d * Math.sin(h)]; }
   if (!k) { S.fight.chase = false; if (gunSight(S)) weapons(sim, r); radar(S, r); return; }
   if (r > 0) {
