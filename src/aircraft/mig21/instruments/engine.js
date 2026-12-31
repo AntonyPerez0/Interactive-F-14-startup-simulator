@@ -94,6 +94,7 @@ const screen = radar({ id: 'radar_engine', view, name: 'RADAR SCREEN', art, face
 
 /* climb and turn. The yellow needle leans as many degrees of bank as the marks over it say: 15, 30 and 45 */
 const VSI = [191, 273.3], TURN = [206.5, 381.5];
+const radBeam = deco({ id: 'radBeam_engine', name: 'LOCKED BEAM LAMP', x: 1688, y: 832, w: 30, h: 38, data: S => ({ on: S.caution.radBeam ? 1 : 0 }), draw(c, d, A) { if (d.on) A.face('beamLit'); } });
 const da200 = dial({ id: 'da200_engine', name: 'CLIMB AND TURN', deco: true, x: 46, y: 136, w: 290, h: 270, face: 'da200', lie: [1, 0, 0, .97],
   /* the slot in the plate that the yellow needle carries along, black on black, round at its ends */
   under(c, [turn]) { const a = 39 * RAD, q = Math.PI / 2, r = 110.5, w = 9; c.save(); c.translate(...TURN); c.rotate((turn + 17.2) * RAD);
@@ -120,7 +121,8 @@ const clock = dial({ id: 'clock_engine', name: 'CLOCK', deco: true, still: true,
 
 /* switches that are worked in other pictures. The photo has the one that is not listed */
 const sw = (id, x, y, w, h, faces) => deco({ id: id + '_engine', name: '', x, y, w, h, data: S => ({ f: faces[S.sw[id]] || '' }), draw(c, d, A) { if (d.f) A.face(d.f); } });
-const others = [sw('radarMode', 1522, 810, 70, 94, { off: 'radOff', stby: 'stby' }), sw('radarLow', 1580, 854, 72, 94, { comp: 'comp', low: 'low' }),
+const others = [sw('radarMode', 1522, 810, 70, 94, { off: 'radOff', stby: 'stby' }), sw('radarLow', 1580, 854, 72, 94, { comp: 'comp', low: 'low' }), sw('lockBeam', 1648, 904, 72, 94, { on: 'beam' }),
+  sw('jettInCover', 742, 880, 114, 194, { open: 'jettIn' }), sw('jettOutCover', 552, 892, 116, 188, { open: 'jettOut' }),
   sw('atcPwr', 1600, 286, 68, 132, { off: 'atc0' }), sw('typ81', 1752, 374, 80, 90, { off: 'typ0' }), sw('rwrPwr', 1804, 368, 92, 130, { on: 'rwr1' }),
   deco({ id: 'fdsBtn_engine', name: '', x: 44, y: 16, w: 44, h: 45, data: S => ({ on: S.sw.fdsBtn === 'in' ? 1 : 0 }),
     draw(c, d, A) {
@@ -129,4 +131,4 @@ const others = [sw('radarMode', 1522, 810, 70, 94, { off: 'radOff', stby: 'stby'
       c.fillStyle = 'rgba(0,0,0,.32)'; c.beginPath(); c.ellipse(65.4, 37.2, 16, 17, 0, 0, 7); c.fill();
     } })];
 
-export const gauges = [rpm, egt, hyd, fuelG, warnL, leftL, fuelL, oilLt, screen, dots, gyro, radLow, da200, tasM, volt, clock, ...others];
+export const gauges = [rpm, egt, hyd, fuelG, warnL, leftL, fuelL, oilLt, screen, dots, gyro, radLow, radBeam, da200, tasM, volt, clock, ...others];

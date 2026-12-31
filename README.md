@@ -253,6 +253,12 @@ From Chuck's DCS F-4E guide, Parts 3-6, 10-12 and 19.
 | combat | Pilot | R-60 · with the radar | 28 |
 | combat | Pilot | R-3R · keep the lock | 27 |
 | combat | Pilot | Defend · the four lamps | 10 |
+| combat | Pilot | S-5 rockets · dive | 23 |
+| combat | Pilot | FAB-250 bombs · dive | 24 |
+| combat | Pilot | GSh-23 · ground target | 19 |
+| combat | Pilot | UPK-23 gun pods · dive | 19 |
+| combat | Pilot | Kh-66 Grom · ship | 21 |
+| combat | Pilot | Jettison · pods and tank | 11 |
 | shutdown | Pilot | Shutdown | 28 |
 
 From Chuck's DCS MiG-21bis guide, Parts 3 to 11.

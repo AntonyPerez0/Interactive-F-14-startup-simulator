@@ -524,7 +524,7 @@ export function createChecklist(sim, ac) {
       this.dwell = 0;
       if (this.already) { this.tick(this.curStep); return; }     // it was right: nothing was missed
       const out = this.moved();
-      for (const id in this.out) this.kept[id] = sim.S.sw[id];   // what you have moved may stay there, then
+      for (const id in this.out) delete this.kept[id];           // what you have moved may stay there, then. But nobody asks for it there: a later step may want it put right
       this.out = {};
       this.sync()[this.curStep] = true;
       this.skipped()[this.curStep] = true;

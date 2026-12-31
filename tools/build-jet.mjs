@@ -149,9 +149,10 @@ function build(id) {
       if (c.kind === 'knob' && !c.tray) o.angles = anglesOf(c);
       if (o.angles && o.angles.length !== c.states.length) say(`${c.id}: one angle for each state`);
     }
-    for (const k of ['axis', 'latch', 'spring', 'sets', 'color', 'holdFor', 'reverse', 'pb', 'beside']) if (c[k] !== undefined) o[k] = c[k];
+    for (const k of ['axis', 'latch', 'spring', 'sets', 'color', 'reverse', 'pb', 'beside']) if (c[k] !== undefined) o[k] = c[k];
     let s = q(o).slice(0, -1);
     if (c.watch) s += `,"watch":${/^\w+$/.test(c.watch) ? q(c.watch) : fn(c.watch, 's')}`;
+    if (c.holdFor) s += `,"holdFor":${typeof c.holdFor === 'number' ? c.holdFor : fn(c.holdFor, 's')}`;
     for (const k of ['live', 'says']) if (c[k]) s += `,"${k}":${fn(c[k], 's')}`;
     if (c.beside && !G[c.beside]) say(`${c.id}: stands beside ${c.beside}, and there is no such display`);
     return '  ' + s + '},';

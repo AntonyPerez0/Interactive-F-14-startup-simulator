@@ -134,6 +134,19 @@ export function ray(S, m, d, far = 40 * FT) {
   }
   const p = at(b); return { ...p, slant: b, x: hypot(p.n - m[0], p.e - m[1]) };
 }
+/* what stands in the way of a straight line before it gets there: the middle of its way through the nearest thing, `far` ft at most. null: nothing */
+export function through(S, m, d, far) {
+  let best = null;
+  for (const o of S.strike.things) {
+    const [l, w, h] = sizeOf(o), c = cos(o.hdg * RAD), s = sin(o.hdg * RAD), n = m[0] - o.n, e = m[1] - o.e; if (!h || o.type === 'field') continue;
+    let a = 0, b = best ? best.slant : far;
+    for (const [at, go, lo, hi] of [[n * c + e * s, d[0] * c + d[1] * s, -l / 2, l / 2], [e * c - n * s, d[1] * c - d[0] * s, -w / 2, w / 2], [m[2] - (o.alt ?? groundAt(S, o.n, o.e)), d[2], 0, h]]) {
+      if (abs(go) < 1e-9) { if (at < lo || at > hi) b = -1; continue; } const p = (lo - at) / go, q = (hi - at) / go; a = max(a, min(p, q)); b = min(b, max(p, q));
+    }
+    if (a > 0 && a <= b) { const r = (a + b) / 2; best = { n: m[0] + d[0] * r, e: m[1] + d[1] * r, u: m[2] + d[2] * r, slant: a, id: o.id }; }
+  }
+  return best;
+}
 /* nothing of the ground between two places: a hill hides him, from you, from the pod and from the laser */
 export function clear(S, a, b) {
   if (!S.strike.hills.length) return true;
@@ -150,7 +163,7 @@ export function clear(S, a, b) {
 /* ---------------- the kinds of things that fall or fly ----------------
    how      stone: falls as in no air at all, which is what the bomb sights of the guides agree with. drag: the same with `k` per foot of air once `late` seconds are over.
             rocket: `push` ft/s out of the tube, `a` ft/s² for `burn` seconds, then drag. round: `vm` ft/s from the muzzle, drag. missile: it is there after `sec` seconds a mile. glide: it stretches its fall
-   guide    laser, gps, seeker, antiradar, tv (steered by its picture: steer()), beam (goes where a mark on your glass is). `pull`: how hard a bomb can steer, ft/s²
+   guide    laser, gps, seeker, antiradar, tv (steered by its picture: steer()), beam (rides along the line from your eye through a mark on your glass, and so it is seen on that mark all the way: to the thing the mark is on, or to the ground). `pull`: how hard a bomb can steer, ft/s²
    lases    of a GPS one: a laser spot with its code goes before the coordinates, for as long as it sees one. into: { way, down } the heading and the angle it is to come down with, degrees; left out, it takes its own
    pow, kill    how much it does, and to how many feet from it; arm: seconds of fall its fuse needs; open: a cluster opens at this height, ft, and lies `wide` ft to each side; chutes: what comes out of it hangs under so many parachutes */
 const bomb = (pow, kill, o) => ({ how: 'stone', pow, kill, arm: 4, size: pow > 9 ? 'big' : 'bomb', ...o }), smart = (guide, o) => ({ guide, ...(guide === 'laser' ? { pull: 14, wild: 170 } : { how: 'glide', glide: 1.1 }), ...o });
@@ -370,7 +383,7 @@ const ASIDE = 25;
 function onto(S, s, q) { const o = q && find(S, s.to); if (o && offFrom(o, q.n, q.e) > ASIDE) s.stray = (s.stray || 0) + H; return q; }
 function goalOf(S, s) {
   if (s.guide === 'laser') return onto(S, s, spotFor(S, s));
-  if (s.guide === 'beam') return under(S, s.at ? s.at.x : 0, s.at ? s.at.y : 0);
+  if (s.guide === 'beam') { const x = s.at ? s.at.x : 0, y = s.at ? s.at.y : 0, g = under(S, x, y); return through(S, eye(S), lookAlong(S, x, y), g ? g.slant : 40 * FT) || g; }      // to the first thing it meets: a beam that ended only at the water behind a ship would carry the missile over her
   if (!s.aim) return null;
   if (s.guide === 'gps' && KINDS[s.kind].lases) { const q = onto(S, s, spotFor(S, s)); if (q) { s.spot = (s.spot || 0) + H; s.lack = ''; return q; } }
   if (s.guide === 'antiradar') { const o = find(S, s.aim); if (o && !o.radiates && !s.memory && o.gone === null) { s.lack = 'quiet'; return null; } }
@@ -389,6 +402,13 @@ function moves(S, s, h) {
   s.acc += h;
   while (s.acc >= H && s.over === null) { s.acc -= H; guided(S, s, K, H); }
   void T;
+}
+/* On the beam, and not only at the end of it: what it is beside the line from your eye to `g` it takes out in a quarter of a second, and it goes with that line as you go on or turn. Along it, so fast that it is there in T seconds */
+function along(S, s, g, T) {
+  const m = eye(S), d = [g.n - m[0], g.e - m[1], g.u - m[2]], l = hypot(...d) || 1, u = d.map(x => x / l), q = s.p.map((x, i) => x - m[i]), on = dot(q, u), rate = s.turn && s.turn.t < s.t ? u.map((x, i) => (x - s.turn.u[i]) / (s.t - s.turn.t)) : [0, 0, 0], v = velocity(S), go = dot(v, u);
+  s.turn = { u, t: s.t };
+  const side = i => v[i] - go * u[i] + clamp(rate[i], -.2, .2) * on;                    // how the place on the line beside it moves
+  return s.v.map((x, i) => (u[i] * (l - on) / T + side(i) - 4 * (q[i] - on * u[i]) - x) * 8);
 }
 function guided(S, s, K, h) {
   let g = goalOf(S, s); const was = s.p, bombs = K.how === 'stone' || K.how === 'rocket' || K.how === 'drag';
@@ -409,10 +429,11 @@ function guided(S, s, K, h) {
       const d = [g.n - s.p[0], g.e - s.p[1], g.u - s.p[2]]; let a;
       if (K.how === 'glide') { const l = hypot(d[0], d[1]) || 1, V = 640, I = K.into, e = I ? polar(V, I.way, -I.down) : [d[0] / l * V * .55, d[1] / l * V * .55, -V * .83]; a = d.map((x, i) => 6 * (x - s.v[i] * T) / T / T - 2 * (e[i] - s.v[i]) / T); }
       else if (s.t < .45 && !K.tube) a = [0, 0, -G];                                      // off the rail or the rack, and then the motor: soon it is as fast as it has to be, and straight at him, so that it is seen over the nose
+      else if (s.guide === 'beam') a = along(S, s, g, T);
       else if (s.t < (K.straight || 0)) { const l = hypot(...s.v); a = s.v.map(x => x / l * 300); }      // on ahead of you with the motor burning, and only then round to him
       else { const c = clamp((T / s.T - .35) / .4, 0, 1), up = max(0, s.flat * hypot(d[0], d[1]) - d[2]) * .8 * c * c * (3 - 2 * c); a = [d[0], d[1], d[2] + up].map((x, i) => (x / T - s.v[i]) * max(1.8, 2.5 / T)); }      // first the way you went when it left, and only half way down on to him: straight at him it would be under the nose all the time
       if (K.skim && T > 5) { const u = s.p[2] - groundAt(S, s.p[0], s.p[1]) - K.skim; a[2] = clamp(-.06 * u - .5 * s.v[2], -45, 90); }
-      const l = hypot(...a), top = K.tube ? 1500 : 420; if (l > top) a = a.map(x => x * top / l);
+      const l = hypot(...a), top = K.tube || s.guide === 'beam' ? 1500 : 420; if (l > top) a = a.map(x => x * top / l);
       s.p = s.p.map((x, i) => x + (s.v[i] + a[i] * h / 2) * h); s.v = s.v.map((x, i) => x + a[i] * h); s.t += h;
       if (K.open && s.open === null && s.p[2] - groundAt(S, s.p[0], s.p[1]) < K.open && T < 6) s.open = 0;
     } else if (g && hypot(g.n - s.p[0], g.e - s.p[1], g.u - s.p[2]) < 260) { s.p = [g.n, g.e, g.u]; s.t += h; return ends(S, s, K); }
@@ -503,7 +524,7 @@ function blame(S, s, K, o, m, was) {
   const dark = !KINDS[s.kind]?.lases ? '' : s.lack === 'code' ? s.spot ? ` It lost the laser: that was on code ${L.code} at the end, and the ${what} looks for ${s.code}.` : ` It looks for code ${s.code}, and the laser was on ${L.code}.` : s.lack === 'wide' ? ` The laser was not on him: it shone miles away.` : s.lack === 'off' ? s.spot ? ' The laser went off too early.' : ' There was no laser on him.' : '', on = s.guide === 'gps' && movedOn(S, o, m, was);
   /* down much further from him than the place it was sent to last: it never got there, and that is no figure for anybody */
   const short = !!m && hypot(m.long, m.right) > 2 * d + 500;
-  if (d > ASIDE && !short) return s.guide === 'gps' ? on && on + dark || `It went where it was sent, but that was ${far(S, d)} from the ${him}.` : s.guide === 'beam' || s.guide === 'tv' ? `It went where you pointed it: ${far(S, d)} from the ${him}.` : 'It went for something else.';
+  if (d > ASIDE && !short) return s.guide === 'gps' ? on && on + dark || `It went where it was sent, but that was ${far(S, d)} from the ${him}.` : s.guide === 'beam' || s.guide === 'tv' ? `It went where you pointed it, ${d > 2 * FT ? 'and that was nowhere near' : 'but that was ' + far(S, d) + ' from'} the ${him}.` : 'It went for something else.';
   if (s.stray > 1) return strayed(s, him, what);
   /* nowhere near him: then it did not hit him at all */
   if (m && o && offFrom(o, s.p[0], s.p[1], s.v) > K.kill) { const long = abs(m.long) >= abs(m.right); return `It came down ${far(S, abs(long ? m.long : m.right))} ${long ? m.long < 0 ? 'short of' : 'beyond' : `to the ${m.right < 0 ? 'left' : 'right'} of`} the ${him}.`; }
@@ -539,21 +560,24 @@ function result(S, g, stick = 0) {
    S.strike.salvo is the burst while it lasts: `t0` when it began (S.strike.now), and with `shut` true what is fired from then on may hit, but does not count for where the rounds went */
 const mils = (i, s) => (noise(i) + noise(i + .37) + noise(i + .71) - 1.5) * s / 500;      // a hump, not a box
 /* Where the rounds land is thrown for each by itself, also when a frame is long: with one throw for three of them a slow phone would hit or miss by luck */
+const PAST = 3000;                                                            // ft
 export function strafe(S, dt, on, { kind = 'm61', rate = 100, at = null, rounds = 9999, spread, any = false, but = '' } = {}) {
   const T = S.strike, w = dt * T.pace, F = S.fight.gun, K = kindOf(kind); F.rate = rate; F.on = !!on && F.fired < rounds; T.muzzle = clamp((T.muzzle || 0) + (F.on ? w / .25 : -w / .7), 0, 1);
   /* beyond that they are on their way for a quarter of a minute: nobody waits for those */
   const f = F.on || T.salvo ? (at ? under(S, at.x, at.y) : impact(S, K)) : null, here = f && f.slant < K.far * 2.2 * FT && { n: f.n, e: f.e, u: f.u, slant: f.slant };
-  if (!F.on || !w) { if (T.salvo && !F.on && !T.rounds.length) { const g = T.salvo; T.salvo = null; if (g.k) { if (any) meant(S, g); else g.miss = { long: g.long / g.k, right: g.right / g.k }; result(S, g); } } if (T.salvo && !F.on) T.salvo.from = null; return; }
+  if (!F.on || !w) { if (T.salvo && !F.on && !T.rounds.length) { const g = T.salvo; T.salvo = null; if (g.k) { if (g.k > .001) { if (any) meant(S, g); else g.miss = { long: g.long / g.k, right: g.right / g.k }; } result(S, g); } } if (T.salvo && !F.on) T.salvo.from = null; return; }
   if (T.run) T.run.fired = true;
   const to = T.at || nearest(S, eye(S), velocity(S)), g = T.salvo || (T.salvo = { kind, to, any, but, hit: null, hurt: null, cause: '', k: 0, long: 0, right: 0, n: 0, e: 0, t0: T.now, way: S.air.hdg, far: find(S, to) ? range(S, to).slant : 0, from: null }), n = min(rounds - F.fired, rate * w), m = max(1, ceil(w / .04 - 1e-9), round(n)); F.fired += n;
-  if (here) {
+  /* with the nose held up they come down miles behind him, and a quarter of a minute later: that is said at once, too, and without a figure */
+  const past = here && find(S, to) && missOf(S, to, here.n, here.e, S.air.hdg).long > PAST;
+  if (here && !past) {
     const was = g.from || here, A = -atan2(S.air.alt - here.u, f.x || 1), sig = spread ?? K.spread, V = K.vm + speedOf(S), h = S.air.hdg * RAD, flat = clamp(sin(atan2(rises(S, here.n, here.e, cos(h), sin(h)), 1) - A), .08, 1);
     for (let i = 0; i < m; i++) {
       const k = (i + 1) / m, r = was.slant + (here.slant - was.slant) * k, j = ++T.count, a = mils(j, sig) * r / flat, b = mils(j + .5, sig) * r;
       T.rounds.push({ in: (exp(K.k * r) - 1) / K.k / V - w * (1 - k), n: was.n + (here.n - was.n) * k + a * cos(h) - b * sin(h), e: was.e + (here.e - was.e) * k + a * sin(h) + b * cos(h), k: n / m, kind, r, way: S.air.hdg, down: A, ...(g.shut ? { out: true } : null) });
     }
-  } else if (!g.k && !g.shut) { g.cause = !f ? 'Your rounds went over the horizon.' : g.far > K.far * FT ? 'You fired from much too far: nothing gets there.' : `The rounds went far past the ${nameOf(find(S, g.to))}.`; g.k = 1e-6; }
-  g.from = here;
+  } else if (!g.k && !g.shut) { g.cause = !f ? 'Your rounds went over the horizon.' : !past && g.far > K.far * FT ? 'You fired from much too far: nothing gets there.' : `The rounds went far past the ${nameOf(find(S, g.to))}.`; g.k = 1e-6; }
+  g.from = past ? null : here;
 }
 /* with `any`: the one that was hurt, or the nearest to where they landed */
 function meant(S, g) {
@@ -583,6 +607,7 @@ function lands(S, q) {
      side         how many degrees beside your nose he may come before the run is over, 70 if left out: more for a missile that turns round to him by itself
      hold         seconds straight on after it has gone, or 'hit': until it is there, for a laser that has to stay on him
      ready        false: a switch is wrong still. You circle in front of the place where you would roll in
+     quit         in a dive: why nothing can come of this one any more, a sentence. It is said, and you are pulled up and start again; '' as long as something can
      slow         how fast the world runs while he aims, 1 as it is: .4 gives him two and a half times as long
      hand         degrees a second at full stick; 0: not to be flown by hand. nose: degrees it stands over your path. g: of the pull-out; climb: degrees it goes up to, 15 if left out
    S.strike.run: { leg, t, … }: 'level', 'wait' circling, 'roll', 'aim' the nose is the student's, 'hold' it has gone, 'loft', 'up', 'back' round for another pass, 'away' he is down. t: seconds of it.
@@ -711,6 +736,7 @@ export function run(S, dt, plan = {}, real = dt) {
       if (R.leg === 'hold' && F && F.gun.on) R.t = 0;
       if (spare(S, P, v, dir.way, dir.path) < P.low + v * sin(max(0, -dir.path) * RAD) * h) { if (!R.fired) lost('Too low: pull up.'); goes('up'); }
       else if (R.leg === 'hold' ? (stay ? !flying(T) : R.t > P.hold) : false) goes('up');
+      else if (R.leg === 'aim' && P.quit) { lost(P.quit); goes('up'); }
       else if (R.leg === 'aim' && P.pull) goes('loft', { left: undefined, since: 0 });
       else if (R.leg === 'aim' && ((P.side > 70 ? r.x : r.along) < near || abs(r.az) > P.side)) {      // turned away first: what reaches a long way has a wide `near`, and then he is not too close at all
         const what = !R.fired && flying(T) ? 'not everything has gone' : 'nothing has gone'; lost(near && abs(r.az) <= P.side ? `Too close now, and ${what}.` : r.x > FT ? `You have turned away from the ${called}, and ${what}.` : `You are past the ${called}, and ${what}.`); goes('up');

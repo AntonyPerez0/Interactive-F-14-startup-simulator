@@ -15,6 +15,8 @@ import { makeSystems } from '../kit/systems.js';
 import { clamp } from '../../core/sim.js';
 import { E, on, ac, acGen, has, height, metres, airborne, onWheels, locked, radarUp } from './combat.js';
 import * as fight from './combat.js';
+import { groundEgress, groundLnch } from './strike.js';
+export * from './strike.js';                 // the dives at the ground
 export * from './combat.js';                 // the radar, the sight, the weapons, and who is out there
 
 const toward = (v, to, by) => v + clamp(to - v, -by, by);
@@ -108,7 +110,7 @@ export const markerTone = S => S.power && on(S, 'arcPwr') && BEEP[marker(S)] || 
 export const WARN = [['engStart', 'ENGINE|START', 'red'], ['dispTk', 'DISP TK|EMPTY', 'red'], ['afb', 'AFB'], ['afb2', 'SECOND|AFB'], ['dcGenLt', 'DC|GEN', 'red'], ['acGenLt', 'AC|GEN', 'red'], ['fire', 'FIRE', 'red'], ['nozzle', 'NOZZLE|OPEN'], ['boosterLt', 'BOOSTER|PRESSURE', 'yellow'], ['hydLt', 'HYDRAULIC|PRESSURE', 'yellow']];      // a row at a time
 export const LEFT = [['marker', 'MARKER', 'red'], ['coneOut', 'INLET|CONE OUT'], ['stabOn', 'STABILIZER|ON'], ['trimLt', 'TRIM|NEUTRAL']];
 export const FUEL = [['podsW', 'FUEL PODS|EMPTY W'], ['group1', 'FUEL TANK|N\u00b01 GR'], ['fuel450', 'FUEL|450L', 'red'], ['group3', 'FUEL TANK|N\u00b03 GR']];
-export const STORES = [['ub3', 'UB POD|EMPTY 3'], ['ub1', 'UB POD|EMPTY 1'], ['ub2', 'UB POD|EMPTY 2'], ['ub4', 'UB POD 4|EMPTY'], ['podsA', 'FUEL PODS|EMPTY A'], ['pyl1', 'PYLON 1|INNER'], ['pyl3', 'PYLON 3|OUTER'], ['jatoR', 'JATO|RIGHT'], ['tank', 'CENTER|FUELTANK'], ['pyl2', 'PYLON 2|INNER'], ['pyl4', 'PYLON 4|OUTER'], ['jatoL', 'JATO|LEFT']];       // three columns of four
+export const STORES = [['ub3', 'UB POD|EMPTY 3'], ['ub1', 'UB POD|EMPTY 1'], ['ub2', 'UB POD 2|EMPTY'], ['ub4', 'UB POD 4|EMPTY'], ['podsA', 'FUEL PODS|EMPTY A'], ['pyl1', 'PYLON 1|INNER'], ['pyl3', 'PYLON 3|OUTER'], ['jatoR', 'JATO|RIGHT'], ['tank', 'CENTER|FUELTANK'], ['pyl2', 'PYLON 2|INNER'], ['pyl4', 'PYLON 4|OUTER'], ['jatoL', 'JATO|LEFT']];       // three columns of four
 export const GEAR = [['gearWarn', 'GEAR|DOWN', 'red'], ['flapsOut', 'FLAPS|OUT'], ['airbrake', 'AIRBRAKE|OUT']];
 export const says = (S, list, none = 'all dark') => list.filter(([k]) => S.caution[k]).map(([, w]) => w.replace('|', ' ')).join(', ') || none;
 export const gearSays = S => (!S.power ? 'dark' : S.gear === 1 ? 'three green' : S.gear === 0 ? 'three red' : 'wheels moving, no light') + GEAR.filter(([k]) => S.caution[k]).map(([, w]) => ', ' + w.replace('|', ' ')).join('');
@@ -174,14 +176,16 @@ export const sys = makeSystems({
     green: lamp(S => S.gear === 1), red: lamp(S => S.gear === 0),
     gearWarn: lamp(S => S.gear === 0 && S.flaps > 0), flapsOut: lamp(S => S.flaps > 0), airbrake: never,
     stab: lamp(S => S.stab),
-    lnch: fight.sees, r60: S => fight.sees(S) && fight.typeOf(S) === 'r60', lockLt: S => has(S, 'sightPwr') && locked(S),
+    lnch: S => S.strike ? groundLnch(S) : fight.sees(S), r60: S => fight.sees(S) && fight.typeOf(S) === 'r60', lockLt: S => has(S, 'sightPwr') && locked(S),
     /* not only for a collision: in DCS it burns for as long as the sight has neither a range nor a missile that sees (17 pictures, pages 162 to 267) */
-    egress: S => has(S, 'sightPwr') && !fight.sees(S) && (!locked(S) || fight.range(S) < .8),
+    egress: S => S.strike ? groundEgress(S) : has(S, 'sightPwr') && !fight.sees(S) && (!locked(S) || fight.range(S) < .8),
     alk1: never, alk2: never,                                               // 55-1 and 55-2, for a missile we do not carry
     sua: aoaWarn,
-    ub1: never, ub2: never, ub3: never, ub4: never, podsA: never, jatoL: never, jatoR: never,
-    tank: lamp(() => true), pyl1: S => has(S, 'pyl12'), pyl2: S => has(S, 'pyl12'), pyl3: S => has(S, 'pyl34'), pyl4: S => has(S, 'pyl34'),       // powered, and something hangs on it
-    radErr: never, radLow: lamp(S => S.sw.radarMode !== 'off' && S.sw.radarLow !== 'off'), radBeam: never,
+    ub1: lamp(S => fight.spent(S, 1)), ub2: lamp(S => fight.spent(S, 2)), ub3: lamp(S => fight.spent(S, 3)), ub4: lamp(S => fight.spent(S, 4)),
+    podsA: lamp(() => true), jatoL: never, jatoR: never,                     // no fuel pods under the wings, and the lamp burns: so it does in every picture of the guide
+    tank: lamp(S => S.tank), pyl1: S => has(S, 'pyl12') && fight.hangs(S, 1), pyl2: S => has(S, 'pyl12') && fight.hangs(S, 2), pyl3: S => has(S, 'pyl34') && fight.hangs(S, 3), pyl4: S => has(S, 'pyl34') && fight.hangs(S, 4),
+    armed: lamp(S => on(S, 'bombArm')), upkSt: S => fight.upkReady(S),
+    radErr: never, radLow: lamp(S => S.sw.radarMode !== 'off' && S.sw.radarLow !== 'off'), radBeam: fight.beamOn,
     iffTr: S => has(S, 'srzoPwr'), iffCod: never, iffDec: S => has(S, 'srzoPwr') && S.iff > 0,
     atcResp: S => ac(S) && on(S, 'atcPwr'), rsbnLt: S => ac(S) && on(S, 'rsbnPwr') && height(S) > 200,        // a signal, once it is up in the air
     gunReady: fight.gunReady,
@@ -263,7 +267,7 @@ export const sys = makeSystems({
       if (S.chute === 'out') { S.chute = 'gone'; sim.emit('The mirror shows it lying behind you.', 'good'); }
     }),
     /* radar and missile */
-    radarMode(sim, to) { const S = sim.S; if (to === 'on' && ac(S) && !S.tm.radar.ok) sim.emit('The radar is not warm: 3 minutes at STANDBY at least, or there is no cue on the screen.', 'warn'); },
+    radarMode(sim, to) { const S = sim.S; if (to === 'on' && ac(S) && !S.tm.radar.ok && !S.strike) sim.emit('The radar is not warm: 3 minutes at STANDBY at least, or there is no cue on the screen.', 'warn'); },
     radIff: pressed((sim, S) => {
       if (!radarUp(S)) return sim.emit('Nothing to ask: the radar is not searching.', 'warn');
       if (locked(S)) return sim.emit('It only asks before the lock.', 'warn');
@@ -282,6 +286,11 @@ export const sys = makeSystems({
       if (!fight.centred(S)) return sim.emit('He is outside the narrow rectangle: turn the jet towards him first.', 'warn');
       S.lock = true;
     }),
+    /* the red bar and the switch under it: nobody gets at the switch with the bar shut, and the bar shuts on a switch that is down */
+    bombCover(sim, to) { if (to === 'closed') sim.set('bombArm', 'off'); },
+    bombArm(sim, to) { if (to === 'on' && sim.S.sw.bombCover !== 'open') sim.set('bombCover', 'open'); },
+    jettIn: pressed(sim => fight.jettison(sim, [1, 2], 'jettInCover')), jettOut: pressed(sim => fight.jettison(sim, [3, 4], 'jettOutCover')), tankDrop: pressed(fight.dropTank),
+    upkLoad: pressed(fight.upkReload),
     radReset: pressed((sim, S) => { S.lock = S.cue = false; }),
     wpnRel: pressed(fight.release), gunLoad: pressed(fight.reload), trigger: pressed(fight.squeeze), asoBtn: pressed(fight.dispense),
   },

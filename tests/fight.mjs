@@ -48,7 +48,7 @@ if (!onlyJet || onlyJet === "model") {
 /* A dive that comes to nothing, and the next one from the top, as the page shows it: nothing to press for as long as the step says to wait, then the trigger, and that hits. And each squeeze of one dive fires */
 function secondDive(ac, proc, ok, name) {
   const me = student(ac, proc), { S, K } = me, F = S.fight, c = ac.controls.find(x => x.id === F.trigger), end = c.states.at(-1); let i = -1;
-  try { me.run({ watch(s, at, st) { if (s.strike.things.every(o => o.gone === null) && st.tgt === F.trigger && st.key === 'SPACE' && st.way) { i = at; throw me; } } }); } catch (e) { if (e !== me) throw e; }
+  try { me.run({ watch(s, at, st) { if (s.strike.things.every(o => o.gone === null) && st.tgt === F.trigger && /^space$/i.test(st.key) && (st.way || c.states.length < 3)) { i = at; throw me; } } }); } catch (e) { if (e !== me) throw e; }
   if (i < 0) return ok(`${name}: a second dive`, false, 'no step asks for the trigger'); if (K.current().first && K.current().first(S)) return;
   me.sim.set(F.trigger, 'out'); let dives = 0, was = true, wrong = 0, waits = 0, press = null; const said = me.said.length;
   for (let t = 0; t < 120 && press === null; t += 1 / 60) {
@@ -79,16 +79,21 @@ function detours(ac, ok) {
 }
 /* Switches that take what the drill needs away without a word: the HUD, a display, the box behind it. Two names with a space between are two switches at once, both generators. Each is put wrong as each step comes up, and then only the hints are followed, to the end; once as it is and once with Skip pressed */
 const KNOCKS = {
+  mig21: { s5: [['lockBeam', 'off'], ['masterMode', 'air'], ['sightMsl', 'msl'], ['wpnSel', 's24a'], ['wpnRel', 'in']],
+    fab250: [['sightShoot', 's'], ['masterMode', 'air'], ['bombCover', 'closed'], ['wpnSel', 'rkt8'], ['throttle', 'mil'], ['wpnRel', 'in']], 'gun-ag': [['gunPwr', 'off'], ['lockBeam', 'off'], ['sightGun', 'lnc'], ['sightMsl', 'gyro'], ['trigger', 'in']], upk23: [['upkPwr', 'off'], ['upkSel', 'gsh'], ['lockBeam', 'off'], ['masterMode', 'air'], ['trigger', 'in']],
+    kh66: [['lockBeam', 'off'], ['radarMode', 'stby'], ['netSw', 'off'], ['wpnSel', 's24b'], ['wpnRel', 'in']], jettison: [['jettInCover', 'closed'], ['pyl12', 'off'], ['battSw', 'off'], ['jettOut', 'in'], ['tankDrop', 'in']] },
   a10c2: { 'gau8-air': [['iffcc', 'off'], ['iffcc', 'test'], ['masterArm', 'safe'], ['dms', 'left']], aim9: [['iffcc', 'off'], ['iffcc', 'test'], ['cicu', 'off'], ['mfcdL', 'off'], ['masterArm', 'safe']], defend: [['disp', 'off'], ['rwr', 'off'], ['cmsHat', 'aft'], ['cmsPress', 'short']],
     gau8: [['acGenL acGenR', 'off'], ['deskArm', 'safe'], ['deskGun', 'gunarm'], ['iffcc', 'test']], 'gau8-30mm': [['acGenL acGenR', 'off'], ['iffcc', 'on'], ['iffcc', 'off'], ['deskArm', 'safe']], 'gau8-uphill': [['acGenL acGenR', 'off'], ['deskArm', 'train'], ['iffcc', 'off'], ['dms', 'left']],
     'mk82-ccip': [['acGenL acGenR', 'off'], ['iffcc', 'off'], ['lOsb1', 'in'], ['dms', 'left']], 'mk82-ccip-cr': [['acGenL acGenR', 'off'], ['iffcc', 'test'], ['deskArm', 'safe'], ['weaponRelease', 'in']], 'hydra-ccip': [['acGenL acGenR', 'off'], ['mfcdL', 'off'], ['lOsb20', 'in'], ['masterMode', 'short']],
     'mk82air-tdc': [['acGenL acGenR', 'off'], ['lOsb7', 'in'], ['tms', 'aftLong'], ['coolieHat', 'rightLong']], 'mk82air-tgp': [['acGenL acGenR', 'off'], ['tgpPwr', 'off'], ['rOsb3', 'in'], ['chinaHat', 'aftLong']], gbu12: [['acGenL acGenR', 'off'], ['tgpPwr', 'off'], ['rOsb5', 'in'], ['laserArm', 'safe'], ['ufc3', 'in']],
     'jtac-9line': [['acGenL acGenR', 'off'], ['uhfSel', 'preset'], ['aapPage', 'steer'], ['cdu8', 'in']], 'gbu38-jtac': [['acGenL acGenR', 'off'], ['dms', 'right'], ['ufcSteer', 'down'], ['tgpPwr', 'off']], 'gbu38-tgp': [['acGenL acGenR', 'off'], ['tgpPwr', 'off'], ['chinaHat', 'aftLong'], ['cicu', 'off'], ['steerPt', 'fltplan'], ['rOsb7', 'in']], cbu105: [['acGenL acGenR', 'off'], ['chinaHat', 'aftLong'], ['lOsb18', 'in'], ['lOsb6', 'in'], ['tms', 'aftLong']],
-    'laser-codes': [['acGenL acGenR', 'off'], ['tgpPwr', 'off'], ['rOsb3', 'in'], ['ufc3', 'in'], ['lOsb9', 'in'], ['lOsb14', 'in']], gbu54: [['acGenL acGenR', 'off'], ['tgpPwr', 'off'], ['chinaHat', 'aftLong'], ['laserArm', 'safe'], ['laser', 'on'], ['rOsb8', 'in'], ['dms', 'down']],
+    'laser-codes': [['acGenL acGenR', 'off'], ['tgpPwr', 'off'], ['rOsb3', 'in'], ['ufc3', 'in'], ['lOsb9', 'in'], ['lOsb14', 'in']],
     apkws: [['acGenL acGenR', 'off'], ['tgpPwr', 'off'], ['laser', 'off'], ['lOsb6', 'in'], ['masterMode', 'short'], ['rOsb5', 'in'], ['weaponRelease', 'in']] },
 };
 /* Several hands at one step, each `switch=position`, and Skip so many times after them: ways that once ended nowhere, or at a switch the page had no word for */
 const TANGLES = {
+  mig21: [['gun-ag', 4, 'dcGen=off battSw=off', 0, 'no current before the gun is loaded'], ['gun-ag', 5, 'dcGen=off battSw=off', 0, 'and with READY still dark'], ['upk23', 3, 'dcGen=off battSw=off', 0, 'no current before the pods are loaded'], ['fab250', 11, 'bombCover=closed', 1, 'the bar over TACT DROP skipped'],
+    ['fab250', 13, 'throttle=off throttleLock=locked', 0, 'the engine off, and the lever locked there'], ['fab250', 16, 'bombArm=off bombCover=closed', 0, 'the bar shut again over TACT DROP'], ['kh66', 13, 'inv1=off inv2=off acGen=off', 0, 'no AC for the radar'], ['fab250', 15, 'throttle=off', 1, 'a dive with the engine off, skipped']],
   a10c2: [['gbu38-jtac', 8, 'lOsb1=in lOsb19=in', 0, 'the station chosen again before SAVE'], ['gbu38-jtac', 8, 'coolieHat=up dms=left', 0, 'WPNS OFF before SAVE'], ['gbu38-jtac', 6, 'coolieHat=up dms=right', 0, 'the GBU-31 while the settings are up'],
     ['gbu38-tgp', 18, 'coolieHat=rightLong tms=right', 0, 'marked again without the laser'], ['gbu38-tgp', 13, 'chinaHat=aftLong laser=off', 4, 'no mark, and four Skips'], ['gbu38-tgp', 13, 'tms=right', 5, 'a mark without the laser, and five Skips'], ['gbu38-tgp', 16, 'tms=right coolieHat=up dms=up tms=aftLong chinaHat=fwdLong', 4, 'the pod sent to the steerpoint'],
     ['gbu38-tgp', 11, 'rOsb3=in boat=centre', 0, 'the pod put to sleep, and the camera chosen'], ['mk82air-tgp', 14, 'lOsb14=in lOsb1=in lOsb7=in lOsb3=in', 0, 'the fuze changed, and that saved'], ['mk82-ccip-cr', 9, 'lOsb14=in lOsb1=in lOsb6=in', 0, 'another way to release, not saved'],
@@ -122,6 +127,23 @@ function byHints(ac, proc, at, id, to, skips) {
   }
   return K.sync().every(Boolean) ? '' : `${id} ${to} at #${at + 1}${skips ? ' and Skip' : ''}: at #${K.curStep + 1} for good, ${K.target()}`;
 }
+/* The nose pushed down for some seconds from the beginning of a step on, then hands off and only the hints: until the next thing goes nobody waits longer than so many seconds with nothing to press, and there is a word for it all that time */
+const PUSHES = { mig21: [['fab250', [15, 16, 17], [3, 4, 6], 20]] };
+function pushed(ac, ok) {
+  for (const [id, steps, secs, most] of (PUSHES[ac.id] || []).filter(d => !onlyProc || d[0] === onlyProc)) {
+    const proc = ac.procedures.find(p => p.meta.id === id), all = [], bad = [];
+    for (const at of steps) for (const long of secs) {
+      const me = student(ac, proc, 1 / 12), { S, K, sim } = me, V = views(ac, sim); let left = long, press = .6, still = 0, worst = 0, mute = 0; K.check(0);
+      for (let t = 0; t < 400 && !S.strike.falling.length && !S.strike.last; t += 1 / 12) {
+        const push = K.curStep >= at - 1 && left > 0 && S.fight.chase; S.fight.stick.y = push ? -1 : 0; if (push) left -= 1 / 12;
+        const c = !K.already && !K.idle() && ac.controls.find(x => x.id === K.target() && x.states), says = K.waiting(K.current()); if (press <= 0 && !push) { press = .6; if (c) { K._want = null; obey(ac, K, V, {}, me.frame); } } press -= 1 / 12; me.frame();
+        if (left <= 0) { still = K.idle() ? still + 1 / 12 : 0; worst = Math.max(worst, still); if (K.idle() && !says) mute += 1 / 12; }
+      }
+      all.push(worst); if (left > 0 || worst > most || mute > 1 || !(S.strike.falling.length || S.strike.last)) bad.push(`#${at}, ${long} s: ${worst.toFixed(0)} s with nothing to press, ${mute.toFixed(0)} s of it without a word`);
+    }
+    ok(`${proc.meta.name}: the nose pushed down, and let go: another try before long`, !bad.length, bad.length ? bad.slice(0, 3).join(' | ') : `${all.length} ways, ${Math.max(...all).toFixed(0)} s at most`);
+  }
+}
 function knocked(ac, ok) {
   for (const [id, list] of Object.entries(KNOCKS[ac.id] || {})) if (!onlyProc || id === onlyProc) {
     const proc = ac.procedures.find(p => p.meta.id === id), bad = []; let n = 0;
@@ -131,9 +153,11 @@ function knocked(ac, ok) {
 }
 /* ---------------- at the ground ----------------
    On copies of the jet in its first dive: one squeeze from too far, one with the stick held over, one as late as half a mile, and none at all with the nose held up */
-const CLOSE = { 'gau8-uphill': .74 };                                         // miles from which the stick held over is tried, if not 1: with a sight for 4,000 ft what is fired from further out falls short first of all
+const CLOSE = { 'gau8-uphill': .74, 'gun-ag': .6, upk23: .6 };                                         // miles from which the stick held over is tried, if not 1: with a sight for 4,000 ft what is fired from further out falls short first of all. The MiG-21's pipper only gets up to him at three quarters of a mile
+const EARLY = { 'gun-ag': .65, upk23: .65 };                                  // and from how far the squeeze is too early, if not 1.7: its gun is for 600 m
+const LATE = { 'gun-ag': .32, upk23: .32 };                                    // and from where the late one has to hit, if not half a mile
 function atTheGround(ac, me, S, early, aimed, proc) {
-  const T0 = S.strike, near = CLOSE[proc.meta.id] || 1;
+  const T0 = S.strike, near = CLOSE[proc.meta.id] || 1, soon = EARLY[proc.meta.id] || 1.7;
   /* he is shot at from further out than that: the same dive as it would have gone on, with nobody at the trigger */
   if (T0.at && S.fight.chase && !S.fight.gun.on && !T0.rounds.length && !early.side && Math.round(S.t * 60) % 15 === 0) early.before = structuredClone(S);
   if (S.fight.gun.on && early.before && !early.side) {
@@ -149,11 +173,11 @@ function atTheGround(ac, me, S, early, aimed, proc) {
     if (over) on(.8); s.set(F.trigger, c.states.at(-1)); for (let t = 0; t < 8 && (q.strike.last ? q.strike.last.n : 0) === n; t += .1) on(.1);
     return { hit: G.find(q, o.id).gone !== null, why: q.strike.last ? q.strike.last.why : '' }; };
   if (!F.chase || F.gun.on || T.rounds.length || o.gone !== null) return;
-  if (!early.far && nm > 1.7 && D.far > 1.7 && Math.hypot(g.x - D.x, g.y - D.y) < .3) early.far = squeeze(false);
+  if (!early.far && nm > soon && D.far > soon && Math.hypot(g.x - D.x, g.y - D.y) < .3) early.far = squeeze(false);
   if (!early.side && nm < near) early.side = squeeze(true);
   /* what is said and done in the next `secs` seconds of the world down there, which may be slowed, and the longest leap over the ground in one frame, ft */
   const goes = (secs, each) => { const said = [], s = { ...me.sim, S: structuredClone(S), listeners: [m => said.push(m)] }, q = s.S, t0 = q.strike.now; let leap = 0; for (let t = 0; t < 4 * secs && (t < secs || q.strike.now - t0 < secs); t += 1 / 60) { each(q, s); const { n, e } = q.strike.me; me.sim.tick.call(s, 1 / 60); leap = Math.max(leap, Math.hypot(q.strike.me.n - n, q.strike.me.e - e)); } return { said, leap, dead: G.find(q, o.id).gone !== null }; };
-  let shot = false; if (!early.late && nm < 1) early.late = goes(14, (q, s) => { if (!shot && G.range(q, o.id).nm < .5) { shot = true; s.set(F.trigger, c.states.at(-1)); } });
+  let shot = false; if (!early.late && nm < 1) early.late = goes(14, (q, s) => { if (!shot && G.range(q, o.id).nm < (LATE[proc.meta.id] || .5)) { shot = true; s.set(F.trigger, c.states.at(-1)); } });
   if (!early.wide && nm < 1.1) early.wide = goes(16, q => { q.fight.stick.x = q.fight.chase && !q.fight.gun.on ? 1 : 0; q.fight.stick.idle = 0; if (q.fight.chase && G.range(q, o.id).nm < .85 && q.sw[F.trigger] !== c.states.at(-1)) me.sim.set.call({ ...me.sim, S: q, listeners: [] }, F.trigger, c.states.at(-1)); });
   if (!early.up && nm < 2) early.up = goes(30, q => { q.fight.stick.y = q.fight.chase ? 1 : 0; q.fight.stick.idle = 0; });
 }
@@ -218,7 +242,7 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
         ok(`${name}: the nose can be flown by hand (S.fight.chase)`, chased);
         ok(`${name}: the trigger too early does not hit, and it says so`, early.far && !early.far.hit && /too far/.test(early.far.why), early.far ? early.far.why : 'never seen');
         ok(`${name}: nor held off to the side`, early.side && !early.side.hit && /to the (right|left)/.test(early.side.why), early.side ? early.side.why : 'never seen');
-        ok(`${name}: from half a mile he burns, and nobody is sent back for it`, early.late && early.late.dead && early.late.leap < 200 && !early.late.said.some(w => /again/.test(w)), early.late ? early.late.said.join(' ') : 'never seen');
+        ok(`${name}: from ${LATE[proc.meta.id] ? '600 m' : 'half a mile'} he burns, and nobody is sent back for it`, early.late && early.late.dead && early.late.leap < 200 && !early.late.said.some(w => /again/.test(w)), early.late ? early.late.said.join(' ') : 'never seen');
         ok(`${name}: held off to the side and firing until the pull-up: where they went, not that it was too late`, early.wide && !early.wide.dead && !early.wide.said.some(w => /too late/.test(w)) && early.wide.said.some(w => /short|long|to the (right|left)|over the horizon/.test(w)), early.wide ? early.wide.said.join(' ') : 'never seen');
         secondDive(ac, proc, ok, name);
         ok(`${name}: high over him with the nose up, nothing is said of too low`, early.up && early.up.said.length > 0 && !early.up.said.some(w => /too low/i.test(w)), early.up ? early.up.said.join(' ') : 'never seen');
@@ -229,7 +253,7 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
     if (gunAt !== null && kind === 'air') { ok(`${name}: the gun can be aimed by hand (S.fight.chase)`, chased); ok(`${name}:   and he slides left when the stick goes right`, sideways !== null && sideways > 3, sideways === null ? 'never behind him' : sideways.toFixed(1) + '\u00b0'); }
     for (const [k, d] of off) ok(`${name}: the HUD's ${k} is where he is drawn`, d < .34, d.toFixed(2) + '\u00b0 at worst');
   }
-  detours(ac, ok); knocked(ac, ok); tangled(ac, ok); paged(ac, ok);
+  detours(ac, ok); pushed(ac, ok); knocked(ac, ok); tangled(ac, ok); paged(ac, ok);
   if (glassed) { ok('its HUD says where it draws its marks (marks in the systems file)', typeof ac.marks === 'function');
     const out = ac.gauges.filter(g => g.name === 'OUTSIDE'); ok('and there is a window to see him through', out.length > 0, out.map(g => g.view).join(', ')); }
 }

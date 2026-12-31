@@ -15,5 +15,5 @@
   "aspAngle": {"box": [1208, 622, 88, 132]},
   "gunLoad": {"box": [180, 956, 56, 58]}
  },
- "gauges": ["asp", "sightLts", "lt62", "aspRng", "aoaG", "gG", "aru", "coneG", "readyLt", "rwr"]
+ "gauges": ["asp", "sightLts", "lnchLt", "egressLt", "lt62", "aspRng", "gndRng", "hit_sight", "aoaG", "gG", "aru", "coneG", "readyLt", "rwr"]
 }

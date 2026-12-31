@@ -14,8 +14,9 @@
    Corners are top left, top right, bottom left, bottom right, in photo pixels, fitted to the
    edges of the windows in each photo, most of them within a pixel.
    ============================================================ */
-import { FUEL, GEAR, LEFT, STORES, WARN, aspAngle, aspBase, gearSays, radarPicture, radarSays, rwrLit, rwrSays, says, sightPicture, sightSays } from '../systems.js';
+import { FUEL, GEAR, LEFT, STORES, WARN, aspAngle, aspBase, barrel, gearSays, radarPicture, radarSays, rwrLit, rwrSays, says, sightPicture, sightSays } from '../systems.js';
 import { outside } from '../../kit/outside.js';
+import { art as upkArt } from './upk.art.js';
 
 const RAD = Math.PI / 180, W = 1920, H = 1080;
 export const INK = { green: ['#dcffd8', 'rgba(26,170,30,', '#06160a'], red: ['#ff2412', 'rgba(190,20,6,', '#120505'], yellow: ['#fbf01c', 'rgba(120,112,0,', '#0d0c04'] };      // the letters, what glows round them, and the glass behind
@@ -312,6 +313,8 @@ function picture(c, d, ink, haze = 1) {
       else { bar(x, y, 28, 7); if (d.up >= 0) bar(x, y - 14, 7, 15); if (d.up <= 0) bar(x, y + 14, 7, 15); }
     }
   }
+  /* the fixed beam: one upright bar from below the square, as long as the range */
+  if (d.st === 'beam') bar(240, (kmY(d.bar) + 524) / 2, 12, 524 - kmY(d.bar));
   /* As seen ahead, and one figure round his mark: ticks and gap are centred on it, and it all goes up, down and sideways together.
      The ticks are how far he is, by the printed 5 and 10; the gap between the long lines is how far the missile reaches now. The lines do not lean with the jet */
   if (d.st === 'lock') {
@@ -340,7 +343,7 @@ export function radar(g) {
       if (s.plates) { if (d.lnch) plate(c, s.plates[0], [['L', 11], ['N', 30], ['C', 50], ['H', 69]]); if (d.hr) plate(c, s.plates[1], [['H', 27], ['R', 50]]); }
       if (up || !g.face && s.off) lay(c, s.q, 480, 480, k => {
         k.save(); path(k, LIT); k.clip(); if (!up) plain(s.off)(k); else if (g.on) plain(g.on)(k); else shine(k, s); k.restore();
-        if (up) { k.save(); if (d.st !== 'lock') { path(k, LIT); k.clip(); } picture(k, d, s.mark, s.haze); k.restore(); }
+        if (up) { k.save(); if (d.st !== 'lock' && d.st !== 'beam') { path(k, LIT); k.clip(); } picture(k, d, s.mark, s.haze); k.restore(); }
         k.save(); k.globalAlpha = up ? s.ink : .2; scale(k, `rgb(${s.print})`); k.restore();
       }, n, 34);
       if (d.egress) { c.strokeStyle = '#ff2a16'; c.shadowColor = 'rgba(255,40,16,.9)'; c.shadowBlur = 10; c.lineWidth = 17 * big; c.beginPath(); c.arc(...ring, 26 * big, 0, 7); c.stroke(); c.shadowBlur = 0; }
@@ -375,10 +378,12 @@ const thin = ([x, y, X, Y], w) => { const l = Math.hypot(X - x, Y - y) * 2 / w, 
 const hoop = ([x, y, r], w) => [r + w / 2, r - w / 2].flatMap((q, n) => Array.from({ length: 61 }, (_, i) => { const t = (n ? 60 - i : i) * 6 * RAD; return [x + Math.cos(t) * q, y + Math.sin(t) * q]; }));
 /* a curve through all the points, five to a gap */
 const curve = P => P.flatMap((b, i) => { const a = P[i - 1] || b, c = P[i + 1], d = P[i + 2] || c; return !c ? [b] : [0, .2, .4, .6, .8].map(t => [0, 1].map(n => .5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t * t + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t ** 3))); });
+/* the gun is under the belly, and the pods under the wings: two streams that meet at the pipper (guide page 245) */
+const GUN = { from: [0, -5], near: .034, vm: 2346, colour: [255, 120, 30], core: [255, 206, 52], bold: 2.4 }, PODS = { from: [0, -7.5], wings: 8, near: .034, vm: 2346, colour: [255, 120, 30], core: [255, 214, 80], bold: 1.5 };
 export function view({ view, art }) {
   const p = PANE[view], [x, y] = p.mid, tint = c => { const f = c.createRadialGradient(x, y, 195 * p.k, x, y, 262 * p.k); f.addColorStop(0, 'rgb(180,173,229)'); f.addColorStop(.55, 'rgb(206,206,228)'); f.addColorStop(1, 'rgb(250,252,246)'); return f; };
   const rim = c => { const f = c.createLinearGradient(p.outer[0][0], 0, p.outer.at(-1)[0], 0); [[0, 1], [.12, 1], [.3, 0], [.7, 0], [.9, 1], [1, 1]].forEach(([at, i]) => f.addColorStop(at, p.rim[i])); return f; };
-  return outside({ id: 'out_' + view, view, art, cam: CAM[view], sky: S => S.air.alt > 5000 ? 'land' : 'low', gun: { from: [0, -5], vm: 2346, colour: [255, 150, 96] },
+  return outside({ id: 'out_' + view, view, art, cam: CAM[view], sky: S => S.air.alt > 5000 ? 'land' : 'low', gun: S => barrel(S) === 'pods' ? PODS : GUN,
     glass: [{ poly: [...p.inner.slice().reverse(), ...p.foot.slice().reverse()], fill: tint, mode: 'multiply' }, { poly: hoop(p.ring, 4 * p.k), fill: 'rgba(236,236,255,.08)' }, { poly: [...curve(p.outer), ...curve(p.inner)], fill: rim },
       ...(p.sill ? [{ poly: p.sill, fill: p.light }] : []), ...p.vanes.map(v => ({ poly: thin(v, 1.7), fill: p.ink }))] });
 }
@@ -445,8 +450,10 @@ export function sightWindows(g) {
   });
 }
 /* The two wheels at its sides, his wings on the left and the angle on the right, and what is then in the red windows. Only in `sight`. The photo stands at
-   7 m and 0 degrees; anywhere else the wheels are laid down blank and lettered afresh. WHEEL and TURN: how far round each mark is, degrees (guide pages 184, 192) */
-const WHEEL = [[6.8, -2.8], [7, 0], [8, 16.1], [9, 29.7], [10, 40.8], [11, 51.9], [12, 62.7], [13, 70.5], [14, 78.3], [15, 86.3], [16, 93]], TURN = [['0', 0], ['G-12.7', 6.4], ['GUN', 13.7], ['S-5M', 20.8], ['S-5K', 28], ['S-24', 35.4]];
+   7 m and 0 degrees; anywhere else the wheels are laid down blank and lettered afresh. WHEEL and TURN: how far round each mark is, degrees (guide pages 184, 192, 219 and 251).
+   Over 16 every metre has a short mark, and the wheel ends at 40. There the red window has figures that follow no rule: FAR is page 251 */
+const WHEEL = [[6.8, -2.8], [7, 0], [8, 16.1], [9, 29.7], [10, 40.8], [11, 51.9], [12, 62.7], [13, 70.5], [14, 78.3], [15, 86.3], [16, 93], [18, 105.4], [20, 116.6], [22, 127], [25, 141.8], [28, 154.6], [32, 168.5], [36, 181.7], [40, 194.6]], TURN = [['0', 0], ['G-12.7', 6.4], ['GUN', 13.7], ['S-5M', 20.8], ['S-5K', 28], ['S-24', 35.4]];
+const FAR = [['70', -24.6], ['65', -12.4], ['57', 0], ['52', 15.8]];
 const between = (T, v) => { const i = Math.max(1, Math.min(T.length - 1, T.findIndex(p => p[0] >= v))), [a, b] = [T[i - 1], T[i]]; return a[1] + (b[1] - a[1]) * (v - a[0]) / (b[0] - a[0]); };
 export function aspWheels(g) {
   const up = t => 688 - 67 * Math.sin((t - 3.4) * RAD), dim = t => .5 + .5 * Math.max(0, Math.cos((t - 3.4) * RAD)), PALE = '196,190,172';
@@ -457,13 +464,16 @@ export function aspWheels(g) {
       const RED = '#e0241c';
       if (d.b !== 7) {
         const at = between(WHEEL, d.b); A.face('wheelL'); c.lineCap = 'butt';
+        for (let m = 17, i = 0; m < 40; m++) { if (WHEEL.some(w => w[0] === m)) continue; const u = between(WHEEL, m) - at; if (Math.abs(u) > 78) continue; const y = up(u), s = Math.max(0, 692 - y) / 62; c.strokeStyle = `rgba(${PALE},${dim(u)})`; c.lineWidth = .7 + .6 * dim(u); line(c, [806 + 4.4 * s ** 1.6, y], [813.3 + 4.4 * s ** 1.6, y]); }
         for (const [m, t] of WHEEL) { const u = t - at; if (Math.abs(u) > 78) continue; const y = up(u), s = Math.max(0, 692 - y) / 62, x = 800.3 + 4.4 * s ** 1.6; c.strokeStyle = `rgba(${PALE},${dim(u)})`; c.lineWidth = .8 + .7 * dim(u); line(c, [x + (m < 7 ? 5.3 : 0), y], [x + 13, y]);
           if (m >= 7 && m !== 11 && m !== 13 && m !== 15) { c.save(); c.translate(790 + 2.5 * s, y); c.scale(1, Math.max(.35, Math.cos((u - 3.4) * RAD))); words(c, String(m), 0, 0, 6.6, { ink: `rgba(${PALE},${dim(u)})`, thick: 1.6 }); c.restore(); } }
-        c.save(); c.translate(781.5, up(11 - at)); c.rotate(-Math.PI / 2); words(c, 'BASE 300M', 0, 0, 4.6, { ink: `rgba(${PALE},.75)`, thick: 1.5, most: 37 }); c.restore();
+        if (at < 89) { c.save(); c.translate(781.5, up(11 - at)); c.rotate(-Math.PI / 2); words(c, 'BASE 300M', 0, 0, 4.6, { ink: `rgba(${PALE},.75)`, thick: 1.5, most: 37 }); c.restore(); }
         if (d.on) pane(c, 844.6, 646.6, 51, 72.6, [[0, 'rgb(62,12,10)'], [.45, 'rgb(38,7,6)'], [.7, 'rgb(74,8,6)'], [.88, 'rgb(150,16,11)'], [1, 'rgb(172,20,14)']], () => {
+          const mark = () => { c.fillStyle = '#ff2a20'; path(c, [[880.6, 692], [896, 688], [896, 696]]); c.fill(); };
+          if (d.b > 25) { c.strokeStyle = RED; c.lineWidth = 1.3; const by = (40 - d.b) * 4; for (const [n, y] of FAR) { line(c, [864, 692 + y + by], [880.6, 692 + y + by]); words(c, n, 854.5, 692 + y + by, 8.2, { ink: RED, thick: 1.3, lean: .95 }); } for (let y = -24.6; y < 32; y += 3.2) line(c, [871, 692 + y + by], [880.6, 692 + y + by]); mark(); return; }
           const v = 9.46 + 1.6 * (d.b - 7), y = n => 692 + (v - Math.min(n, 13)) * 15.5 - Math.max(0, n - 13) * 11.4 + Math.max(0, v - 13) * -4.1; c.strokeStyle = RED; c.lineWidth = 1.3;
           for (let n = Math.floor(v) - 4; n < v + 6; n += .5) { if (n % 1 && n > 13) continue; line(c, [n % 1 ? 872 : 864, y(n)], [880.6, y(n)]); if (n % 2 === 1) words(c, String(n), 855.5, y(n), 8.8, { ink: RED, thick: 1.4, lean: .95 }); }
-          c.fillStyle = '#ff2a20'; path(c, [[880.6, 692], [896, 688], [896, 696]]); c.fill(); });
+          mark(); });
       }
       if (d.a !== 0) {
         const at = d.a / .68 * 13.7; A.face('wheelR');
@@ -474,6 +484,28 @@ export function aspWheels(g) {
       }
     } };
 }
+
+/* ============================================================
+   THE PANEL OF THE GUN PODS      upkPanel({ id, view }), upkStatus({ id, view })
+   It comes with UPK-23-250 pods, over the windscreen and the top of the glass, and is not there without them (S.upk). It is guide page 242 in the light
+   of page 244, larger than life in its sheet: UPK says how it lies in each photo, its scale and its upper left corner, by the posts of the glass
+   on page 244. The page has both switches up and the lamp lit; down and dark are made from it (tools/photos/mig21/front-upk.jpg).
+   ============================================================ */
+export const UPK = { front: [.351, 704.6, 24.6], sight: [.691, 561.8, -336] };
+export function upkPanel(g) {
+  const [k, x, y] = UPK[g.view], x0 = Math.floor(x + 132 * k), y0 = Math.max(0, Math.floor(y + 176 * k));
+  return { id: g.id, view: g.view, kind: 'inst', deco: true, name: 'GUN POD PANEL', art: upkArt, x: x0, y: y0, w: Math.ceil(1074 * k), h: Math.ceil(y + 614 * k) - y0,
+    data: S => ({ there: S.upk ? 1 : 0, pwr: S.sw.upkPwr === 'on' ? 1 : 0, sel: S.sw.upkSel === 'upk' ? 1 : 0, lit: S.caution.upkSt ? 1 : 0 }),
+    draw(c, d, A) {
+      if (!d.there) return;
+      c.save(); c.transform(k, 0, 0, k, x, y); A.put('upk');
+      if (d.pwr) A.put('upkPwr', { dx: -1180, dy: 400 }); if (d.sel) A.put('upkSel', { dx: -1206, dy: 400 }); if (d.lit) A.put('upkLit', { dx: -850, dy: 70 });
+      c.restore();
+    } };
+}
+/* its lamp, to be read. `near`: with the three switches beside it, as large as they go */
+export const upkStatus = g => { const [k, x, y] = UPK[g.view]; return { ...g, kind: 'inst', name: 'STATUS LAMP', near: S => S.upk ? 110 : 0, x: Math.round(x + 546 * k), y: Math.round(y + 288 * k), w: 40, h: 44,
+  data: () => ({}), draw() {}, read: S => !S.power ? 'dark' : !S.upk ? 'no gun pods' : S.caution.upkSt ? 'green' : 'dark' }; };
 
 /* ============================================================
    THE WARNING RECEIVER, SPO-10      rwr({ id, view, name, deco, art })
