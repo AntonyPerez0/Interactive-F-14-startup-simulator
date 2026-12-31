@@ -12,7 +12,8 @@
    down first. Without one a patch of the glass's own colour does it. That is right for
    the MFCDs, the CDU and the little windows, whose whole glass is painted here.
    ============================================================ */
-import { FREQ, HOME, MODE, PANEL, STATIONS, cduLines, cduSays, cmscWords, cmspLines, litCaptions, mfcdPicture, mfcdSays, navLit, panelSays, radio, rwrPicture } from '../systems.js';
+import { podPicture } from '../../kit/sensors.js';
+import { ARM, FREQ, GATE, HOME, LONG, MODE, PANEL, cduLines, cduSays, cmscWords, cmspLines, litCaptions, mfcdPicture, mfcdSays, navLit, panelSays, radio, rwrPicture, uhfFreq } from '../systems.js';
 
 const RAD = Math.PI / 180, W = 1920, H = 1080;
 export const GREEN = '#1fcf6b', CDUGREEN = '#22d83a', LED = '#9ed83c', CAPTION = '#aef05c', LAMP = '#86dc3a', AMBER = '#f0b030', HUDGREEN = '#66f08c';
@@ -62,11 +63,13 @@ const STROKES = {
   U: '000516364540', V: '002640', W: '0006234640', X: '0046 4006', Y: '002340 2326', Z: '00400646',
   0: '103041453616050110 0541', 1: '012026 1636', 2: '01103041420646', 3: '01103041423313 334445361605', 4: '36300444', 5: '400003334445361605', 6: '4130100105163645443303', 7: '004016', 8: '103041423313020110 1304051636454433', 9: '4313020110304145361605',
   '-': '1333', '\u2014': '0343', '+': '0343 2125', '/': '0640', '.': '2526', ',': '2516', ':': '2122 2425', '\u00b0': '1020211110', '*': '2125 0244 0442', '=': '0242 0444', '?': '01103041422324 2526', '(': '30212536', ')': '10212516', '[': '30101636', ']': '10303616',
-  '>': '014305', '\u2192': '0343 214325', '<': '0343 210325', '~': '2026 112031 152635', "'": '2021', '\u00b1': '0242 2024 0646', '#': '1030361610', '@': '1131351511 2324', '|': '',
+  '>': '014305', '\u2192': '0343 214325', '<': '0343 210325', '~': '2026 112031 152635', "'": '2021', '\u00b1': '0242 2024 0646', '#': '1030361610', '@': '1131351511 2324', '|': '', _: '0646',
 };
+/* A page on a screen that is small in its photo has its letters larger: by this much, while it is being painted. `wide` is room enough all the same */
+let BIG = 1;
 /* x, y is the middle of the first letter, or of the word, or of the last one; w and h of a letter and p from one to the next */
-export function words(c, s, x, y, { w = 7, h = 12.6, p = w * 1.36, ink = GREEN, align = 'center', thick = h * .155, box, wide, plain } = {}) {
-  s = String(s);
+export function words(c, s, x, y, { w = 7, h = 12.6, p = w * 1.36, ink = GREEN, align = 'center', thick = h * .155, box, wide, plain, rim } = {}) {
+  s = String(s); w *= BIG; h *= BIG; p *= BIG; thick *= BIG;
   if (wide && p * s.length > wide) { const k = wide / (p * s.length); w *= k; p *= k; }
   const x0 = align === 'left' ? x : align === 'right' ? x - p * (s.length - 1) : x - p * (s.length - 1) / 2;
   if (box) { c.fillStyle = box; c.fillRect(x0 - p * .62, y - h * .72, p * (s.length + .24), h * 1.44); }
@@ -77,6 +80,7 @@ export function words(c, s, x, y, { w = 7, h = 12.6, p = w * 1.36, ink = GREEN, 
     if (ch === '|') { c.rect(X, Y, w, h); c.fillRect(X, Y, w, h); }
     for (const run of ((plain && ch === '0' ? STROKES.O : STROKES[ch]) || '').split(' ')) for (let k = 0; k < run.length; k += 2) c[k ? 'lineTo' : 'moveTo'](X + run[k] * w / 4, Y + run[k + 1] * h / 6);
   });
+  if (rim) { c.strokeStyle = rim; c.lineWidth = thick * 2.6; c.stroke(); c.strokeStyle = ink; c.lineWidth = thick; }
   c.stroke();
 }
 /* ---------------- letters made of dots ---------------- as the CDU, the CMSP, the CMSC and the ARC-210 write them:
@@ -86,7 +90,7 @@ const DOTS = {
   O: '3e4141413e', P: '7f09090906', Q: '3e4151215e', R: '7f09192946', S: '4649494931', T: '01017f0101', U: '3f4040403f', V: '1f2040201f', W: '3f4038403f', X: '6314081463', Y: '0304780403', Z: '6151494543',
   0: '3e5149453e', 1: '00427f4000', 2: '4261514946', 3: '2141454b31', 4: '1814127f10', 5: '2745454539', 6: '3c4a494930', 7: '0171090503', 8: '3649494936', 9: '064949291e',
   '.': '0060600000', ':': '0036360000', '-': '0808080808', '+': '08083e0808', '/': '2010080402', '*': '14083e0814', '=': '1414141414', '(': '001c224100', ')': '0041221c00', '[': '007f414100', ']': '0041417f00', '?': '0201510906', '\u00b0': '0006060000', '\u00b1': '44445f4444',
-  '#': '7f4141417f', '@': '1c222a221c', '|': '7f7f7f7f7f', '~': '14367f3614', '<': '081c2a0808',
+  '#': '7f4141417f', '@': '1c222a221c', '|': '7f7f7f7f7f', '~': '14367f3614', '<': '081c2a0808', '\u2192': '08082a1c08',
 };
 function dots(c, s, x, y, k = 1, kx = k) {
   [...String(s)].forEach((ch, i) => {
@@ -97,7 +101,7 @@ function dots(c, s, x, y, k = 1, kx = k) {
   });
 }
 /* ---------------- the windows of the UHF set ---------------- seven slanting bars to a figure */
-const BARS = { 0: '0040460600 0640', 1: '224046', 2: '004043030646', 5: '400003434606' };
+const BARS = { 0: '0040460600 0640', 1: '224046', 2: '004043030646', 3: '00404606 0343', 4: '000343 4046', 5: '400003434606', 6: '400006464303', 7: '004046', 8: '0040460600 0343', 9: '430300404606' };
 
 /* ============================================================
    THE MFCDS
@@ -113,17 +117,20 @@ export const MFCD = {
   L: {
     front: { corners: [[-88.3, 501.1], [291.7, 506.1], [-33.3, 840.3], [324.7, 848.3]], clip: [[0, 501.7], [277, 505.5], [284, 511], [318.5, 848], [0, 841]], glass: [[0, 'rgb(28,29,31)'], [1, 'rgb(32,33,35)']] },
     hud: { corners: [[-171, 985], [270, 934], [-128, 1412], [313, 1361]], clip: [[0, 969.5], [256, 943], [260, 946], [274, 1080], [0, 1080]], glass: [[0, 'rgb(28,29,31)'], [1, 'rgb(32,33,35)']] },
+    /* `full`: a page with a picture has words at the very edge, and there the sheet has to lie on the glass itself, which leans */
+    desk: { full: [[327, 641], [583, 647], [340, 887], [590, 890]], corners: [[324.1, 637.9], [589.5, 638.1], [338.3, 890.9], [596.5, 890.7]], clip: [[326, 640], [582, 646], [585, 649], [591, 890], [340, 887]], glass: [[0, 'rgb(28,29,31)'], [1, 'rgb(32,33,35)']] },
     left: { corners: [[469, -173], [946.7, -175], [501.7, 306], [950.7, 303]], clip: [[484, 0], [942, 0], [944.4, 302], [508.5, 305], [501, 299]], glass: [[0, 'rgb(26,27,29)'], [1, 'rgb(30,31,33)']] },
   },
   R: {
     front: { corners: [[1367.3, 522.7], [1760.7, 526.7], [1341.7, 870.7], [1711, 879]], glass: [[0, 'rgb(13,13,13)'], [.352, 'rgb(13,13,13)'], [.38, 'rgb(31,31,32)'], [1, 'rgb(34,35,37)']] },
     hud: { corners: [[1284, 825], [1584, 793], [1300, 1139], [1589, 1110]], glass: [[0, 'rgb(17,17,17)'], [.05, 'rgb(17,17,17)'], [.09, 'rgb(28,28,29)'], [1, 'rgb(34,35,37)']] },
+    desk: { corners: [[1325.1, 648.9], [1590.9, 649.1], [1316.1, 893.5], [1573.4, 893.3]], clip: [[1323, 648], [1587, 651], [1574, 900], [1312, 897]], glass: [[0, 'rgb(13,13,13)'], [.33, 'rgb(13,13,13)'], [.36, 'rgb(31,31,32)'], [1, 'rgb(34,35,37)']] },
     engine: { corners: [[1003, -326], [1484, -336], [1007, 183], [1478, 173]], glass: [[0, 'rgb(24,25,26)'], [1, 'rgb(21,22,24)']] },
   },
 };
 const tab = (c, list, sel, black) => list.forEach((s, i) => s && words(c, s, COL[i], TABS, s === sel ? { ink: '#0d3a20', box: GREEN } : { box: black }));
 const TABWORDS = { L: ['TAD', 'DSMS', 'TGP', 'STAT', 'DCLT'], R: ['TGP', 'MAV', 'CDU', 'MSG', 'DCLT'] };
-/* the little attitude picture in the lower left corner, with the height in hundreds of feet under it */
+/* the little attitude picture in the lower left corner, with the height in hundreds of feet under it: 06 and a small 6 are 6,600 ft and more, page 290 */
 function ars(c, d, black) {
   if (black) { c.fillStyle = black; c.fillRect(12, 400, 54, 48); }
   c.strokeStyle = GREEN; c.lineWidth = 2;
@@ -132,7 +139,7 @@ function ars(c, d, black) {
   c.beginPath(); c.arc(0, 0, 19, 0, Math.PI); c.stroke(); line(c, [-25, 0], [-19, 0]); line(c, [19, 0], [25, 0]); c.restore();
   const h = String(d.fl).padStart(3, '0');
   if (black) { c.fillStyle = black; c.fillRect(18, 450, 40, 17); }
-  words(c, h.slice(0, 2), 29, 459, { align: 'left' }); words(c, h[2], 46, 461, { w: 4.4, h: 7, align: 'left' });
+  const by = 9.5 * BIG; words(c, h.slice(0, 2), 25, 459, { align: 'left' }); words(c, h[2], 25 + 2 * by, 461, { w: 5, h: 8.6, align: 'left' });
 }
 const flag = (c, s, x, y) => { c.fillStyle = '#e4e6e8'; c.fillRect(x - 49, y - 14, 98, 28); words(c, s, x, y, { w: 8.5, h: 17, p: 12.4, ink: '#2a2c30', thick: 1.7 }); };
 
@@ -168,7 +175,7 @@ const PAGES = {
     tab(c, [...TABWORDS[side].slice(0, 4), done ? '' : 'ACK']);
   },
   cdu(c, d, side) {
-    (d.lines || ['', '', '', '', '   CDU OFF']).forEach((s, i) => words(c, s, 35, 76 + i * 34.6, { w: 10.5, h: 18, p: 17, align: 'left', thick: 2.5 }));
+    (d.lines || ['', '', '', '', '   CDU OFF']).forEach((s, i) => words(c, s, 35, 76 + i * 34.6, { w: 10.5 / BIG, h: 18 / BIG, p: 17 / BIG, align: 'left', thick: 2.5 / BIG }));
     tab(c, TABWORDS[side].slice(0, 4), 'CDU');
   },
   stat(c, d, side) {
@@ -180,62 +187,202 @@ const PAGES = {
     tab(c, TABWORDS[side], 'STAT');
   },
   tad(c, d, side) {
-    map(c, d.hdg);
+    if (!d.pts) map(c, d.hdg);
     c.strokeStyle = GREEN; c.lineWidth = 3.4; ring(c, 240, 238, 104); ring(c, 240, 238, 208);
     c.lineWidth = 2.4;
     line(c, [240, 226], [240, 250]); line(c, [228, 236], [252, 236]); line(c, [234, 248], [246, 248]);              // yourself
-    if (d.wp) { const a = (d.brg - d.hdg) * RAD, x = 240 + Math.sin(a) * 330, y = 238 - Math.cos(a) * 330, t = [240 + Math.sin(a) * 104, 238 - Math.cos(a) * 104];
+    if (d.pts) points(c, d.pts); else if (d.wp) { const a = (d.brg - d.hdg) * RAD, x = 240 + Math.sin(a) * 330, y = 238 - Math.cos(a) * 330, t = [240 + Math.sin(a) * 104, 238 - Math.cos(a) * 104];
       line(c, [240, 238], [x, y]); c.save(); c.translate(...t); c.rotate(a); c.fillStyle = GREEN; path(c, [[0, -13], [-8, 3], [8, 3]]); c.fill(); c.restore(); }
     const k = { box: BLACK }, left = { ...k, align: 'left' }, right = { ...k, align: 'right' };
     words(c, 'BULL', 14, 25, left); words(c, '331\u00b0/006', 14, 43, left); ['\u2192CNTL', '', 'LOFF', 'ACT', 'NONE'].forEach((s, i) => s && words(c, s, COL[i], 25, k)); words(c, 'ALL', COL[1], 25, { box: GREEN, ink: '#0d3a20' });
     words(c, '5', 455, 32, { ...right, w: 11, h: 21, thick: 2.6 }); words(c, '1:250K', 462, 58, right); words(c, 'SPI', 455, ROW[0] - 5, right); words(c, 'OFF', 455, ROW[0] + 13, right);
-    words(c, '~MAP', 16, ROW[0] - 5, left); words(c, 'AUTO', 24, ROW[0] + 13, left); words(c, '~HOOK', 16, ROW[2] - 10, left); words(c, 'OWN', 33, ROW[2] + 8, left); words(c, '2?', 24, ROW[3] - 8, left);
+    words(c, '~MAP', 16, ROW[0] - 5, left); words(c, 'AUTO', 24, ROW[0] + 13, left); words(c, '~HOOK', 16, ROW[2] - 10, left); words(c, 'OWN', 33, ROW[2] + 8, left); words(c, (d.pts ? d.pts.list.filter(p => p[0] > '0' && p[0] <= '9').length + 1 : 2) + '?', 24, ROW[3] - 8, left);
     words(c, 'LL~', 458, ROW[3] - 8, right); words(c, 'NET\u2192', 460, ROW[4] - 9, right);
-    words(c, d.gs + 'G', 368, 418, k);
-    flag(c, 'NOT SOI', 244, 401);
-    words(c, HOME.lat.replace('\u00b0', ' ') + ' ' + HOME.lon.replace('\u00b0', ' '), 240, 440, k);
+    words(c, d.gs + 'G', 368, d.pts ? 398 : 418, k);
+    if (!d.soi) flag(c, 'NOT SOI', 244, 401);
+    words(c, d.pts ? d.pts.at : HOME.lat.replace('\u00b0', ' ') + ' ' + HOME.lon.replace('\u00b0', ' '), 240, 440, k);
     tab(c, TABWORDS[side], 'TAD', BLACK);
   },
+  tgp: (c, d, side) => podPage(c, d, side),
+  /* the Maverick: pages 331 to 333 and 347 to 355. What is on it is mavShows() of mav.js; so far there are the frame, or NOT SOI, and the tabs */
+  mav(c, d, side) { if (d.soi) interest(c); else flag(c, 'NOT SOI', 240, 400); tab(c, TABWORDS[side], 'MAV'); },
+  /* what the JTAC has sent: page 290 */
+  msg(c, d, side) {
+    words(c, 'NEW', COL[0], 26); words(c, 'RCVD', COL[1] + 4, 26, INKED); top(c, 2, 'DEL', '@');
+    if (d.lines) { setting(c, 'L', ROW[1] - 40, 'MSG', '1/1'); setting(c, 'L', ROW[2] - 22, 'FRM', '99-99'); words(c, '\u2192', 100, 76, { w: 9, h: 13 }); d.lines.forEach((s, i) => words(c, s, 124, 76 + i * 27, { ...LEFT, w: 9 / BIG, h: 15.5 / BIG, p: 12.3 / BIG, thick: 2.2 / BIG })); }
+    tab(c, TABWORDS[side].slice(0, 4), 'MSG');
+  },
   dsms(c, d, side) {
+    if (d.pro && d.pro.sub !== 'stat') { STORES[d.pro.sub](c, d.pro, d); if (d.pro.eo) electro(c); return tab(c, TABWORDS[side].slice(0, 4), 'DSMS'); }
     ['\u2192PROF', '\u2192MSL', '', '\u2192SJET', '\u2192INV'].forEach((s, i) => s && words(c, s, COL[i], 26));
     words(c, '6', 237, 34, { w: 10, h: 19, thick: 2.4 });
     c.strokeStyle = GREEN; c.lineWidth = 2; c.strokeRect(192, 53, 90, 46);
     const sure = { arm: ['#22c065', '#0d3a20'], safe: ['#e4e6e8', '#2a2c30'], train: ['#a9aef0', '#23255a'] }[d.arm];          // the chosen one is filled: green if armed, white if safe, blue in training
-    STATIONS.forEach(([n, a, b, q], i) => {
-      const right = i > 4, y = 68 + i % 5 * 66, x = right ? 334 : 44, sel = n === 11 && d.wpn;
+    const up = (BIG - 1) * 6;
+    d.hung.forEach(([n, a, b, q]) => {
+      const right = n > 6, i = right ? n - 7 : 5 - n, y = 68 + i * 66, x = right ? 334 : 44, sel = d.pro && d.pro.on.length ? d.pro.on.includes(n) : n === d.sta || n === 11 && d.wpn;
       if (sel) { c.fillStyle = sure[0]; c.fillRect(x, y, 88, 44); }
       c.strokeStyle = GREEN; c.lineWidth = 2; c.strokeRect(x, y, 88, 44);
       const left = n === 11 ? d.left : q, ink = sel ? sure[1] : GREEN;
-      words(c, a, x + 7, y + 12, { align: 'left', ink }); words(c, n === 11 ? { aa: 'RDY', guns: 'OFF' }[d.mode] || 'COOL' : b, n === 11 ? x + 80 : x + 7, y + 31, { align: n === 11 ? 'right' : 'left', ink });
-      if (left) { const bx = right ? x - 18 : x + 88; if (sel) { c.fillStyle = sure[0]; c.fillRect(bx, y + 9, 18, 26); } c.strokeRect(bx, y + 9, 18, 26); words(c, left, bx + 9, y + 22, { ink, h: 15 }); }
+      words(c, a, x + 7, y + 12 - up, { align: 'left', ink, wide: 80 }); words(c, n === 11 ? { aa: 'RDY', guns: 'OFF' }[d.mode] || (d.land ? 'OFF' : 'COOL') : b, n === 11 ? x + 80 : x + 7, y + 31 + up, { align: n === 11 ? 'right' : 'left', ink, wide: 80 });
+      if (left) { const bx = right ? x - 18 : x + 88; if (sel) { c.fillStyle = sure[0]; c.fillRect(bx, y + 9, 18, 26); } c.strokeRect(bx, y + 9, 18, 26); words(c, left, bx + 9, y + 22, { ink, h: 15, wide: 19 }); }
       words(c, n, right ? 432 : 33, y + 22, { w: 9, h: 19, p: 13, align: right ? 'left' : 'right', thick: 2.4 });
     });
-    words(c, d.mode === 'aa' ? 'AIR-TO-AIR' : MODE[d.mode], 237, 160);
-    if (d.wpn || d.mode === 'aa') { words(c, d.mode === 'aa' ? 'AIR-AIR' : d.wpn, 237, 186, { w: 10, h: 17, thick: 2.2 }); c.strokeStyle = GREEN; line(c, [188, 200], [288, 200]); }
-    else { c.fillStyle = sure[0]; c.fillRect(182, 173, 112, 27); words(c, 'WPNS OFF', 238, 187, { w: 9, h: 17, ink: sure[1] }); }
+    const own = d.pro && d.pro.name && d.mode !== 'aa' ? d.pro : null;                                                  // a profile: its own mode, its name, and how it is let go
+    words(c, d.mode === 'aa' ? 'AIR-TO-AIR' : own ? own.mode : MODE[d.mode], 237, 160);
+    if (own) [own.rel, own.fuze].forEach((s, i) => s && words(c, s, 237, 217 + i * 17));
+    const held = own ? own.name : d.sta && d.mode !== 'aa' ? 'M/' + d.hung.find(q => q[0] === d.sta)[1] : d.wpn;
+    if (held || d.mode === 'aa') { words(c, d.mode === 'aa' ? 'AIR-AIR' : held, 237, 186, { w: 10, h: 17, thick: 2.2, wide: 112 }); c.strokeStyle = GREEN; line(c, [188, 200], [288, 200]); }
+    else { c.fillStyle = sure[0]; c.fillRect(182, 173, 112, 27); words(c, 'WPNS OFF', 238, 187, { w: 9, h: 17, ink: sure[1], wide: 104 }); }
     const hot = d.gun !== 'safe' && d.arm === 'arm' && d.mode !== 'nav';                                                // and so is the gun
+    if (d.pro && d.pro.eo) electro(c);
     const train = d.arm === 'train';
     if (!train) { c.fillStyle = hot ? sure[0] : '#e4e6e8'; c.fillRect(168, 348, 138, 38); }                                // in training it is bare letters
-    words(c, d.rounds + ' CM', 237, 367, { w: 11, h: 21, p: 17, ink: train ? GREEN : hot ? sure[1] : '#2a2c30', thick: 2 });
-    if (train) { c.fillStyle = sure[0]; c.fillRect(196, 112, 84, 20); words(c, 'TRAINING', 238, 122, { ink: sure[1] }); }
+    words(c, d.rounds + ' ' + d.ammo, 237, 367, { w: 11, h: 21, p: 17, ink: train ? GREEN : hot ? sure[1] : '#2a2c30', thick: 2, wide: 130 });
+    if (train) { c.fillStyle = sure[0]; c.fillRect(196, 112, 84, 20); words(c, 'TRAINING', 238, 122, { ink: sure[1], wide: 80 }); }
     tab(c, TABWORDS[side].slice(0, 4), 'DSMS');
+  },
+};
+/* ---------------- the pages behind the stores page ---------------- PROFILE CONTROL, PROFILE SETTINGS and PROFILES, on the same sheet: pages 240 to 242 and 268 to 270. What they show is storesPicture() of dsms.js */
+const LEFT = { align: 'left' }, RIGHT = { align: 'right' }, INKED = { ink: '#0d3a20', box: GREEN };
+/* a word along the top: an arrow for what opens a page, a round mark for what does something now, filled if it has something to do */
+const top = (c, i, s, mark, full) => { const l = [].concat(s), w = l[0].length * 9.5 * BIG / 2; words(c, l[0], COL[i] + 4, 26, full ? INKED : {}); if (l[1]) words(c, l[1], COL[i] + 4, 26 + 15 * BIG, {}); if (mark === '@') now(c, COL[i] - w - 5, 26); else words(c, mark, COL[i] - w - 6, 26); };
+/* a setting beside its button: two lines, and the sign between them and the button, `[` `]` for one that takes what was typed */
+const now = (c, x, y) => { c.strokeStyle = c.fillStyle = GREEN; c.lineWidth = 1.8; ring(c, x, y, 5); c.beginPath(); c.arc(x, y, 2.1, 0, 7); c.fill(); };
+const pad = (c, x, y) => { c.strokeStyle = GREEN; c.lineWidth = 1.8; c.strokeRect(x - 3.5, y - 7, 7, 14); };
+function setting(c, side, y, a, b, sign) {
+  const r = side === 'R', x = r ? 452 : 30, o = r ? RIGHT : LEFT, up = 9 * Math.min(1.1, BIG); words(c, a, x, b ? y - up : y, o); if (b) words(c, b, x, y + up, o);
+  const X = r ? 465 : 17; if (sign === '[]') pad(c, X, y); else if (sign === '@') now(c, X, y); else if (sign) words(c, sign, X, y);
+}
+const rowOf = k => k <= 10 ? ['R', ROW[k - 6]] : ['L', ROW[20 - k]];
+function sheet(c, P, title) {
+  c.strokeStyle = GREEN; c.lineWidth = 2.4; c.strokeRect(118, 74, 240, 336); line(c, [118, 124], [358, 124]);
+  words(c, P.head, 238, 88); words(c, title, 238, 109);
+  const gap = Math.min(25, 278 / P.rows.length);
+  P.rows.forEach(([a, b, set], i) => { const y = 139 + i * gap; words(c, a, 127, y, { ...LEFT, wide: 148 }); words(c, b, 282, y, LEFT); if (set) { c.lineWidth = 1.6; line(c, [277, y + 10], [277 + b.length * 9.5 * BIG + 4, y + 10]); } });
+  c.lineWidth = 2; for (let n = 1; n <= 11; n++) { const x = 72 + (n - 1) * 32, on = P.on.includes(n); if (on) { c.fillStyle = GREEN; c.fillRect(x, 416, 32, 24); } c.strokeStyle = GREEN; c.strokeRect(x, 416, 32, 24); words(c, n, x + 16, 428, { ...(on ? { ink: '#0d3a20' } : {}), h: 11, wide: 24 }); }
+}
+const big = (c, l, y) => l.forEach((s, i) => words(c, s, 238, y + i * 24, { w: 10, h: 17, p: 14 / BIG, thick: 2 }));
+const HUNG = { 'GBU-12': '1 GBU-12D/B' }, LJDAM = 'GBU-54', RKTL = 'M-151L';
+const hangsThere = (c, P) => { const few = [LJDAM, RKTL].includes(P.inv.what); ['STA ' + P.inv.sta, P.inv.what === RKTL ? '' : 'PYLON', P.inv.hof ? '1 CBU-105' : P.inv.what === RKTL ? '21 M-151L' : HUNG[P.inv.what] || '1 ' + P.inv.what].forEach((s, i) => { words(c, s, 238, 202 + i * 25, { w: 9, h: 16, thick: 2 }); if (i < (few ? 1 : 2)) { c.strokeStyle = GREEN; c.lineWidth = 1.6; line(c, [238 - s.length * 7.4, 214 + i * 25], [238 + s.length * 7.4, 214 + i * 25]); } }); };
+/* with Mavericks on board, how long they have been warming up: pages 321 and 322. It stands still in here */
+const electro = c => { c.strokeStyle = GREEN; c.lineWidth = 1.8; c.strokeRect(318, 422, 122, 19); words(c, 'EO 00:06:20', 379, 432, { wide: 114, h: 10.5 }); };
+/* ---------------- the steerpoints on the map ---------------- squares with their number; the SPI is the white mark like a hat, and with every sensor on it the square is yellow and an arrow leads from there to you: pages 296 and 299. The inner ring is 5 miles */
+const MILE = 104 / 5;
+function points(c, P) {
+  const at = ([x, y]) => [240 + x * MILE, 238 - y * MILE], [u, v] = at(P.spi), n = Math.hypot(u - 240, v - 238) || 1;
+  for (const [name, x, y] of P.list) { const [X, Y] = at([x, y]); if (Math.hypot(X - 240, Y - 238) > 236) continue; const on = Math.hypot(X - u, Y - v) < 5; c.strokeStyle = on ? '#f0dc3c' : GREEN; c.lineWidth = 2.6; c.strokeRect(X - 13, Y - 13, 26, 26); c.fillStyle = GREEN; c.fillRect(X - 1.5, Y - 1.5, 3, 3); words(c, name, X + 22, Y, { h: 13, box: BLACK, ...(on ? { ink: '#f0dc3c' } : {}) }); }
+  if (n > 236) return; if (P.line) { c.strokeStyle = c.fillStyle = '#f0dc3c'; c.lineWidth = 2; const a = (240 - u) / n, b = (238 - v) / n; c.setLineDash([9, 6]); if (n > 50) line(c, [u + a * 16, v + b * 16], [240 - a * 26, 238 - b * 26]); c.setLineDash([]); if (n > 50) { path(c, [[240 - a * 15, 238 - b * 15], [240 - a * 28 - b * 5, 238 - b * 28 + a * 5], [240 - a * 28 + b * 5, 238 - b * 28 - a * 5]]); c.fill(); } }
+  c.strokeStyle = '#eef0f0'; c.lineWidth = 2.2; line(c, [u - 10, v + 8], [u - 10, v + 1], [u - 5, v + 1], [u - 5, v - 7], [u + 5, v - 7], [u + 5, v + 1], [u + 10, v + 1], [u + 10, v + 8], [u - 10, v + 8]);
+}
+/* ---------------- his message has come ---------------- NEW TASKING over whatever page is up, NEW MSG in the corner, and the last word along the bottom is ACK: page 290 */
+function mail(c, m) {
+  if (m.small) { c.fillStyle = '#e4e6e8'; c.fillRect(422, 388, 42, 66); ['NEW', 'MSG'].forEach((s, i) => words(c, s, 443, 410 + i * 20, { ink: '#2a2c30', wide: 38 })); c.fillStyle = BLACK; c.fillRect(COL[4] - 26, TABS - 10, 52, 20); words(c, 'ACK', COL[4], TABS); }
+  if (m.box) { c.fillStyle = '#e4e6e8'; c.fillRect(100, 292, 276, 82); words(c, 'NEW TASKING', 238, 333, { w: 12, h: 21, p: 17.6 / BIG, ink: '#2a2c30', thick: 2 / BIG }); }
+}
+/* ---------------- the page of the targeting pod ---------------- pages 176, 177, 184, 262, 304 and 328. The picture itself is laid down before this, in mfcd(): green words on black slips over it, and the pod's own writing in white */
+const SLIP = 'rgba(7,10,9,.93)', WHITE = '#e8eaec';
+/* the sensor of interest has this frame through its words, on the pages of the pod and of the Maverick */
+const interest = c => { c.strokeStyle = GREEN; c.lineWidth = 3; c.strokeRect(27, 27, 426, 428); };
+function podPage(c, d, side) {
+  const k = { box: SLIP }, s = d.state, live = s === 'ag', K = (w, x, y, o) => words(c, w, x, y, { ...k, ...o }), WL = { ink: WHITE, w: 9.5 / BIG, h: 15 / BIG, p: 13.4 / BIG, thick: 2.6 / BIG, rim: 'rgba(0,0,0,.62)' }, bar = s !== 'off' && s !== 'cold', up = 9 * BIG;
+  if (live && d.soi) interest(c);
+  if (live) {
+    words(c, 'M4', 64, 80, WL); c.fillStyle = WHITE; c.fillRect(240 + d.looks[0] * 165 - 3, 242 - d.looks[1] * 165 - 3, 6, 6); arrow(c, 350, 82, d.north); words(c, '1', 58, 337, WL); if (d.yard) words(c, d.yard, 372, 229, WL);
+    if (d.track) words(c, d.track, 204, 350, WL); const beam = { LSR: 'L', IR: 'P', BTH: 'B' }[d.beam]; if (d.armed) words(c, beam, 291, 350, WL); if (d.track && d.fires !== 2) words(c, d.fires ? beam : 'T', 340, 350, WL); if (d.nm) words(c, d.nm, 410, 350, WL);
+  }
+  if (!d.cntl || !live) K(d.z + 'Z', 25, 19); K(d.naro ? 'NARO' : 'WIDE', 12, 19 + 22, LEFT); K(d.cam, 468, 19, RIGHT); K(live || s === 'stby' ? d.alt : 0, 468, 41, RIGHT);
+  if (bar) {
+    K((d.cntl && live ? '\u2192RTN' : '\u2192CNTL'), COL[0] - 1, 19); K('A-G', COL[1] + 4, 19, live ? INKED : {}); K('STBY', COL[2] + 4, 19, s === 'stby' || s === 'last' ? INKED : {}); K('A-A', COL[3] + 6, 19);
+  }
+  if (live && !d.cntl) { if (d.cam !== 'CCD') { const x = COL[4] + (d.alt > 9999 ? 2 : 16); K('B-S', x, 19); K('-' + d.bore, x, 41); } K('LSS  ', 462, ROW[0] - 5, RIGHT); c.fillStyle = SLIP; c.fillRect(447, ROW[0] - 15, 18, 20); now(c, 456, ROW[0] - 5); K(d.beam + '~', 458, ROW[1] - 4, RIGHT); if (d.cam !== 'CCD') { const y = ROW[0]; c.fillStyle = GREEN; path(c, [[24, y - 22], [15, y - 10], [33, y - 10]]); c.fill(); path(c, [[24, y + 34], [15, y + 22], [33, y + 22]]); c.fill(); K('4G', 24, y + 6); K('~GAIN', 14, ROW[2] - 6, LEFT); } }
+  if (live && d.cntl) {
+    const set = (sd, y, a, b, sign) => { const r = sd === 'R', x = r ? 452 : 30, o = r ? RIGHT : LEFT; K(a, x, b ? y - up : y, o); if (b) K(b, x, y + up, o); const X = r ? 466 : 16; if (sign === '~') return words(c, sign, X, y, k); c.fillStyle = SLIP; c.fillRect(X - 9, y - 11, 18, 22); if (sign === '[]') pad(c, X, y); else now(c, X, y); };
+    set('L', ROW[0], 'TAAF', '0', '[]'); set('L', ROW[1], 'FRND', 'ON', '~'); set('L', ROW[2], 'L', String(d.code), '[]'); set('L', ROW[3], 'LSS', '1688', '[]'); if (d.cam !== 'CCD') set('L', ROW[4], 'INT', 'COLD', '~');
+    set('R', ROW[0], 'FOCUS', 'RESET', '@'); set('R', ROW[1], 'LL', '', '~'); set('R', ROW[2], 'LATCH', d.latch, '~'); set('R', ROW[3], 'METRIC', '', '~'); if (d.cam !== 'CCD') set('R', ROW[4], 'AGC', '', '~');
+  }
+  if (live) { K(d.time, 14, 388, LEFT); K(d.at, 246, 412); K('L' + d.code, 170, 433); K(d.el || '0', 300, 433); if (d.clock) K(d.clock, 464, 390, RIGHT); }
+  else if (bar) { K('SVC', 30, ROW[2], LEFT); now(c, 17, ROW[2]); }
+  if (s === 'off') words(c, 'TGP OFF', 238, 122, { w: 11, h: 19, p: 15.5, thick: 2.3 }); if (s === 'cold' || s === 'warm') words(c, 'NOT TIMED OUT', 238, 122, { w: 11, h: 19, p: 15.5 / BIG, thick: 2.3 });
+  if (s === 'warm' || s === 'last') words(c, 'FLIR HOT', 238, 68, { ink: WHITE, box: SLIP });
+  if (!d.soi) flag(c, 'NOT SOI', 240, live ? 383 : 393);
+  const t = TABWORDS[side].slice(0, s === 'off' || s === 'cold' ? 4 : 5); t.forEach((w, i) => words(c, w, COL[i], TABS, w === 'TGP' ? INKED : k));
+}
+/* the N with its arrow: which way north lies in the picture */
+function arrow(c, x, y, [u, v]) { const n = Math.hypot(u, v) || 1, a = u / n, b = -v / n, l = 27; c.strokeStyle = WHITE; c.lineWidth = 2.4; line(c, [x - a * l, y - b * l], [x + a * l, y + b * l]); line(c, [x + a * (l - 7) - b * 4, y + b * (l - 7) + a * 4], [x + a * l, y + b * l], [x + a * (l - 7) + b * 4, y + b * (l - 7) - a * 4]); words(c, 'N', x, y, { ink: WHITE, w: 12 / BIG, h: 18 / BIG, thick: 2.6 / BIG }); }
+const STORES = {
+  prof(c, P) {
+    top(c, 0, 'STAT', '\u2192'); top(c, 1, ['PROF', 'MAIN'], '\u2192'); if (!P.gps || P.dirty) top(c, 2, 'SAVE', '@', P.dirty);
+    words(c, P.name, 12, ROW[0] + 26, { ...LEFT, ...INKED, wide: 98 }); setting(c, 'L', ROW[2], 'NEW', '', '[]'); setting(c, 'L', ROW[4], 'CHG', 'SET', '\u2192');
+    if (P.gps) { if (P.head === 'CBU-105') setting(c, 'R', ROW[0], P.rel, '', '~'); setting(c, 'R', ROW[1], P.fuze); setting(c, 'R', ROW[4], 'MODE', P.mode); return sheet(c, P, 'PROFILE CONTROL'); }
+    setting(c, 'R', ROW[0], P.rel, '', '~'); if (P.fuze) setting(c, 'R', ROW[1], P.fuze, '', '~'); if (P.qty) setting(c, 'R', ROW[2], 'RIP QTY', String(P.qty), '[]'); if (P.ft) setting(c, 'R', ROW[3], 'FT', String(P.ft), '[]'); setting(c, 'R', ROW[4], 'MODE', P.mode, '~');
+    sheet(c, P, 'PROFILE CONTROL');
+  },
+  set(c, P) {
+    top(c, 0, 'STAT', '\u2192'); top(c, 1, 'RET', '\u2192'); if (!P.gps || P.dirty) top(c, 2, 'SAVE', '@', P.dirty); words(c, P.name, 124, 59, { ...LEFT, ...INKED });
+    for (const [k, a, b, sign] of P.sets) setting(c, rowOf(k)[0], rowOf(k)[1], a, b, sign || '[]');
+    sheet(c, P, 'PROFILE SETTINGS');
+  },
+  /* the inventory: the stations without their boxes, one of them, and the page of what hangs there: page 321 */
+  inv(c, P, d) {
+    top(c, 0, 'STAT', '\u2192'); words(c, '6', 237, 34, { w: 10, h: 19, thick: 2.4 }); words(c, 'INVENTORY', 238, 112, { w: 11, h: 19, p: 15 / BIG, thick: 2.2 });
+    d.hung.forEach(([n, a, b, q]) => { const right = n > 6, y = 68 + (right ? n - 7 : 5 - n) * 66, x = right ? 341 : 51; words(c, a, x, y + 10, { ...LEFT, wide: 80 }); if (b || n === 11) words(c, n === 11 ? 'OFF' : b, n === 11 ? 412 : x, y + 31, { align: n === 11 ? 'right' : 'left', wide: 80 }); words(c, n, right ? 432 : 33, y + 22, { w: 9, h: 19, p: 13, align: right ? 'left' : 'right', thick: 2.4 });
+      const left = n === 11 ? d.left : q; if (left) { const bx = right ? x - 25 : x + 81; c.strokeStyle = GREEN; c.lineWidth = 2; c.strokeRect(bx, y + 9, 18, 26); words(c, left, bx + 9, y + 22, { h: 15, wide: 19 }); } });
+  },
+  sel(c, P) {
+    top(c, 0, 'STAT', '\u2192'); top(c, 1, 'RET', '\u2192'); top(c, 2, ['INV', 'STAT'], '@'); words(c, 'HOME', COL[3], 26); words(c, 'TER', COL[3], 26 + 15 * BIG); top(c, 4, ['CLR', 'STA'], '@');
+    setting(c, 'L', ROW[0], 'RACK', '', '\u2192'); if (P.inv.what === 'GBU-12' || P.inv.what === RKTL) setting(c, 'L', ROW[4], 'ROCKET', '', '\u2192'); ['BOMB', 'CBU', 'GBU', 'MISC'].forEach((s, i) => setting(c, 'R', ROW[i], s, '', '<'));
+    big(c, ['INVENTORY', 'SELECT'], 96); words(c, P.inv.what === RKTL ? 'TER+STORE DETECTED' : P.inv.hof || P.inv.what === LJDAM ? P.inv.what + ' DETECTED' : 'STORE DETECTED', 238, 374); hangsThere(c, P);
+  },
+  /* and page 360, with less on it */
+  gbu(c, P) {
+    const old = P.inv.what !== LJDAM; top(c, 0, 'STAT', '\u2192'); top(c, 1, 'RET', '\u2192'); if (old) { words(c, 'QTY', COL[4], 26); words(c, '1', COL[4], 26 + 15 * BIG); } big(c, [P.inv.what, 'INVENTORY'], 82); hangsThere(c, P);
+    setting(c, 'L', ROW[0], 'NOSE FZ', 'NONE', '~'); setting(c, 'L', ROW[2], 'TAIL FZ', 'FMU139LD', '~'); setting(c, 'L', ROW[3], 'TAIL SET', '4.0', '~'); if (old) { setting(c, 'L', ROW[4], 'SERIES', 'D/B', '~'); setting(c, 'R', ROW[0], 'MNT', 'PYLON', '~'); }
+    setting(c, 'R', ROW[1], 'LSR CODE', P.inv.code, '[]'); setting(c, 'R', ROW[3], 'LOAD', '', '@'); setting(c, 'R', ROW[4], 'LOAD', 'SYM', '@');
+  },
+  /* page 370 */
+  rkt(c, P) {
+    top(c, 0, 'STAT', '\u2192'); top(c, 1, 'RET', '\u2192'); top(c, 3, ['LAU', '3'], ''); pad(c, COL[3] - 26, 26); top(c, 4, ['QTY', '21'], ''); pad(c, COL[4] - 26, 26); big(c, ['ROCKET', 'INVENTORY'], 96); hangsThere(c, P);
+    setting(c, 'L', ROW[0], 'M-151L', 'APKWS', '~'); setting(c, 'L', ROW[1], 'POD SET', 'SINGLE', '~'); setting(c, 'L', ROW[2], 'LSR CODE', P.inv.code, '[]');
+    setting(c, 'R', ROW[0], 'MNT', 'TER', '~'); setting(c, 'R', ROW[1], 'MOTOR', 'MK66', '~'); setting(c, 'R', ROW[2], 'LAUNCHER', 'LAU131', '~'); setting(c, 'R', ROW[3], 'LOAD', '', '@'); setting(c, 'R', ROW[4], 'LOAD', 'SYM', '@');
+  },
+  /* page 312 */
+  cbu(c, P) {
+    top(c, 0, 'STAT', '\u2192'); top(c, 1, 'RET', '\u2192'); big(c, ['CBU-105', 'INVENTORY'], 82); hangsThere(c, P);
+    setting(c, 'L', ROW[0], 'FZU39', 'YES', '~'); setting(c, 'L', ROW[1], 'FNC TIME', '2.23 - S', '~'); setting(c, 'L', ROW[2], 'HOF', P.inv.hof, '~'); setting(c, 'R', ROW[3], 'LOAD', '', '@'); setting(c, 'R', ROW[4], 'LOAD', 'SYM', '@');
+  },
+  list(c, P) {
+    const x = [118, 238, 344, 398], y = i => 156 + i * 17.6, tri = (X, Y, k) => { c.fillStyle = GREEN; path(c, [[X, Y - 9 * k], [X - 13, Y + 8 * k], [X + 13, Y + 8 * k]]); c.fill(); };
+    top(c, 0, 'STAT', '\u2192'); if (P.at) top(c, 2, ['VIEW', 'PRO'], '@');
+    const name = P.names[P.at]; tri(52, ROW[0] - 10, 1); words(c, name, 52, ROW[0] + 24, { ...(name === P.act ? INKED : {}), wide: 84 }); tri(52, ROW[0] + 58, -1); setting(c, 'L', ROW[3], 'ACT', 'PRO', '@');
+    if (P.at) { tri(436, ROW[0] - 10, 1); words(c, 'MOVE', 436, ROW[0] + 24); tri(436, ROW[0] + 58, -1); setting(c, 'R', ROW[3], 'PRO', 'ON', '~'); }
+    c.strokeStyle = GREEN; c.lineWidth = 2.4; c.strokeRect(x[0], 74, 280, y(15) - 74); words(c, 'PROFILES', 258, 91); if (P.name && !P.act) words(c, P.name, 146, 128, { ...LEFT, ...INKED });
+    P.names.forEach((n, i) => { const on = n === (P.act || 'WPNS OFF') && (P.act || !P.name), ink = on ? '#0d3a20' : GREEN; if (on) { c.fillStyle = GREEN; c.fillRect(x[0], y(i), 280, 17.6); }
+      const o = { ...LEFT, ink, w: 6.2, h: 8.8, p: 8.6, thick: 1.5 }; words(c, n, x[0] + 9, y(i) + 9, { ...o, wide: 110 }); words(c, i ? n : '--------', x[1] + 9, y(i) + 9, { ...o, wide: 98 }); words(c, 'ON', x[2] + 15, y(i) + 9, o); });
+    c.strokeStyle = GREEN; c.lineWidth = 1.8; for (let i = 0; i < 15; i++) line(c, [x[0], y(i)], [x[3], y(i)]); for (const X of [x[1], x[2]]) line(c, [X, y(0)], [X, y(15)]);
+    words(c, '\u2192', x[0] - 13, y(P.at) + 9, { w: 9, h: 14, thick: 2.4 });
+    c.strokeStyle = '#e4e6e8'; c.lineWidth = 2.6; c.strokeRect(405, y(0) + 12, 8, y(15) - y(0) - 24); path(c, [[409, y(0) - 4], [403, y(0) + 11], [415, y(0) + 11]]); c.stroke(); path(c, [[409, y(15) + 2], [403, y(15) - 11], [415, y(15) - 11]]); c.stroke();
   },
 };
 export function mfcd(g) {
   const s = { ...MFCD[g.side][g.view], ...g }, edge = s.clip || four(s.corners);
-  return { id: g.id, view: g.view, kind: 'inst', name: g.name, deco: g.deco, art: g.art, ...frame(edge),
+  return { id: g.id, view: g.view, kind: 'inst', name: g.name, deco: g.deco, art: g.art, ...(g.near ? { near: g.near, ...(g.close ? { close: g.close } : {}) } : {}), ...frame(edge),
     data: S => mfcdPicture(S, g.side),
     draw(c, d, A) {
       c.save();
+      BIG = g.big || 1;
       if (g.face) A.face(g.face);
       path(c, edge); if (!g.face) { c.strokeStyle = s.glass[1][1]; c.lineWidth = 3; c.stroke(); } c.clip();                    // a hair over the edge, where the old picture shines through
-      const m = homography(s.corners, 480, 480), f = c.createLinearGradient(0, m.at(240, 0)[1], 0, m.at(240, 480)[1]);
+      const q4 = (d.p === 'tgp' || d.p === 'mav') && s.full || s.corners, m = homography(q4, 480, 480), f = c.createLinearGradient(0, m.at(240, 0)[1], 0, m.at(240, 480)[1]);
       for (const [v, ink] of s.glass) f.addColorStop(v, ink);
       if (!g.face || d.p !== 'dark') { c.fillStyle = f; c.fillRect(0, 0, W, H); }
       if (d.p === 'blue') { c.fillStyle = '#1c9eb8'; c.fillRect(0, 0, W, H); }
-      else if (d.p !== 'dark') lay(c, s.corners, 480, 480, q => { PAGES[d.p](q, d, g.side); ars(q, d, d.p === 'tad' && BLACK); });
+      if (d.p === 'tgp' && d.state !== 'off' && d.state !== 'cold') { c.fillStyle = d.state === 'warm' ? 'rgb(74,78,78)' : '#040505'; c.fillRect(0, 0, W, H); }
+      /* one piece, not sixteen: a whole country is painted into it */
+      if (d.video) { c.save(); c.transform(...m.lie(240, 240)); podPicture(c, [0, 0, 480, 480], d.video, { cross: [.05, d.track ? ARM : LONG], brackets: .29, line: 2.3, gate: GATE }); c.restore(); }
+      if (d.p !== 'dark' && d.p !== 'blue') lay(c, q4, 480, 480, q => { PAGES[d.p](q, d, g.side); if (d.mail) mail(q, d.mail); ars(q, d, d.p === 'tad' ? BLACK : d.p === 'tgp' && SLIP); if (d.soi && d.p !== 'tgp' && d.p !== 'mav') { q.strokeStyle = GREEN; q.lineWidth = 3; q.strokeRect(9, 9, 462, 462); } });
       if (d.night && d.p !== 'dark') { c.fillStyle = NIGHT; c.fillRect(0, 0, W, H); }
-      c.restore();
+      BIG = 1; c.restore();
     },
     read: S => mfcdSays(S, g.side),
   };
@@ -255,7 +402,7 @@ export const CDU = {
 };
 export function cdu(g) {
   const s = { ...CDU[g.view], ...g };
-  return { id: g.id, view: g.view, kind: 'inst', name: g.name, deco: g.deco, art: g.art, ...frame(s.edge),
+  return { id: g.id, view: g.view, kind: 'inst', name: g.name, deco: g.deco, art: g.art, ...(g.near ? { near: g.near } : {}), ...frame(s.edge),
     data: S => ({ s: cduLines(S)?.join('\n') ?? null }),
     draw(c, d, A) {
       c.save();
@@ -519,14 +666,14 @@ export function arc210(g) {
 function figures(g, s, text, on) {
   const [a, b, d] = s.corners, tall = 100 * Math.hypot(d[0] - a[0], d[1] - a[1]) / Math.hypot(b[0] - a[0], b[1] - a[1]), [from, step, part] = s.set, high = tall * part / 100;
   return { id: g.id, view: g.view, kind: 'inst', name: g.name, deco: g.deco, art: g.art, ...frame(four(s.corners)),
-    data: S => ({ on: on(S) ? 1 : 0 }),
+    data: S => ({ on: on(S) ? 1 : 0, text: text(S) }),
     draw(c, d, A) {
       c.save();
       if (g.face) A.face(g.face); else { path(c, four(s.corners)); c.fillStyle = s.glass; c.fill(); }
       if (d.on) lay(c, s.corners, 100, tall, k => {
         k.strokeStyle = k.fillStyle = s.ink || '#eef2f4'; k.lineWidth = high * .14; k.lineCap = k.lineJoin = 'round';
         let x = from; const w = high * .46, top = (tall - high) / 2;
-        for (const ch of text) {
+        for (const ch of d.text) {
           if (ch === '.') { k.beginPath(); k.arc(x - step / 2, top + high, high * .09, 0, 7); k.fill(); continue; }
           k.beginPath();
           for (const run of BARS[ch].split(' ')) for (let p = 0; p < run.length; p += 2) k[p ? 'lineTo' : 'moveTo'](x + (run[p] / 4 - .5) * w + (3 - run[p + 1]) * high * .012, top + run[p + 1] / 6 * high);
@@ -534,7 +681,7 @@ function figures(g, s, text, on) {
         } }, 1);
       c.restore();
     },
-    read: S => on(S) ? text : 'dark',
+    read: S => on(S) ? text(S) : 'dark',
   };
 }
 export const UHF = {
@@ -546,5 +693,5 @@ export const UHF = {
 };
 export const UHFCH = { radio: { corners: [[716, 792], [754, 811], [705.5, 813], [743.5, 832.5]], glass: 'rgb(20,18,20)', set: [32, 38, 62] } };
 const uhfOn = S => radio(S, 'uhfFunc');
-export const uhfWindow = g => figures(g, { ...UHF[g.view], ...g }, FREQ.uhf, uhfOn);
-export const uhfChannel = g => figures(g, { ...UHFCH[g.view], ...g }, FREQ.uhfCh, uhfOn);
+export const uhfWindow = g => figures(g, { ...UHF[g.view], ...g }, uhfFreq, uhfOn);
+export const uhfChannel = g => figures(g, { ...UHFCH[g.view], ...g }, () => FREQ.uhfCh, uhfOn);

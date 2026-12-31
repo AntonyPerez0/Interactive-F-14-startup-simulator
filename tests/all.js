@@ -19,7 +19,8 @@ const jobs = [
   ...(only ? [] : [['run.js'], ['sound.mjs'], ['readings.mjs'], ['worker.mjs'], ['ground.mjs']]),
   ...each('instruments.mjs'), ...each('drawn.mjs').filter(([, id]) => aircraft.find(a => a.id === id).kit),
   ...(jets.some(a => a.grips) ? [['grips.mjs', ...(only ? [only] : [])]] : []),
-  ...each('play.mjs'), ...each('hints.mjs'), ...each('fight.mjs'),
+  ...each('play.mjs'), ...each('hints.mjs'),
+  ...jets.flatMap(a => a.procedures.filter(p => p.meta.phase === 'combat').map(p => ['fight.mjs', a.id, p.meta.id])),      // one for each drill: the A-10C's together take a quarter of an hour
   ...jets.flatMap(a => a.procedures.map(p => ['undo.mjs', a.id, p.meta.id, '--some'])),
   ...each('dom-smoke.js'), ...jets.map(a => ['dom-smoke.js', a.id, flown(a)]),
 ];

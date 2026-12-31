@@ -4,10 +4,11 @@
    change to the outside view for that. This is that view, as a small picture laid over the photo: it comes when something falls, stays
    until the smoke stands, and is not there at any other time.
 
-     spotter({ id, view, box:[x, y, w, h], far, up, fov, stay, when, words })      one of the photo's instruments, after the window and the HUD
+     spotter({ id, view, box:[x, y, w, h], far, up, mid, fov, stay, when, words })      one of the photo's instruments, after the window and the HUD
 
    box      where it lies in the photo, over a part of it that nobody needs just then
    far, up  how many feet from the target it is seen, along the ground and over it: 900 and 210. A number or a function of S, for a jet that drops one bomb in one drill and a carpet in the next
+   mid      how many feet over him the middle of the picture is, a fifth of `up` if left out: higher, and further off, for what opens far over him
    fov      degrees across, 38. stay: seconds it stays after the last hit, 12. when: S => is there room for it yet: not while the nose is still on the target. words: what is written over it
    It looks at the thing S.strike.at names, across the line the run is flown on, so that a bomb comes in from the left. Rounds of a gun do not bring it up: those are seen over the nose.
    ============================================================ */
@@ -21,14 +22,14 @@ export function falls(S, stay = 12) {
   return T.falling.some(f => f.over === null) || !!T.last && (KINDS[T.last.kind] || {}).how !== 'round' && T.now - T.last.t < stay;
 }
 /* where it is seen from: { at:[n, e, u], hdg, pitch } */
-export function stand(S, far = 900, up = 210) {
+export function stand(S, far = 900, up = 210, mid = up * .2) {
   const o = find(S, S.strike.at) || S.strike.things[0], h = ((S.strike.run && S.strike.run.line) || 0) - 70, n = o.n - far * Math.cos(h * RAD), e = o.e - far * Math.sin(h * RAD);
-  return { at: [n, e, Math.max(groundAt(S, o.n, o.e) + up, groundAt(S, n, e) + 40)], hdg: h, pitch: -Math.atan2(up * .8, far) / RAD };
+  return { at: [n, e, Math.max(groundAt(S, o.n, o.e) + up, groundAt(S, n, e) + 40)], hdg: h, pitch: -Math.atan2(up - mid, far) / RAD };
 }
-export const spotter = ({ id = 'spotter', view, box, far = 900, up = 210, fov = 38, stay = 12, when = () => true, words = 'SEEN FROM OUTSIDE' }) => {
+export const spotter = ({ id = 'spotter', view, box, far = 900, up = 210, mid, fov = 38, stay = 12, when = () => true, words = 'SEEN FROM OUTSIDE' }) => {
   const [x, y, w, h] = box, cam = { x: x + w / 2, y: y + h / 2, deg: w / 2 / Math.tan(fov / 2 * RAD) * RAD }, size = Math.round(h / 17);
   return { id, view, kind: 'inst', name: 'OUTSIDE VIEW', x, y, w, h,
-    data: S => falls(S, stay) && when(S) ? { on: 1, land: groundData(S, stand(S, val(far, S), val(up, S))) } : { on: 0 },
+    data: S => falls(S, stay) && when(S) ? { on: 1, land: groundData(S, stand(S, val(far, S), val(up, S), val(mid, S))) } : { on: 0 },
     draw(c, d) {
       if (!d.on) return;
       c.save(); c.save(); c.beginPath(); c.roundRect(x + 2, y + 2, w - 4, h - 4, 14); c.clip(); paintGround(c, d.land, cam, box); paintThings(c, d.land, cam, box);

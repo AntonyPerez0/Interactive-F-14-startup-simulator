@@ -608,6 +608,16 @@ function wake(k, V, t, at, m) {
   for (let i = 0; i < 9; i++) { const a = -L * .9 - T * (i / 9) ** 1.5, b = -L * .9 - T * ((i + 1) / 9) ** 1.5, w = x => W * (.8 + 1.9 * (-x - L * .9) / T); area([p(a, -w(a)), p(a, w(a)), p(b, w(b)), p(b, -w(b))], .42 * (1 - i / 9.5), mix(foam, [86, 128, 142], i / 12)); }
   for (const s of [-1, 1]) { area([p(L * .97, 0), p(L * .5, s * W * 1.25), p(-L * .4, s * W * 1.5), p(-L, s * W * 1.35), p(-L, s * W * .7), p(L * .5, s * W * .85)], .5); for (let i = 0; i < 6; i++) { const x = L * .9 - (i + .3) * L * .9, X = x - L * .8, y = W * .4 + (L - x) * .26, Y = W * .4 + (L - X) * .26; area([p(x, s * y), p(x, s * (y + W * .16)), p(X, s * (Y + W * .3)), p(X, s * Y)], .26 * (1 - i / 6) * far); } }
 }
+/* what is in a CBU-97 or 105 comes down under parachutes, a dark tube under each: page 320 of the A-10C guide. The lowest of them where the sum has it, and from far off they are larger than they would be, or nobody would see them */
+function chutes(k, V, f, n) {
+  const q = f.open, out = 1 - Math.exp(-q * 1.6);
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4 + noise(i), R = 230 * out * (.25 + .75 * noise(i + 30)), p = [f.p[0] + Math.cos(a) * R, f.p[1] + Math.sin(a) * R, f.p[2] + 260 * out * noise(i + 60)]; if (V.deep(p) < 20) continue;
+    const s = V.at(p), r = Math.max(4.4, 7 * s.px) * clamp(q * 3, .3, 1), w = Math.max(1.2, r * .3); k.fillStyle = rgb(V.col([44, 44, 40], s.r * .4)); k.fillRect(s.x - w / 2, s.y - r * 1.5, w, r * 1.5);
+    k.fillStyle = rgb(V.col([228, 220, 200], s.r * .4)); k.beginPath(); k.arc(s.x, s.y - r * 2, r, Math.PI, 0); k.quadraticCurveTo(s.x, s.y - r * 1.55, s.x - r, s.y - r * 2); k.fill();
+  }
+  if (q < .5) smoke(k, V, f.p, 34 + q * 60, [214, 210, 204], .7 * (1 - q * 2), 3);
+}
 /* on its way down, and the smoke behind it: thicker the older it is */
 function falls(k, V, f) {
   const shape = shapeOf(f.kind), K = KINDS[f.kind] || {}, gone = f.over || 0;
@@ -620,6 +630,7 @@ function falls(k, V, f) {
   }
   if (f.over !== null) return;
   const v = Math.hypot(...f.v) || 1;
+  if (f.open !== null && K.chutes) { chutes(k, V, f, K.chutes); return; }
   if (f.open !== null) { for (let i = 0; i < 26; i++) { const q = f.open, a = noise(i) * 6.283, R = q * 90 * noise(i + 30), p = [f.p[0] + Math.cos(a) * R - f.v[0] * .04 * noise(i + 9), f.p[1] + Math.sin(a) * R - f.v[1] * .04 * noise(i + 9), f.p[2] + (noise(i + 60) - .5) * 40]; if (V.deep(p) < 20) continue; const s = V.at(p), w = Math.max(1.8, .7 * s.px); k.fillStyle = rgb(V.col([52, 52, 48], s.r)); k.fillRect(s.x - w / 2, s.y - w / 2, w, w); } if (f.open < .5) smoke(k, V, f.p, 6 + f.open * 14, [214, 210, 204], .7 * (1 - f.open * 2), 3); return; }
   stand(k, V, shape, f.p, axes(Math.atan2(f.v[1], f.v[0]) * DEG, Math.asin(clamp(f.v[2] / v, -1, 1)) * DEG, f.t * 40), { shadow: false, hot: .3 });
 }

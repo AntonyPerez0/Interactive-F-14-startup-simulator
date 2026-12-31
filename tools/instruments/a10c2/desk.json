@@ -1,0 +1,7 @@
+{
+ "photo": "desk-1",
+ "faces": {},
+ "sprites": {
+  "win": {"photo": "tools/instruments/a10c2/win-desk.png", "mask": [{"rect": [0, 0, 1920, 1080]}], "matte": [0, 0], "fill": [0, 0, 0]}
+ }
+}

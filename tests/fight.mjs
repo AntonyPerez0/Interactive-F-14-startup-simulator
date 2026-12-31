@@ -17,7 +17,8 @@
 import { aircraft } from '../src/aircraft/registry.js';
 import * as K from '../src/aircraft/kit/fight.js';
 import * as G from '../src/aircraft/kit/ground.js';
-import { report, student } from './kit.mjs';
+import { podLook } from '../src/aircraft/kit/sensors.js';
+import { obey, report, student, views } from './kit.mjs';
 
 const T = report(), ok = T.ok, [onlyJet, onlyProc] = process.argv.slice(2), FT = 6076.12;
 
@@ -76,9 +77,70 @@ function detours(ac, ok) {
     ok(`${proc.meta.name}: ${what}, and it is worked to the end all the same`, r.ok && !todo.length && me.S.t < 150, r.ok ? `${Math.round(me.S.t)} s` : `stuck at #${r.at + 1}`);
   }
 }
+/* Switches that take what the drill needs away without a word: the HUD, a display, the box behind it. Two names with a space between are two switches at once, both generators. Each is put wrong as each step comes up, and then only the hints are followed, to the end; once as it is and once with Skip pressed */
+const KNOCKS = {
+  a10c2: { 'gau8-air': [['iffcc', 'off'], ['iffcc', 'test'], ['masterArm', 'safe'], ['dms', 'left']], aim9: [['iffcc', 'off'], ['iffcc', 'test'], ['cicu', 'off'], ['mfcdL', 'off'], ['masterArm', 'safe']], defend: [['disp', 'off'], ['rwr', 'off'], ['cmsHat', 'aft'], ['cmsPress', 'short']],
+    gau8: [['acGenL acGenR', 'off'], ['deskArm', 'safe'], ['deskGun', 'gunarm'], ['iffcc', 'test']], 'gau8-30mm': [['acGenL acGenR', 'off'], ['iffcc', 'on'], ['iffcc', 'off'], ['deskArm', 'safe']], 'gau8-uphill': [['acGenL acGenR', 'off'], ['deskArm', 'train'], ['iffcc', 'off'], ['dms', 'left']],
+    'mk82-ccip': [['acGenL acGenR', 'off'], ['iffcc', 'off'], ['lOsb1', 'in'], ['dms', 'left']], 'mk82-ccip-cr': [['acGenL acGenR', 'off'], ['iffcc', 'test'], ['deskArm', 'safe'], ['weaponRelease', 'in']], 'hydra-ccip': [['acGenL acGenR', 'off'], ['mfcdL', 'off'], ['lOsb20', 'in'], ['masterMode', 'short']],
+    'mk82air-tdc': [['acGenL acGenR', 'off'], ['lOsb7', 'in'], ['tms', 'aftLong'], ['coolieHat', 'rightLong']], 'mk82air-tgp': [['acGenL acGenR', 'off'], ['tgpPwr', 'off'], ['rOsb3', 'in'], ['chinaHat', 'aftLong']], gbu12: [['acGenL acGenR', 'off'], ['tgpPwr', 'off'], ['rOsb5', 'in'], ['laserArm', 'safe'], ['ufc3', 'in']],
+    'jtac-9line': [['acGenL acGenR', 'off'], ['uhfSel', 'preset'], ['aapPage', 'steer'], ['cdu8', 'in']], 'gbu38-jtac': [['acGenL acGenR', 'off'], ['dms', 'right'], ['ufcSteer', 'down'], ['tgpPwr', 'off']], 'gbu38-tgp': [['acGenL acGenR', 'off'], ['tgpPwr', 'off'], ['chinaHat', 'aftLong'], ['cicu', 'off'], ['steerPt', 'fltplan'], ['rOsb7', 'in']], cbu105: [['acGenL acGenR', 'off'], ['chinaHat', 'aftLong'], ['lOsb18', 'in'], ['lOsb6', 'in'], ['tms', 'aftLong']],
+    'laser-codes': [['acGenL acGenR', 'off'], ['tgpPwr', 'off'], ['rOsb3', 'in'], ['ufc3', 'in'], ['lOsb9', 'in'], ['lOsb14', 'in']], gbu54: [['acGenL acGenR', 'off'], ['tgpPwr', 'off'], ['chinaHat', 'aftLong'], ['laserArm', 'safe'], ['laser', 'on'], ['rOsb8', 'in'], ['dms', 'down']],
+    apkws: [['acGenL acGenR', 'off'], ['tgpPwr', 'off'], ['laser', 'off'], ['lOsb6', 'in'], ['masterMode', 'short'], ['rOsb5', 'in'], ['weaponRelease', 'in']] },
+};
+/* Several hands at one step, each `switch=position`, and Skip so many times after them: ways that once ended nowhere, or at a switch the page had no word for */
+const TANGLES = {
+  a10c2: [['gbu38-jtac', 8, 'lOsb1=in lOsb19=in', 0, 'the station chosen again before SAVE'], ['gbu38-jtac', 8, 'coolieHat=up dms=left', 0, 'WPNS OFF before SAVE'], ['gbu38-jtac', 6, 'coolieHat=up dms=right', 0, 'the GBU-31 while the settings are up'],
+    ['gbu38-tgp', 18, 'coolieHat=rightLong tms=right', 0, 'marked again without the laser'], ['gbu38-tgp', 13, 'chinaHat=aftLong laser=off', 4, 'no mark, and four Skips'], ['gbu38-tgp', 13, 'tms=right', 5, 'a mark without the laser, and five Skips'], ['gbu38-tgp', 16, 'tms=right coolieHat=up dms=up tms=aftLong chinaHat=fwdLong', 4, 'the pod sent to the steerpoint'],
+    ['gbu38-tgp', 11, 'rOsb3=in boat=centre', 0, 'the pod put to sleep, and the camera chosen'], ['mk82air-tgp', 14, 'lOsb14=in lOsb1=in lOsb7=in lOsb3=in', 0, 'the fuze changed, and that saved'], ['mk82-ccip-cr', 9, 'lOsb14=in lOsb1=in lOsb6=in', 0, 'another way to release, not saved'],
+    ['mk82-ccip', 19, 'iffcc=test ufcData=up ufcData=centre deskSel=down deskSel=centre deskSel=down', 0, 'the menu left with the arrow elsewhere'], ['hydra-ccip', 15, 'iffcc=test ufcData=up ufcData=centre deskSel=down deskSel=centre deskSel=down', 0, 'the menu left with the arrow elsewhere'], ['mk82air-tgp', 11, 'masterMode=short coolieHat=up dms=left', 0, 'mode and profile both wrong'], ['mk82air-tgp', 9, 'slew=slew', 3, 'three Skips from the cross on']],
+};
+function tangled(ac, ok) {
+  for (const [id, step, hands, skips, what] of (TANGLES[ac.id] || []).filter(d => !onlyProc || d[0] === onlyProc)) { const proc = ac.procedures.find(p => p.meta.id === id), no = byHints(ac, proc, step - 1, hands, '', skips); ok(`${proc.meta.name}: ${what}`, !no, no); }
+}
+/* The DMS goes on to the next profile whichever page of the stores is up: every page, with every profile */
+function paged(ac, ok) {
+  for (const proc of ac.procedures.filter(p => p.meta.fight === 'ground' && (!onlyProc || p.meta.id === onlyProc))) {
+    const { S, sim } = student(ac, proc), bad = new Set(); let n = 0; if (!S.pro || !S.pro.sub) continue;
+    for (const sub of ['stat', 'prof', 'set', 'list']) for (let i = 0; i <= Object.keys(S.pro.list).length; i++) {
+      S.soi = 'hud'; S.lPage = 'dsms'; S.pro.sub = sub; sim.set('dms', 'centre'); sim.set('dms', 'right'); n++;
+      try { for (const g of ac.gauges) { g.data?.(S); g.read?.(S); } for (const c of ac.controls) { c.says?.(S); c.live?.(S); } } catch (e) { bad.add(`${sub}, ${S.pro.cur?.name}: ${e.message}`); }
+    }
+    /* and one who reads five minutes before he touches anything is not told that he has flown past somebody */
+    const slow = student(ac, proc, 1 / 12); for (let t = 0; t < 300; t += 1 / 12) slow.frame(); const lost = slow.said.find(q => /again/.test(q[1])); ok(`${proc.meta.name}: five minutes with nothing pressed, and no run is lost`, !lost, lost && lost[1]);
+    ok(`${proc.meta.name}: every page of the stores with every profile`, !bad.size, [...bad].slice(0, 2).join(' | ') || n + ' looks');
+  }
+}
+function byHints(ac, proc, at, id, to, skips) {
+  const me = student(ac, proc, 1 / 12), { S, K, sim } = me, V = views(ac, sim); let done = false, wait = .6, presses = 0, mute = 0; K.check(0);
+  for (let t = 0; t < 600 && !K.sync().every(Boolean); t += 1 / 12) {
+    if (!done && K.curStep >= at) { done = true; for (const k of id.split(' ')) { const [c, v] = k.split('='); sim.set(c, v || to); if (v) for (let i = 0; i < 6; i++) me.frame(); } for (let i = 0; i < 12; i++) me.frame(); for (let n = skips; n-- && !K.sync().every(Boolean);) { K.sync()[K.curStep] = K.skipped()[K.curStep] = true; K.out = {}; K.kept = {}; K.check(0); } }
+    /* a talk on the radio: what there is to say now is the row of the menu that is only there while it is its turn */
+    const talk = wait <= 0 && !K.already && /^comms:(.+)/.exec(K.target() || ''), row = talk && !K.idle() && Object.values(ac.menus[talk[1]]).flat().find(q => q && q.act && q.when && q.when(S)); if (row) { ac.radio(sim, row.act); wait = .6; if (++presses > 90) break; }
+    const c = wait <= 0 && !K.already && ac.controls.find(x => x.id === K.target() && x.states);
+    if (c) { K._want = null; if (!K.idle()) { K._want = null; const r = obey(ac, K, V, {}, me.frame); if (r.says && ++presses > 90) break; mute = r.says || c.states.length < 3 ? 0 : mute + 1; if (mute > 6) return `${id} ${to} at #${at + 1}${skips ? ' and Skip' : ''}: at #${K.curStep + 1} no word for ${c.id}`; } } if (wait <= 0) wait = .6;
+    wait -= 1 / 12; me.frame();
+  }
+  return K.sync().every(Boolean) ? '' : `${id} ${to} at #${at + 1}${skips ? ' and Skip' : ''}: at #${K.curStep + 1} for good, ${K.target()}`;
+}
+function knocked(ac, ok) {
+  for (const [id, list] of Object.entries(KNOCKS[ac.id] || {})) if (!onlyProc || id === onlyProc) {
+    const proc = ac.procedures.find(p => p.meta.id === id), bad = []; let n = 0;
+    for (let i = 0; i < proc.steps.length; i++) for (const [k, to] of list) for (const skips of [0, 1]) { n++; const no = byHints(ac, proc, i, k, to, skips); if (no) bad.push(no); }
+    ok(`${proc.meta.name}: a switch knocked out, and Skip: the hints lead to the end`, !bad.length, bad.length ? bad.slice(0, 3).join(' | ') : `${n} ways`);
+  }
+}
 /* ---------------- at the ground ----------------
    On copies of the jet in its first dive: one squeeze from too far, one with the stick held over, one as late as half a mile, and none at all with the nose held up */
-function atTheGround(ac, me, S, early, aimed) {
+const CLOSE = { 'gau8-uphill': .74 };                                         // miles from which the stick held over is tried, if not 1: with a sight for 4,000 ft what is fired from further out falls short first of all
+function atTheGround(ac, me, S, early, aimed, proc) {
+  const T0 = S.strike, near = CLOSE[proc.meta.id] || 1;
+  /* he is shot at from further out than that: the same dive as it would have gone on, with nobody at the trigger */
+  if (T0.at && S.fight.chase && !S.fight.gun.on && !T0.rounds.length && !early.side && Math.round(S.t * 60) % 15 === 0) early.before = structuredClone(S);
+  if (S.fight.gun.on && early.before && !early.side) {
+    const s = { ...me.sim, S: early.before, listeners: [] }, q = s.S; early.before = null;
+    for (let t = 0; t < 40 && q.fight.chase && G.range(q, q.strike.at).nm >= near; t += 1 / 60) me.sim.tick.call(s, 1 / 60);
+    if (q.fight.chase) atTheGround(ac, me, q, early, [], proc);
+  }
   const T = S.strike, F = S.fight, D = ac.marks && ac.marks(S).dots, o = G.find(S, T.at), c = ac.controls.find(x => x.id === F.trigger);
   if (!D || !o || !c) return;
   const g = G.onGlass(S, [o.n, o.e, G.groundAt(S, o.n, o.e)]), nm = G.range(S, o).nm;
@@ -86,11 +148,11 @@ function atTheGround(ac, me, S, early, aimed) {
   const squeeze = over => { const s = { ...me.sim, S: structuredClone(S), listeners: [] }, q = s.S, n = q.strike.last ? q.strike.last.n : 0, on = d => { for (let t = 0; t < d; t += 1 / 60) { if (over) { q.fight.stick.x = t < .8 && !q.fight.gun.on ? 1 : 0; q.fight.stick.idle = 0; } me.sim.tick.call(s, 1 / 60); } };
     if (over) on(.8); s.set(F.trigger, c.states.at(-1)); for (let t = 0; t < 8 && (q.strike.last ? q.strike.last.n : 0) === n; t += .1) on(.1);
     return { hit: G.find(q, o.id).gone !== null, why: q.strike.last ? q.strike.last.why : '' }; };
-  if (!F.chase || F.gun.on || o.gone !== null) return;
+  if (!F.chase || F.gun.on || T.rounds.length || o.gone !== null) return;
   if (!early.far && nm > 1.7 && D.far > 1.7 && Math.hypot(g.x - D.x, g.y - D.y) < .3) early.far = squeeze(false);
-  if (!early.side && nm < 1) early.side = squeeze(true);
-  /* what is said and done in the next `secs` seconds, and the longest leap over the ground in one frame, ft */
-  const goes = (secs, each) => { const said = [], s = { ...me.sim, S: structuredClone(S), listeners: [m => said.push(m)] }, q = s.S; let leap = 0; for (let t = 0; t < secs; t += 1 / 60) { each(q, s); const { n, e } = q.strike.me; me.sim.tick.call(s, 1 / 60); leap = Math.max(leap, Math.hypot(q.strike.me.n - n, q.strike.me.e - e)); } return { said, leap, dead: G.find(q, o.id).gone !== null }; };
+  if (!early.side && nm < near) early.side = squeeze(true);
+  /* what is said and done in the next `secs` seconds of the world down there, which may be slowed, and the longest leap over the ground in one frame, ft */
+  const goes = (secs, each) => { const said = [], s = { ...me.sim, S: structuredClone(S), listeners: [m => said.push(m)] }, q = s.S, t0 = q.strike.now; let leap = 0; for (let t = 0; t < 4 * secs && (t < secs || q.strike.now - t0 < secs); t += 1 / 60) { each(q, s); const { n, e } = q.strike.me; me.sim.tick.call(s, 1 / 60); leap = Math.max(leap, Math.hypot(q.strike.me.n - n, q.strike.me.e - e)); } return { said, leap, dead: G.find(q, o.id).gone !== null }; };
   let shot = false; if (!early.late && nm < 1) early.late = goes(14, (q, s) => { if (!shot && G.range(q, o.id).nm < .5) { shot = true; s.set(F.trigger, c.states.at(-1)); } });
   if (!early.wide && nm < 1.1) early.wide = goes(16, q => { q.fight.stick.x = q.fight.chase && !q.fight.gun.on ? 1 : 0; q.fight.stick.idle = 0; if (q.fight.chase && G.range(q, o.id).nm < .85 && q.sw[F.trigger] !== c.states.at(-1)) me.sim.set.call({ ...me.sim, S: q, listeners: [] }, F.trigger, c.states.at(-1)); });
   if (!early.up && nm < 2) early.up = goes(30, q => { q.fight.stick.y = q.fight.chase ? 1 : 0; q.fight.stick.idle = 0; });
@@ -110,14 +172,17 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
     if (!F0) { ok(`${name}: somebody to shoot at (S.fight)`, false); continue; }
     glassed = true;
     const off = new Map(), gone = [], shots = [], odd = new Set(); let gunAt = null, chased = false, before = 0, sideways = null, held = null, seenAtShot = null; const early = {}, aimed = [];
+    /* the hit looked at on the page of the pod: he must not be behind the tail then, from the release until three seconds after it */
+    const onPod = proc.steps.some(s => /own\.gone\(/.test(String(s.done)) && (s.look || []).includes('deskR')), dark = [];
     const r = me.run({ watch(S, i) {
       const F = S.fight;
+      if (onPod && S.tgp && S.tgp.on && (S.strike.falling.some(q => q.over === null) || S.strike.things.some(o => o.gone !== null && o.gone < 3)) && podLook(S, S.tgp).hidden) dark.push(S.t);
       for (const f of F.foes) for (const k of ['brg', 'rng', 'alt', 'hdg']) if (!Number.isFinite(f[k])) odd.add(`#${i + 1} ${k} is ${f[k]}`);
       if (F.shots.length && F.shots.at(-1).t < .1 && shots.at(-1) !== F.shots.at(-1).n + '') {
         const s = F.shots.at(-1), n = s.kind + S.t.toFixed(0);
         if (shots.at(-1) !== n) { shots.push(n); const f = F.foes[s.foe]; if (f && !s.at_me) { const g = K.glass(S, f); seenAtShot = Math.hypot(g.x, g.y); } }
       }
-      if (S.strike) atTheGround(ac, me, S, early, aimed);
+      if (S.strike) atTheGround(ac, me, S, early, aimed, proc);
       if (F.gun.on && gunAt === null) gunAt = S.t;
       F.foes.forEach((f, n) => { if (f.gone !== null && !gone.includes(n)) gone.push(n); });
       if (F.chase) chased = true;
@@ -134,6 +199,7 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
     } });
     const bad = r.ok ? '' : `stuck at #${r.at + 1} ${proc.steps[r.at].t.replace(/<.*?>/g, '')}`;
     ok(`${name}: worked to the end`, r.ok, bad);
+    if (onPod) ok(`${name}: the pod sees him hit`, !dark.length, dark.length ? `masked from ${dark[0].toFixed(1)} to ${dark.at(-1).toFixed(1)} s` : '');
     ok(`${name}: every place is a number`, !odd.size, [...odd].slice(0, 3).join(', '));
     if (kind === 'air') {
       ok(`${name}: something is fired`, shots.length > 0 || gunAt !== null, shots.length ? shots.length + ' off the rail' : gunAt !== null ? 'the gun' : '');
@@ -163,7 +229,7 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
     if (gunAt !== null && kind === 'air') { ok(`${name}: the gun can be aimed by hand (S.fight.chase)`, chased); ok(`${name}:   and he slides left when the stick goes right`, sideways !== null && sideways > 3, sideways === null ? 'never behind him' : sideways.toFixed(1) + '\u00b0'); }
     for (const [k, d] of off) ok(`${name}: the HUD's ${k} is where he is drawn`, d < .34, d.toFixed(2) + '\u00b0 at worst');
   }
-  detours(ac, ok);
+  detours(ac, ok); knocked(ac, ok); tangled(ac, ok); paged(ac, ok);
   if (glassed) { ok('its HUD says where it draws its marks (marks in the systems file)', typeof ac.marks === 'function');
     const out = ac.gauges.filter(g => g.name === 'OUTSIDE'); ok('and there is a window to see him through', out.length > 0, out.map(g => g.view).join(', ')); }
 }

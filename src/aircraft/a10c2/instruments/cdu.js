@@ -70,7 +70,7 @@ const SOFT = Array.from({ length: 14 }, (_, i) => [-4.5 + i * .7, i < 13 ? 1 / (
 
 export const gauges = [
   /* the lettering fitted once more, to every letter of the page in the photo, and the glass between them */
-  cdu({ id: 'cdu', view: 'cdu', name: 'CONTROL DISPLAY UNIT (CDU)', corners: [[526.9, 242.1], [815.8, 108.9], [609.7, 406.1], [904.8, 270.5]], glass: ['rgb(57,65,68)', 'rgb(62,70,73)'] }),
+  cdu({ id: 'cdu', view: 'cdu', name: 'CONTROL DISPLAY UNIT (CDU)', corners: [[526.9, 242.1], [815.8, 108.9], [609.7, 406.1], [904.8, 270.5]], glass: ['rgb(57,65,68)', 'rgb(62,70,73)'], near: S => own.jtacOn(S) ? 365 : 0 }),
   cautions,
   dial({ id: 'lox_cdu', name: 'LIQUID OXYGEN', x: 1112, y: 158, w: 176, h: 164, face: 'lox',
     c: [1199.9, 238.4], at: [1201, 239], tip: [1203.7, 313.8], E: [81.24, -3.93, -3.93, 77.11], value: own.lox,

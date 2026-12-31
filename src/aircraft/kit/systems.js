@@ -29,7 +29,7 @@
      quick:   (S, id) => bool      a push button that is pressed again while it is still in from the last press: where this says so that is a new press, for keypads and for what is pressed
                                    until something is up. Else the second press only lets it out
      gear:    S => bool   flaps: S => 0..1   gearTime
-     fuel:    lb (or kg) on board
+     fuel:    lb (or kg) on board. In the air no more than three tenths of it are burned, however long a drill is left alone (S.spare is what stays): nobody comes back to a jet whose engines stand
      on:      { switchId(sim, to) { … } }        anything else a switch sets off
      tick:    (sim, dt, dtReal) => …             and anything else that goes on
      radio:   { act(sim) { … } }                 the menus
@@ -67,7 +67,7 @@ export function makeSystems(cfg) {
       tm: Object.fromEntries(Object.entries(cfg.timers || {}).map(([k, t]) => [k, { t: 0, need: 1, ok: false }])),
       ins: { complete: false },
       did: {}, held: {}, call: {},
-      fuel: cfg.fuel || 5000,
+      fuel: cfg.fuel || 5000, spare: 0,
       gear: 1, flaps: 0, chocks: true,
       warn: {}, caution: { masterCaution: false }, ack: {},
       air: parked(cfg.air),
@@ -109,7 +109,7 @@ export function makeSystems(cfg) {
     x.ff = toward(x.ff, flow, fm * .5 * dt);
     x.oil = clamp(x.n2 / idle, 0, 1) * (e.oil || 40) * (1 + up * .3);
     x.gen = x.lit && x.n2 >= (e.genAt ?? idle * .85) && (!cfg.genOn || !!cfg.genOn(S, e.key));
-    S.fuel = Math.max(0, S.fuel - x.ff / 3600 * dt);
+    S.fuel = Math.max(S.fuel >= S.spare ? S.spare : 0, S.fuel - x.ff / 3600 * dt);
   }
 
   function step(sim, dt, real) {
@@ -165,7 +165,7 @@ export function makeSystems(cfg) {
     }
     for (const [k, [, psi]] of Object.entries(cfg.hyd || {})) S.hyd[k] = psi;
     for (const k in S.tm) { S.tm[k].need = need(cfg.timers[k], S); S.tm[k].t = S.tm[k].need; S.tm[k].ok = true; }
-    S.chocks = kind === 'cold';
+    S.chocks = kind === 'cold'; S.spare = kind === 'flight' ? S.fuel * .7 : 0;
     S.gear = !cfg.gear || cfg.gear(S) ? 1 : 0;
     S.flaps = cfg.flaps ? cfg.flaps(S) : 0;
     Object.assign(S.air, air);

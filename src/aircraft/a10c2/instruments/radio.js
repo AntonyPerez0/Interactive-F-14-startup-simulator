@@ -18,10 +18,13 @@ const asPhotographed = (g, face, x, y, w, h) => ({ ...g, art, x, y, w, h,
   data: S => ({ on: g.data(S).on }),
   draw(c, d, A) { if (!d.on) A.face(face); } });
 
+/* the photo has 251.000 in it */
+const freq = uhfWindow({ id: 'uhfWin_radio', view: VIEW, name: 'UHF FREQUENCY WINDOW', deco: true, art, face: 'uhf' });
+
 export const gauges = [
   asPhotographed(arc210({ id: 'arcLcd', view: VIEW, name: 'ARC-210 SCREEN' }), 'arc', 705, 347, 310, 255),
   asPhotographed(uhfChannel({ id: 'uhfCh', view: VIEW, name: 'UHF CHANNEL WINDOW' }), 'chan', 696, 782, 71, 64),
-  asPhotographed(uhfWindow({ id: 'uhfWin_radio', view: VIEW, name: 'UHF FREQUENCY WINDOW', deco: true }), 'uhf', 524, 800, 166, 119),
+  { ...freq, x: 524, y: 800, w: 166, h: 119, draw(c, d, A) { if (!d.on || d.text !== '251.000') freq.draw(c, d, A); } },
   { id: 'uhfKnob_radio', view: VIEW, kind: 'inst', name: 'UHF FUNCTION KNOB', deco: true, art, x: 275, y: 929, w: 122, h: 118,
     data: S => ({ at: S.sw.uhfFunc }),
     draw(c, d, A) { if (TURNED[d.at]) A.put(TURNED[d.at]); } },

@@ -152,13 +152,13 @@ function corners(k, [x, y, w, h], lean) { const s = w * .58; if (abs(lean) < 4) 
 const lines = (k, L) => { k.beginPath(); for (const [a, b, c, d] of L) { k.moveTo(a, b); k.lineTo(c, d); } k.stroke(); };
 const brackets = (k, x, y, w, h, l) => lines(k, [-1, 1].flatMap(a => [-1, 1].flatMap(b => [[x + a * w, y + b * h, x + a * (w - l), y + b * h], [x + a * w, y + b * h, x + a * w, y + b * (h - l)]])));
 const stroke = (k, w, ink, f) => { k.strokeStyle = 'rgba(0,0,0,.45)'; k.lineWidth = w * 2.1; f(); k.strokeStyle = ink; k.lineWidth = w; f(); };                     // white on white can still be read
-/* look: ink, line (its width), cross: [gap, arm] in parts of the half width, brackets: the same, grain 0 to 1, corners. The gate is as large as what it is on */
+/* look: ink, line (its width), cross: [gap, arm] in parts of the half width, brackets: the same, grain 0 to 1, corners. The gate is as large as what it is on, or with a number always that, half its width in parts of the half width */
 export function podPicture(k, box, d, { ink = '#eceeea', line = box[2] / 230, cross = [.05, .22], brackets: B = .29, gate = true, grain = 1, corners: C = true } = {}) {
   const E = d.eye, [x, y, w, h] = box, cx = x + w / 2, cy = y + h / 2, u = w / 2;
   k.save(); k.beginPath(); k.rect(...box); k.clip(); if (!E.on) { k.fillStyle = '#050505'; k.fillRect(...box); k.restore(); return E.words; }
   film(k, box, d, grain); if (C) corners(k, box, E.lean);
   if (!E.hidden) stroke(k, line, ink, () => {
-    const g = E.gate && gate ? max(cross ? cross[0] : 0, E.gate) : 0;
+    const g = !E.gate || !gate ? 0 : max(cross ? cross[0] : 0, gate === true ? E.gate : gate);
     if (cross) { const a = max(g, cross[0]) * u, b = max(a + u * .1, cross[1] * u); lines(k, [[cx - b, cy, cx - a, cy], [cx + a, cy, cx + b, cy], [cx, cy - b, cx, cy - a], [cx, cy + a, cx, cy + b]]); }
     if (B) brackets(k, cx, cy, max(B, g * 1.5) * u, max(B, g * 1.5) * u, u * .07);
     if (g) k.strokeRect(cx - g * u, cy - g * u, 2 * g * u, 2 * g * u);

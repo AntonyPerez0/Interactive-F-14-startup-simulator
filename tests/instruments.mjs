@@ -12,6 +12,7 @@ import { createSim } from '../src/core/sim.js';
 import { aircraft } from '../src/aircraft/registry.js';
 import { flyTo } from '../src/core/flight.js';
 import { placeLabel } from '../src/core/labels.js';
+import { student } from './kit.mjs';
 
 let bad = 0;
 const ok = (m, cond, note = '') => {
@@ -144,7 +145,7 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
   ok('and the service worker knows of it', !uncached.length, uncached.join(', ') || 'yes');
 
   /* ---------------- through every checklist ---------------- */
-  const faults = new Map(), seen = new Map(G.map(g => [g.id, new Set()]));
+  const faults = new Map(), seen = new Map(G.map(g => [g.id, new Set()])), last = new Map();
   const c = pen();
   const look = (S, where) => {
     for (const g of G) {
@@ -158,8 +159,8 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
           if (typeof w !== 'string' || holes(w)) wrong(`reads "${w}"`);
           else seen.get(g.id).add(w);
         }
-        const deep = c.depth;
-        g.draw(c, { ...d }, cutouts(g.art));
+        const deep = c.depth, same = JSON.stringify(d);
+        if (last.get(g.id) !== same) { last.set(g.id, same); g.draw(c, { ...d }, cutouts(g.art)); }      // as on the page: it is painted again only when what it shows has changed
         if (c.depth !== deep) wrong('save() without restore()');
         for (const t of g.hits ? g.hits(S) : [])
           if (holes(t) || t.x < g.x || t.y < g.y || t.x + t.w > g.x + g.w || t.y + t.h > g.y + g.h) wrong(`a track off the glass, ${JSON.stringify(t)}`);
@@ -172,7 +173,10 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
     ok(p.meta.name + (p.meta.crew ? ', ' + p.meta.crew : ''), !faults.size, [...faults.values()].slice(0, 4).join(' | ') || `${done} of ${p.steps.length} steps worked`);
   }
   /* If nothing about it ever changes it is not connected to anything. */
-  const stuck = G.filter(g => g.read && !g.deco && seen.get(g.id).size < 2);
+  const still = () => G.filter(g => g.read && !g.deco && seen.get(g.id).size < 2);
+  /* what only comes when a drill is done right, as the picture of the hit does: by somebody who can */
+  for (const p of still().length ? ac.procedures.filter(q => q.meta.phase === 'combat') : []) if (still().length) student(ac, p).run({ watch(S) { for (const g of still()) seen.get(g.id).add(g.read(S)); } });
+  const stuck = still();
   ok('every one of them moves at some point', !stuck.length, list(stuck, g => `${g.id} "${[...seen.get(g.id)][0]}"`));
 
   /* ---------------- the flying ---------------- */

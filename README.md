@@ -119,10 +119,24 @@ From Chuck's DCS F-16C guide, Parts 4-6, 9-12 and 16.
 | combat | Pilot | GAU-8 · another aircraft | 12 |
 | combat | Pilot | AIM-9 Sidewinder | 15 |
 | combat | Pilot | GAU-8 gun run | 21 |
+| combat | Pilot | GAU-8 · rounds and lowest height | 26 |
+| combat | Pilot | GAU-8 · target above you | 21 |
+| combat | Pilot | MK-82 · CCIP dive | 26 |
+| combat | Pilot | MK-82 · CCIP, consent to release | 15 |
+| combat | Pilot | Hydra 70 rockets · CCIP | 21 |
+| combat | Pilot | MK-82AIR · CCRP, target from the HUD | 27 |
+| combat | Pilot | MK-82AIR · CCRP, target from the pod | 21 |
+| combat | Pilot | GBU-12 · laser-guided | 28 |
+| combat | Pilot | JTAC · 9-line into a waypoint | 22 |
+| combat | Pilot | GBU-38 JDAM · on coordinates | 22 |
+| combat | Pilot | GBU-38 JDAM · on a pod markpoint | 26 |
+| combat | Pilot | CBU-105 · cluster bomb, target from the pod | 22 |
+| combat | Pilot | Laser codes · bomb and pod | 19 |
+| combat | Pilot | APKWS · laser-guided rockets | 25 |
 | combat | Pilot | Defend · beat a radar missile | 18 |
 | shutdown | Pilot | Shutdown | 30 |
 
-From Chuck's DCS A-10C guide, Parts 4-6, 10 and 11.
+From Chuck's DCS A-10C guide, Parts 4-6 and 9-11.
 
 ### F-15E Strike Eagle
 
