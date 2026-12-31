@@ -196,7 +196,8 @@ export const RUNS = {
     strike: { land: 'desert', seed: 95, floor: SYRIA.floor, things: [thing('truck1', 'truck', 0, 0, { hdg: 60 }), thing('strip', 'runway', 0, 0, { hdg: 60 })], scene: { mid: { n: 0, e: 0 }, towns: [{ n: 8200, e: -5200, r: 3000 }] } },
     foes: ['truck1'], codes: 'GBU-54', code: 1687, start: [-24000, -14000], needs: 'hud', place: SYRIA.place, pts: MSN, pod: {}, page: 'cdu', hung: LASERS, list: TANKKILLER, says: SAYS,
   },
-  /* He drives: that is what the laser is for, page 359 */
+  /* No drill uses it: the last fixes to the one for the GBU-54 were not looked over, and before them a student could be left with nothing to press. Its checklist is not in tools/jets/a10c2.json.
+     He drives: that is what the laser is for, page 359 */
   ljdam: {
     strike: { land: 'desert', seed: 95, floor: SYRIA.floor, things: [thing('truck1', 'truck', -1250, -2165, { hdg: 60, v: 10 }), thing('strip', 'runway', 0, 0, { hdg: 60, hard: 1e9 })], scene: { mid: { n: 0, e: 0 }, towns: [{ n: 8200, e: -5200, r: 3000 }] } },
     foes: ['truck1'], plan: { kind: 'gbu54', alt: 5270, ias: 280, hdg: 105, nose: 1.3, hold: 'hit' }, ccrp: { by: 'TGP', beside: 2300, near: 5, start: [13, 8.5], turn: 14, off: 2 },

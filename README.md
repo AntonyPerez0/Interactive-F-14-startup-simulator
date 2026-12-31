@@ -132,7 +132,6 @@ From Chuck's DCS F-16C guide, Parts 4-6, 9-12 and 16.
 | combat | Pilot | GBU-38 JDAM · on a pod markpoint | 26 |
 | combat | Pilot | CBU-105 · cluster bomb, target from the pod | 22 |
 | combat | Pilot | Laser codes · bomb and pod | 19 |
-| combat | Pilot | GBU-54 laser JDAM · moving target | 27 |
 | combat | Pilot | APKWS · laser-guided rockets | 25 |
 | combat | Pilot | Defend · beat a radar missile | 18 |
 | shutdown | Pilot | Shutdown | 30 |
