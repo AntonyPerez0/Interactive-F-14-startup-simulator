@@ -10,8 +10,31 @@
 import { makeSystems } from '../kit/systems.js';
 import { clamp } from '../../core/sim.js';
 import { onGlass, range } from '../kit/ground.js';
-import { ARC, amilOf, arms, combat, flashes, funnelOf, hands, launchSeen, marks, mlLit, pipper, roundsShown, scene, seeker, tone, computes, wayPoint } from './combat.js';
-export { VM, abeam, away, burnt, closeTo, comes, dropAt, framed, heard, inRange, need, noseOn, onTank, ringed, runNeeds, rwrPicture, seeker, sent, shoot, skyFor, slant, steady, way } from './combat.js';
+import { ARC, amilOf, arms, combat, flashes, funnelOf, hands, launchSeen, marks, mlLit, roundsShown, scene, seeker, tone } from './combat.js';
+import { closeMenu, menuData, menuEnter, menuPicture, menuSays, menuSel, openMenu } from './iffcc.js';
+import { computes, lowCue, pipper, wayPoint } from './strike.js';
+import { TITLE } from './plans.js';
+import { leftWords, sight } from './bombs.js';
+import { ccrpSight, dlz, podClock, sensorMarks, spiPlace } from './ccrp.js';
+import { bracketSays } from './jdam.js';
+import { calls, freqOf, msgLines, msgMarks, msgSays, waypointLines, waypointSays } from './jtac.js';
+import { current, mapPoints, steerTo } from './points.js';
+import { podShows, podReads } from './pod.js';
+import { storesPicture, storesSays } from './dsms.js';
+import { atDesk, deskHands, deskState, deskTick, ground, here, inStep, jtacOn, laserReady } from './desk.js';
+export { atDesk, cduLive, dataLive, ground, jtacOn, laserReady, osbLive, osbSays, steerLive, takePad, typing } from './desk.js';
+export { abeam, closeTo, due, dueWait, dueWay, framed, heard, need, noseOn, ringed, rwrPicture, seeker, sent, skyFor } from './combat.js';
+export { menuAt, menuFirst, menuTurn } from './iffcc.js';
+export { VM, dropAt, lowerAt } from './plans.js';
+export { awaits, dotOn, dropping, dropWay, gone, leftJet, levelled, lined, loaded, marked, pull, ringSeen, sentOff, settled, storesAt, storesFirst, storesWay, under2 } from './bombs.js';
+export { asks, asksWay, listWay, sure, dropped, found, heldNow, holds, lased, onLine, podOn, rests } from './ccrp.js';
+export { ARM, cntlAt, cntlFirst, podLocked, podNeed, podWarming } from './pod.js';
+export { codeAt, codeFirst, hofAt, hofFirst, profileFirst, profileUp } from './dsms.js';
+export { inReach } from './jdam.js';
+export { cduAt, cduFirst, cduWait, cduWay, heard as told, mapFirst, menuPage, msgAt, msgFirst, msgUp, talkFirst, talkWay, wants as jtacWants } from './jtac.js';
+export { goodMark, rightPoint } from './points.js';
+export { podLooks as podLooking, ranges } from './pod.js';
+export { away, burnt, comes, inRange, invalid, onTarget, runNeeds, shoot, slant, steady, way } from './strike.js';
 
 const on = (S, id) => S.sw[id] === 'on';
 const toward = (v, to, by) => v + clamp(to - v, -by, by);
@@ -22,8 +45,12 @@ const two = n => String(Math.floor(n)).padStart(2, '0');
    The battery lights the captions, and with the inverter the dials and the radios.
    Whatever thinks or draws wants AC, from an engine's generator or the APU's. */
 export const ac = S => S.gen || S.sw.apuGen === 'pwr' && S.apu.rpm >= 95;
+/* In a drill in the air: the switch that is missing when there is no AC at all. '' with AC, and while an engine is only on its way up again */
+export const noAc = S => !S.air.scene || ac(S) ? '' : ['throttleL', 'throttleR'].find(k => S.sw[k] === 'off') || ['acGenL', 'acGenR'].find(k => S.sw[k] !== 'pwr') || '';
 export const inst = S => S.power && (ac(S) || S.sw.inverter === 'stby');
 export const lampTest = S => S.power && S.sw.lampTest === 'in';
+/* the frequency of the UHF set, by its knobs. Only the second and the third from the left turn in here */
+export const uhfFreq = S => freqOf(S) || `2${S.sw.uhf10}${S.sw.uhf1}.000`;
 export const radio = (S, id) => inst(S) && S.sw[id] !== 'off';              // arc210, uhfFunc, fmMode
 /* Air to turn an engine with: from the APU, or from the other engine once it runs. */
 export const air = S => S.apu.rpm >= 60 || SIDES.some(k => S.eng[k].lit && S.eng[k].n2 > 50);
@@ -35,7 +62,8 @@ const pump = (S, tank) => ac(S) && on(S, 'boost' + tank);
    one place for each, so that no two of them can disagree */
 export const HOME = { lat: 'N36\u00b013.650', lon: 'W115\u00b002.049' };    // where the jet is parked
 export const WP1 = { n: 1, name: 'MSN001', lat: 'N36\u00b037.780', lon: 'W114\u00b034.050', el: 3120, brg: 31, nm: 33 };
-export const FREQ = { arc: '133.000', uhf: '251.000', uhfCh: '01', fm: '30.000', ils: '108.95', tacan: '000X' };
+export const firstPoint = () => WP1;                                         // for files that this one imports: they may only have functions of it
+export const FREQ = { arc: '133.000', uhfCh: '01', fm: '30.000', ils: '108.95', tacan: '000X' };
 
 /* ---------------- what the dials read ---------------- */
 export const dial = (S, v) => inst(S) ? v : 0;                              // any electric one: 0 without power
@@ -73,8 +101,8 @@ export const egi = S => ac(S) && aligned(S) && on(S, 'nmspEgi');            // a
 /* the buttons of the nav mode panel that are lit: HARS steps in by itself when EGI is not there */
 export const navLit = S => !ac(S) ? [] : [egi(S) ? 'egi' : 'hars', 'strpt'];
 /* The route is there once the cartridge is loaded, the alignment taken and the knob at FLT PLAN. Before that it is where you stand. */
-export const steer = S => S.loaded && aligned(S) && S.sw.steerPt === 'fltplan' ? S.strike ? { ...WP1, el: 0, ...near(S) } : WP1 : { n: 0, name: 'INIT POSIT', ...HOME, el: 1868, brg: 0, nm: 0 };
-/* in the gun run the steerpoint is on the ground between the two tanks */
+export const steer = S => S.pts && S.loaded && aligned(S) ? steerTo(S) : S.loaded && aligned(S) && S.sw.steerPt === 'fltplan' ? S.strike ? { ...WP1, el: Math.round(wayPoint(S)[2]), ...near(S) } : WP1 : { n: 0, name: 'INIT POSIT', ...HOME, el: 1868, brg: 0, nm: 0 };
+/* in a drill at the ground the steerpoint is down there, with those you are after */
 const near = S => { const r = range(S, wayPoint(S)); return { brg: Math.round(r.brg) || 360, nm: Math.round(r.nm * 10) / 10 }; };
 /* The alignment: minutes gone by and the error that is left, "4.0 0.8" when it is finished */
 export const alignT = S => { const t = 4 * S.tm.align.t / S.tm.align.need; return [t.toFixed(1), (.8 + (4 - t) * 2.46).toFixed(1)]; };
@@ -104,10 +132,11 @@ export function cduLines(S) {
       at([3, '[|'], [19, ']']),
     ];
   }
+  if (S.jtac && S.jtac.page !== 'steer') return waypointLines(S);
   const w = steer(S);
   return [
-    at([1, 'WAYPT'], [9, 'F1'], [14, String(w.n)], [19, quality(S)]), at([14, 'FROM:0']), at([0, '\u00b10'], [w.n ? 17 : 13, w.name + '#']), at([20, 'UNK']),
-    at([0, '#EL:' + String(w.el).padStart(4)], [10, '********'], [19, 'DTOT#']), at([1, 'NO CR']), at([0, '#' + w.lat], [21, '?2@']), at([12, 'WND'], [16, '180/'], [20, '000']), at([0, '#' + w.lon], [20, 'L/L~']), at([0, '[|'], [15, ']'], [18, 'P1/2']),
+    at([1, 'WAYPT'], [9, S.pts && S.sw.steerPt !== 'fltplan' ? '' : 'F1'], [14, String(w.n)], [19, quality(S)]), at([14, 'FROM:0']), at([0, '\u00b10'], [w.n ? 23 - w.name.length : 13, w.name + '#']), at([20, 'UNK']),
+    at([0, '#EL:' + String(w.el).padStart(4)], [10, '********'], [19, 'DTOT#']), at([1, 'NO CR']), at([0, '#' + w.lat], [21, `?${S.pts ? S.pts.list.length + 1 : 2}@`]), at([12, 'WND'], [16, '180/'], [20, '000']), at([0, '#' + w.lon], [20, 'L/L~']), at([0, '[' + S.cduPad + '|'], [15, ']'], [18, 'P1/2']),
   ];
 }
 
@@ -116,26 +145,34 @@ export const mfcdLit = (S, side) => ac(S) && S.sw['mfcd' + side] !== 'off' && on
 /* which page: dark, blue while the CICU starts, then dts, stat, cdu, tad, dsms */
 export const mfcdPage = (S, side) => !mfcdLit(S, side) ? 'dark' : !S.tm.cicu.ok ? 'blue' : side === 'L' ? S.lPage : S.rPage;
 export const STATIONS = [[5, 'MK-82', 'TER', 3], [4, 'MK-82AIR', 'FIXED HI', 3], [3, 'M-151', 'PMI', 21], [2, '', '', 0], [1, 'ALQ131 D', '', 0], [7, 'MK-82', 'TER', 3], [8, 'MK-82AIR', 'FIXED HI', 3], [9, 'M-151', 'PMI', 21], [10, 'LITENING', '', 0], [11, 'AIM-9', '', 2]];
+/* what hangs there in this drill */
+export const hungUp = S => S.hung || STATIONS;
 /* what the pages show, plain values */
 export function mfcdPicture(S, side) {
   const p = mfcdPage(S, side), d = { p, night: S.sw['mfcd' + side] === 'night' ? 1 : 0 };
   if (p === 'dark' || p === 'blue') return d;
-  Object.assign(d, { pitch: Math.round(S.air.pitch), bank: Math.round(S.air.bank), fl: Math.max(0, Math.round(S.air.alt / 50) * 5) });
+  if (S.soi === side) d.soi = 1;
+  Object.assign(d, { pitch: Math.round(S.air.pitch), bank: Math.round(S.air.bank), fl: Math.max(0, Math.floor(S.air.alt / 100)) });
   if (p === 'dts') d.load = S.loaded ? 2 : S.loading ? 1 : 0;
   if (p === 'cdu') d.lines = cduLines(S);
   if (p === 'stat') d.units = [['CICU', 1], ['IFFCC', on(S, 'iffcc')], ['CDU', cduOn(S)], ['EGI', aligned(S)], ['JTRS', on(S, 'jtrs')], ['CMSP', cms(S)], ['HMCS', on(S, 'hmcs')]].map(([n, v]) => [n, v ? 1 : 0]);
-  if (p === 'tad') { const w = steer(S); Object.assign(d, { hdg: Math.round(S.air.hdg), wp: w.n, brg: w.brg, soi: 0, gs: Math.round(S.air.tas / 2) * 2 }); }
-  if (p === 'dsms') Object.assign(d, { arm: S.sw.masterArm, gun: S.sw.gunPac, rounds: roundsShown(S), wpn: S.wpn, left: S.nines, mode: S.mode, prof: S.prof, reticle: S.reticle });
+  if (p === 'tad') { const w = steer(S); Object.assign(d, { hdg: Math.round(S.air.hdg), wp: w.n, brg: w.brg, gs: Math.round(S.air.tas / 2) * 2, ...(S.pts ? { pts: mapPoints(S, spiPlace(S)) } : {}) }); }
+  if (side === 'R' && S.jtac) Object.assign(d, { mail: msgMarks(S) }, p === 'msg' ? { lines: msgLines(S) } : {});
+  if (p === 'tgp') Object.assign(d, podShows(S, { ...podClock(S), time: time(S) }));
+  if (p === 'dsms') Object.assign(d, { arm: S.sw.masterArm, gun: S.sw.gunPac, rounds: roundsShown(S), ammo: S.iff.ammo, wpn: S.wpn, left: S.nines, mode: S.mode, prof: S.prof, reticle: S.reticle, sta: S.sta, hung: hungUp(S), pro: S.pro && storesPicture(S), ...(ground(S) ? { land: 1 } : {}) });
   return d;
 }
-const PAGE = { dark: 'dark', blue: 'blue, starting up', dts: 'DTS UPLOAD page', stat: 'STAT page', cdu: 'CDU page', tad: 'TAD, the moving map', dsms: 'DSMS page' };
+const PAGE = { dark: 'dark', blue: 'blue, starting up', dts: 'DTS UPLOAD page', stat: 'STAT page', cdu: 'CDU page', tad: 'TAD, the moving map', dsms: 'DSMS page', tgp: 'TGP page', msg: 'MSG page' };
 export function mfcdSays(S, side) {
   const p = mfcdPage(S, side);
   return PAGE[p] + (p === 'dts' ? S.loaded ? ', all loaded' : S.loading ? ', loading' : ', nothing loaded' : '') + (p === 'cdu' ? cduSays(S).replace(/^/, ', ').replace(/^, dark$/, ', nothing on it') : '')
+    + (S.soi === side ? ', sensor of interest' : '') + (p === 'dsms' && S.sta ? `, station ${S.sta} selected` : '')
+    + (p === 'msg' ? ', ' + msgSays(S) : side === 'R' && S.jtac && msgMarks(S).box ? ', NEW TASKING' : '')
+    + (p === 'tgp' ? ', ' + podReads(S) : '') + (p === 'dsms' && S.pro ? ', ' + storesSays(S) : '')
     + (p === 'dsms' && S.wpn ? `, ${S.wpn} ${S.sw.masterArm === 'arm' ? 'RDY' : 'selected'}` : '');
 }
 export const cduSays = S => { const p = cduPage(S);
-  return p === 'dark' ? 'dark' : p === 'bit' ? 'start-up test' : p === 'waypt' ? `WAYPT, ${steer(S).n} ${steer(S).name}` : on(S, 'egiPwr') ? `ALIGN, T= ${alignT(S).join(' ')}` + (aligned(S) ? ', NAV' : ', GROUND') : 'ALIGN, EGI off'; };
+  return p === 'dark' ? 'dark' : p === 'bit' ? 'start-up test' : p === 'waypt' ? S.jtac && S.jtac.page !== 'steer' ? waypointSays(S) : `WAYPT, ${steer(S).n} ${steer(S).name}` : on(S, 'egiPwr') ? `ALIGN, T= ${alignT(S).join(' ')}` + (aligned(S) ? ', NAV' : ', GROUND') : 'ALIGN, EGI off'; };
 
 /* ---------------- countermeasures ---------------- */
 export const cms = S => ac(S) && S.sw.cmspMode !== 'off';
@@ -154,25 +191,27 @@ export const cmscWords = S => !cms(S) ? null : { jmr: S.sw.jmr === 'off' ? 'OFF'
 export const hudOn = S => ac(S) && S.sw.iffcc !== 'off';
 export const MENU = ['GCAS BIT', 'VMU BIT', 'PREFLIGHT BIT', 'MAINT BIT', 'MANUAL RADAR ALTIMETER SWITCH', 'BIT FAULT DISPLAY', 'EXIT'];
 export const LAST = MENU.length - 1;
-export const MODE = { nav: 'NAV', guns: 'GUNS', aa: 'AIR TO AIR' };
+export const MODE = { nav: 'NAV', guns: 'GUNS', ccip: 'CCIP', ccrp: 'CCRP', aa: 'AIR TO AIR' };
 export const RETICLE = { ccip: 'CCIP reticle', cross: 'CCIP cross', 4812: '4/8/12 reticle', wind: '4000 ft cross' };
 export const armed = S => S.sw.masterArm === 'arm', gunReady = S => ac(S) && armed(S) && S.sw.gunPac !== 'safe';
 /* minutes only if there are any: ":07" on page 282, ":01:07" on 295 */
 const hms = s => { s = Math.min(35999, Math.round(s)); return s < 60 ? ':' + two(s) : `:${two(s / 60)}:${two(s % 60)}`; };
 const late = s => (s < 0 ? '+' : '-') + hms(Math.abs(s));
 const r1 = v => Math.round(v * 10) / 10;
-const r2 = v => Math.round(v * 100) / 100;
+const r2 = v => Math.round(v * 100) / 100, r2n = v => v === null ? null : r2(v);
 /* `tot` is how late the jet will be. Nobody has set a time over the target, so it counts from 00:00:00, as in the guide's picture on page 50. In the gun run there is one, or the figure would be longer than the glass is wide */
 export function hudPicture(S) {
   if (!hudOn(S)) return { on: 0 };
+  if (S.menu) return { on: 1, test: 'iffcc', cur: S.menu.cur, menu: menuPicture(S), trim: 0 };
   if (S.sw.iffcc === 'test') return { on: 1, test: S.bit === 'off' ? 'ask' : S.bit, cur: S.cur, trim: S.bit === 'run' && S.tm.bit.t > 14 && S.tm.bit.t < 26 ? 1 : 0 };
-  const a = S.air, w = steer(S), k = seeker(S), go = w.nm && a.tas > 60 ? w.nm / a.tas * 3600 : 0, gamma = S.tac.path ?? (a.ias < 60 ? 0 : Math.atan2(a.vs, a.tas * 101.27) * 180 / Math.PI), p = S.mode === 'guns' ? pipper(S) : null, none = p && p.none && computes(S);
-  return { on: 1, test: '', mode: S.mode, title: S.t - S.modeAt < 8 ? 1 : 0, soi: S.soi ? 1 : 0,
+  const a = S.air, w = steer(S), k = seeker(S), reach = S.pro ? dlz(S) : null, go = w.nm && a.tas > 60 ? w.nm / a.tas * 3600 : 0, gamma = S.tac.path ?? (a.ias < 60 ? 0 : Math.atan2(a.vs, a.tas * 101.27) * 180 / Math.PI), p = S.mode === 'guns' || S.pro && S.mode === 'ccip' ? pipper(S) : null, L = S.pro ? leftWords(S) : null, none = p && p.none && S.mode === 'guns' && computes(S);
+  return { on: 1, test: '', mode: S.mode, title: S.t - S.modeAt < TITLE ? 1 : 0, soi: S.soi === 'hud' ? 1 : 0, pad: S.pad ? `[${S.pad}_]` : '', spi: S.spi, las: !ground(S) ? 1 : !laserReady(S) ? 0 : S.fires && S.t % .5 > .25 ? 0 : 1, beam: !S.tgp || S.tgp.beam === 'LSR' ? 'L' : { IR: 'P', BTH: 'B' }[S.tgp.beam],
     ias: Math.round(a.ias), alt: Math.max(0, Math.round(a.alt / 10) * 10), hdg: r1(((a.hdg % 360) + 360) % 360), bank: r1(a.bank), fpa: r2(gamma), tvy: r2((gamma - a.pitch) / Math.max(.4, Math.cos(a.bank * Math.PI / 180))), g: a.g.toFixed(1),
     tvv: aligned(S) ? 1 : 0, radAlt: radAltOn(S) ? String(Math.round(radAlt(S) / 10) * 10) : 'XXXX',
-    wp: w.n + '/' + (w.n ? w.name : 'INIT POS'), nm: S.strike ? w.nm.toFixed(1) : w.nm, brg: w.brg, ttg: go ? hms(go) : ':--:--', tot: S.tac.tot ? late(S.t + go - S.tac.tot) : '-' + daytime(28800 + S.t + go), time: time(S), q: quality(S),
-    arm: { arm: 'ARM', safe: 'SAFE', train: 'TRAIN' }[S.sw.masterArm], rounds: roundsShown(S), reticle: S.reticle, slant: p && !none ? r1(p.far) : 0, pac: pac(S),
-    prof: S.prof, wpn: S.wpn, left: S.nines, pip: p && !none ? { x: r2(p.x), y: r2(p.y), far: r2(p.far) } : null, none: none ? 1 : 0,
+    wp: w.n + '/' + (w.n ? w.name : 'INIT POS'), nm: S.strike ? w.nm.toFixed(1) : w.nm, brg: w.brg, ttg: go ? hms(go) : ':--:--', tot: S.tac.tot ? late(S.t + go - S.tac.tot) : S.pts ? '' : '-' + daytime(28800 + S.t + go), time: time(S), q: quality(S),
+    arm: { arm: 'ARM', safe: 'SAFE', train: 'TRAIN' }[S.sw.masterArm], rounds: roundsShown(S), ammo: S.iff.ammo, land: ground(S) ? 1 : 0, reticle: S.reticle, slant: p && !none ? r1(p.far) : 0, pac: pac(S),
+    prof: S.prof, wpn: S.wpn, left: S.nines, pip: p && !none ? { x: r2(p.x), y: r2(p.y), far: r2(p.far) } : null, none: none ? 1 : 0, low: p && !none && S.reticle === 'ccip' ? r2n(lowCue(S)) : null,
+    bomb: S.pro ? sight(S) : null, rels: S.pro ? ccrpSight(S) : null, dlz: reach, ...(S.strike ? sensorMarks(S) : {}), rel: reach ? reach.in ? 'MAN REL' : '' : L ? L.rel : '', pro: L ? L.name : '', sta: L ? L.sta : '',
     spot: S.strike && w.n ? spotOf(S) : null,
     seek: k && { x: r2(k.x), y: r2(k.y), state: k.state, wide: k.wide }, amil: amilOf(S), funnel: funnelOf(S), arc: S.mode === 'aa' ? ARC[S.prof] || null : null };
 }
@@ -181,15 +220,18 @@ const BIT = { ask: 'ENGAGE PREFLIGHT BIT, YES', run: 'PREFLIGHT BIT, TESTING', d
 export function hudSays(S) {
   const d = hudPicture(S);
   if (!d.on) return 'dark';
+  if (S.menu) return menuSays(S);
   if (d.test) return d.test === 'menu' ? 'GROUND BIT, ' + MENU[d.cur] : BIT[d.test];
-  return [MODE[d.mode], d.soi ? 'the HUD is SOI' : '', d.mode === 'guns' ? `${d.none ? 'CCIP INVALID' : `${RETICLE[d.reticle]}, ${d.slant.toFixed(1)} nm`}, ${d.rounds} rounds${d.pac ? ', PAC-' + d.pac : ''}` : '',
-    d.mode === 'aa' ? `${d.prof}, ${d.rounds} rounds` + (d.seek ? { caged: ', seeker caged', search: ', low growl', lock: ', high tone, locked' }[d.seek.state] + (S.nine.hot ? ', high tone' : '') : '') : '', d.arm, d.ias + ' kt', d.alt + ' ft'].filter(Boolean).join(', ');
+  return [MODE[d.mode], d.soi ? 'the HUD is SOI' : '', S.pad ? 'typed ' + S.pad : '', S.pro && d.mode !== 'guns' ? [d.rel, d.pro, d.sta && 'station ' + d.sta, d.bomb && bombSays(d.bomb), d.rels && relSays(d.rels), d.dlz && bracketSays(d.dlz)].filter(Boolean).join(', ') : '', d.mode === 'guns' ? `${d.none ? 'CCIP INVALID' : `${RETICLE[d.reticle]}, ${d.slant.toFixed(1)} nm`}, ${d.rounds} rounds${d.pac ? ', PAC-' + d.pac : ''}` : '',
+    d.mode === 'aa' ? `${d.prof}, ${d.rounds} rounds` + (d.seek ? { caged: ', seeker caged', search: ', low growl', lock: ', high tone, locked' }[d.seek.state] + (S.nine.hot ? ', high tone' : '') : '') : '', S.strike && S.pro ? 'the SPI is ' + d.spi : '', S.pts ? 'steerpoint ' + d.wp : '', d.tdc && !d.tdc.off ? 'the TDC is on the ground' : '', d.arm, d.ias + ' kt', d.alt + ' ft'].filter(Boolean).join(', ');
 }
+const relSays = m => `ring${m.side ? `, the line is to the ${m.side > 0 ? 'right' : 'left'} of it` : ' on the line'}${m.cue ? `, solution cue ${m.cue.s ? m.cue.s + ' s' : 'at the top'}` : ''}, time of fall ${m.tof} s`;
+const bombSays = b => !b.ring ? b.line ? 'dashed line, the ring is below the glass' : 'the ring is below the glass' : (b.dash ? 'dashed ring' : 'ring') + (b.low ? ' with an X' : '') + (b.miles ? `, ${b.miles.toFixed(1)} nm` : '') + (b.left ? `, ${b.left} s` : '') + (b.cue ? `, solution cue ${b.cue.s} s` : '') + (b.tof !== null ? `, time of fall ${b.tof} s` : '');
 /* The precision attitude correction holds the nose still: it wants all of these, and the trigger. 1 at the first detent, 2 while it fires */
 export const pac = S => S.sw.gunPac !== 'arm' || S.sw.eac !== 'arm' || C.pitchSas(S) || C.yawSas(S) || S.mode !== 'guns' || !ac(S) ? 0 : S.sw.trigger === 'second' || S.tac.burst > 0 ? 2 : S.sw.trigger === 'first' ? 1 : 0;
 
-/* An MFCD has to have come up before a button on it does anything: the switch that is missing, or the screen itself to be looked at till then */
-export const screen = (S, side) => !on(S, 'cicu') ? 'cicu' : S.sw['mfcd' + side] === 'off' ? 'mfcd' + side : S.tm.cicu.ok ? '' : `mfcd${side}G`;
+/* An MFCD has to have come up before a button on it does anything: the switch that is missing, power first, or the screen itself to be looked at till then, in the photo the drill is worked from */
+export const screen = (S, side) => noAc(S) || (!on(S, 'cicu') ? 'cicu' : S.sw['mfcd' + side] === 'off' ? 'mfcd' + side : S.tm.cicu.ok ? '' : here(S, `mfcd${side}G`));
 export const navNeeds = S => !on(S, 'cduPwr') ? 'cduPwr' : !on(S, 'egiPwr') ? 'egiPwr' : !S.tm.align.ok ? 'mfcdRG' : S.rPage !== 'cdu' ? 'osbCdu' : '';
 
 /* ---------------- the caution panel ----------------
@@ -264,7 +306,7 @@ export const sys = makeSystems({
   timers: {
     align: { need: 240, run: S => cduOn(S) && on(S, 'egiPwr'), clear: S => !on(S, 'egiPwr') },
     cdu: { need: 6, run: cduOn, clear: S => !cduOn(S) },
-    cicu: { need: 40, run: S => ac(S) && on(S, 'cicu'), clear: S => !on(S, 'cicu') || !ac(S) },
+    cicu: { need: S => ground(S) ? 8 : 40, run: S => ac(S) && on(S, 'cicu'), clear: S => !on(S, 'cicu') || !ac(S) },
     load: { need: 15, run: S => S.loading && S.tm.cicu.ok, clear: S => !S.loading },
     bit: { need: 60, run: S => S.bit === 'run' && S.sw.iffcc === 'test' && ac(S), clear: S => S.bit === 'ask' },
     disp: { need: 5, run: S => cms(S) && on(S, 'disp'), clear: S => !cms(S) || !on(S, 'disp') },
@@ -275,13 +317,17 @@ export const sys = makeSystems({
   hyd: { l: ['L', 3050], r: ['R', 3100] },
   springs: {
     lampTest: { to: 'out', after: 4 }, oxyTest: { to: 'out', after: 4 }, fuelTest: { to: 'out', after: 4 }, toTrim: { to: 'out', after: 2 },      // held for you
-    ufcSel: { to: 'centre', after: 1.6 }, coolieHat: { to: 'centre', after: 1.2 }, dms: { to: 'centre', after: 1.2 }, tms: { to: 'centre', after: 1.2 }, slew: { to: 'centre', after: 1.6 },
-    masterMode: { to: 'released', after: .8, when: S => S.sw.masterMode === 'short' || S.mode === 'aa' },
+    ufcSel: { to: 'centre', after: 1.6 }, deskSel: { to: 'centre', after: .35 }, ufcData: { to: 'centre', after: .35 }, ufcSteer: { to: 'centre', after: 1.2 }, coolieHat: { to: 'centre', after: 1.2 }, dms: { to: 'centre', after: .5 }, tms: { to: 'centre', after: 1.2 }, chinaHat: { to: 'centre', after: 1.2 }, micSw: { to: 'centre', after: 1.2 }, slew: { to: 'centre', after: 1.6 },
+    masterMode: { to: 'released', after: .8, when: S => S.sw.masterMode === 'short' || S.mode === 'aa' || !hudOn(S) },
     cmsHat: { to: 'centre', after: .8 }, cmsPress: { to: 'released', after: .6, when: S => S.sw.cmsPress === 'short' || S.cm.held },
     trigger: { to: S => S.strike && S.tac.leg === 'dive' && pac(S) ? 'first' : 'out', after: 1, when: S => S.sw.trigger === 'second' },
+    laser: { to: 'off', after: 1.2, when: S => !!S.tgp && !S.tgp.latch },
     canopySw: { to: 'hold', after: .3, when: S => S.sw.canopySw === 'close' ? S.canopy <= 0 : S.canopy >= 1 },
     speedBrakeSw: { to: 'hold', after: .3, when: S => S.sw.speedBrakeSw === 'extend' && S.brk >= .4 },
   },
+  stays: { weaponRelease: S => S.hold },
+  /* one press quickly after another counts twice: keypads, and the buttons of the screens that step through values */
+  quick: (S, id) => /^([lr]Osb|ufc[0-9C]|cdu[0-9A-DJQTW]|lsk)/.test(id),
   gear: S => S.sw.gearLever === 'down' || S.air.ias < 60 && S.air.alt <= S.air.ground + 5,      // on its wheels the lever does not fold the legs
   gearTime: 7,
   /* worked by the hydraulics, and above 185 kt they come in whatever the lever says */
@@ -306,25 +352,18 @@ export const sys = makeSystems({
     apu: { rpm: 0, egt: 15 }, ladder: true, canopy: 1, brk: 0, lox: 4.8, trimmed: false,
     bit: 'off', cur: 0, sel: 0,                                             // the test menus on the HUD, and the line the cursor is on
     loading: false, loaded: false, navSel: false, cduPage: 'align', lPage: 'dts', rPage: 'dts',
-    ...arms(),
+    ...arms(), ...deskState(),
   }),
 
   on: {
     iffcc(sim, to) {
       const S = sim.S;
+      if (ground(S)) { if (to !== 'test') return closeMenu(S); openMenu(S); if (S.pro) mode(S, 'guns'); return; }      // in the air it is another menu, and it puts the HUD back to GUNS: page 236
       if (to === 'test' && S.bit === 'off') S.bit = 'ask';
       if (to === 'on' && S.bit === 'out') S.bit = 'off';                    // the next time at TEST it asks again
     },
-    /* ENT takes whatever the cursor stands at */
-    ufcEnt(sim, to) {
-      const S = sim.S;
-      if (to !== 'in' || S.sw.iffcc !== 'test' || !hudOn(S)) return;
-      if (S.bit === 'ask') S.bit = 'run';
-      else if (S.bit === 'done') { S.bit = 'menu'; S.cur = 2; }
-      else if (S.bit === 'menu' && S.cur === LAST) S.bit = 'out';
-      else if (S.bit === 'menu') sim.emit(`That would open ${MENU[S.cur]}. The start-up wants EXIT.`, 'warn');
-    },
-    ufcSel(sim, to) { sim.S.sel = 0; if (to !== 'centre') cursor(sim.S, to); },
+    ufcEnt: enter,
+    ufcSel: sel,
     osbLoadAll(sim, to) { if (to === 'in' && mfcdPage(sim.S, 'R') === 'dts') sim.S.loading = true; },
     osbCdu(sim, to) {
       const S = sim.S;
@@ -337,6 +376,7 @@ export const sys = makeSystems({
       if (to !== 'in' || mfcdPage(S, 'R') !== 'cdu' || cduPage(S) !== 'align') return;
       if (S.tm.align.ok) S.navSel = true; else sim.emit('Not aligned yet: wait for T= 4.0 0.8.', 'warn');
     },
+    ...deskHands({ ufcEnt: enter, ufcSel: sel, data: menuData, coolieLeft(sim) { const S = sim.S; if (mfcdLit(S, 'L')) S.lPage = { tad: 'dsms', dsms: 'stat', stat: 'tad' }[S.lPage] || 'tad'; } }),      // one page on
     osbTad: page('tad'), osbDsms: page('dsms'),
     osbAim9(sim, to) {
       const S = sim.S;
@@ -346,12 +386,7 @@ export const sys = makeSystems({
     },
     cduPwr(sim, to) { if (to === 'off') sim.S.cduPage = 'align'; },
     toTrim(sim, to) { if (to === 'in') sim.S.trimmed = ac(sim.S); },
-    coolieHat(sim, to) {
-      const S = sim.S;
-      if (to === 'up' && hudOn(S)) S.soi = true;
-      if (to === 'left' && mfcdLit(S, 'L')) S.lPage = { tad: 'dsms', dsms: 'stat', stat: 'tad' }[S.lPage] || 'tad';       // one page on
-    },
-    masterMode(sim, to) { const S = sim.S; if (to === 'short' && hudOn(S)) mode(S, S.mode === 'aa' ? S.ground : S.mode === 'nav' ? 'guns' : 'nav'); },              // the two bombing modes are left out
+    masterMode(sim, to) { const S = sim.S; if (to === 'short' && hudOn(S)) mode(S, S.mode === 'aa' ? S.ground : ROUND(S)[(ROUND(S).indexOf(S.mode) + 1) % ROUND(S).length]); },
     ...hands,
   },
 
@@ -368,17 +403,18 @@ export const sys = makeSystems({
     if (S.power) S.canopy = toward(S.canopy, S.sw.canopySw === 'close' ? 0 : S.sw.canopySw === 'open' ? 1 : S.canopy, dt / 6);
     if (S.hyd.l > 1000 || S.hyd.r > 1000) S.brk = toward(S.brk, S.sw.speedBrakeSw === 'extend' ? Math.max(.401, S.brk) : S.sw.speedBrakeSw === 'retract' ? 0 : S.brk, .2 * dt);      // the switch lets go at 40 %, also when the clock runs fast
     S.lox = toward(S.lox, S.sw.oxyTest === 'in' && inst(S) ? .2 : 4.8, 2.6 * dt);
-    if (S.sw.ufcSel !== 'centre') for (S.sel += real; S.sel > .2; S.sel -= .2) cursor(S, S.sw.ufcSel);        // held, it runs on
+    const by = S.sw.ufcSel; if (by !== 'centre' && !S.menu) for (S.sel += real; S.sel > .2; S.sel -= .2) cursor(S, by);        // held, it runs on
     if (S.bit === 'run' && S.tm.bit.ok) S.bit = 'done';
     if (S.tm.load.ok) S.loaded = true;
     if (!S.tm.align.ok) S.navSel = false;
     if (S.tm.mmcb.ok && S.mode !== 'aa' && hudOn(S)) mode(S, 'aa');
-    combat(sim, dt, real);
+    deskTick(sim); combat(sim, dt, real);
   },
   seeker: S => ({ growl: 'growl', high: 'lock' })[tone(S)] || null,
   marks,
 
   radio: {
+    ...calls(),
     ladderUp(sim) { sim.S.ladder = false; sim.emit('Ground crew: ladder stowed.', 'good'); },
     chocksOut(sim) { sim.S.chocks = false; sim.emit('Ground crew: chocks removed.', 'good'); },
     chocksIn(sim) { sim.S.chocks = true; sim.emit('Ground crew: chocks in place.', 'good'); },
@@ -390,7 +426,7 @@ export const sys = makeSystems({
     Object.assign(S, { ladder: false, canopy: 0, brk: S.sw.speedBrakeSw === 'retract' ? 0 : .4, navSel: true, loading: true, loaded: true, cduPage: 'waypt', lPage: 'tad', rPage: 'cdu' });
     S.apu.rpm = 0; S.apu.egt = 15;
     for (const k of ['mmcb', 'cmsLong', 'bit']) Object.assign(S.tm[k], { t: 0, ok: false });
-    scene(S);
+    scene(S); inStep(S);
   },
   hear: S => ({
     avionics: S.power ? ac(S) ? .4 + ['cicu', 'cduPwr', 'iffcc'].filter(k => S.sw[k] !== 'off').length * .2 : .1 : 0,
@@ -408,5 +444,18 @@ export const sys = makeSystems({
 });
 
 function page(name) { return (sim, to) => { const S = sim.S; if (to === 'in' && mfcdLit(S, 'L') && S.tm.cicu.ok) S.lPage = name; }; }
+/* the order of the master modes, page 231. In the air there is nothing to bomb, and the two for that are left out */
+function ROUND(S) { return ground(S) ? ['nav', 'guns', 'ccip', 'ccrp'] : ['nav', 'guns']; }
 function mode(S, to) { if (to !== 'aa') S.ground = to; else if (S.nines) S.wpn = 'AIM-9'; S.mode = to; S.modeAt = S.t; }
 function cursor(S, way) { if (S.bit === 'menu') S.cur = clamp(S.cur + (way === 'down' ? 1 : -1), 0, LAST); }
+/* ENT takes whatever the cursor stands at */
+function enter(sim, to) {
+  const S = sim.S;
+  if (to !== 'in' || S.sw.iffcc !== 'test' || !hudOn(S)) return;
+  if (S.menu) return void menuEnter(sim);
+  if (S.bit === 'ask') S.bit = 'run';
+  else if (S.bit === 'done') { S.bit = 'menu'; S.cur = 2; }
+  else if (S.bit === 'menu' && S.cur === LAST) S.bit = 'out';
+  else if (S.bit === 'menu') sim.emit(`That would open ${MENU[S.cur]}. The start-up wants EXIT.`, 'warn');
+}
+function sel(sim, to) { if (sim.S.menu) return void (hudOn(sim.S) && menuSel(sim, to)); sim.S.sel = 0; if (to !== 'centre') cursor(sim.S, to); }

@@ -19,7 +19,8 @@ import cv2, numpy as np
 R = pathlib.Path(__file__).resolve().parent.parent
 job = sys.argv[1]; ac, view = job.split('/')
 src = R / f'tools/instruments/{ac}/win-{view}.src.json'; J = json.loads(src.read_text())
-im = cv2.imread(str(R / f'assets/{ac}/{J["photo"]}.jpg')); H, W = im.shape[:2]
+kept = R / f'tools/photos/{ac}/{J["photo"]}.jpg'                                       # one that is no longer shown as it was taken
+im = cv2.imread(str(kept if kept.exists() else R / f'assets/{ac}/{J["photo"]}.jpg')); H, W = im.shape[:2]
 def fill(L):
     m = np.zeros((H, W), np.uint8)
     for p in L: cv2.fillPoly(m, [np.round(np.array(p)).astype(np.int32)], 255)

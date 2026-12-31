@@ -1252,7 +1252,7 @@ window.addEventListener('keydown', e => {
 /* ---------------- the stick ----------------
    Behind somebody with the gun (S.fight.chase, kit/fight.js) the aiming can be done by hand: the pad in the
    corner, or the arrow keys, with Space for the trigger (S.fight.trigger names the control). Whoever leaves it alone is flown by the trainer. */
-const fly = { x: 0, y: 0, keys: new Set(), pad: null, fire: false, tap: false, was: false, all: false, up: false, told: false };
+const fly = { x: 0, y: 0, keys: new Set(), pad: null, fire: false, tap: false, was: false, in: 0, all: false, up: false, told: false };
 const ARROWS = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };        // down is pull, as on the real one
 const windows = new Set(ac.gauges.filter(g => g.name === 'OUTSIDE').map(g => g.view));             // the photos he can be seen from
 const chasing = () => !menu.isOpen && !!(sim.S.fight && sim.S.fight.chase) && windows.has(V.view);
@@ -1282,7 +1282,7 @@ function flyFrame(dt) {
   if (!on) return;
   /* a tap that is over before the frame comes round counts all the same. `once`: what one press lets go, a bomb, goes once however long it is held; it is the word on the button */
   const F = sim.S.fight, fire = fly.fire || fly.tap, want = fly.pad || [...fly.keys].reduce((a, k) => [a[0] + ARROWS[k][0], a[1] + ARROWS[k][1]], [0, 0]), ease = fly.pad ? 1 : Math.min(1, dt * 7);
-  fly.tap = false; put($('#flyfire'), F.once || 'Fire'); put($('#flykey'), F.once ? 'is the release button' : 'is the trigger'); if (F.once !== fly.once) { fly.once = F.once; $('#flyfire').setAttribute('aria-label', F.once ? 'Weapon release. One press' : 'Trigger. Hold it down to keep firing'); }
+  fly.tap = false; put($('#flyfire'), F.once || 'Fire'); put($('#flykey'), F.once ? 'is the release button' : 'is the trigger'); if (F.once !== fly.once) { fly.once = F.once; $('#flyfire').setAttribute('aria-label', F.once === 'Hold' ? 'Weapon release. One press holds it, a second one lets go' : F.once ? 'Weapon release. One press' : 'Trigger. Hold it down to keep firing'); }
   $('#flyfire').classList.toggle('cue', !K.completed && K.target() === F.trigger && !K.idle());
   fly.x += (want[0] - fly.x) * ease; fly.y += (want[1] - fly.y) * ease;
   for (const k of ['x', 'y']) if (Math.abs(fly[k]) < .02) fly[k] = 0;
@@ -1294,7 +1294,8 @@ function flyFrame(dt) {
   if (fire && at() !== end && (fresh || !F.once && (fly.all || at() === 'out'))) {
     const through = fly.all || fresh && K.target() === F.trigger && K.wants()?.to === end;
     K.hurry(); sim.click(F.trigger, 1); if (through && at() !== end) sim.click(F.trigger, 1);
-  }
+    fly.in = performance.now();
+  } else if (fresh && F.once && at() === end && performance.now() - fly.in > 400) sim.click(F.trigger, 1);      // still in, for the computer has not let go yet: a second press lets go of it, as on the picture of the stick. A double click is one press
   fly.all = fire && (fly.all || at() === end); fly.was = fire;
 }
 
@@ -1351,7 +1352,8 @@ function besideLevers(st) {
   if (!all.length) return;
   if (!all.some(r => viewsOf(r).includes(V.view))) V.setView(viewsOf(all[0])[0]);
   let rects = all.filter(r => viewsOf(r).includes(V.view));
-  if (rects.every(r => V.onScreen(r) && (!smallScreen() || readable(r, V.zoom)))) return;
+  /* `close` on a display: it comes nearer for its levers too, and does not stay as small as it is in the whole photo */
+  if (rects.every(r => V.onScreen(r) && (!smallScreen() || readable(r, V.zoom)) && !(r.close && r.h * V.zoom < nearOf(r) * .6))) return;
   /* the first ones first, as many as can be read there without the photo having to make way */
   const fits = l => { const at = V.clearOf(l, closeTo(l), EDGE); return !at.bare && l.every(r => readable(r, at.zoom)); };
   while (rects.length > 1 && !fits(rects)) rects = rects.slice(0, -1);

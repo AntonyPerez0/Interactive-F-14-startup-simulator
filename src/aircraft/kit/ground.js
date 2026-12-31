@@ -82,6 +82,8 @@ export function groundAt(S, n, e) {
   }
   return u;
 }
+/* how steep the ground is there, along a way over it: feet up to a foot on */
+const rises = (S, n, e, a, b) => { const l = hypot(a, b) || 1; return S.strike.hills.length ? (groundAt(S, n, e) - groundAt(S, n - a / l * 20, e - b / l * 20)) / 20 : 0; };
 /* an id, a thing or a place: always { n, e, u }; `u` half way up a thing */
 export const find = (S, id) => S.strike.things.find(o => o.id === id) || null;
 export function placeOf(S, w) {
@@ -150,7 +152,7 @@ export function clear(S, a, b) {
             rocket: `push` ft/s out of the tube, `a` ft/s² for `burn` seconds, then drag. round: `vm` ft/s from the muzzle, drag. missile: it is there after `sec` seconds a mile. glide: it stretches its fall
    guide    laser, gps, seeker, antiradar, tv (steered by its picture: steer()), beam (goes where a mark on your glass is). `pull`: how hard a bomb can steer, ft/s²
    lases    of a GPS one: a laser spot with its code goes before the coordinates, for as long as it sees one. into: { way, down } the heading and the angle it is to come down with, degrees; left out, it takes its own
-   pow, kill    how much it does, and to how many feet from it; arm: seconds of fall its fuse needs; open: a cluster opens at this height, ft, and lies `wide` ft to each side */
+   pow, kill    how much it does, and to how many feet from it; arm: seconds of fall its fuse needs; open: a cluster opens at this height, ft, and lies `wide` ft to each side; chutes: what comes out of it hangs under so many parachutes */
 const bomb = (pow, kill, o) => ({ how: 'stone', pow, kill, arm: 4, size: pow > 9 ? 'big' : 'bomb', ...o }), smart = (guide, o) => ({ guide, ...(guide === 'laser' ? { pull: 14, wild: 170 } : { how: 'glide', glide: 1.1 }), ...o });
 const cluster = o => bomb(5, 200, { open: 1500, wide: 260, k: 2.5e-4, late: 99, arm: 3.5, bits: 14, size: 'bomblet', ...o });
 const missile = (sec, reach, o) => ({ how: 'missile', sec, reach, pow: 7, kill: 60, arm: 1, guide: 'seeker', size: 'bomb', smoke: 1, ...o }), rocket = o => ({ how: 'rocket', push: 150, a: 2000, burn: 1.1, k: 3.1e-5, pow: 1.3, kill: 25, arm: .6, size: 'rocket', spread: 3, smoke: 1, ...o });
@@ -159,11 +161,11 @@ export const KINDS = {
   mk81: bomb(4, 120), mk82: bomb(6, 150), mk83: bomb(10, 200), mk84: bomb(15, 280), fab250: bomb(6, 150), fab500: bomb(10, 200), low250: bomb(6, 150),
   mk82air: bomb(6, 150, { how: 'drag', k: 9e-4, late: .8, arm: 2.2 }), snakeye: bomb(6, 150, { how: 'drag', k: 6e-4, late: .5, arm: 2 }), mk84air: bomb(15, 280, { how: 'drag', k: 6e-4, late: .8, arm: 2.2 }),
   durandal: bomb(10, 60, { how: 'drag', k: 9e-4, late: .5, arm: 2 }), bap100: bomb(3, 30, { how: 'drag', k: 9e-4, late: .4, arm: 1.5 }),
-  mk20: cluster(), cbu87: cluster({ wide: 320 }), cbu97: cluster({ pow: 7, wide: 320 }), cbu103: cluster({ ...smart('gps'), wide: 320 }), cbu105: cluster({ ...smart('gps'), pow: 7, wide: 320 }), belouga: cluster({ open: 300, wide: 180, arm: 1.5 }), type200: cluster(), rbk250: cluster(),
+  mk20: cluster(), cbu87: cluster({ wide: 320 }), cbu97: cluster({ pow: 7, wide: 320, chutes: 10 }), cbu103: cluster({ ...smart('gps'), wide: 320 }), cbu105: cluster({ ...smart('gps'), pow: 7, wide: 320, chutes: 10 }), belouga: cluster({ open: 300, wide: 180, arm: 1.5 }), type200: cluster(), rbk250: cluster(),
   gbu12: bomb(6, 150, smart('laser')), gbu16: bomb(10, 200, smart('laser')), gbu10: bomb(15, 280, smart('laser')), gbu24: bomb(15, 280, smart('laser', { pull: 22 })), gbu54: bomb(6, 150, smart('gps', { lases: true })),
   gbu38: bomb(6, 150, smart('gps')), gbu32: bomb(10, 200, smart('gps')), gbu31: bomb(15, 280, smart('gps')), ls6: bomb(10, 200, smart('gps', { glide: 6 })), agm154: cluster({ ...smart('gps', { glide: 7 }), pow: 7, bits: 24 }), gb6: cluster({ ...smart('gps', { glide: 7 }), wide: 320 }),
   hydra: rocket(), zuni: rocket({ pow: 3, kill: 45, a: 1700, burn: 1.4 }), s5: rocket({ pow: 1 }), s24: rocket({ pow: 7, kill: 110, a: 1100, burn: 1.1, size: 'bomb' }), sneb: rocket(), type90: rocket({ pow: 1.6 }), brm1: rocket({ guide: 'laser', pull: 90, wild: 0 }), apkws: rocket({ guide: 'laser', pull: 90, wild: 0 }),
-  gau8: round_(3324, 6.2e-5, .05, 1.6), gau12: round_(3400, 9e-5, .035, 1.4), m61: round_(3380, 1.2e-4, .02, 1.3), gsh23: round_(2350, 1.3e-4, .025, 1), defa: round_(2660, 9e-5, .035, 1.2),
+  gau8: round_(3324, 6.2e-5, .05, 1.6), gau8hei: round_(3324, 6.2e-5, .02, 1.6, { kill: 16 }), gau12: round_(3400, 9e-5, .035, 1.4), m61: round_(3380, 1.2e-4, .02, 1.3), gsh23: round_(2350, 1.3e-4, .025, 1), defa: round_(2660, 9e-5, .035, 1.2),
   agm65: missile(3.2, [.8, 12]), agm65l: missile(3.2, [.8, 12], { guide: 'laser' }), agm88: missile(2.9, [3, 60], { guide: 'antiradar', pow: 5, kill: 90 }), agm45: missile(2.6, [2, 16], { guide: 'antiradar', pow: 5, kill: 90 }), agm122: missile(2.8, [1, 9], { guide: 'antiradar', pow: 5 }), ld10: missile(2.3, [3, 45], { guide: 'antiradar', pow: 5, kill: 90 }),
   agm84: missile(6.4, [4, 60], { pow: 15, kill: 60, skim: 60, size: 'big' }), cm802: missile(6, [4, 90], { pow: 15, kill: 60, skim: 60, size: 'big' }), cm802tv: missile(6, [4, 90], { pow: 15, guide: 'tv', size: 'big' }), slam: missile(6.4, [4, 50], { pow: 10, guide: 'tv', size: 'big' }),
   walleye: missile(6, [1.5, 14], { pow: 12, smoke: 0, size: 'big' }), walleyetv: missile(6, [1.5, 14], { pow: 12, smoke: 0, guide: 'tv', size: 'big' }), agm12: missile(3.4, [1, 8], { guide: 'beam' }), kh66: missile(3.2, [1.3, 5], { guide: 'beam' }),
@@ -349,9 +351,12 @@ export function steer(S, x, y, dt, id) {
 
 /* ---------------- on its way ---------------- */
 export function laserSpot(S) { const L = S.strike.laser; return L.on ? placeOf(S, L.at || S.strike.mark) : null; }
-/* `lack`: why a laser weapon sees no spot. off: the laser is; code: it is another one; hid: a hill; past: the spot is beside or behind it, it cannot see round */
+/* a bomb only falls: a spot that is miles away from the one it is meant for, and many times as far off as it still flies, is out of its sight. ft, over the ground */
+const AWAY = 6000, SIGHT = 3;
+const farOff = (S, s, q) => { const o = find(S, s.to), way = (a, b) => hypot(q.n - a, q.e - b); return kindOf(s.kind).how === 'stone' && !!o && way(o.n, o.e) > AWAY && way(s.p[0], s.p[1]) > AWAY + SIGHT * hypot(s.v[0], s.v[1]) * fallTime(max(0, s.p[2] - q.u), s.v[2]); };
+/* `lack`: why a laser weapon sees no spot. off: the laser is; code: it is another one; wide: it shines miles away; hid: a hill; past: the spot is beside or behind it, it cannot see round */
 function spotFor(S, s) {
-  const L = S.strike.laser, q = laserSpot(S), no = why => { s.lack = why; return null; }; if (!q) return no('off'); if (L.code !== s.code) return no('code');
+  const L = S.strike.laser, q = laserSpot(S), no = why => { s.lack = why; return null; }; if (!q) return no('off'); if (L.code !== s.code) return no('code'); if (farOff(S, s, q)) return no('wide');
   const to = [q.n, q.e, q.u + 5]; if (dot(unit([q.n - s.p[0], q.e - s.p[1], q.u - s.p[2]]), unit(s.v)) <= .35) return no('past');
   return clear(S, s.p, to) && (L.by === 'man' || clear(S, eye(S), to)) ? q : no('hid');
 }
@@ -463,8 +468,11 @@ function blame(S, s, K, o, m, was) {
   if (s.reach === 'near') return 'It could not get down to him: you let go from too close.';
   if (s.reach === 'side') return 'It could not turn that far: he was too far off to the side.';
   if (s.guide === 'laser') {
-    const why = Object.keys(s.gap).sort((a, b) => s.gap[b] - s.gap[a])[0], never = s.dark >= s.t - .1, end = secs(s.gap[why] || 0);
+    const never = s.dark >= s.t - .1, long = Object.keys(s.gap).sort((a, b) => s.gap[b] - s.gap[a])[0], end = secs(s.gap[long] || 0);
+    /* with the laser off nearly all the time as it should be, and then on with something wrong about it: that is what was wrong, however short it was */
+    const why = !never || long === 'past' ? long : s.gap.code && L.code !== s.code ? 'code' : s.gap.wide ? 'wide' : s.gap.hid ? 'hid' : long;
     if (never && why === 'code') return `It never saw the laser: the ${what} looks for code ${s.code}, and the laser is on ${L.code}.`;
+    if (why === 'wide' && s.dark > .5) return `The laser was not on the ${him}: it shone miles away from him.`;
     if (never && why === 'off') return 'It never saw the laser: the laser was off all the time.';
     if (never && why === 'hid') return 'It never saw the laser: something was in the way.';
     if (s.dark > .5 && why === 'off') return `It lost the laser: it was off for the last ${end}.`;
@@ -514,17 +522,18 @@ function result(S, g, stick = 0) {
      but   a sentence of the jet's own for this burst if it misses, when it knows better what was wrong: '' for none. { words, near }: only if the rounds came down that near, ft
    S.strike.salvo is the burst while it lasts: `t0` when it began (S.strike.now), and with `shut` true what is fired from then on may hit, but does not count for where the rounds went */
 const mils = (i, s) => (noise(i) + noise(i + .37) + noise(i + .71) - 1.5) * s / 500;      // a hump, not a box
+/* Where the rounds land is thrown for each by itself, also when a frame is long: with one throw for three of them a slow phone would hit or miss by luck */
 export function strafe(S, dt, on, { kind = 'm61', rate = 100, at = null, rounds = 9999, spread, any = false, but = '' } = {}) {
   const T = S.strike, w = dt * T.pace, F = S.fight.gun, K = kindOf(kind); F.rate = rate; F.on = !!on && F.fired < rounds; T.muzzle = clamp((T.muzzle || 0) + (F.on ? w / .25 : -w / .7), 0, 1);
   /* beyond that they are on their way for a quarter of a minute: nobody waits for those */
   const f = F.on || T.salvo ? (at ? under(S, at.x, at.y) : impact(S, K)) : null, here = f && f.slant < K.far * 2.2 * FT && { n: f.n, e: f.e, u: f.u, slant: f.slant };
   if (!F.on || !w) { if (T.salvo && !F.on && !T.rounds.length) { const g = T.salvo; T.salvo = null; if (g.k) { if (any) meant(S, g); else g.miss = { long: g.long / g.k, right: g.right / g.k }; result(S, g); } } if (T.salvo && !F.on) T.salvo.from = null; return; }
   if (T.run) T.run.fired = true;
-  const to = T.at || nearest(S, eye(S), velocity(S)), g = T.salvo || (T.salvo = { kind, to, any, but, hit: null, hurt: null, cause: '', k: 0, long: 0, right: 0, n: 0, e: 0, t0: T.now, way: S.air.hdg, far: find(S, to) ? range(S, to).slant : 0, from: null }), n = min(rounds - F.fired, rate * w), m = max(1, ceil(w / .04 - 1e-9)); F.fired += n;
+  const to = T.at || nearest(S, eye(S), velocity(S)), g = T.salvo || (T.salvo = { kind, to, any, but, hit: null, hurt: null, cause: '', k: 0, long: 0, right: 0, n: 0, e: 0, t0: T.now, way: S.air.hdg, far: find(S, to) ? range(S, to).slant : 0, from: null }), n = min(rounds - F.fired, rate * w), m = max(1, ceil(w / .04 - 1e-9), round(n)); F.fired += n;
   if (here) {
-    const was = g.from || here, A = -atan2(S.air.alt - here.u, f.x || 1), sig = spread ?? K.spread, V = K.vm + speedOf(S), h = S.air.hdg * RAD;
+    const was = g.from || here, A = -atan2(S.air.alt - here.u, f.x || 1), sig = spread ?? K.spread, V = K.vm + speedOf(S), h = S.air.hdg * RAD, flat = clamp(sin(atan2(rises(S, here.n, here.e, cos(h), sin(h)), 1) - A), .08, 1);
     for (let i = 0; i < m; i++) {
-      const k = (i + 1) / m, r = was.slant + (here.slant - was.slant) * k, j = ++T.count, a = mils(j, sig) * r / clamp(sin(-A), .08, 1), b = mils(j + .5, sig) * r;
+      const k = (i + 1) / m, r = was.slant + (here.slant - was.slant) * k, j = ++T.count, a = mils(j, sig) * r / flat, b = mils(j + .5, sig) * r;
       T.rounds.push({ in: (exp(K.k * r) - 1) / K.k / V - w * (1 - k), n: was.n + (here.n - was.n) * k + a * cos(h) - b * sin(h), e: was.e + (here.e - was.e) * k + a * sin(h) + b * cos(h), k: n / m, kind, r, way: S.air.hdg, down: A, ...(g.shut ? { out: true } : null) });
     }
   } else if (!g.k && !g.shut) { g.cause = !f ? 'Your rounds went over the horizon.' : g.far > K.far * FT ? 'You fired from much too far: nothing gets there.' : `The rounds went far past the ${nameOf(find(S, g.to))}.`; g.k = 1e-6; }

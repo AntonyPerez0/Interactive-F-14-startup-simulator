@@ -422,12 +422,12 @@ export function createChecklist(sim, ac) {
     tooSoon() { return !this.wants() && !!(this._want && this._want.soon); },
     work(c, st, w) {
       const S = sim.S, id = c.id, cur = S.sw[id], at = v => c.states.indexOf(v);
-      const out = this.astray();
+      const out = this.astray(), held = !out && this.moved();        // held: one you have moved waits behind this one, and until it is back the step does not tick, done or not
       const settled = s => {
         if (out) return s.sw[out.id] === out.value;
         const pre = st.first && st.first(s);
         const t = pre || aimOf(st, s);
-        return t !== id || !!(st.done && !st.ack && st.done(s));
+        return t !== id || !held && !!(st.done && !st.ack && st.done(s));
       };
       const near = c.states.filter(v => v !== cur).sort((a, b) => Math.abs(at(a) - at(cur)) - Math.abs(at(b) - at(cur)));
 
@@ -446,8 +446,10 @@ export function createChecklist(sim, ac) {
       let way = ways.get(w.to);
       if (!way) {
         const ends = s => { const x = copy(s); for (let i = 0; i < 80; i++) { if (settled(x.S)) return true; x.tick(0.25); } return false; };
-        if (!st.ack && ends(S)) return;                    // it only wants time
-        way = [once[1], once[-1], ...[...ways.values()].filter(x => x.path.length > 1)].find(x => ends(x.S));
+        /* It only wants time. But what has to come `first` and has its word in `way` is said all the same: the ring is on it, and time is the longer way. Not found by trying, for then any press would seem to help */
+        const time = !st.ack && ends(S);
+        if (time && !(st.first && st.first(S) === id && st.way && st.way(S))) return;
+        if (!time) way = [once[1], once[-1], ...[...ways.values()].filter(x => x.path.length > 1)].find(x => ends(x.S));
         /* A trigger, or a knob turned full circle, is back where it was by now. */
         if (way && way.v === cur) {
           const d = way.path[0];
