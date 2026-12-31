@@ -1,7 +1,10 @@
 {
  "controls": {
   "canopy": {"box": [910, 122, 78, 88]},
-  "pitotSel": {"box": [1318, 684, 96, 90]}
+  "pitotSel": {"box": [1318, 684, 96, 90]},
+  "upkPwr": {"box": [784, 178, 38, 48]},
+  "upkSel": {"box": [831, 178, 38, 48]},
+  "upkLoad": {"box": [943, 181, 40, 40]}
  },
- "gauges": ["radar_front", "asp_front"]
+ "gauges": ["radar_front", "asp_front", "upkStatus"]
 }

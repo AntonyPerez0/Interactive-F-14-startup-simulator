@@ -15,7 +15,9 @@
    gun      { from:[x, y] ft right and up of the eye, vm, rate, colour } for the tracers. `near`: seconds after which a round is first drawn, .055 if left
             out; smaller, and the stream is seen all the way from the muzzle. `pair`: they go two by two, so many degrees to each side. `smoke`: how thick
             the smoke behind them is, 0 to 1. `flashes`: true, and rounds that hit him flash on him.
+            `bold`: so many times thicker, and `core`: the colour inside the glow, nearly white if left out: for a stream that has to stand out from what else is drawn on the glass
             `cloud`: [from, wide], for one whose gun wraps the nose in smoke, over the ground (S.strike.muzzle): so many degrees under the nose it begins, and so many to each side
+            `wings`: two streams that leave so many ft to the left and to the right of `from`, from pods under the wings, and meet where they go. Or all of it a function of S, for a jet that has either
    What it draws depends only on the state, so it can be looked at from any moment on.
    A jet with S.strike (kit/ground.js) has true ground under that sky, painted by terrain.js, and everything is then seen through a true camera, aircraft and missiles too:
    straight on it is the same, 15 degrees off the nose it is 2 % further out. Foes with `ground: true` are things on it, and not drawn here. Nothing has to be said for that.
@@ -259,19 +261,19 @@ function sparks(k, cam, d, v0, A, span, fpx) {
 }
 /* tracers: in the frame of the jet, so k is not turned with the horizon here */
 function tracers(k, cam, d, gun) {
-  const { from = [0, -4], vm = 3380, colour = [255, 214, 128], gap = .045, near = .055, pair = 0, smoke = 0 } = gun || {}, f = cam.deg / RAD, first = Math.floor(d.gun / gap);
-  const spot = t => { const r = vm * t, b = bullet({ air: d.air, fight: d }, t, vm), n = 1 / Math.max(1, r); return [cam.x + b.x * cam.deg + from[0] * f * n, cam.y - b.y * cam.deg - from[1] * f * n]; }, sides = pair ? [-pair * cam.deg, pair * cam.deg] : [0];
+  const { from = [0, -4], vm = 3380, colour = [255, 214, 128], gap = .045, near = .055, pair = 0, wings = 0, smoke = 0, bold = 1, core = [255, 250, 226] } = gun || {}, f = cam.deg / RAD, first = Math.floor(d.gun / gap);
+  const spot = (t, o = 0) => { const r = vm * t, b = bullet({ air: d.air, fight: d }, t, vm), n = 1 / Math.max(1, r); return [cam.x + b.x * cam.deg + (from[0] + Math.sign(o) * wings) * f * n + (wings ? 0 : o), cam.y - b.y * cam.deg - from[1] * f * n]; }, sides = wings ? [-1, 1] : pair ? [-pair * cam.deg, pair * cam.deg] : [0];
   if (smoke) for (const o of sides) {
     const end = Math.min(d.gun, .5, d.there || 9), P = []; if (end <= near) break;
-    for (let i = 0; i <= 24; i++) { const t = near * (end / near) ** (i / 24), [x, y] = spot(t); P.push({ x: x + o, y, w: 2.1, a: smoke * clamp(1.15 - t / .5, 0, 1), col: [240, 236, 232], s: i }); }
+    for (let i = 0; i <= 24; i++) { const t = near * (end / near) ** (i / 24), [x, y] = spot(t, o); P.push({ x, y, w: 2.1, a: smoke * clamp(1.15 - t / .5, 0, 1), col: [240, 236, 232], s: i }); }
     ribbon(k, P);
   }
   /* near by a streak would be as long as the glass is high: it gets shorter with the time */
   k.lineCap = 'round';
   for (let i = 0; i < 40; i++) for (const o of sides) {
     const T = d.gun - (first - i) * gap - (o > 0 ? .003 : 0); if (T < near || first - i < 0 || T > (d.there || 1.6)) continue;
-    const a = spot(T), b = spot(Math.max(near - Math.min(.01, near * .3), T - (near < .05 ? Math.min(.012, T * .16) : .012))); a[0] += o; b[0] += o; if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 700) continue;
-    const w = clamp(.8 * f / (vm * T), near < .05 ? .9 : 1.4, 4), al = clamp(1.25 - T / 1.4, 0, 1); k.strokeStyle = rgb(colour, al * .4); k.lineWidth = w * 2.6; k.beginPath(); k.moveTo(...b); k.lineTo(...a); k.stroke(); k.strokeStyle = rgb([255, 250, 226], al); k.lineWidth = w; k.beginPath(); k.moveTo(...b); k.lineTo(...a); k.stroke();
+    const a = spot(T, o), b = spot(Math.max(near - Math.min(.01, near * .3), T - (near < .05 ? Math.min(.012, T * .16) : .012)), o); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 700) continue;
+    const w = bold * clamp(.8 * f / (vm * T), near < .05 ? .9 : 1.4, 4), al = clamp(1.25 - T / 1.4, 0, 1); k.strokeStyle = rgb(colour, al * .4); k.lineWidth = w * 2.6; k.beginPath(); k.moveTo(...b); k.lineTo(...a); k.stroke(); k.strokeStyle = rgb(core, al); k.lineWidth = w; k.beginPath(); k.moveTo(...b); k.lineTo(...a); k.stroke();
   }
 }
 
@@ -289,10 +291,10 @@ function windowBox(windows, art, [x, y, w, h]) {
   const a = Math.max(x, Math.floor(Math.min(...X))), b = Math.max(y, Math.floor(Math.min(...Y))); return [a, b, Math.min(x + w, Math.ceil(Math.max(...X))) - a, Math.min(y + h, Math.ceil(Math.max(...Y))) - b];
 }
 export function outside({ id = 'outside', view, cam, sky = 'land', art = null, windows = 'win', glass = [], fight = S => S.fight, gun, box = [0, 0, 1920, 1080] }) {
-  const lens = cam, which = S => typeof sky === 'function' ? sky(S) : sky, [x, y, w, h] = box;
+  const lens = cam, given = gun, shoots = S => typeof gun === 'function' ? gun(S) : gun, which = S => typeof sky === 'function' ? sky(S) : sky, [x, y, w, h] = box;
   return { id, view, kind: 'inst', deco: true, name: 'OUTSIDE', art, x, y, w, h,
     data(S) {
-      const a = S.air, F = fight(S) || {}, name = which(S), s = name && skyOf(name);
+      const a = S.air, gun = shoots(S), F = fight(S) || {}, name = which(S), s = name && skyOf(name);
       const d = { name, v: s && s.ok ? 1 : 0, seen, hdg: r2(a.hdg), pitch: r2(a.pitch), bank: r2(a.bank), air: { tas: Math.round(a.tas), bank: r2(a.bank) } };
       const hit = gun && gun.flashes && F.gun && F.gun.on ? (F.foes || []).find(f => f.gone === null && F.gun.t > timeTo(f.rng * FT, gun.vm) && offBy({ air: a, fight: F }, f, gun.vm) < 26) : null;
       if (typeof cam === 'function') d.cam = cam(S);
@@ -300,12 +302,12 @@ export function outside({ id = 'outside', view, cam, sky = 'land', art = null, w
       d.foes = (F.foes || []).filter(f => !f.ground).map(f => ({ ...(f === hit && hit ? { sparks: 1 } : null), type: f.type || 'mig29', brg: Math.round(f.brg * 200) / 200, e: Math.round(elOf(S, f) * RAD * 4e4) / 4e4, rng: Math.round(f.rng * 2000) / 2000, hdg: r2(f.hdg ?? f.brg), bank: r2(f.bank || 0), pitch: r2(f.pitch || 0), burner: f.burner ? 1 : 0, smoke: f.smoke ? 1 : 0, gone: f.gone === null || f.gone === undefined ? null : r2(f.gone) })).filter(f => f.gone === null || f.gone < 34).filter(f => Math.abs(azOf(S, f)) < 80);
       if (hit) d.there = r2(timeTo(hit.rng * FT, gun.vm));                      // and those rounds go no further
       d.shots = (F.shots || []).filter(o => o.t < Math.min(o.tof, o.burn) + 15);
-      d.gun = F.gun && F.gun.on ? r2(F.gun.t) + .001 : 0;
+      d.gun = F.gun && F.gun.on ? r2(F.gun.t) + .001 : 0; if (gun && typeof given === 'function') d.how = gun;
       if (d.gun && d.land && gun) { const far = reach(S); if (far) d.there = r2(timeTo(far, gun.vm)); } if (F.bore) d.bore = F.bore; if (gun && gun.cloud && S.strike && S.strike.muzzle > .01) { d.cloud = r2(S.strike.muzzle); d.roll = r2(S.strike.now % 60); }
       return d;
     },
     draw(c, d, A) {
-      const cam = d.cam || lens, s = d.name ? SKIES[d.name] || SKIES.land : null, haze = s ? s.haze : [180, 200, 212];
+      const cam = d.cam || lens, how = d.how || gun, s = d.name ? SKIES[d.name] || SKIES.land : null, haze = s ? s.haze : [180, 200, 212];
       c.save();
       if (Array.isArray(windows)) { c.beginPath(); windows.forEach(P => { P.forEach(([u, v], i) => i ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath(); }); c.clip('evenodd'); }
       c.save(); c.translate(cam.x, cam.y); c.rotate(((cam.lean || 0) - d.bank) * RAD);
@@ -316,8 +318,8 @@ export function outside({ id = 'outside', view, cam, sky = 'land', art = null, w
       d.foes.slice().sort((a, b) => b.rng - a.rng).forEach(f => { c.save(); foe(c, cam, d, f, haze); c.restore(); });
       d.shots.forEach(o => missile(c, cam, d, o, haze));
       c.restore();
-      if (d.gun) { c.save(); if (cam.lean) { c.translate(cam.x, cam.y); c.rotate(cam.lean * RAD); c.translate(-cam.x, -cam.y); } tracers(c, cam, d, gun); c.restore(); }
-      if (d.cloud) { c.save(); c.translate(cam.x, cam.y); c.rotate((cam.lean || 0) * RAD); muzzle(c, cam.deg, d, gun.cloud); c.restore(); }
+      if (d.gun) { c.save(); if (cam.lean) { c.translate(cam.x, cam.y); c.rotate(cam.lean * RAD); c.translate(-cam.x, -cam.y); } tracers(c, cam, d, how); c.restore(); }
+      if (d.cloud) { c.save(); c.translate(cam.x, cam.y); c.rotate((cam.lean || 0) * RAD); muzzle(c, cam.deg, d, how.cloud); c.restore(); }
       for (const g of glass) { if (g.mode) c.globalCompositeOperation = g.mode; c.fillStyle = typeof g.fill === 'function' ? g.fill(c, d) : g.fill; c.beginPath(); g.poly.forEach(([u, v], i) => i ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath(); c.fill(); c.globalCompositeOperation = 'source-over'; }
       if (!Array.isArray(windows)) { c.globalCompositeOperation = 'destination-in'; A.put(windows); c.globalCompositeOperation = 'source-over'; }
       c.restore();

@@ -88,5 +88,8 @@ const clock = { id: 'clock_ped', name: 'CLOCK', view, kind: 'inst', deco: true, 
 /* the lamp of the gyros, dark in the photo; lit, it is one like it from guide page 98 */
 const gyroLt = { id: 'gyro_ped', view, kind: 'inst', deco: true, name: 'GYRO LAMP', x: 1532, y: 12, w: 86, h: 86, art, data: S => ({ on: S.caution.cage ? 1 : 0 }), draw(c, d, A) { if (d.on) A.face('litGyro'); } };
 
-export const gauges = [volt, oil, storeLts({ id: 'stores', view, name: 'PYLON AND TANK LIGHTS' }), brakeP,
+/* the lamp of TACT DROP. It is red in the sun too; armed, three openings burn in it (guide page 231) */
+const bombLt = { id: 'bombLt', view, kind: 'inst', name: 'BOMBS ARMED LAMP', x: 750, y: 390, w: 60, h: 56, art, data: S => ({ on: S.caution.armed ? 1 : 0 }), draw(c, d, A) { if (d.on) A.face('litBomb'); }, read: S => !S.power ? 'dark' : S.caution.armed ? 'red' : 'out' };
+
+export const gauges = [volt, oil, storeLts({ id: 'stores', view, name: 'PYLON AND TANK LIGHTS' }), brakeP, bombLt,
   hyd, fuel, charge, cabin, clock, gyroLt];

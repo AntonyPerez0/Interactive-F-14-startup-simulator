@@ -1,6 +1,7 @@
 {
  "photo": "ped-1",
  "faces": {
+  "litBomb": {"photo": "ped-armed", "whole": {"poly": [[757, 406], [764, 397], [778, 394], [792, 398], [803, 410], [804, 424], [797, 436], [785, 441], [770, 440], [760, 430], [755, 418]]}, "feather": 1},
   "litGyro": {"clean": [{"op": "clone", "photo": "ped-lamp", "mask": {"circle": [1574.5, 54, 38]}, "from": [0, 0], "feather": 1}]},
   "oil": {
    "clean": [

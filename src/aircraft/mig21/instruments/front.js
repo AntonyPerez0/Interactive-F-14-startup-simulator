@@ -15,7 +15,7 @@
    ============================================================ */
 import { art } from './front.art.js';
 import { angleOf } from '../../kit/dials.js';
-import { LENS, fuelLts, gearLts, leftLts, lens, radar, rwr, sight, sightWindows, view as out, warnLts } from './glass.js';
+import { LENS, fuelLts, gearLts, leftLts, lens, radar, rwr, sight, sightWindows, upkPanel, upkStatus, view as out, warnLts } from './glass.js';
 import * as own from '../systems.js';
 
 const view = 'front', RAD = Math.PI / 180;
@@ -76,7 +76,7 @@ const hyd = deco('hyd', 'HYDRAULIC PRESSURE', [1170, 1054, 30, 26], { data: S =>
   draw(c, d, A) { A.face('hyd'); const [x, y] = DIAL.hyd.p; c.beginPath(); c.rect(1172, 1054, 28, 26); c.clip(); c.translate(x, y); c.rotate(d.a * RAD); path(c, [[-1.7, -20], [-1.3, -39.5], [1.3, -39.5], [1.7, -20]]); c.closePath(); c.fillStyle = 'rgb(196,198,196)'; c.fill(); } });
 /* the white needle on the missiles' scale of the sight. It swings about a point far under the scales */
 const RANGE = [[0, -22.7], [1, -19], [3, -11.4], [5, 0], [7, 11.1], [9, 21.7]];
-const aspRng = deco('aspRng', 'MISSILE RANGE', [886, 452, 104, 36], { data: S => ({ a: r1(angleOf(RANGE, own.aspKm(S))) }), smooth: { a: 4 }, draw(c, d, A) { if (Math.abs(d.a + 22.7) < .2) return; A.face('aspRng'); A.put('aspRng', { rot: d.a + 22.7 }); } });
+const aspRng = deco('aspRng', 'MISSILE RANGE', [886, 452, 104, 36], { data: S => ({ a: r1(angleOf(RANGE, own.aspWhite(S))) }), smooth: { a: 4 }, draw(c, d, A) { if (Math.abs(d.a + 22.7) < .2) return; A.face('aspRng'); A.put('aspRng', { rot: d.a + 22.7 }); } });
 /* the red one above it, for the gun, turns with it */
 const RED = [[400, -26], [800, -12.9], [1200, 0], [1600, 13.1], [2000, 26]];
 const aspRed = deco('aspRed', 'GUN RANGE', [876, 422, 124, 36], { data: S => ({ a: r1(angleOf(RED, own.aspRange(S))) }), smooth: { a: 4 }, draw(c, d, A) { if (d.a < -25.9) return; A.face('aspRed'); A.put('aspRed', { rot: d.a + 26 }); } });
@@ -197,4 +197,5 @@ export const gauges = [
   lens(gl('seal', 'CANOPY LIGHT', { items: LENS.seal_front })),
   clean(warnLts(gl('warn', 'WARNING LIGHTS'))), clean(leftLts(gl('left', 'LIGHTS LEFT OF THE EGT DIAL'))), clean(fuelLts(gl('fuel', 'FUEL LIGHTS'))),
   scope(radar({ ...gl('radar', 'RADAR SCREEN'), deco: false })), rwr(gl('rwr', 'WARNING RECEIVER')),
+  upkPanel(gl('upk')), upkStatus({ id: 'upkStatus', view }),
 ];

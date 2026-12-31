@@ -1252,7 +1252,7 @@ window.addEventListener('keydown', e => {
 /* ---------------- the stick ----------------
    Behind somebody with the gun (S.fight.chase, kit/fight.js) the aiming can be done by hand: the pad in the
    corner, or the arrow keys, with Space for the trigger (S.fight.trigger names the control). Whoever leaves it alone is flown by the trainer. */
-const fly = { x: 0, y: 0, keys: new Set(), pad: null, fire: false, tap: false, was: false, in: 0, all: false, up: false, told: false };
+const fly = { x: 0, y: 0, keys: new Set(), pad: null, fire: false, tap: false, was: false, in: 0, all: false, up: false, told: false, since: 0 };
 const ARROWS = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] };        // down is pull, as on the real one
 const windows = new Set(ac.gauges.filter(g => g.name === 'OUTSIDE').map(g => g.view));             // the photos he can be seen from
 const chasing = () => !menu.isOpen && !!(sim.S.fight && sim.S.fight.chase) && windows.has(V.view);
@@ -1275,14 +1275,16 @@ window.addEventListener('blur', () => { fly.keys.clear(); fly.fire = false; fly.
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => shoot.addEventListener(t, () => hold(false)));
 }
 /* no longer behind him, or he looks elsewhere: nobody holds the stick, and it goes back to the middle */
-function handsOff() { fly.keys.clear(); fly.fire = fly.tap = false; fly.pad = null; fly.x = fly.y = 0; const T = sim.S.fight && sim.S.fight.stick; if (T) T.x = T.y = 0; }
+function handsOff() { unhold(); fly.keys.clear(); fly.fire = fly.tap = false; fly.pad = null; fly.x = fly.y = 0; const T = sim.S.fight && sim.S.fight.stick; if (T) T.x = T.y = 0; }
+/* the press of a button that wants to be held, off again */
+function unhold() { fly.since = 0; $('#flyfire').classList.remove('held'); }
 function flyFrame(dt) {
   const on = chasing();
   if (on !== fly.up) { fly.up = on; $('#flystick').classList.toggle('gone', !on); $('#flyfire').classList.toggle('gone', !sim.S.fight?.trigger); if (!on) handsOff(); else if (!fly.told) { fly.told = true; $('#flysays').classList.add('new'); setTimeout(() => $('#flysays').classList.remove('new'), 8000); } }
   if (!on) return;
   /* a tap that is over before the frame comes round counts all the same. `once`: what one press lets go, a bomb, goes once however long it is held; it is the word on the button */
   const F = sim.S.fight, fire = fly.fire || fly.tap, want = fly.pad || [...fly.keys].reduce((a, k) => [a[0] + ARROWS[k][0], a[1] + ARROWS[k][1]], [0, 0]), ease = fly.pad ? 1 : Math.min(1, dt * 7);
-  fly.tap = false; put($('#flyfire'), F.once || 'Fire'); put($('#flykey'), F.once ? 'is the release button' : 'is the trigger'); if (F.once !== fly.once) { fly.once = F.once; $('#flyfire').setAttribute('aria-label', F.once === 'Hold' ? 'Weapon release. One press holds it, a second one lets go' : F.once ? 'Weapon release. One press' : 'Trigger. Hold it down to keep firing'); }
+  fly.tap = false; put($('#flyfire'), F.once || 'Fire'); put($('#flykey'), F.held ? 'is the release button: hold it' : F.once ? 'is the release button' : 'is the trigger'); if (F.once !== fly.once) { fly.once = F.once; $('#flyfire').setAttribute('aria-label', F.held ? 'Weapon release. Keep it pressed until it goes' : F.once === 'Hold' ? 'Weapon release. One press holds it, a second one lets go' : F.once ? 'Weapon release. One press' : 'Trigger. Hold it down to keep firing'); }
   $('#flyfire').classList.toggle('cue', !K.completed && K.target() === F.trigger && !K.idle());
   fly.x += (want[0] - fly.x) * ease; fly.y += (want[1] - fly.y) * ease;
   for (const k of ['x', 'y']) if (Math.abs(fly[k]) < .02) fly[k] = 0;
@@ -1291,7 +1293,13 @@ function flyFrame(dt) {
   $('#flystick').classList.toggle('on', F.stick.idle < 2.5);
   /* A trigger with a detent on the way goes there first, and all the way with the next squeeze. At once if that is what the step asks for; and whoever keeps it there goes on firing */
   const at = () => sim.S.sw[F.trigger], end = controlOf(F.trigger)?.states.at(-1), fresh = fire && !fly.was;
-  if (fire && at() !== end && (fresh || !F.once && (fly.all || at() === 'out'))) {
+  if (F.held && F.once) {
+    /* A button the jet only answers to when it is held: the bar under it fills, and it goes when that is full. It may be held down and the nose moved */
+    const secs = holdOf(controlOf(F.trigger), sim.S), now = performance.now();
+    if (fresh && at() !== end) { fly.since = now; $('#flyfire').style.setProperty('--hold', secs + 's'); $('#flyfire').classList.add('held'); }
+    else if (fly.since && !fire) { unhold(); toast('Too short: keep it pressed until the bar is full, and it goes.', 'bad'); }
+    else if (fly.since && now - fly.since >= secs * 1000) { unhold(); K.hurry(); sim.click(F.trigger, 1); }
+  } else if (fire && at() !== end && (fresh || !F.once && (fly.all || at() === 'out'))) {
     const through = fly.all || fresh && K.target() === F.trigger && K.wants()?.to === end;
     K.hurry(); sim.click(F.trigger, 1); if (through && at() !== end) sim.click(F.trigger, 1);
     fly.in = performance.now();

@@ -5,7 +5,8 @@
    angles clockwise from the top, about the needle's own pivot.
    ============================================================ */
 import { needle } from '../../kit/needles.js';
-import { LENS, aspWheels, lens, rwr, sight, sightWindows, view as out } from './glass.js';
+import { spotter } from '../../kit/spotter.js';
+import { LENS, aspWheels, lens, rwr, sight, sightWindows, upkPanel, view as out } from './glass.js';
 import * as own from '../systems.js';
 import { art } from './sight.art.js';
 
@@ -18,17 +19,26 @@ const elsewhere = (id, name, sw, away, face, [x, y, w, h]) => ({ id, view, kind:
 /* 1 to 9 km of the two grey scales; nothing locked, and it lies where the photo has it */
 const REST = -24.7;
 
+/* In a dive at the ground the glass, the needles and the two lamps beside them are read together: with one of these in its `look` the photo comes this near, and on a phone as near as they all fit */
+const NEAR = px => S => S.strike ? px : 0;
+
+/* the two lamps of an attack each for itself, with the word beside it: as one, they are as wide as the sight, and on a phone the page then lets them go. `sightLts` draws them */
+const lampOf = (id, name, k, x, y, w, h) => ({ id, view, kind: 'inst', name, x, y, w, h, data: () => ({}), draw() {}, read: S => S.caution[k] ? 'red' : 'out' });
+
 export const gauges = [
   out({ view, art }),
-  sight({ id: 'asp', view, name: 'SIGHT GLASS', art }),
+  { ...sight({ id: 'asp', view, name: 'SIGHT GLASS', art }), near: S => S.air.scene === 'kh66' ? 480 : NEAR(420)(S), close: S => S.air.scene === 'kh66' },          // a ship three miles off is a line: with the stick open too the glass stays near
   lens({ id: 'sightLts', view, name: 'SIGHT LAMPS', items: LENS.sight_sight, says: own.sightLampsSay, face: { egress: 'egress' }, art }),
   lens({ id: 'readyLt', view, name: 'READY LAMP', items: LENS.ready_sight }), rwr({ id: 'rwr', view }),
+  lampOf('lnchLt', 'LNCH LAMP', 'lnch', 624, 452, 100, 84), lampOf('egressLt', 'EGRESS LAMP', 'egress', 1146, 440, 102, 118),
   /* dark in the photo; lit, it is the one of guide page 198 */
   { id: 'lt62', view, kind: 'inst', name: 'R-60 LAMP (62)', x: 1346, y: 1024, w: 56, h: 56, art, data: S => ({ on: S.caution.r60 ? 1 : 0 }), draw(c, d, A) { if (d.on) A.face('lit62'); }, read: S => S.caution.r60 ? '62 lit' : 'out' },
 
-  needle({ id: 'aspRng', view, name: 'MISSILE RANGE', x: 922, y: 516, w: 194, h: 72, art, face: 'rng',
-    hands: [{ put: 'rngN', home: REST, scale: [[0, REST], [1, -24], [3, -11.9], [5, .2], [7, 12], [9, 24.4]], value: own.aspKm }],
-    read: S => own.aspKm(S) ? n0(own.aspKm(S), 1) + ' km' : 'no range' }),
+  /* the same needles in a dive at the ground: both scales in one frame, and the lowest row to be read. It lies under the other, whose words are for missiles */
+  { id: 'gndRng', view, kind: 'inst', name: 'RANGE TO THE GROUND', x: 896, y: 456, w: 224, h: 132, near: NEAR(132), data: () => ({}), draw() {}, read: S => S.strike ? own.needleSays(S) : 'only at the ground' },
+  { ...needle({ id: 'aspRng', view, name: 'MISSILE RANGE', x: 922, y: 516, w: 194, h: 72, art, face: 'rng',
+    hands: [{ put: 'rngN', home: REST, scale: [[0, REST], [1, -24], [3, -11.9], [5, .2], [7, 12], [9, 24.4]], value: own.aspWhite }],
+    read: S => own.aspKm(S) ? n0(own.aspKm(S), 1) + ' km' : 'no range' }), near: NEAR(80) },
   /* the red one above it goes with it: 400 m at its stop, and 200 more for every kilometre */
   needle({ id: 'aspRed_sight', view, deco: true, name: 'GUN RANGE', x: 896, y: 456, w: 224, h: 70, art, face: 'red',
     hands: [{ put: 'redN', home: -22.9, scale: [[400, -22.9], [800, -11.2], [1200, .4], [1600, 12.4], [2000, 24.2]], value: own.aspRange }] }),
@@ -48,9 +58,11 @@ export const gauges = [
     hands: [{ put: 'coneN', home: 197, scale: [[0, 177.8], [5, 192.3], [10, 208.2], [15, 223.8], [20, 239], [25, 254.8], [30, 270], [35, 285.3], [40, 301.6], [45, 315], [50, 329.9], [55, 343.9], [60, 358.2], [65, 373], [70, 388.2], [75, 403.1], [80, 419.3], [90, 450], [100, 479.7]], value: S => S.cone }],
     read: S => n0(S.cone) + ' %' }),
 
-  sightWindows({ id: 'windows_sight', view, face: 'windows', art }), aspWheels({ id: 'wheels_sight', view, art }),
+  sightWindows({ id: 'windows_sight', view, face: 'windows', art }), aspWheels({ id: 'wheels_sight', view, art }), upkPanel({ id: 'upk_sight', view }),
   lens({ id: 'sua_sight', view, name: 'ANGLE OF ATTACK LAMPS', deco: true, items: LENS.sua_sight }),
   lens({ id: 'atc_sight', view, name: 'ATC RESP', deco: true, items: LENS.atc_sight }),
+  /* the hit, seen from outside: over the right-hand window, once the nose is coming up */
+  spotter({ id: 'hit_sight', view, box: [1290, 94, 600, 353], guns: true, when: own.offHim }),
   elsewhere('noseBrake_sight', 'NOSEGEAR BRK', 'noseBrake', 'off', 'nose', [510, 984, 170, 96]),
   elsewhere('pitotSel_sight', 'PITOT', 'pitotSel', 'stby', 'pitot', [1890, 1026, 30, 54]),
 ];

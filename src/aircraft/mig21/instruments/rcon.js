@@ -56,7 +56,7 @@ const other = (id, home, x, y, w, h) => ({ id: id + '_rcon', view, kind: 'inst',
 export const gauges = [
   airG, iffLts, code, channel,
   cross, volume,
-  burning(lens({ id: 'rad_rcon', view, name: 'RADAR LAMPS', items: LENS.rad_rcon, deco: true }), LENS.rad_rcon, art, { radLow: [202.4, 643.6, 15.4, 11.8, 12] }),
+  burning(lens({ id: 'rad_rcon', view, name: 'RADAR LAMPS', items: LENS.rad_rcon, deco: true }), LENS.rad_rcon, art, { radLow: [202.4, 643.6, 15.4, 11.8, 12], radBeam: [304.8, 637.3, 15.4, 11.8, 12] }),
   other('atcPwr', 'on', 0, 165, 52, 125), other('atcWave', 'w3', 66, 160, 96, 135), other('typ81', 'on', 215, 178, 66, 104), other('rwrPwr', 'off', 292, 160, 64, 122),
-  other('radarMode', 'stby', 92, 692, 70, 100), other('radarLow', 'off', 190, 690, 70, 96),
+  other('radarMode', 'stby', 92, 692, 70, 100), other('radarLow', 'off', 190, 690, 70, 96), other('lockBeam', 'off', 286, 686, 62, 90),
 ];

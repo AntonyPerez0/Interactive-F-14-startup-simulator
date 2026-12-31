@@ -39,7 +39,7 @@ export function howTo(K, { touch = false, tap = 1, knob = () => false } = {}) {
 function order(K, c, { touch, tap, knob }) {
   const S = K.sim.S;
   const held = holdOf(c, S);
-  if (held) return 'Press and hold it for ' + held + ' seconds.';
+  if (held) return 'Press and hold it for ' + (held === 1 ? '1 second.' : held + ' seconds.');
   const w = K.wants(), to = w ? placard(c, w.via) : '';
   const named = to && to !== '\u2014' && to !== '\u2013' && !w.stays;
   if (c.sets || c.kind === 'push' && c.states.length < 3) return 'Press ' + (c.pb && c.says(S) || titled(c) || 'it') + '.';
