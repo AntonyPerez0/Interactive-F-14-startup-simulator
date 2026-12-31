@@ -30,9 +30,12 @@
      ccrp      { by: 'TDC' or 'TGP', what the SPI is made with; beside: ft that he stands to the right of the way there (below nought: left); near: nm, no nearer than that before all is right; start: [nm, the first time and after that];
                  turn: seconds, once all is right, before you are flown on to the line; off: degrees that line and ring may be apart as the cue comes down; away: degrees you turn once they have gone, below nought: left. Where the hit is looked at on the page of the pod it may never have him behind the tail: tests/fight.mjs;
                  by 'STPT': the steerpoint is the SPI, and `point` has to be the one that is chosen; 'MARK': the same with a markpoint, made with the pod and its laser }
+                 With a `drop` that follows the laser from CCIP, the rockets of apkws.js, only `by`, `beside`, `near` and `start` of it, and `beyond`: they are flown and fired in that file
      sets      those of `needs` that come before the target is looked for: until then the way there is long
-     pod       what of S.tgp is other than in podFresh() of pod.js; left out: this drill has no pod. warm: it runs already; soi, page: who is the sensor of interest at the start, and the page of the right MFCD
+     pod       what of S.tgp is other than in podFresh() of pod.js (z, beam, mode, code, latch); left out: this drill has no pod. warm: it runs already, stby: with its head still in; soi, page: who is the sensor of interest at the start, and the page of the right MFCD
+     side      'L': the page of the pod belongs on the left MFCD in this one, because the right one is for the Maverick: podSide() in pod.js
      code      the laser code this drill is about: for the bomb, on the inventory page, and for the pod
+     codes     only the codes are put in, and nothing is let go: the weapon that gets its code, on both of its stations, with LOAD SYM. You circle meanwhile, from `start`, [n, e]: circles() in strike.js
      hof       the height of function of the CBU-105 at the start, ft, by the station; high: what it has to be: dsms.js
 
    and for those with more than one steerpoint: points.js. In `needs` the point comes before the profile: both are chosen with the DMS, and the hint would take the wrong push for a way out
@@ -40,7 +43,7 @@
      tdc       a place on the ground, feet, on which the TDC holds at the start, as the SPI
      jtac      a talk with the JTAC and his message: jtac.js flies it, round and round from `start`, [n, e], and nothing is let go
    ============================================================ */
-import { thing } from '../kit/ground.js';
+import { KINDS, thing } from '../kit/ground.js';
 
 /* seconds the name of the master mode stands on the HUD */
 export const TITLE = 8;
@@ -62,9 +65,12 @@ const TANKS = { n: -10500, e: 18187 }, HILL = { n: 0, e: 0, r: 9000, h: 1800, u:
 const tank = (id, k) => thing(id, 'tank', TANKS.n + k * 140, TANKS.e + k * 105, { hdg: 120, hard: .6 });
 /* on the slope towards you, about as high up as the hill is wide there */
 const onHill = (id, n, e) => thing(id, 'apc', n, e, { hdg: 10, hard: .08 });
+/* The laser rocket. As kit/ground.js has it, it falls short of the guide: with these figures the miles under RKT and the seconds beside L come out as on its five pictures (pages 371 to 380), to three tenths of a mile and about a second */
+export const LONGER = { burn: 1.8, k: 5e-5 }, APKWS = { ...KINDS.apkws, kind: 'apkws', ...LONGER };
 /* ---------------- what can be let go ---------------- by the name of its profile. pages 239-242, 258, 267-270
    store: the word on the station; man: the profile that a press on the station makes; fuze: null for what has none; all: a station and its twin on the other wing go on together
-   gps: it flies to a place of its own, knows only CCRP, and goes one at a time; `man` and `sets` left out: its station and its settings are dead in here
+   gps: it flies to a place of its own, knows only CCRP, and goes one at a time; `man` and `sets` left out: its station and its settings are dead in here; code: a laser code is the third word of its station;
+   `rows` left out: it is only a line in the list, and has no pages in here
    rows: the lines of PROFILE CONTROL and PROFILE SETTINGS, [words, value, 1 for one that can be changed]; '$min' is its MIN ALT. sets: the words beside the buttons of PROFILE SETTINGS, by the button */
 const ADJ = [['ADJ RT:', '0', 1], ['ADJ UP:', '0', 1]];
 export const WEAPONS = {
@@ -77,6 +83,12 @@ export const WEAPONS = {
   'M-151': { store: 'M-151', man: 'M/M-151', fuze: null, ft: false, all: true, rows: [['POD SET:', 'SINGLE'], ['LAUNCHER:', 'PYLON'], ['MIN ALT:', '$min', 1], ...ADJ], sets: { 18: ['MIN ALT', '$min'], 7: ['RT', '0'], 8: ['UP', '0'] } },
   'GBU-38': { store: 'GBU-38', man: 'M/GBU-38', fuze: 'N/T', gps: true, rows: [['BMB MNT:', 'PYLON'], ['N-NONE', '---'], ['T-FMU139LD', '4.0'], ['MIN ALT:', '$min', 1]], sets: { 18: ['MIN ALT', '$min'] } },
   'GBU-31': { store: 'GBU-31', fuze: 'N/T', gps: true, rows: [['MIN ALT:', '$min', 1]] },
+  /* pages 361 and 362. TARGET and SPI WYPT ID the guide does not explain either */
+  'GBU-54': { store: 'GBU-54', man: 'M/GBU-54', fuze: 'N/T', gps: true, code: true, rows: [['BMB MNT:', 'PYLON'], ['N-NONE', '---'], ['T-FMU139LD', '4.0'], ['MIN ALT:', '$min', 1], ['TARGET:', '9999', 1], ['IMP ANG:', '0', 1], ['IMP AZ:', '0', 1], ['AUTO LASE:', 'OFF', 1], ['LASE TIME:', '0 SEC', 1], ['LASER CODE:', '$code']],
+    sets: { 20: ['TARGET', '\u00b19999', ' '], 19: ['SPI', 'WYPT ID'], 18: ['MIN ALT', '$min'], 17: ['LS TIME', '0'], 6: ['AUTO LS', 'OFF', '~'], 7: ['IMP AZ', '0'], 8: ['IMP ANG', '0'] } },
+  'CBU-87': { store: 'CBU-87', fuze: null }, MAVERICK: { store: 'AGM-65L', fuze: null }, 
+  /* pages 371 to 373 */
+  M151L: { store: 'M-151L', man: 'M/M151L', fuze: null, ft: false, all: true, code: true, rows: [['POD SET:', 'SINGLE'], ['LAUNCHER:', 'TER'], ['MIN ALT:', '$min', 1], ...ADJ, ['LASER CODE:', '$code']], sets: { 18: ['MIN ALT', '$min'], 7: ['RT', '0'], 8: ['UP', '0'] } },
   'CBU-105': { store: 'CBU-105', man: 'M/CBU-105', fuze: 'N/T', gps: true, rows: [['BMB MNT:', 'PYLON'], ['FZU39:', 'YES'], ['FUNC TIME:', '2.23 - S'], ['HOF:', '$hof'], ['MIN ALT:', '$min', 1]], sets: { 18: ['MIN ALT', '$min'] } },
 };
 /* a profile nobody has touched */
@@ -90,10 +102,17 @@ const PAVEWAY = [[5, 'MK-82', '', 1], [4, 'GBU-12', '1688', 1], [3, 'AGM-65D', '
 /* pages 294 and 312 */
 const JDAMS = [[5, 'GBU-31', 'RDY', 1], [4, 'GBU-38', 'RDY', 1], [3, 'GBU-38', 'RDY', 1], [2, '', '', 0], [1, 'ALQ184 S', '', 0], [7, 'GBU-31', 'RDY', 1], [8, 'GBU-38', 'RDY', 1], [9, 'GBU-38', 'RDY', 1], [10, 'LITENING', '', 0], [11, 'AIM-9', '', 2]];
 const CLUSTERS = [[5, 'CBU-105', 'RDY', 1], [4, 'MK-82', '', 1], [3, 'MK-82', '', 1], [2, 'M-156', 'WP', 7], [1, 'ALQ131 D', '', 0], [7, 'CBU-105', 'RDY', 1], [8, 'MK-82', '', 1], [9, 'MK-82', '', 1], [10, 'LITENING', '', 0], [11, 'AIM-9', '', 2]];
+/* What hangs there with the Mavericks. The one that sees heat, page 332: 88 is the launcher, and behind it stands OFF, STBY or RDY. And the one that sees a laser, with the other two that follow one, page 348: behind the launcher, 117, or alone, stands the laser code. The right wing first: that is the one the guide goes to */
+export const INFRARED = [[5, '', '', 0], [4, '', '', 0], [3, 'AGM-65D', '88   STBY', 2], [2, '', '', 0], [1, 'ALQ184 S', '', 0], [7, '', '', 0], [8, '', '', 0], [9, 'AGM-65H', '88   STBY', 2], [10, 'LITENING', '', 0], [11, 'AIM-9', '', 2]];
+export const LASERS = [[7, 'GBU-54', '1688', 1], [8, 'M-151L', '1688', 21], [9, 'AGM-65L', '117  1688', 1], [5, 'GBU-54', '1688', 1], [4, 'M-151L', '1688', 21], [3, 'AGM-65L', '117  1688', 1], [2, 'CBU-87', '', 1], [1, 'ALQ131 D', '', 0], [10, 'LITENING', '', 0], [11, 'AIM-9', '', 2]];
 /* the target of pages 289 to 310, N27 07.058 E056 04.495, 24 ft up, and the three waypoints on the way to it from the sea: they stand as they do on the maps of pages 292 and 299 */
 const GULF = { place: [27 * 60 + 7.058, 56 * 60 + 4.495], floor: 24 }, ROUTE = [[1, 'MSN001', -16600, 37800], [2, 'MSN002', -11500, 14200], [3, 'MSN003', 4400, -21500]].map(([n, name, a, b]) => ({ n, name, at: [a, b, 6000], plan: 1 }));
 const PORT = { coast: { n: -4300, e: 4300, hdg: 135 }, roads: [{ to: [[-2600, 9000], [-70, 60], [1500, -16000]], w: 40 }, { to: [[-9000, -3600], [-90, 40], [12000, 3800]], w: 34 }] };
 const APO = { mode: 'CCRP', rel: 'RIP SGL', fuze: 'N/T', qty: 6, ft: 75, min: 1500 };
+/* what the guide has put the code of one of them at already: pages 361 and 371 */
+const coded = name => LASERS.map(h => h[1] === name ? [h[0], h[1], '1687', h[3]] : h);
+/* the profiles as they stand in the list on page 363, and the field of pages 361 to 381, N34 34.144 E036 34.349, 1,729 ft up, with the one waypoint of the flight plan far off to the side */
+const TANKKILLER = ['CBU-87', 'MAVERICK', 'M151L', 'GBU-54'], SYRIA = { place: [34 * 60 + 34.144, 36 * 60 + 34.349], floor: 1729 }, MSN = [{ n: 1, name: 'MSN000', at: [-16000, 62000, 6000], plan: 1 }];
 const SAYS = { wheel: 'Circling. In a moment you roll in.', back: 'Coming round again.', in: 'Rolling in.', up: 'Pulling off.', again: 'Pulling up. Once more from the top.' };
 
 export const RUNS = {
@@ -172,5 +191,23 @@ export const RUNS = {
     foes: ['truck1', 'truck2', 'truck3'], plan: { kind: 'cbu105', alt: 5000, ias: 300, hdg: 70, nose: 1 }, ccrp: { by: 'TGP', beside: 2300, near: 5, start: [13, 8], turn: 3, off: 2, away: -70 },
     sets: 'hud arm hof pro pod', needs: 'hud arm hof pro pod spi ccrp', tot: 300, drop: { kind: 'cbu105', store: 'CBU-105' }, place: [27 * 60 + 9.413, 56 * 60 + 9.855], pts: [{ n: 1, name: 'MSN000', at: [-9000, -26000, 4800], plan: 1 }],
     pod: { warm: true, z: 8 }, page: 'tgp', hung: CLUSTERS, hof: { 5: 1800, 7: 1800 }, high: 2200, list: ['MK-82'], want: { mode: 'CCRP' }, byHand: true, says: SAYS,
+  },
+  codes: {
+    strike: { land: 'desert', seed: 95, floor: SYRIA.floor, things: [thing('truck1', 'truck', 0, 0, { hdg: 60 }), thing('strip', 'runway', 0, 0, { hdg: 60 })], scene: { mid: { n: 0, e: 0 }, towns: [{ n: 8200, e: -5200, r: 3000 }] } },
+    foes: ['truck1'], codes: 'GBU-54', code: 1687, start: [-24000, -14000], needs: 'hud', place: SYRIA.place, pts: MSN, pod: {}, page: 'cdu', hung: LASERS, list: TANKKILLER, says: SAYS,
+  },
+  /* He drives: that is what the laser is for, page 359 */
+  ljdam: {
+    strike: { land: 'desert', seed: 95, floor: SYRIA.floor, things: [thing('truck1', 'truck', -1250, -2165, { hdg: 60, v: 10 }), thing('strip', 'runway', 0, 0, { hdg: 60, hard: 1e9 })], scene: { mid: { n: 0, e: 0 }, towns: [{ n: 8200, e: -5200, r: 3000 }] } },
+    foes: ['truck1'], plan: { kind: 'gbu54', alt: 5270, ias: 280, hdg: 105, nose: 1.3, hold: 'hit' }, ccrp: { by: 'TGP', beside: 2300, near: 5, start: [13, 8.5], turn: 14, off: 2 },
+    sets: 'hud arm lz pro bomb ccrp pod', needs: 'hud arm lz pro bomb ccrp pod spi slave beam latch main', tot: 300, drop: { kind: 'gbu54', store: 'GBU-54' }, code: 1687, place: SYRIA.place, pts: MSN,
+    pod: { warm: true, stby: true, z: 5, mode: 'whot', code: 1687, latch: true }, page: 'tgp', hung: coded('GBU-54'), list: TANKKILLER, want: { mode: 'CCRP', min: 1500 }, says: SAYS,
+  },
+  /* the same place. Level the ring hangs too far under the nose: so you go down at a place 36,000 ft beyond him, and he comes up into it */
+  apkws: {
+    strike: { land: 'desert', seed: 95, floor: SYRIA.floor, things: [thing('truck1', 'truck', 0, 0, { hdg: 60 }), thing('strip', 'runway', 0, 0, { hdg: 60, hard: 1e9 })], scene: { mid: { n: 0, e: 0 }, towns: [{ n: 8200, e: -5200, r: 3000 }] } },
+    foes: ['truck1'], plan: { dive: 8.5, alt: 12000, ias: 290, fast: 300, hdg: 80, nose: .96, low: 2500, hold: 'hit' }, beyond: 36000, ccrp: { by: 'TGP', beside: -4500, near: 7.8, start: [17, 11] },
+    sets: 'hud arm lz pro bomb pod', needs: 'hud arm lz pro bomb pod spi beam latch main lase ccip', tot: 300, drop: { kind: 'apkws', store: 'M-151L', consent: 'OFF' }, code: 1687, place: SYRIA.place, pts: MSN,
+    pod: { warm: true, stby: true, z: 7, mode: 'whot', code: 1687, latch: true }, page: 'tgp', hung: coded('M-151L'), list: TANKKILLER, want: { mode: 'CCIP', rel: 'RIP PRS', qty: 2 }, says: SAYS,
   },
 };

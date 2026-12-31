@@ -1353,7 +1353,7 @@ function besideLevers(st) {
   if (!all.some(r => viewsOf(r).includes(V.view))) V.setView(viewsOf(all[0])[0]);
   let rects = all.filter(r => viewsOf(r).includes(V.view));
   /* `close` on a display: it comes nearer for its levers too, and does not stay as small as it is in the whole photo */
-  if (rects.every(r => V.onScreen(r) && (!smallScreen() || readable(r, V.zoom)) && !(r.close && r.h * V.zoom < nearOf(r) * .6))) return;
+  if (rects.every(r => V.onScreen(r) && (!smallScreen() || readable(r, V.zoom)) && !((typeof r.close === 'function' ? r.close(sim.S) : r.close) && r.h * V.zoom < nearOf(r) * .6))) return;
   /* the first ones first, as many as can be read there without the photo having to make way */
   const fits = l => { const at = V.clearOf(l, closeTo(l), EDGE); return !at.bare && l.every(r => readable(r, at.zoom)); };
   while (rects.length > 1 && !fits(rects)) rects = rects.slice(0, -1);
@@ -1403,11 +1403,12 @@ const moveOn = tgt => {
   cueMoved(tgt);
 };
 /* A switch that takes several presses can travel out of sight between them, as a
-   canopy handle does. The view goes after it. */
+   canopy handle does. The view goes after it. And the figures under the photo take a
+   moment to come at the start: with them the photo gets lower. */
 let cueSpot = '';
 const followCue = tgt => {
   const c = tgt && controlOf(tgt), b = c && !c.tray && V.at(c);
-  const now = b ? [tgt, b.x, b.y].join() : '';
+  const now = b ? [tgt, b.x, b.y, stage.clientHeight].join() : '';
   if (now === cueSpot) return;
   const same = cueSpot.startsWith(tgt + ',');
   cueSpot = now;

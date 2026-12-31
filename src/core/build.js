@@ -1,3 +1,3 @@
 /* Written by tools/build-sw.py. Do not edit. */
-export const BUILD = 'b9aeaebf';
+export const BUILD = '734f9924';
 export const BUILT = '2026-12-31';

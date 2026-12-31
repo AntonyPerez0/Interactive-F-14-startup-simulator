@@ -18,6 +18,7 @@
    S.menu    null, or the IFFCC menu that is up on the HUD: iffcc.js. DATA on the UFC works only while there is one
    S.pro     null, or the profiles of the stores page: dsms.js, which then has its buttons
    S.tgp     null, or the targeting pod: pod.js. S.tdc, S.tdcAt, S.hat: ccrp.js
+   S.mav     null, or the Maverick, with its page on the right MFCD: mav.js
    S.pts     null, or the steerpoints of the drill: points.js. The STEER rocker and the DMS step through them
    S.jtac    null, or a talk with the JTAC, his message and the page of the CDU: jtac.js. Then the radio, the PAGE knob and the keys of the CDU can be worked.  S.comm: 'uhf'
              once the mic switch has called up its menu.  S.cduPad: what has been typed on the CDU
@@ -28,7 +29,8 @@
    ============================================================ */
 import { hat, hatTick } from './ccrp.js';
 import { storesKeys, storesWords } from './dsms.js';
-import { podHats, podKeys, podSays } from './pod.js';
+import { mavHats, mavKeys, mavSays } from './mav.js';
+import { podAt, podHats, podKeys, podSays, podSide } from './pod.js';
 import { placeOf } from '../kit/ground.js';
 import { ackLive, cduHands, msgHere } from './jtac.js';
 import { stepPoint } from './points.js';
@@ -36,7 +38,7 @@ import { wayPoint } from './strike.js';
 import { cduOn, cduPage, hudOn, hungUp, mfcdLit, mfcdPage } from './systems.js';
 
 const no = (sim, why) => { sim.emit(why, 'warn'); return false; };
-export const deskState = () => ({ desk: false, soi: '', pad: '', sta: 0, hung: null, spi: 'STPT', hold: false, fires: false, tgp: null, tdc: null, tdcAt: null, hat: null, menu: null, pts: null, jtac: null, pro: null, comm: '', cduPad: '' });
+export const deskState = () => ({ desk: false, soi: '', pad: '', sta: 0, hung: null, spi: 'STPT', hold: false, fires: false, tgp: null, mav: null, tdc: null, tdcAt: null, hat: null, menu: null, pts: null, jtac: null, pro: null, comm: '', cduPad: '' });
 export const ground = S => !!S.strike || !!S.jtac;
 export const jtacOn = S => !!S.jtac;
 export const atDesk = S => ground(S) && S.desk;
@@ -56,18 +58,18 @@ export const wakes = (S, id) => !['deskL', 'deskR'].includes(id) ? '' : S.tm.cic
 
 /* ---------------- the buttons round the screens ---------------- */
 const TABS = () => ({ L: { 15: ['tad', 'TAD'], 14: ['dsms', 'DSMS'], 13: ['tgp', 'TGP'], 12: ['stat', 'STAT'] }, R: { 15: ['tgp', 'TGP'], 14: ['mav', 'MAV'], 13: ['cdu', 'CDU'], 12: ['msg', 'MSG'] } });
-const SHOWS = (side, S) => side === 'L' ? ['tad', 'dsms', 'stat'] : [...(S.tgp ? ['tgp'] : []), 'cdu', ...(S.jtac ? ['msg'] : [])];
+const SHOWS = (side, S) => side === 'L' ? ['tad', 'dsms', ...(podSide(S) === 'L' ? ['tgp'] : []), 'stat'] : [...(S.tgp ? ['tgp'] : []), ...(S.mav ? ['mav'] : []), 'cdu', ...(S.jtac ? ['msg'] : [])];
 const put = (S, side, page) => { S[side === 'L' ? 'lPage' : 'rPage'] = page; };
 /* the stores page: which station stands beside which button */
 const STATION = () => ({ 20: 5, 19: 4, 18: 3, 17: 2, 16: 1, 6: 7, 7: 8, 8: 9, 9: 10, 10: 11 });
 const load = (S, no_) => hungUp(S).find(q => q[0] === no_);
 const KEYS = {
   dsms: S => S.pro ? storesKeys(S) : Object.fromEntries(Object.entries(STATION()).filter(([, n]) => load(S, n)?.[3]).map(([k, n]) => [k, () => { S.sta = n === 11 ? 0 : n; S.wpn = n === 11 ? 'AIM-9' : ''; }])),
-  tgp: podKeys, msg: () => ({}),
+  tgp: podKeys, mav: mavKeys, msg: () => ({}),
 };
 const WORDS = {
   dsms: S => S.pro ? storesWords(S) : Object.fromEntries(Object.entries(STATION()).map(([k, n]) => [k, 'station ' + n])),
-  tgp: podSays, msg: () => ({ 1: 'NEW', 2: 'RCVD', 3: 'DEL', 19: 'MSG' }),
+  tgp: podSays, mav: mavSays, msg: () => ({ 1: 'NEW', 2: 'RCVD', 3: 'DEL', 19: 'MSG' }),
 };
 const page = (S, side) => { const p = mfcdPage(S, side); return p === 'dark' || p === 'blue' ? '' : p; };
 const keys = (S, side) => {
@@ -77,6 +79,11 @@ const keys = (S, side) => {
 export const osbLive = (S, side, n) => ground(S) && n in keys(S, side);
 export const osbSays = (S, side, n) => !ground(S) || !page(S, side) ? '' : side === 'R' && n === 11 && ackLive(S) ? 'ACK' : (WORDS[page(S, side)]?.(S)[n] ?? TABS()[side][n]?.[1] ?? '');
 export const osb = (sim, side, n) => { if (osbLive(sim.S, side, n)) keys(sim.S, side)[n](sim.S, sim); };
+/* What the hats work: '' nothing, 'hud', 'tgp' or 'mav', by the screen that is the sensor of interest and the page on it (pages 154 and 155). A screen that has another page up just now stands for the one that belongs there, and that one says what is missing */
+export function sensor(S) {
+  if (S.soi !== 'L' && S.soi !== 'R') return S.soi; const p = page(S, S.soi);
+  return S.mav && (p === 'mav' || S.soi === 'R' && p !== 'tgp') ? 'mav' : S.tgp && (p === 'tgp' || S.soi === podSide(S)) ? 'tgp' : '';
+}
 /* a short push of the coolie hat to the side: that screen goes one page on */
 function turnPage(S, side) { const l = SHOWS(side, S), p = page(S, side); if (p) put(S, side, l[(l.indexOf(p) + 1) % l.length]); }
 
@@ -91,7 +98,7 @@ export function takePad(S) { const v = S.pad; S.pad = ''; return v; }
 
 /* ---------------- the laser ----------------
    The nosewheel button fires it in the air. Press and it goes on, press again and it stops: with LATCH at ON (page 237) */
-export const laserReady = S => mfcdLit(S, 'R') && S.sw.tgpPwr === 'on' && S.sw.laserArm === 'arm';
+export const laserReady = S => mfcdLit(S, podAt(S)) && S.sw.tgpPwr === 'on' && S.sw.laserArm === 'arm';
 /* and the head has to be out: not in STBY, and not while it warms up */
 const blind = S => !!S.tgp && !S.tgp.ag;
 
@@ -124,17 +131,21 @@ export function deskHands(own) {
   };
   /* the field of view, and held: every sensor looks at the SPI. Aft: the TDC back into the velocity vector, and held: the pod to the steerpoint. Pages 164 and 224 */
   h.chinaHat = (sim, to) => {
-    const S = sim.S; if (to === 'centre') return; const say = hat(S, 'chinaHat'); if (!S.tgp && !S.tdc) return say('Not needed in here.');
-    if (to === 'fwd') return S.soi === 'R' && S.tgp ? podHats.field(S, say) : say('The field of view is that of the sensor of interest, and the pod is not: coolie hat RIGHT, held.');
-    if (to === 'fwdLong') { if (S.tgp && S.tgp.on && S.spi === 'STPT') { podHats.steerpoint(S, placeOf(S, wayPoint(S)), say); if (S.pts) S.tgp.slaved = true; return; } if (S.tgp) S.tgp.slaved = S.spi === 'TGP'; return; }
-    if (to === 'aft') { if (S.soi === 'hud') S.tdc = null; else say('Not needed in here.'); return; }
+    const S = sim.S; if (to === 'centre') return; const say = hat(S, 'chinaHat'), on = sensor(S); if (!S.tgp && !S.tdc && !S.mav) return say('Not needed in here.');
+    if (to === 'fwd') {
+      if (on === 'tgp') return podHats.field(S, say); if (on === 'mav') return mavHats.field(S, say);
+      if (on === 'hud' && S.mav && page(S, 'R')) { put(S, 'R', 'mav'); S.soi = 'R'; return; }      // from the HUD that brings up the Maverick, and makes it the one of interest
+      return say(S.mav ? `The field of view is that of the sensor of interest: ${S.tgp ? 'coolie hat LEFT, held, for the pod, or ' : 'coolie hat '}RIGHT, held, for the Maverick.` : 'The field of view is that of the sensor of interest, and the pod is not: coolie hat RIGHT, held.');
+    }
+    if (to === 'fwdLong') { if (S.tgp && S.tgp.on && S.spi === 'STPT') { podHats.steerpoint(S, placeOf(S, wayPoint(S)), say); if (S.pts) S.tgp.slaved = true; } else if (S.tgp) S.tgp.slaved = S.spi === 'TGP'; if (S.mav) mavHats.slave(S); return; }
+    if (to === 'aft') { if (on === 'hud') S.tdc = null; else if (on === 'mav') mavHats.cage(S, say); else say('Not needed in here.'); return; }
     if (S.tgp) podHats.steerpoint(S, placeOf(S, wayPoint(S)), say); else say('There is no pod in this one.');
   };
-  h.boat = (sim, to) => podHats.camera(sim.S, to);
+  h.boat = (sim, to) => { if (sensor(sim.S) === 'mav') mavHats.boat(sim.S, to); else podHats.camera(sim.S, to); };                      // the camera of the pod with every other sensor of interest as well: page 155
   h.laser = (sim, to) => {
     const S = sim.S; S.fires = false; if (to !== 'on') return;
     if (laserReady(S) && !blind(S)) { S.fires = true; if (S.tgp && !S.tgp.latch) no(sim, 'LATCH is OFF: it fires only for as long as you hold the button. The control page of the pod has LATCH.'); return; }
-    no(sim, S.sw.tgpPwr !== 'on' ? 'The laser does not fire: the pod has no power. TGP on the armament panel.' : S.sw.laserArm !== 'arm' ? 'The laser does not fire: LASER ARM is not at ARM.' : S.tgp && S.tgp.cold > 0 ? 'The laser does not fire: the pod is still warming up.' : !mfcdLit(S, 'R') ? 'The laser does not fire: the right MFCD is dark.' : 'The laser does not fire: the pod does not look. The button under A-G.'); sim.set('laser', 'off');
+    no(sim, S.sw.tgpPwr !== 'on' ? 'The laser does not fire: the pod has no power. TGP on the armament panel.' : S.sw.laserArm !== 'arm' ? 'The laser does not fire: LASER ARM is not at ARM.' : S.tgp && S.tgp.cold > 0 ? 'The laser does not fire: the pod is still warming up.' : !mfcdLit(S, podAt(S)) ? `The laser does not fire: the ${podAt(S) === 'L' ? 'left' : 'right'} MFCD is dark.` : 'The laser does not fire: the pod does not look. The button under A-G.'); sim.set('laser', 'off');
   };
   h.micSw = (sim, to) => {
     const S = sim.S; if (to === 'centre') return;

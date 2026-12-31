@@ -19,6 +19,7 @@ import { ccrpSight, dlz, podClock, sensorMarks, spiPlace } from './ccrp.js';
 import { bracketSays } from './jdam.js';
 import { calls, freqOf, msgLines, msgMarks, msgSays, waypointLines, waypointSays } from './jtac.js';
 import { current, mapPoints, steerTo } from './points.js';
+import { mavReads, mavShows } from './mav.js';
 import { podShows, podReads } from './pod.js';
 import { storesPicture, storesSays } from './dsms.js';
 import { atDesk, deskHands, deskState, deskTick, ground, here, inStep, jtacOn, laserReady } from './desk.js';
@@ -26,11 +27,12 @@ export { atDesk, cduLive, dataLive, ground, jtacOn, laserReady, osbLive, osbSays
 export { abeam, closeTo, due, dueWait, dueWay, framed, heard, need, noseOn, ringed, rwrPicture, seeker, sent, skyFor } from './combat.js';
 export { menuAt, menuFirst, menuTurn } from './iffcc.js';
 export { VM, dropAt, lowerAt } from './plans.js';
-export { awaits, dotOn, dropping, dropWay, gone, leftJet, levelled, lined, loaded, marked, pull, ringSeen, sentOff, settled, storesAt, storesFirst, storesWay, under2 } from './bombs.js';
+export { awaits, dotOn, dropping, dropWay, gone, hitSeen, leftJet, levelled, lined, loaded, marked, pull, ringSeen, sentOff, settled, storesAt, storesFirst, storesWay, under2 } from './bombs.js';
 export { asks, asksWay, listWay, sure, dropped, found, heldNow, holds, lased, onLine, podOn, rests } from './ccrp.js';
-export { ARM, cntlAt, cntlFirst, podLocked, podNeed, podWarming } from './pod.js';
-export { codeAt, codeFirst, hofAt, hofFirst, profileFirst, profileUp } from './dsms.js';
+export { ARM, GATE, LONG, cntlAt, cntlFirst, podLocked, podNeed, podSide, podWarming } from './pod.js';
+export { codeAt, codeFirst, codesFirst, codesUp, hofAt, hofFirst, profileFirst, profileUp } from './dsms.js';
 export { inReach } from './jdam.js';
+export { inShot, ringOn } from './apkws.js';
 export { cduAt, cduFirst, cduWait, cduWay, heard as told, mapFirst, menuPage, msgAt, msgFirst, msgUp, talkFirst, talkWay, wants as jtacWants } from './jtac.js';
 export { goodMark, rightPoint } from './points.js';
 export { podLooks as podLooking, ranges } from './pod.js';
@@ -159,16 +161,17 @@ export function mfcdPicture(S, side) {
   if (p === 'tad') { const w = steer(S); Object.assign(d, { hdg: Math.round(S.air.hdg), wp: w.n, brg: w.brg, gs: Math.round(S.air.tas / 2) * 2, ...(S.pts ? { pts: mapPoints(S, spiPlace(S)) } : {}) }); }
   if (side === 'R' && S.jtac) Object.assign(d, { mail: msgMarks(S) }, p === 'msg' ? { lines: msgLines(S) } : {});
   if (p === 'tgp') Object.assign(d, podShows(S, { ...podClock(S), time: time(S) }));
+  if (p === 'mav') Object.assign(d, mavShows(S));
   if (p === 'dsms') Object.assign(d, { arm: S.sw.masterArm, gun: S.sw.gunPac, rounds: roundsShown(S), ammo: S.iff.ammo, wpn: S.wpn, left: S.nines, mode: S.mode, prof: S.prof, reticle: S.reticle, sta: S.sta, hung: hungUp(S), pro: S.pro && storesPicture(S), ...(ground(S) ? { land: 1 } : {}) });
   return d;
 }
-const PAGE = { dark: 'dark', blue: 'blue, starting up', dts: 'DTS UPLOAD page', stat: 'STAT page', cdu: 'CDU page', tad: 'TAD, the moving map', dsms: 'DSMS page', tgp: 'TGP page', msg: 'MSG page' };
+const PAGE = { dark: 'dark', blue: 'blue, starting up', dts: 'DTS UPLOAD page', stat: 'STAT page', cdu: 'CDU page', tad: 'TAD, the moving map', dsms: 'DSMS page', tgp: 'TGP page', mav: 'MAV page', msg: 'MSG page' };
 export function mfcdSays(S, side) {
   const p = mfcdPage(S, side);
   return PAGE[p] + (p === 'dts' ? S.loaded ? ', all loaded' : S.loading ? ', loading' : ', nothing loaded' : '') + (p === 'cdu' ? cduSays(S).replace(/^/, ', ').replace(/^, dark$/, ', nothing on it') : '')
     + (S.soi === side ? ', sensor of interest' : '') + (p === 'dsms' && S.sta ? `, station ${S.sta} selected` : '')
     + (p === 'msg' ? ', ' + msgSays(S) : side === 'R' && S.jtac && msgMarks(S).box ? ', NEW TASKING' : '')
-    + (p === 'tgp' ? ', ' + podReads(S) : '') + (p === 'dsms' && S.pro ? ', ' + storesSays(S) : '')
+    + (p === 'tgp' ? ', ' + podReads(S) : '') + (p === 'mav' && mavReads(S) ? ', ' + mavReads(S) : '') + (p === 'dsms' && S.pro ? ', ' + storesSays(S) : '')
     + (p === 'dsms' && S.wpn ? `, ${S.wpn} ${S.sw.masterArm === 'arm' ? 'RDY' : 'selected'}` : '');
 }
 export const cduSays = S => { const p = cduPage(S);
@@ -226,7 +229,7 @@ export function hudSays(S) {
     d.mode === 'aa' ? `${d.prof}, ${d.rounds} rounds` + (d.seek ? { caged: ', seeker caged', search: ', low growl', lock: ', high tone, locked' }[d.seek.state] + (S.nine.hot ? ', high tone' : '') : '') : '', S.strike && S.pro ? 'the SPI is ' + d.spi : '', S.pts ? 'steerpoint ' + d.wp : '', d.tdc && !d.tdc.off ? 'the TDC is on the ground' : '', d.arm, d.ias + ' kt', d.alt + ' ft'].filter(Boolean).join(', ');
 }
 const relSays = m => `ring${m.side ? `, the line is to the ${m.side > 0 ? 'right' : 'left'} of it` : ' on the line'}${m.cue ? `, solution cue ${m.cue.s ? m.cue.s + ' s' : 'at the top'}` : ''}, time of fall ${m.tof} s`;
-const bombSays = b => !b.ring ? b.line ? 'dashed line, the ring is below the glass' : 'the ring is below the glass' : (b.dash ? 'dashed ring' : 'ring') + (b.low ? ' with an X' : '') + (b.miles ? `, ${b.miles.toFixed(1)} nm` : '') + (b.left ? `, ${b.left} s` : '') + (b.cue ? `, solution cue ${b.cue.s} s` : '') + (b.tof !== null ? `, time of fall ${b.tof} s` : '');
+const bombSays = b => b.rkt && b.ring && b.ring.y < -15 ? 'the ring hangs under the glass' : !b.ring ? b.line ? 'dashed line, the ring is below the glass' : 'the ring is below the glass' : (b.dash ? 'dashed ring' : 'ring') + (b.low ? ' with an X' : '') + (b.miles ? `, ${b.miles.toFixed(1)} nm` : '') + (b.left ? `, ${b.left} s` : '') + (b.cue ? `, solution cue ${b.cue.s} s` : '') + (b.tof !== null ? `, time of fall ${b.tof} s` : '');
 /* The precision attitude correction holds the nose still: it wants all of these, and the trigger. 1 at the first detent, 2 while it fires */
 export const pac = S => S.sw.gunPac !== 'arm' || S.sw.eac !== 'arm' || C.pitchSas(S) || C.yawSas(S) || S.mode !== 'guns' || !ac(S) ? 0 : S.sw.trigger === 'second' || S.tac.burst > 0 ? 2 : S.sw.trigger === 'first' ? 1 : 0;
 

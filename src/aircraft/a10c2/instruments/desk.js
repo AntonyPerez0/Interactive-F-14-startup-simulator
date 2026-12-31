@@ -15,7 +15,7 @@ import { gauges as front } from './front.js';
 import { gauges as engine } from './engine.js';
 import { gauges as close } from './sight.js';
 import { spotter } from '../../kit/spotter.js';
-import { VM, dropping, ground, settled } from '../systems.js';
+import { VM, dropping, ground, hitSeen, podSide, settled } from '../systems.js';
 import { mfcd } from './glass.js';
 import { camOf, combiner, windows } from './combiner.js';
 
@@ -74,8 +74,8 @@ export const gauges = [
   lay(of(front, 'frontLts_front'), LAID.frontLts_front, { id: 'deskLtsR', x: 1122, w: 128 }),                                 // and the two under the right one
   ...Object.entries(LOW).map(([id, m]) => lay(of(engine, id), m)),
   ...Object.entries(BOW).map(([id, m]) => lay(of(close, id), m)),
-  mfcd({ id: 'deskL', view: VIEW, name: 'LEFT MFCD', side: 'L', big: 1.22, near: near(400) }),
+  mfcd({ id: 'deskL', view: VIEW, name: 'LEFT MFCD', side: 'L', big: 1.22, near: near(400), close: S => podSide(S) === 'L' }),
   mfcd({ id: 'deskR', view: VIEW, name: 'RIGHT MFCD', side: 'R', big: 1.22, near: near(400), close: true }),
   /* where it hits, while you are pulling off: over the left side window, clear of the dials */
-  { ...spotter({ id: 'deskHit', view: VIEW, box: [18, 60, 556, 326], when: S => !!dropping(S) && settled(S), far: S => Math.max(1100, 3.9 * (over(S) + 140)), up: S => 260 + .3 * over(S), mid: S => 52 + .76 * over(S) }), near: near(560) },
+  { ...spotter({ id: 'deskHit', view: VIEW, box: [18, 60, 556, 326], when: S => !!dropping(S) && settled(S) && !hitSeen(S), far: S => Math.max(1100, 3.9 * (over(S) + 140)), up: S => 260 + .3 * over(S), mid: S => 52 + .76 * over(S) }), near: near(560) },
 ];

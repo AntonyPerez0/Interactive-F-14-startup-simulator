@@ -14,14 +14,15 @@
 import { flyTick } from '../../core/flight.js';
 import { LET_GO, off180 } from '../kit/fight.js';
 import { again, eye, find, foesFrom, groundAt, groundTick, onGlass, placeOf, range, run, sizeOf, strafe, strikeState, tell, under } from '../kit/ground.js';
+import { beams } from './apkws.js';
 import { dropFlies, dropping, dropTick } from './bombs.js';
 import { ccrpFlies, ccrpStart } from './ccrp.js';
-import { asker, need } from './combat.js';
+import { asker, fly, need } from './combat.js';
 import { storesStart } from './dsms.js';
 import { menuWay } from './iffcc.js';
 import { jtacStart, jtacTick } from './jtac.js';
 import { current, pointsStart } from './points.js';
-import { podStart } from './pod.js';
+import { podFrame, podStart } from './pod.js';
 import { alpha, dropAt, fallAt, lowerAt, RATE, ROUNDS, RUNS, TITLE, units } from './plans.js';
 import { pac, radAlt } from './systems.js';
 
@@ -236,15 +237,19 @@ function flown(sim, dt, real) {
 export function strikeScene(S) {
   const Q = RUNS[S.air.scene]; if (!Q) return false;
   S.strike = strikeState(structuredClone(Q.strike)); S.strike.at = Q.foes[0]; foesFrom(S, ...Q.foes); S.desk = true; S.reticle = Q.sight || S.reticle; Object.assign(S.iff, Q.iff || {}); S.iff.goal = Q.goal || null; S.air.ground = Q.strike.floor || 0;
-  Object.assign(S.tac, { leg: 'wheel', ready: 0, spot: null, line: Q.wheel ? Q.wheel.line : 0, again: false, why: '', said: 0, tot: Q.tot ? S.t + Q.tot : 0, out: false, had: 0, told: -99, high: 0, runs: false, post: null, flat: null, let: null, empty: 0, tries: 0 });
+  Object.assign(S.tac, { leg: 'wheel', ready: 0, spot: null, line: Q.wheel ? Q.wheel.line : 0, again: false, why: '', said: 0, tot: Q.tot ? S.t + Q.tot : 0, out: false, had: 0, told: -99, high: 0, runs: false, post: null, flat: null, let: null, empty: 0, tries: 0, on: 0, eta: 0 });
   pointsStart(S); if (Q.jtac) { jtacStart(S); return true; }
-  storesStart(S); if (Q.drop) { S.fight.trigger = 'weaponRelease'; S.fight.once = Q.ccrp || Q.hold ? 'Hold' : 'Release'; if (Q.ccrp) { ccrpStart(S); podStart(S); ccrpFlies({ S, set() {}, emit() {} }, 0, 0); return true; } dropFlies({ S, set() {}, emit() {} }, 0, 0); return true; }
+  storesStart(S); if (Q.codes) { [S.strike.me.n, S.strike.me.e] = Q.start; foesFrom(S, ...Q.foes); podStart(S); return true; }
+  if (Q.drop) { S.fight.trigger = 'weaponRelease'; S.fight.once = Q.ccrp && !beams(S) || Q.hold ? 'Hold' : 'Release'; if (Q.ccrp) { ccrpStart(S); podStart(S); ccrpFlies({ S, set() {}, emit() {} }, 0, 0); return true; } dropFlies({ S, set() {}, emit() {} }, 0, 0); return true; }
   if (Q.plan) flown({ S, set() {}, emit() {} }, 0, 0);
   return true;
 }
+/* nothing is let go in this one: round and round, for as long as the figures take */
+export const circling = S => !!drill(S)?.codes;
+function circles(S, dt, r) { fly(S, dt, -25); groundTick(S, dt, r); podFrame(S, dt, r); }
 /* hot: the gun fires. First everything moves, then the nose is put on him, then the rounds go: the other way round they would land a frame's flight beyond him */
 export function strikeTick(sim, dt, r, hot) {
-  const S = sim.S, Q = drill(S), was = S.fight.gun.on; if (r <= 0) return; if (S.jtac) return void jtacTick(sim, dt, r); if (dropping(S)) return void dropTick(sim, dt, r);
+  const S = sim.S, Q = drill(S), was = S.fight.gun.on; if (r <= 0) return; if (S.jtac) return void jtacTick(sim, dt, r); if (circling(S)) return void circles(S, dt, r); if (dropping(S)) return void dropTick(sim, dt, r);
   if (Q.plan) { flown(sim, dt, r); groundTick(S, dt, r); } else { S.strike.pace = pace(S, Q, S.tac.leg, !runNeeds(S)); groundTick(S, dt, r); gunRun(sim, dt * S.strike.pace, r); }
   strafe(S, dt, hot, { kind: Q.load === 'HEI' ? 'gau8hei' : 'gau8', rate: RATE, at: hot || S.strike.salvo ? falls(S) : null, rounds: ROUNDS, any: true, but: S.tac.leg === 'up' ? 'You fired with the nose already coming up.' : '' });
   if (S.fight.gun.on && !was && S.iff.min && radAlt(S) < S.iff.min) sim.emit(`You fire below ${S.iff.min.toLocaleString('en-US')} ft: the small triangle is past 3 o\u2019clock.`, 'warn');

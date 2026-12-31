@@ -20,9 +20,9 @@
      pip      { x, y, far }                                     where rounds land, and how far that is, nm; null, and `none` 1, if that is nowhere on the ground
      low      1 to -1, or null                                  the small triangle beside the ring, for the least height: strike.js
      menu     { title, cur, wide, lines: [[words, value], …] }  a page of the IFFCC, and then nothing else is there: iffcc.js
-     bomb     null, or the marks for what is let go in CCIP: sight() of bombs.js. { ring, dash, line, bar ft, miles, left, tri ft, staple, low, asl, cue:{ x, y, s, x_ }, tof, rkt }, places as above
+     bomb     null, or the marks for what is let go in CCIP: sight() of bombs.js. { ring, dash, line, bar ft, miles, left, tri ft, staple, low, asl, cue:{ x, y, s, x_ }, tof, rkt, bare: 1 without the cross of the gun }, places as above
      rels     null, or the marks of CCRP: ccrpSight() of ccrp.js. { ring, asl: [top, foot], cue: { x, y, s, x_ }, bar ft, tri ft, tof }
-     dlz      null, or the bracket of what flies to a place by itself: bracket() of jdam.js. { top, foot, y: the caret, nm, t, asl: [top, foot] }
+     dlz      null, or the bracket of what flies to a place by itself: bracket() of jdam.js. { top, foot, y: the caret, nm, t, asl: [top, foot] }, and for the GBU-54 { shut, inv, to }: only the flag, CCRP INVALID, and which way he is from the velocity vector
      tdc, pod the square of the TDC once it is out of the velocity vector, { x, y, spi } or { off }, and the diamond of the targeting pod, { x, y, spi, box }: with `spi` it has the tail
      rel, pro, sta   how it is let go, the profile and its stations, the words at the left
      land     1 in a drill at the ground: the TDC sits in the velocity vector while the HUD is the sensor of interest, the steerpoint has its tail and its marks under the headings
@@ -123,7 +123,7 @@ const X = p => p.x * PER, Y = p => -p.y * PER;
 const cross = (c, x, y, a, b) => seg(c, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + i * a, y + j * a, x + i * b, y + j * b]), 3.2);
 function bombs(c, d) {
   const B = d.bomb; c.strokeStyle = c.fillStyle = INK; c.lineWidth = 2.3; c.lineJoin = 'round'; c.lineCap = 'butt';
-  if (d.pip && d.pip.y > -15.4) { c.save(); c.translate(X(d.pip), Y(d.pip)); SIGHTS.cross(c, d); c.restore(); }            // the gun cross is on as well, with its own miles under it
+  if (d.pip && d.pip.y > -15.4 && !(B && B.bare)) { c.save(); c.translate(X(d.pip), Y(d.pip)); SIGHTS.cross(c, d); c.restore(); }            // the gun cross is on as well, with its own miles under it
   if (!B) return;
   if (B.line) { if (B.dash) c.setLineDash([13.4, 9]); line(c, [X(B.line[0]), Y(B.line[0])], [X(B.line[1]), Y(B.line[1])]); c.setLineDash([]); }
   if (B.asl) line(c, ...B.asl.map(p => [X(p), Y(p)]));
@@ -147,11 +147,13 @@ function ccrp(c, d) {
   c.save(); c.translate(x, y); ring(c, 0, 0, 42.5); four(c, 42.5, 51); dot(c, 0, 0); clock(c, M.bar, M.tri); c.restore();
 }
 /* ---------------- what flies to a place by itself ---------------- no ring and no cue: the line through him, and left of the speed the bracket. The flag is as far as it goes, the foot the least, the caret with the miles is where he is, and under it the time.
-   Measured on pages 298, 309 and 319 */
+   Measured on pages 298, 309 and 319, with the GBU-54 on 363, 366 and 368 */
 function launchZone(c, d) {
   const M = d.dlz; if (!M) return; const x = -5.98 * PER, X1 = x + 13.5, a = -M.top * PER, b = -M.foot * PER, y = -M.y * PER; c.strokeStyle = c.fillStyle = INK; c.lineWidth = 2.3; c.lineJoin = 'miter'; c.lineCap = 'butt';
-  line(c, ...M.asl.map(p => [X(p), Y(p)])); line(c, [X1, b], [x, b], [x, a], [X1, a], [X1, a + 7], [x, a + 7]);
-  line(c, [x - 9.5, y - 4.6], [x - 4, y], [x - 9.5, y + 4.6]); words(c, M.nm, x - 15.5, y, L); words(c, M.t, -166, 207, L);
+  if (!M.inv) line(c, ...M.asl.map(p => [X(p), Y(p)])); if (M.shut) c.strokeRect(x, a, 13.5, 7); else line(c, [X1, b], [x, b], [x, a], [X1, a], [X1, a + 7], [x, a + 7]);
+  if (M.to) { const v = -d.tvy * PER, [p, q] = M.to; line(c, [p * 9, v - q * 9], [p * 39, v - q * 39]); }
+  if (M.inv && !d.title) { words(c, 'CCRP', 0, 110.5, BIG); words(c, 'INVALID', 0, 129.5, BIG); }
+  if (!M.inv) { c.strokeStyle = INK; c.lineWidth = 2.3; line(c, [x - 9.5, y - 4.6], [x - 4, y], [x - 9.5, y + 4.6]); } words(c, M.nm, x - 15.5, y, L); words(c, M.t, -166, 207, L);
 }
 /* the bar inside a ring, a clock of 12,000 ft, and the small triangle on the same circle */
 function clock(c, bar, tri) {
@@ -168,7 +170,7 @@ function sensors(c, d) {
 function round(c, mode) { const w = MODE[mode].length * 5.2 + 10; c.beginPath(); c.rect(-900, -900, 1800, 1800); c.rect(-w, 92, 2 * w, 38); c.clip('evenodd'); }
 function flying(c, d) {
   c.strokeStyle = c.fillStyle = INK; c.lineCap = 'round';
-  c.save(); if (d.title) round(c, d.mode); else if (d.none) { c.beginPath(); c.rect(-900, -900, 1800, 1800); c.rect(-42, 100, 84, 40); c.clip('evenodd'); } ladder(c, d); c.restore();
+  c.save(); if (d.title) round(c, d.mode); else if (d.none || d.dlz && d.dlz.inv) { c.beginPath(); c.rect(-900, -900, 1800, 1800); c.rect(-42, 100, 84, 40); c.clip('evenodd'); } ladder(c, d); c.restore();
   if (d.brg) steerpoint(c, d); if (d.land) sensors(c, d);
   if (d.mode !== 'nav') seg(c, [[-4.2, 0, 4.2, 0], [0, -4.2, 0, 4.2]], 2.6);                                           // the gun bore line
   if (d.mode !== 'aa') { c.lineWidth = 2.3; c.setLineDash([7.5, 6]); ring(c, 0, -59, 21.5); c.setLineDash([]); dot(c, 0, -59, 1); }      // the depressible pipper

@@ -21,7 +21,8 @@ import { asker, need } from './combat.js';
 import { wakes } from './desk.js';
 import { leftOf, loaded, nameOf, rearm, salvo, stationWords, storesAt, storesFirst as nextPress, storesTurn, takes } from './dsms.js';
 import { menuNeed, menuWay } from './iffcc.js';
-import { WEAPONS } from './plans.js';
+import { APKWS, WEAPONS } from './plans.js';
+import { beams } from './apkws.js';
 import { burnt, drill, runAsks, runNeeds } from './strike.js';
 import { armed, hudOn, radAlt } from './systems.js';
 
@@ -29,19 +30,21 @@ const no = (sim, why) => { sim.emit(why, 'warn'); return false; };
 export const dropping = S => { const Q = drill(S); return Q && Q.drop ? Q : null; };
 /* how far under the gun cross the glass ends: there the ring is held as long as the true place is further down. Pages 253 and 254 */
 export const FLOOR = 15.2, RING = 1.43;
-const kind = S => dropping(S).drop.kind, rocket = S => kind(S) === 'hydra';
+const kind = S => dropping(S).drop.kind, rocket = S => ['hydra', 'apkws'].includes(kind(S));
+/* for the sums of kit/ground.js */
+const falls = S => kind(S) === 'apkws' ? APKWS : kind(S);
 const held = S => S.iff.consent !== 'OFF';
 const him = S => find(S, S.strike.at);
 /* how they go: with the profile that is chosen, or one alone if there is none any more */
-const goes = S => { const P = S.pro.cur; if (!P) return { kind: kind(S), n: 1 }; const { n, pair } = salvo(P); return { kind: kind(S), n, ...(pair ? { pair: 16 } : {}), ...(rocket(S) || n < 3 && pair ? { every: .12 } : { gap: P.ft }) }; };
+export const goes = S => { const P = S.pro.cur; if (!P) return { kind: kind(S), n: 1 }; const { n, pair } = salvo(P); return { kind: kind(S), n, ...(pair ? { pair: 16 } : {}), ...(rocket(S) || n < 3 && pair ? { every: .12 } : { gap: P.ft }) }; };
 const legOf = S => S.strike.run ? S.strike.run.leg : 'start';
 const falling = S => S.strike.falling.some(f => f.over === null) || S.strike.queue.length > 0;
 
 /* ---------------- where they would come down ---------------- */
 /* the ring: { x, y, clamped, far ft }, and the ground under its dot. The dashed one is held where the glass ends */
 export function ring(S) {
-  const m = bombMarks(S, kind(S), him(S) && placeOf(S, him(S)), { floor: FLOOR }), p = m.shown; if (!p) return null;
-  const f = impact(S, kind(S)); return { x: p.x, y: p.y, clamped: m.held, far: f ? f.slant : 9e9, t: f ? f.t : 0, ground: under(S, p.x, p.y) };
+  const m = bombMarks(S, falls(S), him(S) && placeOf(S, him(S)), { floor: FLOOR }), p = m.shown; if (!p) return null;
+  const f = impact(S, falls(S)); return { x: p.x, y: p.y, clamped: m.held, far: f ? f.slant : 9e9, t: f ? f.t : 0, ground: under(S, p.x, p.y) };
 }
 /* how that place lies to him: { d: feet from his edge, long: beyond him, right }. With the dashed ring it is the ground under its dot */
 function lies(S, o = him(S)) {
@@ -137,8 +140,10 @@ function cue(S) {
 /* The least height the profile allows, over the ground: MIN ALT, and what the pull-out takes from there. How the jet reckons it the guide does not say */
 function lowest(S) { const P = S.pro.cur; return P.min ? P.min + sinks(4, speedOf(S), Math.min(0, pathOf(S))) : 0; }
 export function sight(S) {
-  const Q = dropping(S), P = S.pro && S.pro.cur; if (!Q || Q.ccrp || !P || S.mode !== 'ccip' || WEAPONS[P.name].store !== Q.drop.store) return null;
+  const Q = dropping(S), P = S.pro && S.pro.cur; if (!Q || Q.ccrp && !beams(S) || !P || S.mode !== 'ccip' || WEAPONS[P.name].store !== Q.drop.store) return null;
   const R = rocket(S), p = ring(S), path = pathOf(S), T = S.tac, open = held(S) && !R, d = { rkt: R ? 1 : 0, ring: null, dash: 0, line: null, asl: null, cue: null, bar: null, miles: null, left: '', staple: null, tri: null, low: 0, tof: null };
+  /* With the laser rockets the cross of the gun would stand on the miles under RKT just as they are to be read. The guide has it there with the gun armed, and shows no picture with it safe: so while GUN PAC is at SAFE it stays away */
+  if (beams(S) && S.sw.gunPac === 'safe') d.bare = 1;
   if (!p) return d; d.tof = open ? T.post ? null : p.clamped ? 0 : Math.ceil(p.t) : Math.ceil(p.t - .05);
   const b = S.air.bank * RAD, up = q => dotOf({ x: p.x - q * Math.sin(b), y: p.y + q * Math.cos(b) }), solid = open ? !!T.post || !p.clamped : !p.clamped;
   const steep = path < -3 || !!T.post; d.dash = solid ? 0 : 1;
@@ -160,7 +165,7 @@ const dirDown = (S, el) => { const h = (S.air.hdg + (S.strike.me.drift || 0)) * 
 /* the lines at the left: how it is let go, the profile and its stations */
 export function leftWords(S) {
   const P = S.pro.cur, bombs = S.mode === 'ccip' || S.mode === 'ccrp';
-  return { rel: !P || !bombs ? '' : S.mode === 'ccrp' ? WEAPONS[P.name].gps ? '' : WEAPONS[P.name].code ? '3/9' : '5 MIL' : held(S) ? S.iff.consent : 'MAN REL', name: P ? nameOf(P) : 'WPNS OFF', sta: P ? stationWords(S) : '' };
+  return { rel: !P || !bombs || !WEAPONS[P.name].rows ? '' : S.mode === 'ccrp' ? WEAPONS[P.name].gps ? '' : WEAPONS[P.name].code ? '3/9' : '5 MIL' : held(S) ? S.iff.consent : 'MAN REL', name: P ? nameOf(P) : 'WPNS OFF', sta: P ? stationWords(S) : '' };
 }
 
 /* ---------------- what the steps ask ---------------- */
@@ -173,6 +178,8 @@ export const profileWay = S => storesWay(S);
 export const sentOff = S => burnt(S) > 0 || S.strike.falling.some(f => f.over === null && f.end && offFrom(him(S), f.end.p[0], f.end.p[1], f.end.v) < (rocket(S) ? 20 : 110));
 /* they have been seen to leave, and the nose is on its way up: now for the picture from outside */
 export const settled = S => S.tac.let !== null && S.strike.now - S.tac.let > (rocket(S) ? 2 : 3);
+/* With those that follow the laser to him the page of the pod has shown the hit: once the laser is off the picture from outside goes, for the photo moves to the switches, and on a phone half of it would be cut off */
+export const hitSeen = S => ['gbu54', 'apkws'].includes(kind(S)) && S.sw.laser !== 'on' && S.strike.things.some(o => o.gone > 3 && dropping(S).foes.includes(o.id));
 /* for the step with the press: on its way, and seen to leave */
 export const leftJet = S => burnt(S) > 0 || sentOff(S) && settled(S);
 export const marked = S => !!S.tac.post || sentOff(S);

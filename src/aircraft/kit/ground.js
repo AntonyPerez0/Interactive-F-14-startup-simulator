@@ -318,7 +318,7 @@ function lets(S, o, back, from, turned) {
     if (guide === 'antiradar' && !(find(S, name) || {}).radiates) { s.aim = null; s.mute = true; }
     if (K.how === 'missile' || K.how === 'glide') {
       const g = goal || under(S, 0, 0) || { n: p[0], e: p[1], u: T.floor }, z = zone(S, K, g, o.zone), d = hypot(g.n - p[0], g.e - p[1]) / FT;
-      s.flat = v[2] / max(1, hypot(v[0], v[1])); s.T = flightTime(S, K, g); s.reach = d > z.max ? 'far' : d < z.min ? 'near' : abs(range(S, g).az) > (z.side ?? 60) ? 'side' : '';
+      s.flat = v[2] / max(1, hypot(v[0], v[1])); s.T = flightTime(S, K, g); if (K.lases) s.top = 1.25 * max(620, hypot(...v)); s.reach = d > z.max ? 'far' : d < z.min ? 'near' : abs(range(S, g).az) > (z.side ?? 60) ? 'side' : '';
     }
   }
   T.falling.push(s); if (back > 0) moves(S, s, back);
@@ -351,20 +351,28 @@ export function steer(S, x, y, dt, id) {
 
 /* ---------------- on its way ---------------- */
 export function laserSpot(S) { const L = S.strike.laser; return L.on ? placeOf(S, L.at || S.strike.mark) : null; }
-/* a bomb only falls: a spot that is miles away from the one it is meant for, and many times as far off as it still flies, is out of its sight. ft, over the ground */
-const AWAY = 6000, SIGHT = 3;
-const farOff = (S, s, q) => { const o = find(S, s.to), way = (a, b) => hypot(q.n - a, q.e - b); return kindOf(s.kind).how === 'stone' && !!o && way(o.n, o.e) > AWAY && way(s.p[0], s.p[1]) > AWAY + SIGHT * hypot(s.v[0], s.v[1]) * fallTime(max(0, s.p[2] - q.u), s.v[2]); };
+/* a bomb only falls: a spot that is miles away from the one it is meant for, and many times as far off as it still flies, is out of its sight. ft, over the ground.
+   One that glides, and goes to a place without the laser: a spot it cannot glide to any more is left alone, and it goes on to its place */
+const AWAY = 6000, SIGHT = 3, BESIDE = 1000, SPARE = 1.3;
+const beyond = (s, K, q) => { const u = max(0, s.p[2] - q.u); return hypot(q.n - s.p[0], q.e - s.p[1]) > 300 + SPARE * (hypot(s.v[0], s.v[1]) * fallTime(u, s.v[2]) + K.glide * u); };
+const farOff = (S, s, q) => {
+  const o = find(S, s.to), K = kindOf(s.kind), way = (a, b) => hypot(q.n - a, q.e - b); if (K.lases && o) return way(o.n, o.e) > BESIDE && beyond(s, K, q);
+  return K.how === 'stone' && !!o && way(o.n, o.e) > AWAY && way(s.p[0], s.p[1]) > AWAY + SIGHT * hypot(s.v[0], s.v[1]) * fallTime(max(0, s.p[2] - q.u), s.v[2]);
+};
 /* `lack`: why a laser weapon sees no spot. off: the laser is; code: it is another one; wide: it shines miles away; hid: a hill; past: the spot is beside or behind it, it cannot see round */
 function spotFor(S, s) {
   const L = S.strike.laser, q = laserSpot(S), no = why => { s.lack = why; return null; }; if (!q) return no('off'); if (L.code !== s.code) return no('code'); if (farOff(S, s, q)) return no('wide');
   const to = [q.n, q.e, q.u + 5]; if (dot(unit([q.n - s.p[0], q.e - s.p[1], q.u - s.p[2]]), unit(s.v)) <= .35) return no('past');
   return clear(S, s.p, to) && (L.by === 'man' || clear(S, eye(S), to)) ? q : no('hid');
 }
+/* `stray`: seconds in which the spot it went for was not on him, whoever moved it */
+const ASIDE = 25;
+function onto(S, s, q) { const o = q && find(S, s.to); if (o && offFrom(o, q.n, q.e) > ASIDE) s.stray = (s.stray || 0) + H; return q; }
 function goalOf(S, s) {
-  if (s.guide === 'laser') return spotFor(S, s);
+  if (s.guide === 'laser') return onto(S, s, spotFor(S, s));
   if (s.guide === 'beam') return under(S, s.at ? s.at.x : 0, s.at ? s.at.y : 0);
   if (!s.aim) return null;
-  if (s.guide === 'gps' && KINDS[s.kind].lases) { const q = spotFor(S, s); if (q) { s.spot = (s.spot || 0) + H; return q; } }
+  if (s.guide === 'gps' && KINDS[s.kind].lases) { const q = onto(S, s, spotFor(S, s)); if (q) { s.spot = (s.spot || 0) + H; s.lack = ''; return q; } }
   if (s.guide === 'antiradar') { const o = find(S, s.aim); if (o && !o.radiates && !s.memory && o.gone === null) { s.lack = 'quiet'; return null; } }
   return placeOf(S, s.aim);
 }
@@ -394,6 +402,8 @@ function guided(S, s, K, h) {
     else if (s.wild && (s.lit ? s.dark > 1 : s.t < 12)) { const l = hypot(s.v[0], s.v[1]) || 1, q = s.wild * 2 / 144; a = [-s.v[0] / l * q, -s.v[1] / l * q, 0]; }      // with no spot to go to, or none any more, it wanders off and falls short
     step(K, s, h, a);
   } else {
+    if (g && s.stray && s.top && beyond(s, K, g)) g = null;                                        // taken too far off on the way to get there any more
+    if (g && s.top) s.T = max(s.T, s.t + hypot(g.n - s.p[0], g.e - s.p[1], g.u - s.p[2]) / s.top);      // sent elsewhere on the way it takes longer: it has no engine to be there in the same time
     const T = s.T - s.t;
     if (g && T > h * 1.5) {
       const d = [g.n - s.p[0], g.e - s.p[1], g.u - s.p[2]]; let a;
@@ -461,6 +471,7 @@ const far = (S, ft) => S.strike.metric ? `${round(ft * .3048 / 5) * 5} m` : `${r
 function movedOn(S, o, m, was) {
   const d = o && was ? hypot(o.n - was.n, o.e - was.e) : 0; return m && d > 25 && m.from < .5 * hypot(m.long, m.right) ? `The ${nameOf(o)} moved on: ${far(S, d)} while it fell.` : '';
 }
+const strayed = (s, him, what) => `The laser was off the ${him} for ${secs(s.stray)}, and the ${what} followed it.`;
 /* why a guided one did not get there */
 function blame(S, s, K, o, m, was) {
   const L = S.strike.laser, him = nameOf(o), what = (KINDS[s.kind] || K).how === 'rocket' ? 'rocket' : K.how === 'missile' ? 'missile' : 'bomb';
@@ -478,7 +489,7 @@ function blame(S, s, K, o, m, was) {
     if (s.dark > .5 && why === 'off') return `It lost the laser: it was off for the last ${end}.`;
     if (s.dark > 1 && why === 'code') return `It lost the laser: for the last ${end} it was on code ${L.code}, and the ${what} looks for ${s.code}.`;
     if (s.dark > .5 && why === 'hid') return `It lost the laser: something was in the way for the last ${end}.`;
-    const q = s.last, d = q && o ? offFrom(o, q.n, q.e) : 0; if (d > 25) return `It went to the spot, but the spot was ${far(S, d)} from the ${him}.`;
+    const q = s.last, d = q && o ? offFrom(o, q.n, q.e) : 0; if (d > ASIDE) return `It went to the spot, but the spot was ${far(S, d)} from the ${him}.`; if (s.stray > 1) return strayed(s, him, what);
     if (s.blind > 1 && s.lit < 10) return `It saw the laser too late: only for the last ${secs(s.lit)}.`;
     /* it saw the spot as long as it could, and there was too much left to steer */
     const on = movedOn(S, o, m, was); if (on) return on;
@@ -489,8 +500,13 @@ function blame(S, s, K, o, m, was) {
   if (!s.aim && s.guide !== 'beam') return s.guide === 'gps' ? 'It had no place to go to: nothing was designated.' : 'It had no lock when it left.';
   const q = s.last, d = q && o ? offFrom(o, q.n, q.e) : 0;
   /* one that would have followed the laser: how that was */
-  const dark = !KINDS[s.kind]?.lases ? '' : s.lack === 'code' && !s.spot ? ` It looks for code ${s.code}, and the laser was on ${L.code}.` : s.lack === 'off' ? s.spot ? ' The laser went off too early.' : ' There was no laser on him.' : '', on = s.guide === 'gps' && movedOn(S, o, m, was);
-  if (d > 25) return s.guide === 'gps' ? on && on + dark || `It went where it was sent, but that was ${far(S, d)} from the ${him}.` : s.guide === 'beam' || s.guide === 'tv' ? `It went where you pointed it: ${far(S, d)} from the ${him}.` : 'It went for something else.';
+  const dark = !KINDS[s.kind]?.lases ? '' : s.lack === 'code' ? s.spot ? ` It lost the laser: that was on code ${L.code} at the end, and the ${what} looks for ${s.code}.` : ` It looks for code ${s.code}, and the laser was on ${L.code}.` : s.lack === 'wide' ? ` The laser was not on him: it shone miles away.` : s.lack === 'off' ? s.spot ? ' The laser went off too early.' : ' There was no laser on him.' : '', on = s.guide === 'gps' && movedOn(S, o, m, was);
+  /* down much further from him than the place it was sent to last: it never got there, and that is no figure for anybody */
+  const short = !!m && hypot(m.long, m.right) > 2 * d + 500;
+  if (d > ASIDE && !short) return s.guide === 'gps' ? on && on + dark || `It went where it was sent, but that was ${far(S, d)} from the ${him}.` : s.guide === 'beam' || s.guide === 'tv' ? `It went where you pointed it: ${far(S, d)} from the ${him}.` : 'It went for something else.';
+  if (s.stray > 1) return strayed(s, him, what);
+  /* nowhere near him: then it did not hit him at all */
+  if (m && o && offFrom(o, s.p[0], s.p[1], s.v) > K.kill) { const long = abs(m.long) >= abs(m.right); return `It came down ${far(S, abs(long ? m.long : m.right))} ${long ? m.long < 0 ? 'short of' : 'beyond' : `to the ${m.right < 0 ? 'left' : 'right'} of`} the ${him}.`; }
   return `It hit, but that was not enough for the ${him}.`;
 }
 function done(S, id) { const T = S.strike, g = T.sticks[id]; if (--g.left > 0) return; delete T.sticks[id]; result(S, g, id); }

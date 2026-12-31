@@ -14,14 +14,14 @@
    ============================================================ */
 import { aim, bullet, closes, dodge, fightState, fightTick, glass, gunTick, launch, launchAt, off180, offBy, putOn, shotAt, timeTo, turnsWith } from '../kit/fight.js';
 import { dropping, pickle, profileNeed } from './bombs.js';
-import { hat, slewGround, spiNeed, tmsGround } from './ccrp.js';
-import { bothAt, here } from './desk.js';
+import { hat, slewGround, spiNeed, spiRight, tmsGround } from './ccrp.js';
+import { bothAt, here, sensor } from './desk.js';
 import { bombCode, codeFirst, hofFirst, nextProfile } from './dsms.js';
 import { iffStart, menuNeed } from './iffcc.js';
 import { dmsPoints, goodMark, knobNeed, pointNeed } from './points.js';
 import { alpha, RATE, ROUNDS, units, VM } from './plans.js';
-import { beamNeed, eyesNeed, latchNeed, lsrNeed, mainNeed, markNeed, podFinds, podHats, podNeed, sameCode } from './pod.js';
-import { dots, strikeScene, strikeTick } from './strike.js';
+import { beamNeed, eyesNeed, firing, latchNeed, lsrNeed, mainNeed, markNeed, podFinds, podHats, podLocked, podNeed, sameCode } from './pod.js';
+import { circling, dots, strikeScene, strikeTick } from './strike.js';
 import { ac, armed, cms, gunReady, hudOn, lampTest, noAc, pac, screen } from './systems.js';
 
 const RAD = Math.PI / 180, FT = 6076.12, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = v => Math.round(v * 100) / 100, hypot = Math.hypot;
@@ -134,7 +134,7 @@ export const hands = {
   dms(sim, to) {
     const S = sim.S, by = to === 'right' ? 1 : -1, on = (list, v) => list[(list.indexOf(v) + by + list.length) % list.length];
     if (to === 'centre') return; const say = hat(S, 'dms');                  // to get to RIGHT the page goes through UP, and that must neither do nor say anything
-    if (S.tgp && S.soi === 'R') return to === 'up' || to === 'down' ? podHats.zoom(S, to === 'up' ? 1 : -1, say) : say('Not needed in here. With the pod, DMS UP and DOWN zoom.');
+    if (sensor(S) === 'tgp') return to === 'up' || to === 'down' ? podHats.zoom(S, to === 'up' ? 1 : -1, say) : say('Not needed in here. With the pod, DMS UP and DOWN zoom.');
     if (S.soi !== 'hud') return say('The HUD is not the sensor of interest: Coolie hat up first.');
     if (S.pts) dmsPoints(sim, to, say);
     if (to === 'up' || to === 'down') return S.pts ? void 0 : say('That steps through the steerpoints. There is only one in here.');
@@ -161,7 +161,7 @@ export const hands = {
     if (to === 'first' && S.mode !== 'guns') return void sim.set('trigger', 'second');
     if (to === 'first' && gunReady(S) && !pac(S)) no(sim, 'No attitude correction: it wants GUN PAC at ARM, EAC at ARM and all four SAS switches engaged.');
     if (to !== 'second') return;
-    if (S.jtac) return no(sim, 'Nothing is fired in this one: it is about his message.');
+    if (S.jtac) return no(sim, 'Nothing is fired in this one: it is about his message.'); if (circling(S)) return no(sim, 'Nothing is fired in this one: it is about the laser codes.');
     if (dropping(S)) return no(sim, 'That is the gun. This one is for the weapon release button.');
     if (!armed(S)) return no(sim, 'The gun stays silent: MASTER ARM is not at ARM.');
     if (!gunReady(S)) return no(sim, 'The gun stays silent: GUN PAC is at SAFE, and GUN READY is dark.');
@@ -172,7 +172,7 @@ export const hands = {
   weaponRelease(sim, to) {
     const S = sim.S, f = target(S);
     if (to !== 'in') return;
-    if (S.jtac) return no(sim, 'Nothing is let go in this one: it is about his message.');
+    if (S.jtac) return no(sim, 'Nothing is let go in this one: it is about his message.'); if (circling(S)) return no(sim, 'Nothing is let go in this one: it is about the laser codes.');
     if (dropping(S)) return void pickle(sim);
     if (!armed(S)) return no(sim, 'Nothing leaves the rail: MASTER ARM is not at ARM.');
     if (S.strike) return no(sim, 'Nothing falls: this one is for the gun, the trigger.');
@@ -205,7 +205,7 @@ const NEEDS = {
   gone: S => alive(S.fight.foes[0]) ? 'trigger' : '', lock: S => S.nine.lock || sent(S) ? '' : 'hudS', off: S => sent(S) ? '' : 'weaponRelease', beat: S => S.tac.beaten || S.cm.left ? '' : 'cmsPress',
   hud: S => hudOn(S) && S.sw.iffcc === 'on' ? '' : ac(S) ? 'iffcc' : noAc(S),      // no power, no HUD
   arm: S => bothAt(S, 'masterArm') === 'arm' ? '' : 'masterArm', gun: S => bothAt(S, 'gunPac') === 'gunarm' || bothAt(S, 'gunPac') === 'arm' && S.air.scene !== 'dog' ? '' : 'gunPac', pac: S => bothAt(S, 'gunPac') !== 'arm' ? 'gunPac' : S.sw.eac !== 'arm' ? 'eac' : ['yawSasL', 'yawSasR', 'pitchSasL', 'pitchSasR'].find(k => S.sw[k] === 'off') || '',
-  aa: S => S.mode === 'aa' ? '' : 'masterMode', guns: S => S.mode === 'guns' ? '' : 'masterMode', ccip: S => S.mode === 'ccip' ? '' : 'masterMode', ccrp: S => S.mode === 'ccrp' ? '' : 'masterMode', spi: S => spiNeed(S), pod: S => podNeed(S), find: S => podFinds(S), beam: S => beamNeed(S), lsr: S => lsrNeed(S), quiet: S => goodMark(S) && S.sw.laser === 'on' ? 'laser' : '', mark: S => markNeed(S), eyes: S => eyesNeed(S), mark0: S => goodMark(S) ? '' : podNeed(S), mark1: S => goodMark(S) ? '' : podNeed(S) || podFinds(S), pt: S => pointNeed(S), knob: S => knobNeed(S), hof: S => hofFirst(S), latch: S => latchNeed(S), main: S => mainNeed(S),
+  aa: S => S.mode === 'aa' ? '' : 'masterMode', guns: S => S.mode === 'guns' ? '' : 'masterMode', ccip: S => S.mode === 'ccip' ? '' : 'masterMode', ccrp: S => S.mode === 'ccrp' ? '' : 'masterMode', spi: S => spiNeed(S), pod: S => podNeed(S), find: S => podFinds(S), beam: S => beamNeed(S), lsr: S => lsrNeed(S), quiet: S => goodMark(S) && S.sw.laser === 'on' ? 'laser' : '', mark: S => markNeed(S), eyes: S => eyesNeed(S), mark0: S => goodMark(S) ? '' : podNeed(S), mark1: S => goodMark(S) ? '' : podNeed(S) || podFinds(S), pt: S => pointNeed(S), knob: S => knobNeed(S), hof: S => hofFirst(S), latch: S => latchNeed(S), main: S => mainNeed(S), lase: S => firing(S) ? '' : podLocked(S) ? 'laser' : null, slave: S => spiRight(S) && !S.tgp.slaved ? 'chinaHat' : '',
   lz: S => bothAt(S, 'leftLaser') === 'arm' ? '' : 'laserArm', bomb: S => sameCode(S) && bombCode(S) ? '' : codeFirst(S),                                       // two codes that are the same will do, whichever they are
   pro: S => profileNeed(S), soi: S => S.soi === 'hud' ? '' : 'coolieHat',
   prof: S => S.prof === 'SU-25' ? '' : S.soi === 'hud' ? 'dms' : 'coolieHat',

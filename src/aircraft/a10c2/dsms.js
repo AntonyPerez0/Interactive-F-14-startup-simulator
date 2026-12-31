@@ -4,8 +4,8 @@
    From Chuck's A-10C guide, pages 239-242, 248-251, 267-270, 294-295 and 312-314. What each weapon has on its pages is WEAPONS in plans.js; the painters are STORES in instruments/glass.js.
 
    S.pro   null, or in a drill with `hung` in RUNS:
-     sub     the page that is up: 'stat' the stations, 'prof', 'set' or 'list', and of the inventory 'inv' the stations, 'sel' INVENTORY SELECT, 'gbu' the page of a GBU-12 and 'cbu' that of a CBU-105
-     inv     { sta: the station that is up there, code: the laser code on its page, hof: the height of function; the bomb has them only after LOAD }
+     sub     the page that is up: 'stat' the stations, 'prof', 'set' or 'list', and of the inventory 'inv' the stations, 'sel' INVENTORY SELECT, 'gbu' the page of a GBU-12 or GBU-54, 'rkt' that of the laser rockets and 'cbu' that of a CBU-105
+     inv     { sta: the station that is up there, what: hangs on it, code: the laser code on its page, hof: the height of function; the bomb has them only after LOAD }
      hof     the height of function of each CBU-105, ft, by its station: page 312
      cur     what is chosen, null for WPNS OFF: { name, manual, sta: [stations], rel, qty, ft, mode, fuze, min, dirty }. manual: made by a press on a station, M/ before its name; else the active profile of the list
      list    the profiles as they are saved, by name, in the order of the list
@@ -40,17 +40,17 @@ export const rearm = S => { const was = S.hung; S.hung = structuredClone(Q(S).hu
 /* the laser code of a bomb is the third word of its station */
 const coded = h => Object.values(WEAPONS).some(w => w.code && w.store === h[1]);
 /* the station the next one falls from, and its code */
-const nextFrom = S => S.pro.cur && hungUp(S).filter(h => S.pro.cur.sta.includes(h[0])).sort((a, b) => b[3] - a[3])[0];
+const nextFrom = S => { const P = S.pro && S.pro.cur, l = P && hungUp(S).filter(h => P.sta.includes(h[0])).sort((a, b) => b[3] - a[3]); return l && (WEAPONS[P.name].all && Q(S).code && l.find(h => coded(h) && +h[2] !== Q(S).code) || l[0]); };      // rockets leave from both wings: then the one whose code is another than this drill wants
 export const bombCode = S => { const h = nextFrom(S); return h && coded(h) ? +h[2] : 0; };
 /* the words of the HUD: which profile, and from which stations, the higher one first */
 export const nameOf = P => P.manual ? WEAPONS[P.name].man : P.name;
 export const stationWords = S => { const on = S.pro.cur.sta.filter(k => hungUp(S).find(h => h[0] === k)?.[3]); return on.length ? WEAPONS[S.pro.cur.name].gps ? 'RDY' : on.slice().sort((a, b) => b - a).join('') : 'EMPTY'; };
-/* how many leave with one press, and how */
-export const salvo = P => ({ SGL: { n: 1 }, PRS: { n: 2, pair: true }, 'RIP SGL': { n: P.qty }, 'RIP PRS': { n: 2 * P.qty, pair: true } })[P.rel];
+/* how many leave with one press, and how. RIP PRS lets go the number that is set, in pairs: pages 240, 268 and 372 */
+export const salvo = P => ({ SGL: { n: 1 }, PRS: { n: 2, pair: true }, 'RIP SGL': { n: P.qty }, 'RIP PRS': { n: 2 * Math.ceil(P.qty / 2), pair: true } })[P.rel];
 
 export function storesStart(S) {
   const q = Q(S); if (!q.hung) return; S.hung = structuredClone(q.hung);
-  S.pro = { sub: 'stat', cur: null, at: 0, inv: { sta: 0, code: '', hof: 0 }, hof: structuredClone(q.hof || {}), mans: structuredClone(q.mans || {}), list: Object.fromEntries(q.list.map(n => [n, { ...fresh(n), ...(q.rel?.[n] || {}) }])) };
+  S.pro = { sub: 'stat', cur: null, at: 0, inv: { sta: 0, what: '', code: '', hof: 0 }, hof: structuredClone(q.hof || {}), mans: structuredClone(q.mans || {}), list: Object.fromEntries(q.list.map(n => [n, { ...fresh(n), ...(q.rel?.[n] || {}) }])) };
   if (q.cur) choose(S, q.cur);
 }
 /* what knows only CCRP: pages 294 and 313 */
@@ -71,7 +71,7 @@ const change = (S, o) => { const P = S.pro.cur; Object.assign(P, o, { dirty: tru
 /* what is in the brackets on the HUD goes into the value */
 function takesIn(sim, key, words, least, most, why) {
   const S = sim.S; if (!S.pad) return no(sim, `Nothing goes in: type the figure on the UFC first, then press the button beside ${words}.`);
-  const v = +takePad(S); if (v < least || v > most) return no(sim, why || `${v} does not go in. ${words} takes ${least} to ${most}.`); change(S, { [key]: v });
+  const v = +takePad(S); if (v < least || v > most) return no(sim, v > most && why || `${v} does not go in. ${words} takes ${least} to ${most}.`); change(S, { [key]: v });
 }
 const save = S => { const { name, rel, qty, ft, mode, fuze, min } = S.pro.cur; S.pro.list[name] = { rel, qty, ft, mode, fuze, min }; S.pro.cur.dirty = false; S.pro.at = 0; page(S, 'list'); };
 /* the next one of a list */
@@ -86,34 +86,39 @@ function loadsHof(sim, twin) {
 /* LOAD gives what is on the page to the bomb, LOAD SYM to the one under the other wing too */
 function loads(sim, twin) {
   const S = sim.S, I = S.pro.inv, to = hungUp(S).filter(h => coded(h) && (h[0] === I.sta || twin && h[0] === 12 - I.sta)); for (const h of to) h[2] = I.code;
-  sim.emit(`Loaded: the GBU-12 on station ${to.map(h => h[0]).join(' and ')} looks for laser code ${I.code}.`, 'good');
+  sim.emit(`Loaded: the ${I.what} on station ${to.map(h => h[0]).sort().join(' and ')} looks for laser code ${I.code}.`, 'good');
 }
 const PAGES = {
-  stat: S => ({ 1: () => { S.pro.at = 0; page(S, S.pro.cur ? 'prof' : 'list'); }, ...(Q(S).code || Q(S).hof ? { 5: () => page(S, 'inv') } : {}),
+  stat: S => ({ 1: () => { S.pro.at = 0; page(S, S.pro.cur && WEAPONS[S.pro.cur.name].rows ? 'prof' : 'list'); }, ...(Q(S).code || Q(S).hof ? { 5: () => page(S, 'inv') } : {}),
     ...Object.fromEntries(Object.entries(STATION).filter(([, n]) => { const h = hungUp(S).find(q => q[0] === n); return h && h[3] && Object.values(WEAPONS).some(w => w.store === h[1] && w.man); }).map(([k, n]) => [k, () => station(S, n)])) }),
   prof: (S, P = S.pro.cur, W = WEAPONS[P.name]) => ({ 1: () => page(S, 'stat'), 2: () => { S.pro.at = 0; page(S, 'list'); }, ...(W.gps && !P.dirty ? {} : { 3: () => save(S) }), ...(W.sets ? { 16: () => page(S, 'set') } : {}), ...(W.gps ? {} : {
     6: () => change(S, { rel: turn(RELEASE, P.rel) }), ...(Q(S).ccrp ? { 10: () => change(S, { mode: turn(MODES, P.mode) }) } : {}), ...(W.fuzes ? { 7: () => change(S, { fuze: turn(W.fuzes, P.fuze) }) } : {}),
     ...(ripples(P) ? { 8: (s, sim) => takesIn(sim, 'qty', 'RIP QTY', 1, allOf(S, P.name), `There are only ${allOf(S, P.name)} of them. Type another figure.`) } : {}), ...(ripples(P) && W.ft ? { 9: (s, sim) => takesIn(sim, 'ft', 'FT', 10, 990) } : {}) }) }),
   set: (S, P = S.pro.cur) => ({ 1: () => page(S, 'stat'), 2: () => page(S, 'prof'), ...(WEAPONS[P.name].gps && !P.dirty ? {} : { 3: () => save(S) }), 18: (s, sim) => takesIn(sim, 'min', 'MIN ALT', 0, 20000) }),
   list: S => ({ 1: () => page(S, 'stat'), 20: () => { S.pro.at = Math.max(0, S.pro.at - 1); }, 19: () => { S.pro.at = Math.min(names(S).length - 1, S.pro.at + 1); }, 17: () => choose(S, names(S)[S.pro.at]) }),
-  inv: S => ({ 1: () => page(S, 'stat'), 14: () => page(S, 'stat'), ...Object.fromEntries(Object.entries(STATION).filter(([, n]) => hungUp(S).some(h => h[0] === n && h[3] && (coded(h) || cluster(h) && Q(S).hof))).map(([k, n]) => [k, () => { S.pro.inv = { sta: n, code: hungUp(S).find(h => h[0] === n)[2], hof: S.pro.hof[n] || 0 }; page(S, 'sel'); }])) }),
-  sel: S => ({ 1: () => page(S, 'stat'), 14: () => page(S, 'stat'), 2: () => page(S, 'inv'), 3: () => page(S, S.pro.inv.hof ? 'cbu' : 'gbu') }),
+  inv: S => ({ 1: () => page(S, 'stat'), 14: () => page(S, 'stat'), ...Object.fromEntries(Object.entries(STATION).filter(([, n]) => hungUp(S).some(h => h[0] === n && h[3] && (coded(h) || cluster(h) && Q(S).hof))).map(([k, n]) => [k, () => { S.pro.inv = { sta: n, what: hungUp(S).find(h => h[0] === n)[1], code: hungUp(S).find(h => h[0] === n)[2], hof: S.pro.hof[n] || 0 }; page(S, 'sel'); }])) }),
+  sel: S => ({ 1: () => page(S, 'stat'), 14: () => page(S, 'stat'), 2: () => page(S, 'inv'), 3: () => page(S, S.pro.inv.hof ? 'cbu' : S.pro.inv.what === 'M-151L' ? 'rkt' : 'gbu') }),
   cbu: S => ({ 1: () => page(S, 'stat'), 14: () => page(S, 'stat'), 2: () => page(S, 'sel'), 18: () => { S.pro.inv.hof = turn(Object.keys(HOF).map(Number), S.pro.inv.hof); }, 9: (s, sim) => loadsHof(sim), 10: (s, sim) => loadsHof(sim, true) }),
-  gbu: S => ({ 1: () => page(S, 'stat'), 14: () => page(S, 'stat'), 2: () => page(S, 'sel'), 9: (s, sim) => loads(sim), 10: (s, sim) => loads(sim, true),
-    7: (s, sim) => { if (S.pad.length !== 4) return no(sim, S.pad ? `${S.pad} does not go in. A laser code has four figures.` : 'Nothing goes in: type the code on the UFC first, then press the button beside LSR CODE.'); S.pro.inv.code = takePad(S); } }),
+  gbu: S => bombPage(S, 7), rkt: S => bombPage(S, 18),
 };
+/* `at`: the button beside LSR CODE */
+function bombPage(S, at) {
+  return { 1: () => page(S, 'stat'), 14: () => page(S, 'stat'), 2: () => page(S, 'sel'), 9: (s, sim) => loads(sim), 10: (s, sim) => loads(sim, true),
+    [at]: (s, sim) => { if (S.pad.length !== 4) return no(sim, S.pad ? `${S.pad} does not go in. A laser code has four figures.` : 'Nothing goes in: type the code on the UFC first, then press the button beside LSR CODE.'); S.pro.inv.code = takePad(S); } };
+}
 const SAYS = {
   stat: () => ({ 1: 'PROF', 5: 'INV', ...Object.fromEntries(Object.entries(STATION).map(([k, n]) => [k, 'station ' + n])) }),
   prof: (S, P = S.pro.cur) => WEAPONS[P.name].gps ? { 1: 'STAT', 2: 'PROF MAIN', 3: P.dirty ? 'SAVE' : '', 6: P.name === 'CBU-105' ? P.rel : '', 7: P.fuze, 10: 'MODE ' + P.mode, 16: 'CHG SET', 18: 'NEW' } : ({ 1: 'STAT', 2: 'PROF MAIN', 3: 'SAVE', 6: P.rel, 7: WEAPONS[P.name].fuze ? P.fuze : '', 8: 'RIP QTY', 9: 'FT', 10: 'MODE ' + P.mode, 16: 'CHG SET', 18: 'NEW' }),
   set: (S, P = S.pro.cur) => ({ 1: 'STAT', 2: 'RET', 3: 'SAVE', ...Object.fromEntries(Object.entries(WEAPONS[P.name].sets).map(([k, w]) => [k, w[0]])) }),
   list: () => ({ 1: 'STAT', 2: 'VIEW PRO', 20: 'arrow up', 19: 'arrow down', 17: 'ACT PRO', 6: 'MOVE', 7: 'MOVE', 9: 'PRO ON' }),
   inv: () => ({ 1: 'STAT', ...Object.fromEntries(Object.entries(STATION).map(([k, n]) => [k, 'station ' + n])) }),
-  sel: () => ({ 1: 'STAT', 2: 'RET', 3: 'INV STAT', 4: 'HOME TER', 5: 'CLR STA', 6: 'BOMB', 7: 'CBU', 8: 'GBU', 9: 'MISC', 20: 'RACK', 16: 'ROCKET' }),
+  sel: S => ({ 1: 'STAT', 2: 'RET', 3: 'INV STAT', 4: 'HOME TER', 5: 'CLR STA', 6: 'BOMB', 7: 'CBU', 8: 'GBU', 9: 'MISC', 20: 'RACK', ...(['GBU-12', 'M-151L'].includes(S.pro.inv.what) ? { 16: 'ROCKET' } : {}) }),
   cbu: () => ({ 1: 'STAT', 2: 'RET', 9: 'LOAD', 10: 'LOAD SYM', 20: 'FZU39', 19: 'FNC TIME', 18: 'HOF' }),
-  gbu: () => ({ 1: 'STAT', 2: 'RET', 6: 'MNT PYLON', 7: 'LSR CODE', 9: 'LOAD', 10: 'LOAD SYM', 20: 'NOSE FZ', 18: 'TAIL FZ', 17: 'TAIL SET', 16: 'SERIES' }),
+  rkt: () => ({ 1: 'STAT', 2: 'RET', 4: 'LAU', 5: 'QTY', 6: 'MNT TER', 7: 'MOTOR', 8: 'LAUNCHER', 9: 'LOAD', 10: 'LOAD SYM', 20: 'M-151L APKWS', 19: 'POD SET', 18: 'LSR CODE' }),
+  gbu: S => ({ 1: 'STAT', 2: 'RET', 7: 'LSR CODE', 9: 'LOAD', 10: 'LOAD SYM', 20: 'NOSE FZ', 18: 'TAIL FZ', 17: 'TAIL SET', ...(S.pro.inv.what === 'GBU-12' ? { 6: 'MNT PYLON', 16: 'SERIES' } : {}) }),
 };
-/* The DMS changes the profile whichever page is up: with nothing chosen any more there is none to show, and one whose settings are dead in here shows its PROFILE CONTROL */
-const INV = ['inv', 'sel', 'gbu', 'cbu'], sub = S => { const P = S.pro.cur, at = S.pro.sub; return ['list', ...INV].includes(at) ? at : !P ? 'stat' : at === 'set' && !WEAPONS[P.name].sets ? 'prof' : at; };
+/* The DMS changes the profile whichever page is up: with nothing chosen any more there is none to show, and one whose settings are dead in here shows its PROFILE CONTROL, or without one the stations */
+const INV = ['inv', 'sel', 'gbu', 'rkt', 'cbu'], sub = S => { const P = S.pro.cur, at = S.pro.sub; return ['list', ...INV].includes(at) ? at : !P || !WEAPONS[P.name].rows ? 'stat' : at === 'set' && !WEAPONS[P.name].sets ? 'prof' : at; };
 export const storesKeys = S => PAGES[sub(S)](S);
 export const storesWords = S => SAYS[sub(S)](S);
 
@@ -126,12 +131,12 @@ export function storesPicture(S) {
   if (at === 'prof' && ripples(P)) Object.assign(d, { qty: P.qty, ft: W.ft ? P.ft : null });
   if (at === 'set') d.sets = Object.entries(W.sets).map(([k, w]) => [+k, w[0], filled(w[1], P, S), w[2] || '']);
   if (at === 'list') Object.assign(d, { at: S.pro.at, names: names(S) });
-  if (at === 'sel' || at === 'gbu' || at === 'cbu') d.inv = { sta: S.pro.inv.sta, code: S.pro.inv.code, hof: S.pro.inv.hof ? hofWords(S.pro.inv.hof) : '' }; if (Q(S).code && (at === 'stat' || at === 'inv')) d.eo = 1;                          // only on the two pages with the stations: pages 321 and 322
+  if (['sel', 'gbu', 'rkt', 'cbu'].includes(at)) d.inv = { sta: S.pro.inv.sta, what: S.pro.inv.what, code: S.pro.inv.code, hof: S.pro.inv.hof ? hofWords(S.pro.inv.hof) : '' }; if (Q(S).code && (at === 'stat' || at === 'inv')) d.eo = 1;                          // only on the two pages with the stations: pages 321 and 322
   return d;
 }
 export function storesSays(S) {
   const P = S.pro.cur, at = sub(S), what = !P ? 'WPNS OFF' : `${nameOf(P)}, ${P.rel}` + (ripples(P) ? `, quantity ${P.qty}` + (WEAPONS[P.name].ft ? `, ${P.ft} ft` : '') : '') + (P.min ? `, MIN ALT ${P.min}` : '') + (P.mode !== 'CCIP' ? ', ' + P.mode : '') + (WEAPONS[P.name].fuzes ? ', fuze ' + P.fuze : '') + (WEAPONS[P.name].code ? `, code ${bombCode(S)}` : '');
-  if (INV.includes(at)) return { inv: 'INVENTORY', sel: `INVENTORY SELECT, station ${S.pro.inv.sta}`, gbu: `GBU-12 INVENTORY, laser code ${S.pro.inv.code}`, cbu: `CBU-105 INVENTORY, HOF ${S.pro.inv.hof}` }[at];
+  if (INV.includes(at)) return { inv: 'INVENTORY', sel: `INVENTORY SELECT, station ${S.pro.inv.sta}`, gbu: `${S.pro.inv.what} INVENTORY, laser code ${S.pro.inv.code}`, rkt: `ROCKET INVENTORY, laser code ${S.pro.inv.code}`, cbu: `CBU-105 INVENTORY, HOF ${S.pro.inv.hof}` }[at];
   return { stat: '', prof: 'PROFILE CONTROL, ', set: 'PROFILE SETTINGS, ', list: `PROFILES, arrow at ${names(S)[S.pro.at]}, active: ` }[at] + what + (P && at !== 'list' ? ', station ' + P.sta.join(' and ') : '');
 }
 
@@ -165,28 +170,31 @@ function path(S) {
   if (!P || P.name !== name) return at === 'stat' ? ['lOsb' + Object.keys(STATION).find(k => STATION[k] === has(S, name)[0][0]), '', STEP.station] : ['lOsb1', '', STEP.station];
   if (at === 'stat') return ['lOsb1', '', STEP.prof];
   const bare = W.mode && P.mode !== W.mode ? 'mode' : W.rel && P.rel !== W.rel ? 'rel' : W.fuze && P.fuze !== W.fuze ? 'fuze' : !W.rel ? '' : P.qty !== W.qty ? 'qty' : W.ft && P.ft !== W.ft ? 'ft' : '';
-  if (at === 'set') return P.min !== W.min && !bare ? types(S, W.min, 'lOsb18', STEP.minPad) : bare ? ['lOsb2', '', STEP[bare]] : ['lOsb3', '', STEP.save];
+  const low = W.min !== undefined && P.min !== W.min; if (at === 'set') return low && !bare ? types(S, W.min, 'lOsb18', STEP.minPad) : bare ? ['lOsb2', '', STEP[bare]] : ['lOsb3', '', STEP.save];
   if (bare === 'mode') return ['lOsb10', '', STEP.mode]; if (bare === 'fuze') return ['lOsb7', '', STEP.fuze]; if (bare === 'rel') return ['lOsb6', '', STEP.rel]; if (bare === 'qty') return types(S, W.qty, 'lOsb8', STEP.qtyPad); if (bare === 'ft') return types(S, W.ft, 'lOsb9', STEP.ftPad);
-  return P.min !== W.min ? ['lOsb16', '', STEP.set] : ['lOsb3', '', STEP.save];
+  return low ? ['lOsb16', '', STEP.set] : ['lOsb3', '', STEP.save];
 }
 /* For the steps, by name: is it that far, or further? What has to be pressed for it, and the word on a switch that goes more than one way */
 export const storesAt = (S, k) => { const p = path(S); return !p || p[2] > STEP[k]; };
 export const storesFirst = (S, k) => { const p = path(S); return !p || k && p[2] > STEP[k] ? '' : p[3] ? 'hud' : p[0]; };
 export const storesTurn = (S, k) => { const p = path(S); return !p || k && p[2] > STEP[k] || p[3] ? '' : p[1]; };
 
-/* ---------------- the laser code of the bomb ---------------- INV, the station, INV STAT, the figure, LSR CODE, LOAD: page 321. The same three functions for its steps */
+/* ---------------- the laser code of the bomb ---------------- INV, the station, INV STAT, the figure, LSR CODE, LOAD: page 321. The same three functions for its steps. With `codes` in RUNS both wings have to get it: LOAD SYM, page 360 */
 const CODE = { page: 0, inv: 1, station: 2, stat: 3, pad: 4, code: 5, load: 6 };
 function codePath(S) {
-  const q = Q(S), goal = String(q.code), T = S.pro, him = hungUp(S).filter(coded); if (!him.some(h => h[3])) return null;
-  const P = T.cur, mine = P && WEAPONS[P.name].code ? nextFrom(S) : him[0]; if (mine[2] === goal || !mine[3] || burnt(S)) return null;      // on its way, or there already
+  const q = Q(S), goal = String(q.code), T = S.pro, him = hungUp(S).filter(h => coded(h) && h[1] === (q.codes || q.drop.store)); if (!him.some(h => h[3])) return null;
+  const P = T.cur, mine = q.codes ? him.find(h => h[2] !== goal) || him[0] : P && WEAPONS[P.name].code ? nextFrom(S) : him[0]; if (mine[2] === goal || !mine[3] || burnt(S)) return null;      // on its way, or there already
   const dark = screen(S, 'L'); if (dark) return [dark, '', 0]; if (S.lPage !== 'dsms') return ['lOsb14', '', 0]; const at = sub(S);
   if (!INV.includes(at)) return at === 'stat' ? ['lOsb5', '', CODE.inv] : ['lOsb1', '', CODE.page]; if (at === 'inv') return ['lOsb' + Object.keys(STATION).find(k => STATION[k] === mine[0]), '', CODE.station];
-  if (T.inv.sta !== mine[0]) return ['lOsb2', '', CODE.inv]; if (at === 'sel') return ['lOsb3', '', CODE.stat]; if (T.inv.code === goal) return ['lOsb9', '', CODE.load];
-  return types(S, goal, 'lOsb7', CODE.pad);
+  if (q.codes ? T.inv.what !== q.codes : T.inv.sta !== mine[0]) return ['lOsb2', '', CODE.inv]; if (at === 'sel') return ['lOsb3', '', CODE.stat]; if (T.inv.code === goal) return [q.codes ? 'lOsb10' : 'lOsb9', '', CODE.load];
+  return types(S, goal, at === 'rkt' ? 'lOsb18' : 'lOsb7', CODE.pad);
 }
 export const codeAt = (S, k) => { const p = codePath(S); return !p || p[2] > CODE[k]; };
 /* typing wants the HUD, or nobody sees what is typed */
 export const codeFirst = (S, k) => { const p = codePath(S); return !p || k && p[2] > CODE[k] ? '' : p[3] ? need(S, 'hud') : p[0]; };
+/* and to read it there: the page with the stations, with the new code on them */
+export const codesUp = S => !codePath(S) && !codesFirst(S);
+export const codesFirst = S => codeFirst(S) || screen(S, 'L') || (S.lPage !== 'dsms' ? 'lOsb14' : sub(S) === 'stat' ? '' : 'lOsb1');
 /* ---------------- the height of function ---------------- the same way with a CBU-105: page 312. `hof` in RUNS is what the bombs have at the start, `high` what they are to have; done when both have it: LOAD SYM */
 const HIGH = { page: 0, inv: 1, station: 2, stat: 3, hof: 4, load: 5 };
 function hofPath(S) {
