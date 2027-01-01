@@ -16,6 +16,10 @@ import { CONTENT } from './ddi.js';
 import { gauges as ifei } from './ifei.js';
 import { gauges as dials } from './dials.js';
 import { onLine } from '../pushbuttons.js';
+import { hudMarks, offHim } from '../strike.js';
+import { seenFrom } from '../gps.js';
+import { drawBombsight } from './bombsight.js';
+import { spotter } from '../../kit/spotter.js';
 import { outside } from '../../kit/outside.js';
 import { text, line, beam, ring } from '../../../core/glyphs.js';
 import { funnel, bullet, timeTo, glass, closure, off180 } from '../../kit/fight.js';
@@ -56,12 +60,14 @@ function path(S) {
   const a = S.air, lean = a.lean ? a.lean.pitch : 0, gamma = a.ias > 60 ? Math.atan2(a.vs, Math.max(a.tas, 60) * 101.3) / RAD : 0;
   return clamp((gamma + lean - a.pitch) / Math.max(.3, Math.cos(a.bank * RAD)), -11.5, 3);
 }
+/* In a drill at the ground the marks, and the velocity vector they hang on, are where the ground is drawn: path() is some degrees out in a steep dive */
+const onGround = S => { const ag = hudMarks(S); return ag ? { ag, vv: ag.fpm[1] } : {}; };
 /* What every master mode shows. The weapons add theirs to it. */
 export function hudData(S) {
   if (!hudLit(S)) return { on: 0 };
   const n = CONTENT.hud(S), sw = S.sw, rej = { rej1: 1, rej2: 2 }[sw.hudSymRej] || 0;
   return { on: 1, m: sw.masterModeAA === 'aa' ? 'aa' : sw.masterModeAG === 'ag' ? 'ag' : 'nav', rej, dim: sw.hudDayNight === 'night' ? 1 : 0,
-    hdg: n.hdg, pitch: r2(S.air.pitch), bank: r1(S.air.bank), vv: r2(path(S)), ias: n.ias, alt: n.alt, vs: n.vs, from: n.from, alpha: n.alpha, aoa: r2(n.trueAoa), mach: n.mach, g: n.g, gear: n.gear, nws: n.nws, ...(S.cm.hud ? { rwr: threats(S).map(e => [e.s, e.rel, e.ring, e.lock ? 1 : 0]) } : {}), ...(sel(S) ? { arms: weapons(S) } : {}) };
+    hdg: n.hdg, pitch: r2(S.air.pitch), bank: r1(S.air.bank), vv: r2(path(S)), ias: n.ias, alt: n.alt, vs: n.vs, from: n.from, alpha: n.alpha, aoa: r2(n.trueAoa), mach: n.mach, g: n.g, gear: n.gear, nws: n.nws, ...(S.cm.hud ? { rwr: threats(S).map(e => [e.s, e.rel, e.ring, e.lock ? 1 : 0]) } : {}), ...(sel(S) ? { arms: weapons(S) } : {}), ...(S.strike ? onGround(S) : {}) };
 }
 /* Heights over 1,000 ft: the thousands are the bigger figures. */
 function height(c, v, right, y) {
@@ -213,12 +219,12 @@ const hud = { id: 'hudSym', view: 'hud', kind: 'inst', name: 'HUD', x: 664, y: 0
   draw(c, d) {
     if (!d.on) return;
     c.save(); poly(c, PANE); c.clip(); beam(c, GREEN, 1.75, 0); c.shadowColor = 'rgba(0,40,20,.5)'; c.shadowBlur = 2.5; if (d.dim) c.globalAlpha = .7;
-    drawHud(c, d); if (d.rwr) { c.lineWidth = 1.75; drawRwr(c, d.rwr); } if (d.arms) { c.lineWidth = 1.75; drawArms(c, d.arms); } c.restore();
+    drawHud(c, d); if (d.ag) { c.lineWidth = 1.75; drawBombsight(c, d.ag, { X: CAM.x, Y: CAM.y, deg: CAM.deg, word, right: 1008, top: BOXES + 58 }); } if (d.rwr) { c.lineWidth = 1.75; drawRwr(c, d.rwr); } if (d.arms) { c.lineWidth = 1.75; drawArms(c, d.arms); } c.restore();
   },
   read(S) {
     if (!hudLit(S)) return 'dark';
     const d = hudData(S);
-    return [{ nav: 'NAV', aa: 'A/A', ag: 'A/G' }[d.m], `${d.ias} kt`, `${d.alt} ft${d.from === 'R' ? ' radar' : ''}`, `heading ${String(Math.round(d.hdg) % 360).padStart(3, '0')}`, ...(d.arms ? said(d.arms) : []), ...(d.rwr || []).map(e => `${e[0]} at ${Math.round(e[1] / 30) % 12 || 12} o'clock`)].join(', ');
+    return [{ nav: 'NAV', aa: 'A/A', ag: 'A/G' }[d.m], `${d.ias} kt`, `${d.alt} ft${d.from === 'R' ? ' radar' : ''}`, `heading ${String(Math.round(d.hdg) % 360).padStart(3, '0')}`, ...(d.arms ? said(d.arms) : []), ...(d.ag ? [d.ag.mode, d.ag.rel === undefined ? '' : d.ag.rel + ' REL', d.ag.tgt === undefined ? '' : d.ag.tgt + ' TGT', d.ag.cross ? 'CCIP cross' : '', d.ag.ball ? 'TDC on the HUD' : '', d.ag.left || '', d.ag.rng ? 'IN RNG' : '', d.ag.x ? 'breakaway X' : '', ...(d.ag.rows || []).map(r => r[1]), d.ag.dia ? 'target diamond' : '', d.ag.laser || '', d.ag.code ? 'CODE flashing' : ''].filter(Boolean) : []), ...(d.rwr || []).map(e => `${e[0]} at ${Math.round(e[1] / 30) % 12 || 12} o'clock`)].join(', ');
   } };
 
 /* ---------------- the helmet ----------------
@@ -312,4 +318,6 @@ const indexer = { id: 'hudIndexer', view: 'hud', kind: 'inst', deco: true, name:
     }
   } };
 
-export const gauges = [out, hud, helm, ...copies, compass, indexer];
+/* the hit, seen from outside: by then the jet has turned away from it */
+const hits = spotter({ id: 'hudHit', view: 'hud', box: [1215, 40, 600, 353], far: S => seenFrom(S)[0], up: S => seenFrom(S)[1], guns: true, when: offHim });
+export const gauges = [out, hud, helm, ...copies, compass, indexer, hits];

@@ -9,6 +9,9 @@ import { createChecklist } from '../src/core/checklist.js';
 import { obey, student, views } from './kit.mjs';
 import * as C from '../src/aircraft/fa18c/combat.js';
 import { aloft } from '../src/aircraft/fa18c/procedures/_common.js';
+import * as gps from '../src/aircraft/fa18c/gps.js';
+import * as maverick from '../src/aircraft/fa18c/mav.js';
+import { hudMarks, smsData } from '../src/aircraft/fa18c/strike.js';
 
 let bad = 0;
 const ok = (m, cond, note = '') => {
@@ -550,6 +553,237 @@ for (const fps of [30, 60, 144]) {
     const e = s.S.eng[side];
     ok(`${side} engine starts at ${fps} frames a second`, e.lit && e.n2 > 60, 'N2 ' + e.n2.toFixed(1));
   }
+}
+
+/* ---------------- bombs ----------------
+   That the three drills can be worked to the end is tests/fight.mjs. Here: the menu, a release that is refused says why,
+   and the words say nothing the guide's pages do not print. */
+console.log('\nF/A-18C bombs');
+console.log('-------------');
+{
+  const { rounds } = C, ids = ['mk82-ccip', 'mk82-auto', 'mk20-ccip'], mine = fa18c.procedures.filter(p => ids.includes(p.meta.id));
+  ok('the three are in the group Air to ground', mine.length === 3 && mine.every(p => p.meta.group === 'Air to ground' && p.meta.fight === 'ground'), mine.map(p => p.meta.id).join(', '));
+  const words = mine.flatMap(p => p.steps.map(s => s.t + ' ' + (s.note || ''))).filter(t => /do not open|milliseconds/i.test(t));
+  ok('no word of what happens under the burst height, or of MAN', !words.length, words.join(' | '));
+  const jet = id => { const sim = createSim(fa18c), said = []; fa18c.procedures.find(p => p.meta.id === id).setup(sim); sim.on(m => said.push(m)); sim.tick(.05);
+    return { sim, S: sim.S, said, press: (c, n = 1) => { while (n--) { sim.click(c, 1); sim.tick(.05); } return said.at(-1); }, set: () => { sim.set('hudArm', 'arm'); sim.click('hudAG'); sim.tick(.05); } }; };
+  let m = jet('mk82-ccip');
+  ok('release with MASTER ARM at SAFE says so', /MASTER ARM is at SAFE/.test(m.press('wpnRel')) && !m.S.strike.falling.length, m.said.at(-1));
+  m.set();
+  ok('  with no bomb chosen too', /No bomb is chosen/.test(m.press('wpnRel', 2)) && !m.S.strike.falling.length, m.said.at(-1));
+  m.press('hpbL6'); m.press('hpbL5'); m.press('hpbL3');
+  ok('PB 5 and PB 3 take CCIP off the list', m.S.sms.progs[1].mode === 'CCIP' && !m.S.sms.menu);
+  ok('the trigger drops nothing, and does not ask for A/A', /release button/.test(m.press('trigger')) && !/A\/A/.test(m.said.at(-1)), m.said.at(-1));
+  m.press('hpbL4'); m.press('hpbL4'); m.press('hpbL14'); m.press('hudOpt1'); m.press('hudKeypad');
+  ok('the keypad types into the option chosen, and nothing changes before ENT', m.S.sms.typed === '2' && m.S.sms.progs[1].qty === 1);
+  m.press('hudEnt');
+  ok('  and ENT enters it', m.S.sms.progs[1].qty === 2);
+  m.press('ufcAP');
+  ok('another function on the UFC takes it back from STORES', !m.S.sms.ufc);
+  m = jet('mk20-ccip'); m.set(); m.press('hpbL6'); m.press('hpbL4');
+  ok('a Rockeye has PRI and VT, and no HT before VT', m.press('hpbL1') === m.said.at(-1) && m.S.sms.progs[1].ht === 300);
+  m.press('hpbL3'); m.press('hpbL1');
+  ok('  after VT one press makes it 1500', m.S.sms.progs[1].mfuz === 'VT' && m.S.sms.progs[1].ht === 1500);
+  m = jet('mk82-auto'); m.set();
+  ok('the TDC before the sensor switch says what is missing', /Sensor Control Switch FWD/.test((m.press('tdcPress'), m.said.at(-1))) && !m.S.strike.mark, m.said.at(-1));
+
+  /* rockets and the gun: pages 390 to 393 */
+  console.log('\nF/A-18C rockets and gun'); console.log('-----------------------');
+  const two = ['rockets-ccip', 'gun-strafe'].map(id => fa18c.procedures.find(p => p.meta.id === id)), text = two.flatMap(p => [p.meta.brief, ...p.steps.map(s => s.t + ' ' + (s.note || ''))]).join(' ');
+  ok('both are in the group Air to ground', two.every(p => p && p.meta.group === 'Air to ground' && p.meta.fight === 'ground'));
+  ok('no angle, no distance and no unwinding ring in their words: those pages do not print them', !/\d\s*°|\d\s*(ft|nm|feet|miles)|o.clock|unwind/i.test(text));
+  ok('the keys of the guide', two[0].steps.filter(s => s.key).map(s => s.key).join() === 'RALT + SPACE' && two[1].steps.filter(s => s.key).map(s => s.key).join() === 'SPACE');
+  const lit = (m, n) => { const c = fa18c.controls.find(c => c.id === 'hpbL' + n); return c.live(m.S) ? c.says(m.S) : ''; }, glass = m => hudMarks(m.S), stores = m => smsData(m.S);
+  const dive = (m, until, limit = 120) => { for (let t = 0; t < limit && !until(m.S); t += 1 / 30) m.sim.tick(1 / 30); return until(m.S); }, aiming = S => S.strike.run?.leg === 'aim';
+  m = jet('rockets-ccip');
+  ok('a rocket with MASTER ARM at SAFE: refused, and why', /MASTER ARM is at SAFE/.test(m.press('wpnRel')) && !m.S.strike.falling.length, m.said.at(-1));
+  m.set(); m.press('hpbL2'); m.press('hpbL20');
+  ok('before 68R is chosen nothing stands beside the left buttons', [5, 4, 3, 2, 20].every(n => !lit(m, n)) && stores(m).fire === 'SAL' && stores(m).mtr === 'M4' && !glass(m).mode);
+  for (const [n, why] of [[6, /68R/], [3, /SGL/], [20, /M66/], [5, /CCIP/]]) { m.sim.set('wpnRel', 'out'); const said = m.press('wpnRel'); ok(`without PB ${n}: refused, and why`, why.test(said) && !m.S.strike.falling.length, said); m.press('hpbL' + n); }
+  ok('68R, SGL, M66, CCIP are boxed, and station 2 is up', JSON.stringify([stores(m).sta, stores(m).fire, stores(m).mtr, stores(m).rkt, stores(m).at]) === '[1,"SGL","M66","CCIP",2]');
+  ok('the HUD says CCIP and RKT 42, with the ring', glass(m).mode === 'CCIP' && glass(m).left === 'RKT  42' && !!glass(m).ring);
+  m.press('hpbL4'); ok('MAN takes the ring away', glass(m).mode === 'MAN' && !glass(m).ring); m.press('hpbL5');
+  m.press('hpbL2'); ok('SAL is boxed by PB 2', stores(m).fire === 'SAL'); m.press('hpbL3');
+  m.sim.set('wpnRel', 'out'); ok('level still: refused', /dive has not begun/.test(m.press('wpnRel')), m.said.at(-1));
+  ok('the trigger: that is the gun', /trigger is for the gun/.test(m.press('trigger')), m.said.at(-1));
+  ok('into the dive', dive(m, aiming)); m.sim.set('wpnRel', 'out');
+  ok('before IN RNG: refused, and why', !glass(m).rng && /wait for IN RNG/.test(m.press('wpnRel')) && !m.S.strike.falling.length, m.said.at(-1));
+  ok('IN RNG comes up, without the X', dive(m, S => hudMarks(S).rng) && !glass(m).x); m.sim.set('wpnRel', 'out'); m.press('wpnRel');
+  ok('one press, one rocket, from station 2', m.S.strike.falling.length === 1 && glass(m).left === 'RKT  41' && m.S.w.load[2][1] === 13);
+  m.sim.set('wpnRel', 'out'); m.press('wpnRel'); ok('and one more with the next', glass(m).left === 'RKT  40');
+  ok('he burns, and the X comes up', dive(m, S => hudMarks(S).x) && dive(m, S => S.strike.things[1].gone !== null));
+  m = jet('rockets-ccip'); m.set(); for (const n of [6, 3, 20, 5]) m.press('hpbL' + n); for (const n of [2, 3, 7, 8]) m.S.w.load[n][1] = 0;
+  ok('with the pods empty it says so', /pods are empty/.test(m.press('wpnRel')), m.said.at(-1)); ok('  and they are filled again, with one word', dive(m, S => S.w.load[2][1] === 14, 5) && m.said.filter(w => /hangs new ones/.test(w)).length === 1);
+  m = jet('gun-strafe'); m.set();
+  ok('the gun drill begins with 68R boxed, M50, LO and MAN', JSON.stringify([stores(m).sta, stores(m).gun, stores(m).shot, stores(m).rate, stores(m).cannon]) === '[1,0,"m50","lo","MAN"]');
+  for (const [n, why] of [[11, /GUN on STORES/], [1, /PGU/], [20, /HI/], [5, /CCIP/]]) { m.sim.set('trigger', 'out'); const said = m.press('trigger'); ok(`without PB ${n}: no burst, and why`, why.test(said) && !m.S.fight.gun.on, said); m.press('hpbL' + n); }
+  ok('GUN, PGU, HI, CCIP are boxed and 68R is not', JSON.stringify([stores(m).sta, stores(m).gun, stores(m).shot, stores(m).rate, stores(m).cannon]) === '[0,1,"pgu","hi","CCIP"]');
+  ok('M50 is PB 2 and PGU is PB 1', lit(m, 2) === 'M50' && lit(m, 1) === 'PGU' && lit(m, 3) === '');
+  m.press('hpbL2'); ok('  PB 2 takes M50', stores(m).shot === 'm50'); m.press('hpbL1');
+  ok('the HUD says CCIP and GUN 578', glass(m).mode === 'CCIP' && glass(m).left === 'GUN 578');
+  ok('the release button: that is not the gun', /gun has its trigger/.test(m.press('wpnRel')), m.said.at(-1));
+  ok('IN RNG in the dive', dive(m, S => hudMarks(S).rng)); m.sim.set('trigger', 'out'); m.press('trigger'); dive(m, S => S.strike.things[1].gone !== null, 15);
+  const hit = fa18c.gauges.find(g => g.id === 'hudHit'); ok('and the picture from outside is there for the gun too', hit.data(m.S).on === 1 && /burning/.test(hit.read(m.S)), hit.read(m.S));
+  ok('one squeeze is a burst, and the truck burns', rounds(m.S) < 530 && rounds(m.S) > 480 && m.S.strike.things[1].gone !== null, rounds(m.S) + ' left');
+  m = jet('gun-strafe'); m.set(); for (const n of [11, 1, 20, 5]) m.press('hpbL' + n); m.S.fight.gun.fired = 578;
+  ok('with the drum empty it says so', /drum is empty/.test(m.press('trigger')) && glass(m).left === 'GUN XXX', m.said.at(-1)); ok('  and it is filled again', dive(m, S => rounds(S) === 578, 5));
+  m.press('hpbL6'); ok('68R takes the box from GUN', stores(m).sta === 1 && stores(m).gun === 0);
+  /* the nose held up after something has gone, and before: nobody flies on for a minute with nothing to do, and another dive comes */
+  for (const [id, set, fire] of [['rockets-ccip', [6, 3, 20, 5], 'wpnRel'], ['gun-strafe', [11, 1, 20, 5], 'trigger']]) for (const shot of [true, false]) {
+    m = jet(id); m.set(); for (const n of set) m.press('hpbL' + n); m.S.strike.things[1].hard = 1e6; dive(m, S => hudMarks(S).rng); if (shot) m.press(fire); let t = 0, up = false;
+    for (; t < 60 && !(up && aiming(m.S)); t += 1 / 30) { if (!up) { m.S.fight.stick.y = 1; m.S.fight.stick.idle = 0; } else m.S.fight.stick.y = 0; if (m.S.strike.run.leg === 'up') up = true; m.sim.tick(1 / 30); }
+    ok(`${id}: the nose held up ${shot ? 'after' : 'without'} a shot: another dive`, up && t < 45, `${t.toFixed(0)} s`);
+  }
+  ok('in the drills with bombs PB 11 does nothing', (m = jet('mk82-ccip'), m.set(), lit(m, 11)) === '');
+}
+
+/* ---------------- GPS weapons ---------------- pages 395 to 431 and 264 to 284 */
+console.log('\nF/A-18C GPS weapons');
+console.log('-------------------');
+{
+  const ids = ['gbu38-load', 'gbu38-pp', 'gbu38-too', 'agm154-too'], mine = fa18c.procedures.filter(p => ids.includes(p.meta.id)), by = id => mine.find(p => p.meta.id === id), bare = t => t.replace(/<.*?>/g, '');
+  ok('the four are in the group Air to ground', mine.map(p => p.meta.id).join() === ids.join() && mine.every(p => p.meta.group === 'Air to ground' && p.meta.phase === 'combat'));
+  const keys = id => by(id).steps.filter(s => s.key).map(s => s.key).join();
+  ok('the keys the guide prints, and no others', keys('gbu38-load') === '' && keys('gbu38-pp') === 'RALT + SPACE' && keys('gbu38-too') === 'S,S,ENTER,RALT + SPACE' && keys('agm154-too') === 'RALT + SPACE,RALT + SPACE', ids.map(keys).join(' | '));
+  const jet = id => { const sim = createSim(fa18c), said = []; by(id).setup(sim); sim.on(m => said.push(m)); const run = (secs, until) => { for (let t = 0; t < secs && !until?.(sim.S); t += 1 / 30) sim.tick(1 / 30); return until ? until(sim.S) : undefined; }; run(.05);
+    return { sim, S: sim.S, G: sim.S.gps, said, run, press: (...l) => { for (const c of l) { sim.click(c, 1); run(.05); } return said.at(-1) || ''; } }; };
+  const read = (m, id) => fa18c.gauges.find(g => g.id === id).read(m.S), glass = m => (hudMarks(m.S).rows || []).map(r => r[1]), lit = (m, id) => { const c = fa18c.controls.find(c => c.id === id); return c.live(m.S) ? c.says(m.S) : ''; };
+  /* on the ramp */
+  let m = jet('gbu38-load'); m.press('pbL18', 'pbL5'); ok('J-82 stands over PB 6, and aligns only once it is chosen', lit(m, 'pbL6') === 'J-82' && m.G.al === 0);
+  m.press('pbL6'); ok('10 UNST first, with TIMING', /10 UNST, TIMING 9:5/.test(read(m, 'scDdiL')), read(m, 'scDdiL')); const seen = new Set(); m.run(20, S => { seen.add(/ALN QUAL (\d\d \w+)/.exec(read(m, 'scDdiL'))[1]); return S.gps.al > 181; });
+  ok('over 06 MARG to 01 GOOD, and TIMING goes', [...seen].join() === '10 UNST,06 MARG,03 GOOD,01 GOOD' && !/TIMING/.test(read(m, 'scDdiL')), [...seen].join());
+  m.press('pbL3'); ok('EFUZ: OFF, INST and VT1', lit(m, 'pbL5') === 'OFF' && lit(m, 'pbL4') === '' && lit(m, 'pbL3') === 'INST' && lit(m, 'pbL2') === 'VT1'); m.press('pbL3', 'pbL11', 'pbL3');
+  ok('REL TYPE: MAN, AUTO LOFT and FD', lit(m, 'pbL5') === 'MAN' && lit(m, 'pbL4') === 'AUTO LOFT' && lit(m, 'pbL3') === 'FD'); m.press('pbL5'); ok('no STEP with one station', lit(m, 'pbL13') === '');
+  m.press('pbL15'); ok('QTY: the four stations and RTN', [11, 12, 13, 14, 15].map(n => lit(m, 'pbL' + n)).join() === 'STA2,STA3,STA7,STA8,RTN'); m.press('pbL12', 'pbL13', 'pbL14', 'pbL15'); ok('QTY 4, and STEP is there', /QTY 4/.test(read(m, 'scDdiL')) && lit(m, 'pbL13') === 'STEP');
+  m.press('pbL4', 'pbL14'); const windows = () => [1, 2, 3, 4, 5].map(i => read(m, 'dgUfcOpt' + i)).join('/'); ok('TGT UFC: TERM, POSN, ELEV', windows() === 'TERM/blank/POSN/ELEV/blank', windows());
+  m.press('ufcOsb'); ok('ELEV: FEET and MTRS', windows() === 'blank/blank/FEET/MTRS/blank', windows()); m.press('ufcKeypad'); ok('without an option chosen nothing is typed', read(m, 'dgUfcPad') === 'blank');
+  m.press('ufcOsb', 'ufcKeypad', 'ufcEnt'); ok('in MTRS it is the wrong height, and the hint goes back to FEET', m.G.tgt.elev === '5745 MTR' && gps.need(m.S, 'elev') === 'hudOpt3', m.G.tgt.elev);
+  m.press('ufcOpt3', 'ufcKeypad', 'ufcEnt', 'pbL14', 'pbL14', 'ufcOpt3', 'ufcOpt1', 'ufcKeypad'); ok('the latitude in two halves', read(m, 'dgUfcPad') === "N 30\u00b017'15" && windows() === 'LAT, selected/blank/LON/blank/blank', read(m, 'dgUfcPad')); m.press('ufcEnt'); ok('  and the scratchpad resets', read(m, 'dgUfcPad') === 'blank');
+  m.press('ufcKeypad', 'ufcEnt', 'ufcOpt3', 'ufcKeypad', 'ufcEnt'); ok('half a longitude is no target yet', /no coordinates/.test(read(m, 'scDdiL'))); m.press('ufcKeypad', 'ufcEnt');
+  ok('target 1 of page 396', read(m, 'scDdiL').includes('N 30\u00b0 17\' 15.33" E 56\u00b0 57\' 49.29" ELEV 5745 FT WGS'), read(m, 'scDdiL')); const order = []; for (let i = 0; i < 4; i++) { m.press('pbL13'); order.push(m.G.sta); } ok('STEP goes 3, 8, 7, 2', order.join() === '3,8,7,2', order.join());
+  m.press('pbL13'); ok('station 3 has its own', /15\.83" E 56. 57' 45\.54"/.test(read(m, 'scDdiL')), read(m, 'scDdiL'));
+  /* every refusal has its reason, the deepest one first */
+  const refused = (m, why, what) => { m.sim.set('wpnRel', 'out'); const n = m.S.strike.count, said = m.press('wpnRel'); ok(`refused: ${what}`, why.test(said) && m.S.strike.count === n && !m.G.held, said); };
+  m = jet('gbu38-pp'); refused(m, /MASTER ARM is at SAFE/, 'MASTER ARM'); m.press('hudArm'); refused(m, /Not in A\/G/, 'A/G'); m.press('hudAG', 'hpbL6'); refused(m, /No weapon is chosen/, 'J-82 not boxed'); m.press('hpbL6', 'hpbL5'); refused(m, /MODE is not PP/, 'TOO'); m.press('hpbL5', 'hpbL3', 'hpbL5'); refused(m, /EFUZ/, 'fuze off'); m.press('hpbL3', 'hpbL3', 'hpbL11', 'hpbL3', 'hpbL3'); refused(m, /release type/, 'FD'); m.press('hpbL3', 'hpbL5', 'hpbL15', 'hpbL11', 'hpbL15'); refused(m, /QTY/, 'three stations'); m.press('hpbL15', 'hpbL11', 'hpbL15', 'hpbL4', 'hpbL7'); refused(m, /wrong point/, 'PP2'); m.press('hpbL6', 'hpbL19');
+  refused(m, /Too early: \d+ s to go/, 'out of range'); m.press('hpbR18', 'hpbR18', 'hpbR2'); ok('the HUD has TMR, MAN and J-82 PP', /TMR/.test(glass(m).join()) && glass(m).includes('MAN') && glass(m).includes('J-82 PP'), glass(m).join());
+  ok('IN RNG, on both', m.run(60, S => gps.inRng(S)) && glass(m).includes('IN RNG') && /IN RNG/.test(read(m, 'hudDdiL')) && /launch circles/.test(read(m, 'hudDdiR'))); refused(m, /not IN ZONE yet/, 'IN RNG only'); ok('IN ZONE, with TOF, and the circles go', m.run(60, S => gps.inZone(S)) && glass(m).includes('IN ZONE') && /TOF 01:/.test(read(m, 'hudDdiL')) && /in zone/.test(read(m, 'hudDdiR')), read(m, 'hudDdiL'));
+  m.sim.set('wpnRel', 'out'); m.press('wpnRel'); m.run(.7); m.press('wpnRel'); ok('let go of after one: one has gone, and three are left', m.S.strike.count === 1 && !gps.sent(m.S) && gps.fires(m.S) === 'wpnRel'); m.run(1); m.press('wpnRel'); m.run(4); ok('held: the other three, in the order of STEP from station 3 on (2 was taken out and put back)', gps.sent(m.S) && m.said.filter(s => /Bomb gone/.test(s)).map(s => s.match(/\d/)[0]).join() === '3,8,7,2', m.said.filter(w => /gone/.test(w)).join(' ')); ok('FLT counts, and each finds its own truck', /FLT 01:/.test(read(m, 'hudDdiL')) && m.run(60, S => gps.burnt(S)) && m.S.strike.things.filter(o => o.gone !== null).length === 4);
+  /* far off the line, or nothing pressed: another run, and never past him for good */
+  m = jet('gbu38-pp'); m.press('hudArm', 'hudAG', 'hpbR18', 'hpbR18', 'hpbR2', 'hpbL11'); m.run(700, () => m.said.some(w => /another run/.test(w))); ok('nothing let go: another run, and it says so', /Too close now/.test(m.said.at(-1)) && m.run(90, S => gps.inZone(S)), m.said.at(-1));
+  for (const x of [-1, 1]) { m = jet('gbu38-pp'); m.press('hudArm', 'hudAG', 'hpbR18', 'hpbR18', 'hpbR2', 'hpbL11'); for (let t = 0; t < 30; t += 1 / 30) { Object.assign(m.S.fight.stick, { x, idle: 0 }); m.sim.tick(1 / 30); } m.S.fight.stick.x = 0; m.S.fight.stick.idle = 99; let t = 0; while (t < 90 && !gps.inZone(m.S)) { m.sim.tick(1 / 30); t += 1 / 30; } m.run(40, S => gps.lined(S)); ok(`the nose held ${x < 0 ? 'left' : 'right'} for half a minute, and let go: he comes back on to it`, t < 75 && gps.lined(m.S), t.toFixed(0) + ' s'); }
+  /* the pod */
+  m = jet('gbu38-too'); m.press('hudAG', 'hpbL6', 'hpbR18', 'hpbR6'); ok('the pod in STBY is stowed', /STBY, stowed/.test(read(m, 'hudDdiR')), read(m, 'hudDdiR')); m.press('undesig'); ok('  and says what it wants', /FLIR switch to ON/.test(m.said.at(-1)), m.said.at(-1));
+  m.sim.set('flirSw', 'on'); m.run(.1); m.sim.set('sensorSel', 'right'); m.run(1); ok('RIGHT gives it the TDC', m.G.pod.own && /OPR/.test(read(m, 'hudDdiR')) && /TDC here/.test(read(m, 'hudDdiR')));
+  m.press('undesig'); ok('one press does nothing yet', m.G.pod.look === 'stow'); m.press('undesig'); ok('two: VVSLV', m.G.pod.look === 'vv' && lit(m, 'hpbR13') === 'VVSLV'); m.run(1); m.press('undesig', 'undesig'); ok('two more: snowplow, 0 and -8', m.G.pod.look === 'snow' && Math.abs(m.G.pod.az) < .1 && Math.abs(m.G.pod.el + 8) < .1);
+  m.press('tdcPress'); ok('nothing is designated beside the truck', !m.G.dsg && /not on the truck/.test(m.said.at(-1)), m.said.at(-1)); m.run(1); m.sim.set('sensorSel', 'right'); m.run(1); ok('  nor tracked, for then it could not be slewed', !m.G.pod.track && /no longer be slewed/.test(m.said.at(-1)), m.said.at(-1));
+  m.press('tdc'); ok('one press slews it on', m.run(15, S => S.gps.pod.aimed)); m.sim.set('sensorSel', 'right'); m.run(1); ok('ATRK', /ATRK/.test(read(m, 'hudDdiR'))); m.press('tdcPress'); ok('designated: TGT on both, FLIR on the HUD', m.G.dsg === 'flir' && /TGT/.test(read(m, 'hudDdiR')));
+  m.press('hpbL11', 'hpbL4'); ok('in PP the bomb does not take it', /MISSION PP1/.test(read(m, 'hudDdiL'))); m.press('hpbL5'); ok('in TOO it has the coordinates of page 412', read(m, 'hudDdiL').includes('N 30\u00b0 17\' 15.22" E 56\u00b0 57\' 49.02" ELEV 1751 MTR WGS'), read(m, 'hudDdiL'));
+  m.run(1); m.press('undesig'); ok('Undesignate, once, lets go of it again', !m.G.dsg && !m.S.strike.mark && m.G.pod.look === 'snow'); m.sim.set('flirSw', 'off'); m.run(.5); m.sim.set('flirSw', 'on'); m.run(.1); ok('switched off it has to warm up again, and no press is asked for meanwhile', /warms up/.test(gps.podWaits(m.S)) && m.run(10, S => gps.podUp(S)), gps.podWaits(m.S));
+  m = jet('gbu38-too'); m.press('hudAG', 'hpbR18', 'hpbR6'); m.sim.set('flirSw', 'on'); m.run(.1); m.sim.set('sensorSel', 'right'); m.run(1); m.press('hpbR6', 'hpbR5', 'hpbR5', 'hpbR5', 'hpbR5', 'undesig', 'undesig'); m.run(1); m.press('undesig', 'undesig', 'tdc'); ok('zoomed in first, the slew takes no longer', m.run(10, S => S.gps.pod.aimed), 'within 10 s');
+  /* the JSOW */
+  m = jet('agm154-too'); m.press('hudAG', 'hpbL6', 'hpbL5', 'hpbL3', 'hpbL3', 'hpbL11', 'hpbL4', 'hpbL14'); ok('TOO UFC: HDG, HT, VEL', windows() === 'HDG/blank/HT/blank/VEL', windows()); ok('HT is 1500 as it comes', /HT 1500/.test(read(m, 'hudDdiL'))); m.press('hudOpt3', 'hudKeypad', 'hudEnt', 'hpbL19', 'hudArm', 'hpbR18', 'hpbR18', 'hpbR2'); ok('and 100 after ENT', m.G.ht === 100);
+  ok('waypoint 0 cannot be designated', lit(m, 'hpbR14') === ''); refused(m, /Nothing is designated/, 'no waypoint'); m.press('hpbR12', 'hpbR14'); ok('WPDSG: TGT 1', /TGT 1/.test(read(m, 'hudDdiR')) && lit(m, 'hpbR14') === '', read(m, 'hudDdiR')); ok('IN RNG', m.run(60, S => gps.inRng(S))); m.sim.set('wpnRel', 'out'); m.press('wpnRel'); m.run(1); ok('the first one goes from station 8', gps.stage(m.S) === 1 && /station 8/.test(m.said.at(-1)), m.said.at(-1));
+  refused(m, /on its way there already/, 'the next one at the same waypoint'); m.press('hpbR12'); ok('waypoint 2 is WYPT again', /WYPT 2/.test(read(m, 'hudDdiR'))); m.press('hpbR14'); m.run(.5); m.sim.set('wpnRel', 'out'); m.press('wpnRel'); m.run(1); ok('the second one, and both groups burn', gps.sent(m.S) && m.run(60, S => gps.burnt(S)) && m.said.filter(w => /^Hit/.test(w)).length === 2, m.said.slice(-2).join(' '));
+  /* the laser-guided bomb: pages 432 to 438 */
+  {
+    const p = fa18c.procedures.find(q => q.meta.id === 'gbu12');
+    ok('GBU-12 is in the group Air to ground, with the keys of the guide', p.meta.group === 'Air to ground' && p.meta.phase === 'combat' && p.steps.filter(x => x.key).map(x => x.key).join() === 'S,S,ENTER,RALT + SPACE', p.steps.filter(x => x.key).map(x => x.key).join());
+    const ready = () => { const sim = createSim(fa18c), said = []; p.setup(sim); sim.on(w => said.push(w)); const run = (secs, until) => { for (let t = 0; t < secs && !until?.(sim.S); t += 1 / 30) sim.tick(1 / 30); return until ? until(sim.S) : undefined; }; run(.05);
+      const m = { sim, S: sim.S, G: sim.S.gps, said, run, press: (...l) => { for (const c of l) { sim.click(c, 1); run(.05); } return said.at(-1) || ''; } }; return m; };
+    const lasing = m => { m.press('hudArm', 'hudAG', 'hpbL6', 'hpbL5', 'hpbL5', 'hpbL3', 'hpbL3', 'hpbR18', 'hpbR6'); m.sim.set('flirSw', 'on'); m.run(.1); m.sim.set('sensorSel', 'right'); m.run(1); m.press('undesig', 'undesig'); m.run(1); m.press('undesig', 'undesig'); m.sim.set('ltdr', 'arm'); m.press('tdc'); m.run(20, S => S.gps.pod.aimed);
+      m.press('hpbR6', 'hpbR5', 'hpbR5', 'hpbR5', 'hpbR5'); m.run(2); m.press('sensorSel'); m.run(2); m.press('sensorSel'); m.run(2); m.press('tdcPress'); };
+    const shown = m => [1, 2, 3, 4, 5].map(i => read(m, 'dgUfcOpt' + i)).join('/');
+    const codes = m => m.press('hpbR14', 'hudOpt1', 'hudKeypad', 'hudEnt', 'hpbL1', 'hudOpt5', 'hudKeypad', 'hudEnt');
+    const hold = m => { m.run(200, S => gps.cued(S) && gps.lined(S)); m.sim.set('wpnRel', 'out'); m.press('wpnRel'); return m.run(30, () => m.said.some(w => /Bomb gone/.test(w))); };
+    const refused = (m, re, what) => { m.sim.set('wpnRel', 'out'); const w = m.press('wpnRel'); ok(`GBU-12: refused, ${what}, and it says why`, re.test(w) && m.S.sw.wpnRel === 'out' && !m.S.strike.count, w); };
+    let m = ready(); lasing(m); ok('GBU-12: the pod point-tracks and designates the BMP', m.G.pod.track === 'point' && m.G.dsg === 'flir' && /BMP/.test(read(m, 'hudDdiR')), read(m, 'hudDdiR'));
+    ok('GBU-12: XXXX and no RDY until the code is in', /CODE XXXX/.test(read(m, 'hudDdiL')) && !/RDY/.test(read(m, 'hudDdiL')), read(m, 'hudDdiL'));
+    refused(m, /LTDC/, 'no code for the pod'); m.press('hpbR14'); ok('GBU-12: the pod UFC has LTDC and LSTC', shown(m) === 'LTDC/LSTC/blank/blank/blank', shown(m)); m.press('hpbR14', 'hpbL1'); ok('GBU-12: CODE is the fifth window', shown(m) === 'blank/blank/blank/blank/CODE', shown(m)); m.press('hpbL1'); codes(m);
+    m.press('hpbL3', 'hpbL2'); ok('GBU-12: DLY1 is as good as INST', /EFUZ DLY1/.test(read(m, 'hudDdiL')) && gps.owes(m.S) === '', gps.owes(m.S));
+    ok('GBU-12: only the station that is up shows its code', fa18c.gauges.find(g => g.id === 'hudDdiL').data(m.S).gps.code === '1688');
+    ok('GBU-12: 1688 entered, and RDY', /CODE 1688, RDY/.test(read(m, 'hudDdiL')), read(m, 'hudDdiL'));
+    refused(m, /Too early/, 'before the cue'); m.sim.set('ltdr', 'safe'); refused(m, /laser is not armed/, 'LTD/R at SAFE'); m.sim.set('ltdr', 'arm');
+    const hsi = gps.gpsHsi(m.S); ok('GBU-12: the HSI has its scale, and no launch zone of a GPS weapon', hsi.scl === 20 && hsi.lar === null, `SCL ${hsi.scl}`);
+    ok('GBU-12: L ARM on the HUD', hudMarks(m.S).laser === 'L ARM');
+    ok('GBU-12: held, it goes at 0 REL', hold(m) && m.S.strike.count === 1);
+    m.run(.5); ok('GBU-12: LASER counts, and CODE flashes for the next', glass(m).some(t => /\d+ LASER/.test(t)) && hudMarks(m.S).code > 0 && !m.S.strike.laser.on, glass(m).join(' '));
+    ok('GBU-12: the laser fires late in the fall: LTD/R and TTI', m.run(60, S => S.strike.laser.on) && hudMarks(m.S).laser === 'LTD/R' && glass(m).some(t => /\d+ TTI/.test(t)), glass(m).join(' '));
+    ok('GBU-12: the BMP burns, and LTD/R goes back to SAFE', m.run(60, S => gps.burnt(S, 1)) && m.S.sw.ltdr === 'safe', m.said.at(-1));
+    /* the laser safed under the bomb: it misses, and the hints arm it, code the next one and let it go */
+    m = ready(); lasing(m); codes(m); hold(m); m.sim.set('ltdr', 'safe'); ok('GBU-12: with the laser safed while it falls, the switch is what is asked for', gps.fires(m.S) === 'ltdr', gps.fires(m.S));
+    m.run(90, () => m.said.some(w => /another run/.test(w))); ok('GBU-12: without the laser it misses, and says so', m.S.fight.foes[0].gone === null && m.said.some(w => /never saw the laser/.test(w)), m.said.slice(-3).join(' '));
+    ok('GBU-12: on the next run the laser, then the code, are asked for again', gps.owes(m.S) === 'ltdr' && (m.sim.set('ltdr', 'arm'), gps.owes(m.S) === 'hudKeypad'), gps.owes(m.S));
+    m.press('hudKeypad', 'hudEnt'); ok('GBU-12: and the second bomb hits', hold(m) && m.run(90, S => gps.burnt(S)), m.said.at(-1));
+  }
+  /* real clicks: any live button, and a Skip or none, now and then one after the other, and after them only the hints */
+  for (const id of [...ids, 'gbu12']) { let seed = 11; const rnd = n => { seed = seed * 48271 % 2147483647; return seed % n; }, wrong = []; const all = fa18c.controls.filter(c => /^hpb[LR]/.test(c.id) || ['lGen', 'hudArm', 'hudAG', 'hudAA', 'flirSw', 'sensorSel', 'tdc', 'tdcPress', 'undesig', 'wpnRel', 'hudKeypad', 'hudEnt', 'hudOpt1', 'hudOpt3', 'hudOpt4', 'hudOpt5', 'ltdr', 'weaponSel'].includes(c.id));
+    for (let i = 0; i < 40; i++) { const proc = fa18c.procedures.find(p => p.meta.id === id), me = student(fa18c, proc, 1 / 12), { K, S, sim } = me, V = views(fa18c, sim), at = rnd(proc.steps.length), hands = Array.from({ length: 1 + rnd(4) }, () => all[rnd(all.length)].id), skips = rnd(3); let done = false, wait = .6, n = 0; K.check(0);
+      for (let t = 0; t < 400 && !K.sync().every(Boolean) && n < 110; t += 1 / 12) { if (!done && K.curStep >= at) { done = true; for (const c of hands) { sim.click(c, rnd(2) ? 1 : -1); me.frame(); me.frame(); } for (let k = skips; k-- && !K.sync().every(Boolean);) { K.sync()[K.curStep] = K.skipped()[K.curStep] = true; K.out = {}; K.kept = {}; K.check(0); } }
+        if (wait <= 0) { wait = .6; K._want = null; if (!K.already && fa18c.controls.some(c => c.id === K.target() && c.states) && !K.idle() && obey(fa18c, K, V, {}, me.frame).says) n++; } wait -= 1 / 12; me.frame(); }
+      if (!K.sync().every(Boolean)) wrong.push(`#${at + 1} ${hands} and ${skips} Skips: at #${K.curStep + 1}, ${K.target()}`); }
+    ok(`${id}: 40 tangles of real clicks, and the hints lead to the end`, !wrong.length, wrong.slice(0, 3).join(' | ')); }
+}
+
+console.log('\nF/A-18C Mavericks');
+console.log('-----------------');
+{
+  const ids = ['agm65f-seeker', 'agm65f-pod', 'agm65f-gmt', 'agm65e', 'agm65e-jtac'], by = id => fa18c.procedures.find(p => p.meta.id === id);
+  ok('the five are in the group Air to ground', ids.every(id => by(id) && by(id).meta.group === 'Air to ground' && by(id).meta.phase === 'combat' && by(id).meta.fight === 'ground'));
+  const keys = id => by(id).steps.filter(s => s.key).map(s => s.key).join();
+  ok('the keys the guide prints, and no others', keys('agm65f-seeker') === 'C,ENTER,ENTER,RALT + SPACE' && keys('agm65f-pod') === 'S,S,ENTER,C,RALT + SPACE' && keys('agm65f-gmt') === 'C,RALT + SPACE,S' && keys('agm65e') === 'S,S,ENTER,C,RALT + SPACE' && keys('agm65e-jtac') === 'C,RALT + SPACE', ids.map(keys).join(' | '));
+  const jet = id => { const sim = createSim(fa18c), said = []; by(id).setup(sim); sim.on(w => said.push(w)); const run = (secs, until) => { for (let t = 0; t < secs && !until?.(sim.S); t += 1 / 30) sim.tick(1 / 30); return until ? until(sim.S) : undefined; }; run(.05);
+    return { sim, S: sim.S, G: sim.S.gps, said, run, press: (...l) => { for (const c of l) { sim.click(c, 1); run(.6); } return said.at(-1) || ''; } }; };
+  const read = (m, id) => fa18c.gauges.find(g => g.id === id).read(m.S), page = (m, id) => fa18c.gauges.find(g => g.id === id).data(m.S), rows = m => (hudMarks(m.S).rows || []).map(r => (r[2] ? 'X ' : '') + r[1]).join(', ');
+  const refused = (m, why, what) => { m.sim.set('wpnRel', 'out'); const n = m.S.strike.count, said = m.press('wpnRel'); ok(`refused: ${what}, and it says why`, why.test(said) && m.S.strike.count === n && m.S.sw.wpnRel === 'out', said); };
+  const shoot = (m, what) => { m.sim.set('wpnRel', 'out'); m.press('wpnRel'); m.run(2); ok(what, m.S.strike.count === 1 && m.run(120, S => gps.burnt(S)), m.said.slice(-2).join(' ')); };
+
+  /* the hints ask for things in the order of the steps: nothing is done before its step comes up */
+  for (const id of ids) { const me = student(fa18c, by(id)), early = []; me.run({ watch() { const K = me.K; if (K.already && fa18c.controls.some(c => c.id === K.target() && c.states) && !early.includes(K.curStep + 1)) early.push(K.curStep + 1); } }); ok(`${id}: no step is done before it comes up`, !early.length, early.join()); }
+
+  /* the seeker alone */
+  let m = jet('agm65f-seeker'); refused(m, /MASTER ARM/, 'MASTER ARM at SAFE'); m.press('hudArm', 'hudAG'); refused(m, /No Maverick is chosen/, 'MAVF not boxed'); m.press('uncage'); ok('  Cage/Uncage says so too', /No Maverick/.test(m.said.at(-1)), m.said.at(-1));
+  m.press('hpbL6'); ok('MAVF boxed and crossed out, and it cools', /MAVF station 7, TIMING/.test(read(m, 'hudDdiL')) && /MAVF crossed out/.test(read(m, 'hudDdiL')), read(m, 'hudDdiL')); m.press('hpbL6'); ok('the button again: the Maverick page', m.S.ddiPage.l === 'mav'); refused(m, /still cooling/, 'before it is cold');
+  ok('TIMING goes', m.run(20, S => S.gps.mav.cool >= 180) && !/TIMING/.test(read(m, 'hudDdiL')), read(m, 'hudDdiL')); refused(m, /caged/, 'caged');
+  m.press('uncage'); ok('without the diamond on the page it stays caged', !m.G.mav.unc && /LEFT first/.test(m.said.at(-1)), m.said.at(-1)); m.press('sensorSel'); m.sim.set('sensorSel', 'left'); m.run(.6); ok('LEFT gives it the TDC', m.G.mav.own);
+  m.press('uncage'); ok('one press uncages, and the lever falls back', m.G.mav.unc && m.S.sw.uncage === 'out'); m.press('uncage'); ok('  the next cages it again', !m.G.mav.unc); m.press('uncage');
+  refused(m, /still crossed out/, 'no lock'); m.press('tdc'); ok('slewing without holding TDC Depress is refused', /Hold TDC Depress/.test(m.said.at(-1)), m.said.at(-1));
+  ok('no IN RNG and no range without a designation', !/IN RNG|TGT/.test(rows(m)) && /X MAVF/.test(rows(m)), rows(m));
+  m.run(10); m.press('tdcPress'); m.run(2); ok('held, it stays in', m.S.sw.tdcPress === 'in' && m.G.mav.held); m.press('tdc'); ok('one press slews it on to the truck', m.run(20, S => !S.gps.mav.go) && m.G.mav.seek.id === 'truck');
+  ok('and only at 7.5 miles is he to be locked', m.run(200, S => gps.fires(S) === 'tdcPress') && maverick.far(m.S) <= 7.5, maverick.far(m.S).toFixed(1)); m.press('tdcPress'); ok('let go: locked, the cross goes, RDY', maverick.locked(m.S) && /RDY/.test(read(m, 'hudDdiL')) && !/X MAVF/.test(rows(m)), read(m, 'hudDdiL'));
+  shoot(m, 'one press of the release button: it hits');
+  ok('the next station is up, and one more goes after a miss', m.G.sta === 3 && !m.said.some(w => /Those were the last/.test(w)), String(m.G.sta));
+  m = jet('agm65f-seeker'); m.press('hudAG', 'hudArm', 'hpbL6', 'hpbL6'); m.sim.set('sensorSel', 'left'); m.run(20); m.press('uncage', 'tdcPress', 'tdc'); m.run(200, S => gps.fires(S) === 'tdcPress'); m.press('tdcPress'); m.S.strike.things.find(o => o.id === 'truck').hard = 1e6; m.sim.set('wpnRel', 'out'); m.press('wpnRel'); m.run(200, () => m.said.some(w => /another run/.test(w)));
+  ok('one that does not kill him: another run, caged again, from the other station', !m.G.mav.unc && m.G.sta === 3 && m.said.some(w => /another run/.test(w)), m.said.slice(-2).join(' '));
+
+  /* slaved to the pod, and to the radar */
+  const cooled = m => { m.press('hpbL6', 'hpbL6'); m.run(16); m.press('hudArm'); m.sim.set('sensorSel', 'left'); m.run(.6); };
+  m = jet('agm65f-pod'); m.press('hudAG'); m.sim.set('flirSw', 'on'); m.press('hpbR18', 'hpbR6'); m.sim.set('sensorSel', 'right'); m.run(1); m.press('undesig'); m.press('undesig'); m.press('undesig'); m.press('undesig'); m.press('tdc'); m.run(20, S => S.gps.pod.aimed); m.press('tdcPress'); ok('the pod designates the truck', m.G.dsg === 'flir');
+  m.press('hpbL6', 'hpbL6'); m.run(16); m.press('hudArm', 'uncage'); ok('with the diamond on the FLIR page, uncaging is refused', !m.G.mav.unc && /FLIR page/.test(m.said.at(-1)), m.said.at(-1));
+  m.sim.set('sensorSel', 'left'); m.run(.6); m.press('uncage'); ok('uncaged it goes to the pod\u2019s target and locks in range', m.run(200, S => maverick.locked(S) && gps.fires(S) === 'wpnRel') && /IN RNG/.test(rows(m)) && /FLIR/.test(rows(m)), rows(m)); shoot(m, 'and hits');
+  m = jet('agm65f-gmt'); refused(m, /MASTER ARM/, 'GMT, MASTER ARM'); m.press('radarKnob'); ok('the radar is on', m.S.sw.radarKnob === 'opr'); m.press('hudAG'); cooled(m); ok('MAP shows no bricks', !/moving/.test(read(m, 'hudDdiR')), read(m, 'hudDdiR'));
+  m.press('hpbR5'); ok('PB 5: GMT, three bricks', /GMT, 3 moving/.test(read(m, 'hudDdiR')), read(m, 'hudDdiR')); m.sim.set('sensorSel', 'right'); m.run(1); m.press('tdcPress'); ok('TDC Depress designates nothing', !m.G.dsg && /drives on/.test(m.said.at(-1)), m.said.at(-1));
+  m.sim.set('sensorSel', 'right'); m.run(1); ok('no track with the bars beside him', !m.G.dsg && /not on the brick/.test(m.said.at(-1)), m.said.at(-1)); m.press('tdc'); m.run(15, S => !S.gps.mav.go); m.run(30); m.sim.set('sensorSel', 'right'); m.run(1); ok('GMTT, with his speed', m.G.dsg === 'rdr' && /GMTT on 11 kt heading 22/.test(read(m, 'hudDdiR')), read(m, 'hudDdiR')); { const q = page(m, 'hudDdiR').rdr; ok('  his motion is drawn off your nose', Math.abs(q.lean - (22 - m.S.air.hdg)) < 1, q.lean); }
+  m.press('undesig'); ok('Undesignate goes back to GMT', !m.G.dsg && /3 moving/.test(read(m, 'hudDdiR'))); m.press('tdc'); m.run(15, S => !S.gps.mav.go); m.sim.set('sensorSel', 'right'); m.run(1); m.sim.set('sensorSel', 'left'); m.run(.6); m.press('uncage'); ok('locked on him', m.run(200, S => maverick.locked(S) && gps.fires(S) === 'wpnRel') && /RDR/.test(rows(m)), rows(m)); shoot(m, 'and it hits him on the move');
+
+  /* the laser one */
+  const coded = m => { m.press('hudAG', 'hudArm', 'hpbL6', 'hpbL6'); m.run(16); };
+  m = jet('agm65e-jtac'); coded(m); refused(m, /fuzing is not INST/, 'DLY1'); m.press('hpbL5'); refused(m, /code is not 1456/, '1111'); ok('CODES say 1111 as it comes', /code 1111/.test(read(m, 'hudDdiL')), read(m, 'hudDdiL'));
+  m.press('hpbL14', 'hudOpt3', 'hudKeypad', 'hudEnt'); ok('1456 typed on the UFC', m.G.mav.code === '1456', read(m, 'hudDdiL')); m.sim.set('sensorSel', 'left'); m.run(.6); m.press('uncage'); refused(m, /not found the laser/, 'searching');
+  ok('the laser is found: MAV LKD, no TGT, no IN RNG', m.run(200, S => maverick.lased(S)) && /MAV LKD/.test(rows(m)) && !/TGT|IN RNG/.test(rows(m)), rows(m)); shoot(m, 'and it hits');
+  const laserSet = m => { coded(m); m.press('hpbL5', 'hpbL14', 'hudOpt3', 'hudKeypad', 'hudEnt', 'hpbR18', 'hpbR6'); m.sim.set('flirSw', 'on'); m.run(.5); m.sim.set('sensorSel', 'right'); m.run(1); m.press('undesig'); m.press('undesig'); m.press('undesig'); m.press('undesig'); m.sim.set('ltdr', 'arm'); m.press('tdc'); m.run(20, S => S.gps.pod.aimed); m.press('tdcPress'); };
+  m = jet('agm65e'); laserSet(m); m.sim.set('sensorSel', 'left'); m.run(.6); m.press('uncage'); refused(m, /LTDC/, 'pod code not entered'); { const q = page(m, 'hudDdiL').mav; ok('the Maverick page counts TTMR, without IN RNG', q.ttmr > 0 && !q.rng, `${q.ttmr} ${q.rng}`); } ok('the HUD counts TTMR and L ARM, MAV crossed out', /TTMR/.test(rows(m)) && /X MAV/.test(rows(m)) && hudMarks(m.S).laser === 'L ARM', rows(m));
+  m.sim.set('sensorSel', 'right'); m.run(1); m.press('hpbR14', 'hudOpt1', 'hudKeypad', 'hudEnt'); ok('the pod lases with 1456', m.G.pod.code === 1456, String(m.G.pod.code)); ok('  and the pod page says so', page(m, 'hudDdiR').pod.code === '1456', page(m, 'hudDdiR').pod.code); m.sim.set('sensorSel', 'left'); m.run(.6); refused(m, /Too far: wait until IN RNG/, 'out of range');
+  ok('IN RNG while MAV is still crossed out', m.run(300, S => gps.fires(S) === 'wpnRel') && /IN RNG/.test(rows(m)) && /X MAV/.test(rows(m)), rows(m)); ok('  on the Maverick page too', page(m, 'hudDdiL').mav.rng === 1 && page(m, 'hudDdiL').mav.ttmr === null); m.sim.set('ltdr', 'safe'); refused(m, /laser is not armed/, 'LTD/R at SAFE'); m.sim.set('ltdr', 'arm');
+  m.sim.set('wpnRel', 'out'); m.press('wpnRel'); m.run(2); ok('the pod starts to lase with the shot', m.S.strike.laser.on && hudMarks(m.S).laser === 'LTD/R', hudMarks(m.S).laser); m.sim.set('ltdr', 'safe'); m.run(.3); ok('safed under the missile, the switch is asked for', gps.fires(m.S) === 'ltdr', gps.fires(m.S)); m.sim.set('ltdr', 'arm');
+  ok('the BMP burns and LTD/R goes back to SAFE', m.run(120, S => gps.burnt(S, 1)) && m.S.sw.ltdr === 'safe', m.said.at(-1));
+
+  /* real clicks, as for the GPS weapons */
+  for (const id of ids) { let seed = 23; const rnd = n => { seed = seed * 48271 % 2147483647; return seed % n; }, wrong = []; const all = fa18c.controls.filter(c => /^hpb[LR]/.test(c.id) || ['lGen', 'hudArm', 'hudAG', 'hudAA', 'flirSw', 'sensorSel', 'tdc', 'tdcPress', 'undesig', 'uncage', 'wpnRel', 'hudKeypad', 'hudEnt', 'hudOpt1', 'hudOpt3', 'ltdr', 'radarKnob', 'weaponSel'].includes(c.id));
+    for (let i = 0; i < 40; i++) { const proc = by(id), me = student(fa18c, proc, 1 / 12), { K, S, sim } = me, V = views(fa18c, sim), at = rnd(proc.steps.length), hands = Array.from({ length: 1 + rnd(5) }, () => all[rnd(all.length)].id), skips = rnd(3); let done = false, wait = .6, n = 0; K.check(0);
+      for (let t = 0; t < 500 && !K.sync().every(Boolean) && n < 130; t += 1 / 12) { if (!done && K.curStep >= at) { done = true; for (const c of hands) { sim.click(c, rnd(2) ? 1 : -1); me.frame(); me.frame(); } for (let k = skips; k-- && !K.sync().every(Boolean);) { K.sync()[K.curStep] = K.skipped()[K.curStep] = true; K.out = {}; K.kept = {}; K.check(0); } }
+        if (wait <= 0) { wait = .6; K._want = null; if (!K.already && fa18c.controls.some(c => c.id === K.target() && c.states) && !K.idle() && obey(fa18c, K, V, {}, me.frame).says) n++; } wait -= 1 / 12; me.frame(); }
+      if (!K.sync().every(Boolean)) wrong.push(`#${at + 1} ${hands} and ${skips} Skips: at #${K.curStep + 1}, ${K.target()}`); }
+    ok(`${id}: 40 tangles of real clicks, and the hints lead to the end`, !wrong.length, wrong.slice(0, 3).join(' | ')); }
 }
 
 console.log(bad ? `\n${bad} FAILURE(S)\n` : '\nF/A-18C checks passed\n');

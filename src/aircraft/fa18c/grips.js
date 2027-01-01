@@ -4,6 +4,7 @@ export const grips = [
   { name:'Control stick', src:'assets/fa18c/grip-stick.webp', crop:[280, 60, 698, 640], at:{
     sensorSel: { x:565, y:222, r:52, tag:'l', to:{ fwd:'n', aft:'s', left:'w', right:'e' } },
     trigger:   { x:412, y:382, r:30, tag:'l' },
+    wpnRel:    { x:508, y:300, r:28, tag:'l' },
     weaponSel: { x:548, y:470, r:46, tag:'t', to:{ fwd:'n', aft:'s', right:'e', down:'c' } },
     undesig:   { x:404, y:572, r:30, tag:'r' } } },
   { name:'Throttles', src:'assets/fa18c/grip-throttle.webp', crop:[375, 25, 845, 440], at:{

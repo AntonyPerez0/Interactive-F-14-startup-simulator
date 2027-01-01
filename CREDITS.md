@@ -138,7 +138,8 @@ Part 5 (takeoff, shore and carrier), Part 6 (landing and CASE I recovery) and
 Parts 9-11 (sensors, weapons, countermeasures). Its air-to-air drills follow the
 radar and helmet pages of Part 9 (182-227, 333-345), Part 10 for the gun and the
 missiles (576-598) and Part 11 for the warning receiver and the dispenser
-(602-612), and their HUD and display marks are measured on its pictures. The Hornet shutdown checklist is
+(602-612), and their HUD and display marks are measured on its pictures. Its air-to-ground drills follow Part 10 from
+bombs to the Mavericks (372-463), with the targeting pod and the ground radar of Part 9 (235-288). The Hornet shutdown checklist is
 not in the guide: it is the start-up reversed in the order the systems tolerate,
 and the file says so at the top.
 

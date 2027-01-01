@@ -16,10 +16,14 @@
    Places on the glass are degrees right and up of the WATERLINE, where the nose points: the cam of the
    HUD photo (instruments/hud.js). The gun points BORE above it.
    ============================================================ */
+import { arrive, drill, groundFrame, groundRelease, groundSense, groundTdc } from './strike.js';
+import { shoots, shotAt, shotSqueeze } from './shots.js';
+import { DRUM } from './plans.js';
+import { gpsTick } from './gps.js';
 import { fightState, fightTick, gunTick, turnsWith, closes, closure, glass, putOn, aim, launch, launchAt, dodge, azOf, elOf, off180, aspect } from '../kit/fight.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), RAD = Math.PI / 180, FT = 6076.12;
-export const BORE = 2.1, DRUM = 578;
+export const BORE = 2.1;
 
 /* ---------------- what hangs where ----------------
    `sel` is what the switch picks: G the gun, M and X both Sidewinders, S Sparrow, C AMRAAM. tof: seconds to a target r miles away. */
@@ -152,6 +156,7 @@ export function marks(S) {
   if (g && onGlass(g)) M.box = g;
   if (k) { M.sees = { x: k.x, y: k.y }; M.locked = k.held; }
   if (gunUp(S) && locked(S) && f.rng * FT < 12000) { M.pipper = aim(S, f); M.tracking = true; }
+  if (S.strike && drill(S).by === 'gun') { const d = shotAt(S); if (d) M.dots = d; }
   return M;
 }
 
@@ -196,6 +201,7 @@ const no = (sim, why) => { sim.emit(why, 'warn'); return false; };
 /* a drill carries what it is about, and not everything there is */
 const carried = (S, k) => { const Q = SCENES[S.air.scene]; return !Q || k === 'G' || Object.values(Q.load).some(l => l && l[0] === k); };
 const missing = (S, k) => carried(S, k) ? '' : `There is no ${{ M: 'AIM-9M', X: 'AIM-9X', S: 'Sparrow', C: 'AMRAAM' }[k]} on the rails in this drill. Pick another weapon.`;
+export { groundRelease };
 export function release(sim) {
   const S = sim.S, k = S.w.sel, q = round(S);
   if (!armed(S)) return no(sim, 'Nothing leaves the rail: MASTER ARM is at SAFE.');
@@ -226,6 +232,8 @@ export function release(sim) {
 /* The trigger fires whatever the Weapon Select Switch has up. */
 export function squeeze(sim) {
   const S = sim.S;
+  if (drill(S) && shoots(S)) return shotSqueeze(sim);
+  if (drill(S)) return no(sim, 'The trigger drops no bombs: they leave with the weapon release button on the stick.');
   if (S.air.ias < 100) return no(sim, 'Nothing fires on the ground.');
   if (!inAA(S)) return no(sim, 'The trigger does nothing here: no air-to-air weapon is up. Pick one with the Weapon Select Switch.');
   if (!gunUp(S)) return release(sim);
@@ -245,6 +253,7 @@ export function pick(sim, to) {
 const drop = S => { S.r.stt = false; S.r.ls = S.r.dt2 = -1; S.r.lockT = 0; };
 export function sense(sim, to) {
   const S = sim.S, R = S.r;
+  if (drill(S)) return groundSense(sim, to);
   if (!inAA(S)) return no(sim, 'It is an air-to-air switch, and this is not A/A. Pick a weapon first.');
   if (!radarOn(S)) return no(sim, 'The radar is off. Its knob is on the right console.');
   if (to === 'right') {
@@ -263,7 +272,7 @@ export function antenna(sim, to) {
 }
 /* back to searching: the button on the stick, or RTS on the page */
 export function undesignate(sim) {
-  const S = sim.S, R = S.r; if (!inAA(S)) return;
+  const S = sim.S, R = S.r; if (!inAA(S) || drill(S)) return;
   if (!R.stt && !R.acm && R.mode === 'tws') { if (alive(second(S))) [R.ls, R.dt2] = [R.dt2, R.ls]; else { const l = seen(S); if (l.length) R.ls = l[(l.indexOf(R.ls) + 1) % l.length]; } return; }
   drop(S); R.acm = gunUp(S) ? 'gacq' : '';
 }
@@ -272,6 +281,7 @@ export const seen = S => Object.keys(S.r.p).map(Number).filter(i => alive(S.figh
 export const under = S => { const c = S.r.tdc; return S.fight.foes.findIndex((f, i) => S.r.p[i] && alive(f) && Math.abs(S.r.p[i].az - c.x) < 4 && Math.abs(S.r.p[i].r - c.r) < S.r.rng * .05); };
 export function tdc(sim, to) {
   const S = sim.S, R = S.r;
+  if (drill(S)) return groundTdc(sim, to);
   if (!inAA(S) || !radarOn(S)) return no(sim, inAA(S) ? 'The radar is off. Its knob is on the right console.' : 'This is not A/A. Pick a weapon first.');
   if (R.stt || R.acm) return;
   if (!R.mine) return no(sim, 'The TDC is not on the radar page yet: Sensor Control Switch RIGHT first.');
@@ -378,7 +388,7 @@ const SCENES = {
   defend: { load: SLAMMERS, foes: [him({ rng: 22, alt: 21000, v: 480, radar: 'search' })], at: [[4]] },
 };
 export function scene(sim) {
-  const S = sim.S, Q = SCENES[S.air.scene]; if (!Q) return;
+  const S = sim.S, Q = SCENES[S.air.scene]; if (!Q) return arrive(S);
   S.w.load = hang(Q.load); S.w.sel = Q.sel || 'C'; S.w.at = stationsOf(S, S.w.sel)[0] || 0; Object.assign(S.w, structuredClone(Q.w || {})); Object.assign(S.r, structuredClone(Q.r || {}));
   S.air.aoa = 2.4; S.air.pitch = 2.4;
   S.fight.foes = structuredClone(Q.foes);
@@ -533,7 +543,10 @@ function hats(sim, r) {
     const at = S.sw[id], h = H[id] || (H[id] = { at: 'centre', t: 0 });
     if (at !== h.at) { h.at = at; h.t = 0; if (at !== 'centre') HATS[id](sim, at); } else if (at !== 'centre' && (h.t += r) > .5) { h.at = 'centre'; sim.set(id, 'centre'); }
   }
-  for (const [id, after] of [['trigger', .5], ['undesig', .5], ['tdc', .5], ['tdcPress', .5]]) { if (S.sw[id] !== 'in') { H[id] = 0; continue; } H[id] = (H[id] || 0) + r; if (H[id] > after) sim.set(id, 'out'); }
+  /* the release button comes out by itself too, but not while the computer has it held */
+  for (const [id, after] of [['trigger', .5], ['undesig', .5], ['tdc', .5], ['tdcPress', .5], ['wpnRel', .5], ...(S.gps?.mav ? [['uncage', .5]] : [])]) {
+    if (id === 'tdcPress' && S.gps?.mav?.held) continue;
+    if (id === 'wpnRel' && (S.ag?.held || S.gps?.held)) continue; if (S.sw[id] !== (id === 'uncage' ? 'held' : 'in')) { H[id] = 0; continue; } H[id] = (H[id] || 0) + r; if (H[id] > after) sim.set(id, 'out'); }
   /* and the cage button once the missile is off the rail */
   if (S.sw.uncage === 'held' && S.fight.shots.some(o => !o.at_me && /^aim9/.test(o.kind) && o.t > .8 && o.t < 1.6)) sim.set('uncage', 'out');
 }
@@ -541,6 +554,8 @@ function hats(sim, r) {
 export function fight(sim, dt, real) {
   const S = sim.S, k = S.air.scene, r = real;
   hats(sim, r);
+  if (S.gps && !S.strike) gpsTick(S, r);                                    // on the ramp there is nothing else of it
+  if (drill(S)) { groundFrame(sim, dt, r); dispenser(sim, r); return; }
   if (r > 0 && k) {
     S.air.home = S.air.home || { ias: S.air.ias, alt: S.air.alt };
     PLAY[WHO[k]](S, S.fight.foes[0], r, sim); head(S, r);

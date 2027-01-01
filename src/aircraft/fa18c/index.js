@@ -26,6 +26,9 @@ import { aim7 }               from './procedures/air-aim7.js';
 import { aim120, aim120tws }  from './procedures/air-aim120.js';
 import { defend }             from './procedures/air-defend.js';
 import * as combat        from './procedures/combat.js';
+import { mk82Ccip, mk82Auto, mk20Ccip, rockets, gunStrafe } from './procedures/ground.js';
+import { gbu38Load, gbu38Pp, gbu38Too, agm154Too, gbu12 } from './procedures/gps.js';
+import { agm65fSeeker, agm65fPod, agm65fGmt, agm65e, agm65eJtac } from './procedures/maverick.js';
 import * as shutdown      from './procedures/shutdown.js';
 
 export default {
@@ -74,7 +77,7 @@ export default {
   insPct: systems.insPct,
   radio:  systems.radio,
 
-  procedures: [coldStart, carrierLaunch, case1Landing, gun, gunRadar, aim9m, aim9mRadar, aim9x, aim7, aim120, aim120tws, defend, combat, shutdown]
+  procedures: [coldStart, carrierLaunch, case1Landing, gun, gunRadar, aim9m, aim9mRadar, aim9x, aim7, aim120, aim120tws, defend, combat, mk82Ccip, mk82Auto, mk20Ccip, rockets, gunStrafe, gbu38Load, gbu38Pp, gbu38Too, agm154Too, gbu12, agm65fSeeker, agm65fPod, agm65fGmt, agm65e, agm65eJtac, shutdown]
     .map(p => ({ ...p, steps: p.steps.map((s, i) => ({ n: i + 1, ...s })) })),
 
   menus: {
@@ -161,6 +164,24 @@ export default {
         ],
         foot: 'Any of the four brings up A/A by itself, with STORES on the left and RDR ATTK on the right. '
             + 'Nothing fires with MASTER ARM at SAFE.',
+      },
+      {
+        id:'strike', title:'AIR TO GROUND',
+        rows: [
+          ['WEAPON RELEASE',  'RALT + SPACE, held'],
+          ['TDC DEPRESS',     'ENTER, designates'],
+          ['UNDESIGNATE',     'S. Twice: VVSLV. Twice again: snowplow'],
+          ['CAGE / UNCAGE',   'C'],
+          ['JDAM, JSOW',      'about 3 min to ALN QUAL 01 GOOD'],
+          ['TARGETING POD',   'about 2 min to warm up, at STBY'],
+          ['GBU-12 CODE',     '1688'],
+          ['AGM-65F',         'about 3 min to cool, only in the air'],
+          ['AGM-65F LOCK',    'from about 7.5 miles'],
+          ['AGM-65E',         'self-test about 30 s'],
+          ['AGM-65E CODE',    'the same as whoever lases'],
+          ['GMTT',            'out to about 10 nm'],
+        ],
+        foot: 'The Sensor Control Switch towards a display gives that page the TDC: the diamond says which has it.',
       },
     ],
   },
