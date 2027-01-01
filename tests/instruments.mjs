@@ -65,6 +65,8 @@ const cutouts = art => {
   return {
     face: name => need('faces', name),
     put: (name, how = {}) => { need('sprites', name); sane(how); },
+    cut: name => need('sprites', name),
+    within: (name, fn) => { need('sprites', name); fn(); },
     drum: (name, at, box, n = 10) => { need('sprites', name); sane({ at, x: box[0], y: box[1], w: box[2], h: box[3], n }); },
     has: name => !!(art && (art.sprites[name] || art.faces[name])),
   };
@@ -246,6 +248,21 @@ console.log('\nOn the page');
   wide.render({}, 5);
   const cv = wide.node.kids[0];
   ok('zoomed right in, a canvas stays a reasonable size', cv.width * cv.height <= 4.1e6, cv.width + 'x' + cv.height);
+
+  const view = mountInstrument({ ...base, w: 1920, h: 1080, data: S => ({ v: S.v }), draw: () => {} }), sheet = view.node.kids[0];
+  view.render({ v: 1 }, 1.115);
+  ok('the view outside has the pixels the screen shows, and hardly more', sheet.width >= 1920 * 1.115 && sheet.width <= 1920 * 1.25, sheet.width + ' for ' + Math.round(1920 * 1.115));
+  view.render({ v: 2 }, .6);
+  ok('and far fewer when it is shown small', sheet.width >= 1920 * .6 && sheet.width <= 1920 * .75, sheet.width + ' for ' + 1920 * .6);
+
+  /* how finely that view is painted on a machine that is slow: ms a frame as a function of how finely, for so many seconds */
+  const { easing } = await import('../src/core/views.js');
+  const played = (takes, secs = 12, moving = true) => { const ease = easing(); let fine = 1, pace = 16, now = 1000; for (const end = now + secs * 1000; now < end;) { const ms = takes(fine); pace += (ms - pace) * .1; now += ms; fine = ease(now, pace, moving); } return fine; };
+  ok('at 60 and at 48 a second the view stays as sharp as it was', played(() => 16.7) === 1 && played(() => 21) === 1);
+  ok('where fewer pixels help, it gets coarser until it keeps up', played(f => 8 + 30 * f * f) === .7, played(f => 8 + 30 * f * f));
+  ok('and never coarser than half', played(f => 20 + 80 * f * f) > .45, played(f => 20 + 80 * f * f).toFixed(2));
+  ok('where they do not help, it is sharp again', played(() => 33.3) === 1);
+  ok('and a view that stands still is left alone', played(() => 50, 12, false) === 1);
 
   const [one] = grown([{ x: 100, y: 100, w: 10, h: 10 }], .3);
   ok('a track is big enough for a finger on a phone', one.w * .3 >= 23.9 && Math.abs(one.x + one.w / 2 - 105) < .1, (one.w * .3).toFixed(0) + 'px');

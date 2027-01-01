@@ -37,9 +37,11 @@ const path = (c, pts) => { c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineT
 function lay(c, q, w, h, paint) { c.save(); c.transform(...homography(q, w, h).lie(w / 2, h / 2)); paint(c); c.restore(); }
 /* one thing on a long sheet, with the lie of its own place */
 const put = (c, m, x, y, paint) => { c.save(); c.transform(...m.lie(x, y)); paint(c); c.restore(); };
+/* so few pieces that no corner of one lies more than a seventh of a pixel from where it belongs: most displays were photographed nearly square on */
+const pieces = (m, w, h) => [1, 2, 3, 4, 6, 8].find(n => { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = m.lie(w / n * (i + .5), h / n * (j + .5)); for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const x = w / n * (i + u), y = h / n * (j + v), [X, Y] = m.at(x, y); if (Math.hypot(a[0] * x + a[2] * y + a[4] - X, a[1] * x + a[3] * y + a[5] - Y) > .14) return false; } } return true; }) || 12;
 /* a finished picture in n by n pieces. They overlap by a dot, and what lies over the edge of one is the same picture, so no seam shows */
-function spread(c, q, w, h, img, n = 12) {
-  const m = homography(q, w, h), k = img.width / w, over = w / 560;
+function spread(c, q, w, h, img) {
+  const m = homography(q, w, h), n = pieces(m, w, h), k = img.width / w, over = w / 560;
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     const x = Math.max(0, w / n * i - over), y = Math.max(0, h / n * j - over), X = Math.min(w, w / n * (i + 1) + over), Y = Math.min(h, h / n * (j + 1) + over), P = [[x, y], [X, y], [X, Y], [x, Y]].map(p => m.at(...p)), U = P.map(p => p[0]), V = P.map(p => p[1]);
     if (Math.max(...U) < 0 || Math.max(...V) < 0 || Math.min(...U) > W || Math.min(...V) > H) continue;
@@ -337,7 +339,7 @@ function page(k, d, side, green = '#28d04a') {
 }
 const PICTURE = { l: own.leftPicture, c: own.centerPicture, r: own.rightPicture }, SAYS = { l: own.leftSays, c: own.centerSays, r: own.rightSays };
 const says = g => g.view === 'fight' && g.side === 'c' ? S => own.centerSays(S).replace(', asterisk', '') : SAYS[g.side];      // there its foot is under the edge of the photo
-export const mfcd = g => { const s = DISPLAYS[g.view][g.side], K = s.small ? 1.6 : 2.4, round = s.clip || four(s.q); let sheet = null; return record(g, { l: 'LEFT DISPLAY', c: 'CENTER DISPLAY', r: 'RIGHT DISPLAY' }[g.side], round.map(([x, y]) => [clamp(x, 0, W), clamp(y, 0, H)]), {
+export const mfcd = g => { const s = DISPLAYS[g.view][g.side], K = s.small ? 1.6 : 2.4, round = s.clip || four(s.q); let sheet = null, flat = null; return record(g, { l: 'LEFT DISPLAY', c: 'CENTER DISPLAY', r: 'RIGHT DISPLAY' }[g.side], round.map(([x, y]) => [clamp(x, 0, W), clamp(y, 0, H)]), {
   data: PICTURE[g.side],
   draw(c, d, A) {
     if (g.face) A.face(g.face);
@@ -345,7 +347,9 @@ export const mfcd = g => { const s = DISPLAYS[g.view][g.side], K = s.small ? 1.6
     if (!g.face && !g.clean) { const [a, b] = [s.q[0][1], s.q[2][1]], f = c.createLinearGradient(0, a, 0, b); s.glass.forEach((v, i) => f.addColorStop([0, .55, 1][i], rgb(v))); c.fillStyle = f; path(c, round); c.fill(); }
     if (d.on) {
       fit(c, 1.2); sheet ||= canvas(480 * K, 640 * K); const k = sheet && sheet.getContext('2d');
-      if (k) { k.setTransform(K, 0, 0, K, 0, 0); k.clearRect(0, 0, 480, 640); page(k, d, g.side, s.green); c.save(); c.save(); c.globalAlpha *= bold > 1 ? 1 : s.small ? .8 : .45; glow(c, 'rgba(0,150,40,.6)', 1.5); spread(c, s.q, 480, 640, sheet); c.restore(); spread(c, s.q, 480, 640, sheet); c.restore(); }      // the first time, with its glow, makes the thin lines as full as they are in the photos; the second lies over the glow
+      if (k) { k.setTransform(K, 0, 0, K, 0, 0); k.clearRect(0, 0, 480, 640); page(k, d, g.side, s.green); const o = c.canvas, m = c.getTransform(); flat ||= canvas(1, 1); if (flat.width !== o.width || flat.height !== o.height) { flat.width = o.width; flat.height = o.height; }
+        const f = flat.getContext('2d'); f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, o.width, o.height); f.setTransform(m); f.imageSmoothingQuality = 'high'; spread(f, s.q, 480, 640, sheet);
+        c.save(); c.save(); c.globalAlpha *= bold > 1 ? 1 : s.small ? .8 : .45; glow(c, 'rgba(0,150,40,.6)', 1.5); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(flat, 0, 0); c.restore(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(flat, 0, 0); c.restore(); }      // the first time, with its glow, makes the thin lines as full as they are in the photos; the second lies over the glow
       else lay(c, s.q, 480, 640, m => page(m, d, g.side, s.green));
     }
     c.restore();
