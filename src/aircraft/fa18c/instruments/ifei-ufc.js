@@ -7,6 +7,7 @@
 import { art } from './ifei.art.js';
 import { soft, mains } from './ifei-lcd.js';
 import { ufc, pulled } from '../ufc.js';
+import { gpsUfc } from '../gps.js';
 
 /* ---------------- the characters ---------------- */
 /* One bar each, as x0,y0,x1,y1 in a cell one wide and one high. The top, the
@@ -23,7 +24,7 @@ const CHAR = {
 };
 /* The figures are seven bars, and narrower. 'o' is how the decimal point is shown. */
 const BAR7 = { a: [.16, 0, .84, 0], b: [1, .1, 1, .42], c: [1, .58, 1, .9], d: [.16, 1, .84, 1], e: [0, .58, 0, .9], f: [0, .1, 0, .42], g: [.16, .5, .84, .5] };
-const FIG = { 0:'abcdef', 1:'bc', 2:'abged', 3:'abgcd', 4:'fgbc', 5:'afgcd', 6:'fgedc', 7:'abc', 8:'abcdefg', 9:'abcfg', o:'cdeg', '-':'g' };
+const FIG = { 0:'abcdef', 1:'bc', 2:'abged', 3:'abgcd', 4:'fgbc', 5:'afgcd', 6:'fgedc', 7:'abc', 8:'abcdefg', 9:'abcfg', o:'cdeg', '-':'g', '\u00b0':'abfg', "'":'f' };
 
 const H = 11, WIDE = 12.4, NARROW = 6.2, STEP = 1.45;
 
@@ -53,6 +54,11 @@ export function ufcShows(S) {
   const out = { pad: ['', ''], opts: ['', '', '', '', ''], ch: [pulled(sw, 'comm1Vol') ? 'M' : '1', pulled(sw, 'comm2Vol') ? 'M' : '1'] };
   const val = m.typed ?? m.value[p] ?? '';
   if (sw.emcon === 'emcon') out.opts = [...'EMCON'];
+  else if (S.sms?.ufc) {                                              // the STORES page has it: page 375
+    out.pad = ['', S.sms.typed];
+    out.opts = ['qty', 'mult', 'int', '', ''].map(k => (k && S.sms.opt === k ? ':' : '') + k.toUpperCase());
+  }
+  else if (gpsUfc(S)) Object.assign(out, gpsUfc(S));                   // the page of a JDAM or a JSOW has it: pages 399, 400 and 424
   else if (p === 'comm1' || p === 'comm2') {
     const f = val.replace(/^(\d{3})(\d+)$/, '$1o$2');
     out.pad = [m.typed === '' ? '' : 'M-', f];

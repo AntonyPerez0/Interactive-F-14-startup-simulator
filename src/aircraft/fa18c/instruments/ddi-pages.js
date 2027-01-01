@@ -6,6 +6,8 @@
    Each page is (p, d): the pen, and the plain values from ddi.js.
    ============================================================ */
 import { SMALL, WIDE, LARGE, FIG, TITLE } from './ddi-pen.js';
+import { MENUS } from '../sms.js';
+import { rackOf, storesOf, zones } from './gps-pages.js';
 
 /* the pushbuttons: five along the top and bottom, five down each side */
 export const PBX = [-68.5, -34.5, 0, 34.5, 68.5], PBY = [-72, -36, 0, 37, 74];
@@ -212,16 +214,21 @@ export function stores(p, d) {
     for (const [k, x] of [[2, 127.5], [3, 172]]) {
       const y = WING(x); l = L[n(k)]; p.line(...at(X(x), y), ...at(X(x), y - 5));
       if (!l) { if (k === 3 && aa) T('FUEL', X(x), 181, W); continue; }
-      if (l[0] === '82B') {                                    // a rack of bombs, and how many are on it
+      if (l[0] === '82B' || l[0] === 'RE') {                   // a rack of bombs, and how many are on it
         const [u, v] = at(X(x), y); p.line(u, v, u, v + 2.8).line(u, v + 4, u + 2.8, v + 7.4, u, v + 10.8, u - 2.8, v + 7.4, u, v + 4).centre(l[1], u, v + 14.8);
-        d.ag && s < 0 ? boxed(p, '82B', u, v + 23) : p.centre('82B', u, v + 21.4);
+        d.ag && s < 0 && (!d.sms || d.sms.sta) ? boxed(p, l[0], u, v + 23) : p.centre(l[0], u, v + 21.4);
         continue;
+      }
+      if (d.gps && /^J|LG$|^MAV/.test(l[0])) { rackOf(p, d.gps, n(k), l, ...at(X(x), y)); continue; }
+      if (l[0] === '68R') {                                    // the two on a rack have its diamond, the single pods none
+        const [u, v] = at(X(x), y), low = l[2] > 7 ? 14.8 : 8; if (l[2] > 7) p.line(u, v + 4, u + 2.8, v + 7.4, u, v + 10.8, u - 2.8, v + 7.4, u, v + 4);
+        p.centre(l[1], u, v + low); d.sms && d.sms.at === n(k) ? boxed(p, '68R', u, v + low + 8) : p.centre('68R', u, v + low + 7); continue;
       }
       const w = y + 12; if (l[1] > 1) { star(p, X(x) - 6.5, w); star(p, X(x) + 6.5, w); } else star(p, l[2] > 1 ? X(x) - s * 6.5 : X(x), w);
       T(l[0], X(x), y + 25.5, W); sold(k, x, y + 38.5);
     }
   }
-  T(d.rounds, 238.5, 90, W); T('FUEL', 238.5, 158, W);
+  T(d.rounds, 238.5, 90, W); if (!(d.sms && d.sms.shots)) T(d.gps && d.gps.pod ? 'FLIR' : 'FUEL', 238.5, 158, W);      // no tank under the belly on pages 390 and 392
   T(d.arm ? 'ARM' : 'SAFE', 238.5, 232.5, LARGE);
   if (d.sel === 'G') {
     const mark = (s, x, y) => { p.down(s, ...at(x, y)); const [u, v] = at(x, y), h = s.length * 3.05 + 1.2; p.box(u - 3.2, v - h, 6.4, h * 2); };
@@ -246,6 +253,29 @@ export function stores(p, d) {
       row(380, ['RMAX', 75], [q.max.toFixed(1), 118], ['RNE', 217], [q.ne.toFixed(1), 249], ['RMIN', 315], [q.min.toFixed(1), 356]);
     }
     bottom(p, '', '', d.menu);
+  } else if (d.gps) { storesOf(p, d.gps, d.menu, d.arm);
+  } else if (d.sms && d.sms.shots) {                    // rockets and gun: pages 390 and 392
+    const q = d.sms, put = (s, n, on) => { const x = n > 5 ? RIGHT : LEFT, y = PBY[n > 5 ? n - 11 : n - 1], h = s.length * 3.05 + 1.2; p.down(s, x, y); if (on) p.box(x - 3.2, y - h, 6.4, h * 2); };
+    const two = (a, b, on, y) => { [a, b].forEach((s, i) => { const x = i ? -58 : -76; on === s ? boxed(p, s, x, y, 1.2) : p.centre(s, x, y); }); };
+    q.sta ? boxed(p, '68R', PBX[0], TOP) : p.centre('68R', PBX[0], TOP); put('GUN', 11, q.gun);
+    if (d.arm && q.sta) p.centre('RDY', PBX[0], TOP + 12); if (d.arm && q.gun) p.centre('RDY', RIGHT - 16, PBY[0]);
+    bottom(p, '', q.gun ? '' : 'TONE', d.menu, 'DATA');
+    if (q.sta) { for (const [s, n, on] of [['CCIP', 5, q.rkt], ['MAN', 4, q.rkt], ['SGL', 3, q.fire], ['SAL', 2, q.fire]]) put(s, 6 - n, on === s); p.down('STEP', RIGHT, PBY[2]); p.centre('MTR', -68, BOT - 7.4, TINY); two('M4', 'M66', q.mtr, BOT + 1.4); }
+    if (q.gun) { put('CCIP', 1, q.cannon === 'CCIP'); put('MAN', 2, q.cannon === 'MAN'); put('M50', 4, q.shot === 'm50'); put('PGU', 5, q.shot === 'pgu'); p.down('RND', LEFT + 7, (PBY[3] + PBY[4]) / 2); two('HI', 'LO', q.rate.toUpperCase(), BOT); }
+  } else if (d.sms) {                                   // the drills at the ground: pages 373 to 375 and 385
+    const q = d.sms, re = q.bomb === 'RE', vt = re && q.mfuz === 'VT';
+    q.sta ? boxed(p, q.bomb, PBX[0], TOP) : p.centre(q.bomb, PBX[0], TOP);
+    p.down('GUN', RIGHT, PBY[0]);
+    bottom(p, q.sta ? 'PROG' : '', 'TONE', d.menu, 'DATA');
+    if (!q.sta) return;
+    if (d.arm && (re || q.mfuz !== 'OFF' || q.efuz !== 'OFF')) p.centre('RDY', PBX[0], TOP + 12);
+    p.down('STEP', RIGHT, PBY[2]).down('UFC', RIGHT, PBY[3]);
+    if (q.ufc) p.box(RIGHT - 4, PBY[3] - 11, 8, 22);
+    if (q.menu) Object.entries(MENUS[q.menu](q.bomb)).forEach(([v, n]) => p.down(v, LEFT, PBY[n - 1]));
+    else left(p, 'MODE', 'MFUZ', re ? '' : 'EFUZ', re ? '' : 'DRAG', vt ? 'HT' : '');
+    p.centre('PROG ' + q.prog, 0, 40).line(-13, 44, 13, 44);
+    [['MODE', q.mode, 'QTY', q.qty], ['MFUZ', q.mfuz, 'MULT', q.mult], ['EFUZ', re ? '' : q.efuz, q.qty > 1 ? 'INT' : '', q.qty > 1 ? q.int + ' FT' : ''], ['DRAG', q.drag], [vt ? 'HT' : '', vt ? q.ht : '']].forEach((r, i) =>
+      r.forEach((s, j) => s !== '' && p.text(s, [-48, -21, 6, 34][j], 51 + i * 6.8, HAIR)));
   } else if (d.ag) {
     boxed(p, '82B', PBX[0], TOP);
     if (d.arm) p.centre('RDY', PBX[0], TOP + 12);
@@ -437,15 +467,16 @@ export function cautions(p, d) {
 const MAPX = [-66, -33.6, 0, 33.6, 66.6], MID = 4.5, ROSE = 76;   // the aircraft is a little below the middle
 export function hsi(p, d) {
   const t = (s, x, y, f) => p.centre(s, x, y, f), H = { h: 5.3, w: 3.1, p: 4 };
-  [d.pos, 'UPDT', 'SCL/40', 'MK1', 'DATA'].forEach((s, i) => t(s, MAPX[i], -94.6, H));
+  [d.pos, 'UPDT', d.scl ? 'SCL/' + d.scl : 'SCL/40', 'MK1', 'DATA'].forEach((s, i) => t(s, MAPX[i], -94.6, H));
   /* On the left DDI the cautions take the foot of the page: what they would cut
      through is left out whole. */
   const foot = d.cautions ? cautionStrip(d)[1] : 99;
   const side = (s, x, y) => { if (y + s.length * 2.85 < foot) p.down(s, x, y, 5.7, H); };
   ['TCN', 'ILS', 'MODE', 'VEC', 'ACL'].forEach((s, i) => side(s, -96.6, [-59, -30, 6.6, 38.6, 71][i]));
-  p.down('WYPT', 96.6, -60.6, 5.7, H).line(96.6, -20.6, 96.6, -33.4).line(94.8, -31, 96.6, -33.4, 98.4, -31).centre(d.wp, 96.6, -11.4, H)
+  if (d.dsg) p.down('TGT', 96.6, -60.6, 5.7, H).box(92.8, -71, 7.6, 20.8); else p.down('WYPT', 96.6, -60.6, 5.7, H);
+  p.line(96.6, -20.6, 96.6, -33.4).line(94.8, -31, 96.6, -33.4, 98.4, -31).centre(d.wp, 96.6, -11.4, H)
    .line(96.6, -2, 96.6, 11).line(94.8, 8.6, 96.6, 11, 98.4, 8.6);
-  side('WPDSG', 95.6, 37); side('SEQ1', 95.6, 71);
+  if (!d.dsg) side('WPDSG', 95.6, 37); side('SEQ1', 95.6, 71);
   ['SENSORS', d.std ? 'STD HDG' : '', d.menu, d.align === 'CV CBL' ? 'MAN' : 'TIMEUFC', 'AUTO'].forEach((s, i) => s && t(s, MAPX[i], 95, H));
   if (d.std === 'boxed') p.box(MAPX[1] - 15.4, 91, 30.8, 8);
   if (foot === 99) p.text(d.clock + 'EI', -91, 76.6, { ...H, p: 4.2 }).text('HSEL', -94.4, 84.4, H).line(-94.4, 87.9, -79, 87.9).text('000\u00b0', -94.4, 91.4, H).text('CSEL', 79, 84.4, H);
@@ -468,6 +499,7 @@ export function hsi(p, d) {
     q = by(d.wpt + 180, ROSE - 9); p.turn(...q).box(-1.1, -4, 2.2, 8).level();
   }
 
+  if (d.lar) zones(p, d.lar, d.scl, MID, ROSE);
   /* you, with true airspeed on the left wing and ground speed on the right */
   p.ring(0, MID, 1.9).line(-1.9, MID, -7.4, MID).line(1.9, MID, 7.4, MID).line(0, MID - 2, 0, MID + 10.6).line(-2, MID + 9, 2, MID + 9);
   p.right(d.tas + 'T', -9.2, MID, H).text(d.gs + 'G', 9.2, MID, H);

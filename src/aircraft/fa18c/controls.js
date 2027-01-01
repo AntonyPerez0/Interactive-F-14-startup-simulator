@@ -104,6 +104,11 @@ const panel = [
     name:'UFC option button 4, AM or FM',
     states:['out','in'],
     lab:{out:'AM', in:'FM'}, init:'out' },
+  /* the three beside QTY, MULT and INT while UFC is boxed on the STORES page (sms.js) */
+  ...[142, 181, 222].map((y, i) => ({ id:'ufcOpt' + (i + 1), view:'front', kind:'push', x:940, y:y - 12, w:25, h:25,
+    name:`UFC option button ${i + 1}`, states:['out','in'], lab:{out:'\u2014', in:'PRESSED'}, init:'out' })),
+  { id:'ufcOpt5', view:'front', kind:'push', x:940, y:288, w:25, h:25,
+    name:'UFC option button 5', states:['out','in'], lab:{out:'\u2014', in:'PRESSED'}, init:'out' },
   { id:'ufcBrt', view:'front', kind:'knob', x:1075, y:145, w:25, h:25,
     name:'UFC brightness knob (BRT / DIM)',
     states:['min','set'],
@@ -652,6 +657,9 @@ const panel = [
     lab:{aft:'AFT', left:'LEFT', centre:'CENTER', right:'RIGHT', fwd:'FWD'}, init:'centre' },
   { id:'trigger', tray:true, kind:'push', name:'Trigger', place:['Control stick', 'Trigger', 'press'],
     states:['out','in'], lab:{out:'\u2014', in:'SQUEEZE'}, init:'out' },
+  /* held with a thumb until everything has gone (page 377): here a second of holding, and in AUTO it then stays in. A rocket goes at once */
+  { id:'wpnRel', tray:true, kind:'push', name:'Weapon release button', place:['Control stick', 'Weapon release', 'press'],
+    states:['out','in'], lab:{out:'\u2014', in:'HOLD'}, init:'out', holdFor:s => s.fight.once === 'Fire' ? 0 : 1 },
   { id:'undesig', tray:true, kind:'push', name:'Undesignate button', place:['Control stick', 'Undesignate', 'press'],
     states:['out','in'], lab:{out:'\u2014', in:'PRESS'}, init:'out' },
   /* held with a thumb while the other hand shoots: here it stays where it is put */
@@ -683,6 +691,10 @@ const hud = [
   again('hudRej', 'hudSymRej', 712, 965, 40, 36), again('hudBrt', 'hudBright', 776, 963, 47, 52),
   again('hudDay', 'hudDayNight', 850, 963, 40, 34),
   again('hudAltSw', 'altSw', 872, 1016, 40, 32), again('hudAttSw', 'attSw', 939, 1015, 40, 46),
+  ...[673, 721, 773].map((y, i) => again('hudOpt' + (i + 1), 'ufcOpt' + (i + 1), 908, y - 12, 25, 25)),
+  again('hudOpt4', 'ufcOsb', 908, 808, 25, 25, { name:'UFC option button 4' }),
+  again('hudOpt5', 'ufcOpt5', 908, 857, 25, 25),
+  again('hudKeypad', 'ufcKeypad', 743, 715, 142, 129), again('hudEnt', 'ufcEnt', 849, 853, 36, 34),
 ];
 export const controls = [...panel, ...hud];
 /* { hudArm:'masterArm', … } */

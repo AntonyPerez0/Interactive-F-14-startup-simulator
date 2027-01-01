@@ -14,6 +14,8 @@
    ============================================================ */
 
 import { ACTS as FIGHT, volts } from './combat.js';
+import { STORES } from './sms.js';
+import { gpsActs } from './gps.js';
 
 /* ---------------- which button brings up which page ---------------- */
 /* MENU is always the middle one at the bottom: TAC, and from TAC to SUPT. */
@@ -41,6 +43,7 @@ const ACTS = [
   { page: 'fcsmc', n: 10, says: 'STOP', can: S => S.fcsBit.run, act: S => { S.fcsBit.run = false; } },
   { page: 'hsi',   n: 19, says: 'STD HDG', can: canStore,
     act(S, sim) { S.ins.stored = true; sim.emit('Stored heading taken: about ninety seconds instead of eight minutes.', 'good'); } },
+  ...STORES,
   ...FIGHT,
 ];
 
@@ -60,18 +63,18 @@ export const onLine = S => S.eng.L.gen || S.eng.R.gen;
 
 /* ---------------- pressing one ---------------- */
 export const on = (S, d) => onLine(S) && S.sw[KNOB[d]] !== 'off';
-const actOf = (S, d, n) => ACTS.find(a => a.page === S.ddiPage[d] && a.n === n && a.can(S));
+const actOf = (S, d, n) => [...(S.gps ? gpsActs() : []), ...ACTS].find(a => a.page === S.ddiPage[d] && a.n === n && a.can(S));
 /* what is written beside it, or nothing if it does nothing on this page */
 const legend = (S, d, n) => {
   if (!on(S, d)) return '';
   const a = actOf(S, d, n), to = leads(S.ddiPage[d], n);
-  return a ? a.says : to ? SAYS[to] : '';
+  return a ? typeof a.says === 'function' ? a.says(S) : a.says : to ? SAYS[to] : '';
 };
 export function pressButton(sim, d, n) {
   const S = sim.S;
   if (!on(S, d)) return;
   const a = actOf(S, d, n), to = leads(S.ddiPage[d], n);
-  if (a) a.act(S, sim);
+  if (a) a.act(S, sim, d);
   else if (to) S.ddiPage[d] = to;
 }
 
@@ -115,7 +118,7 @@ export function toFcsBit(S) {
 
 /* ---------------- the controls ---------------- */
 /* Only the ones that do something on some page; the rest stay in the photo. */
-const USED = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 17, MENU, 19, 20];
+const USED = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, MENU, 19, 20];
 /* where they are: along the top, along the bottom, down the left and down the right */
 const PLACE = {
   l: { name: 'Left DDI', top: [[557, 591.5, 625.5, 661, 696.8], 217.6], foot: [[555.5, 590.2, 624.2, 660.2, 696.2], 471.8],

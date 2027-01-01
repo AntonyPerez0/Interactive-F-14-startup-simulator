@@ -954,7 +954,11 @@
    ]
   }
  },
- "ufcOsb": {
+ "ufcOpt1": {"home": "out", "push": {"circle": [952, 142, 8.3]}},
+ "ufcOpt2": {"home": "out", "push": {"circle": [952, 181, 8.3]}},
+ "ufcOpt3": {"home": "out", "push": {"circle": [952, 222, 8.3]}},
+ "ufcOpt5": {"home": "out", "push": {"circle": [952, 300, 8.3]}},
+"ufcOsb": {
   "home": "out",
   "push": {
    "circle": [

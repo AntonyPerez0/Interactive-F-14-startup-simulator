@@ -16,6 +16,9 @@ import { parked } from '../../core/flight.js';
 import { scale } from '../../core/glyphs.js';
 import { pressButton, KNOB, POWER_UP, onLine, toAlign } from './pushbuttons.js';
 import { ufc } from './ufc.js';
+import { ufcPress } from './sms.js';
+import { gpsType, gpsUndesignate } from './gps.js';
+import { mavCage } from './mav.js';
 import { TWINS } from './controls.js';
 import * as combat from './combat.js';
 
@@ -249,6 +252,10 @@ export function beforeChange(sim, c, dir) {
 
   /* what these do is on the display, not in the button */
   if (c.pb) { pressButton(sim, c.display, c.pb); return false; }
+  /* the UFC also types for the STORES page, from either picture */
+  if (/^ufc(Opt\d|Osb|Keypad|Ent)$/.test(c.twin || c.id)) { ufcPress(S, c.twin || c.id); gpsType(S, c.twin || c.id); }
+  /* and Undesignate is pressed twice quickly: the second press counts while the button is still in */
+  if (c.id === 'undesig' && S.gps) gpsUndesignate(sim);
 
   if (c.id === 'ifeiUp' || c.id === 'ifeiDown') S.bingoT = S.t;
   if (c.id === 'ifeiUp')   S.bingo = Math.min(20000, S.bingo + 1000);
@@ -351,9 +358,15 @@ function changed(sim, id, to) {
   if (id === 'engCrank') leftFirst(sim);
 
   if (id === 'trigger' && to === 'in') combat.squeeze(sim);
+  if (id === 'wpnRel' && to === 'in') S.strike ? combat.groundRelease(sim) : sim.emit('There is nothing here for the release button to let go.', 'warn');
+  /* the UFC on STORES lets go of it when another function is asked for */
+  if (S.sms && /^ufc(AP|IFF|TCN|ILS|DL|BCN)$/.test(id)) S.sms.ufc = false;
+  if (S.gps && /^ufc(AP|IFF|TCN|ILS|DL|BCN)$/.test(id)) S.gps.u.box = false;
   if (id === 'undesig' && to === 'in') combat.undesignate(sim);
   if (id === 'tdc' && to === 'in') combat.tdc(sim, 'slew');
   if (id === 'tdcPress' && to === 'in') combat.tdc(sim, 'press');
+  /* for a Maverick Cage/Uncage is a press: the next one cages it again */
+  if (id === 'uncage' && to === 'held' && S.gps?.mav) mavCage(sim);
 
   /* A throttle out of the OFF detent is the fuel valve opening. Whether that
      lights the engine depends on how fast it is already turning. */

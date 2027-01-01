@@ -32,7 +32,7 @@ the switches cut out of them. So are the other jets, on screenshots from
 | shutdown | pilot | Shutdown · pilot | 21 |
 | shutdown | RIO | Shutdown · RIO | 14 |
 
-## F/A-18C Hornet — fourteen procedures, single seat
+## F/A-18C Hornet — twenty-nine procedures, single seat
 
 | phase | procedure | steps |
 |---|---|---|
@@ -49,6 +49,21 @@ the switches cut out of them. So are the other jets, on screenshots from
 | combat | AIM-120C · two targets | 17 |
 | combat | Defend · beat a radar missile | 16 |
 | combat | Combat systems | 14 |
+| combat | Mk-82 · CCIP dive | 29 |
+| combat | Mk-82 · AUTO (CCRP) | 33 |
+| combat | Mk-20 Rockeye · CCIP | 26 |
+| combat | Rockets · CCIP | 14 |
+| combat | Gun · strafe | 14 |
+| combat | GBU-38 · load coordinates | 36 |
+| combat | GBU-38 · pre-planned | 18 |
+| combat | GBU-38 · pod, TOO | 33 |
+| combat | AGM-154A JSOW · waypoints | 28 |
+| combat | GBU-12 · laser-guided | 35 |
+| combat | AGM-65F · seeker only | 15 |
+| combat | AGM-65F · slaved to the pod | 22 |
+| combat | AGM-65F · radar GMT, moving tank | 18 |
+| combat | AGM-65E · your own laser | 32 |
+| combat | AGM-65E · somebody else’s laser | 16 |
 | shutdown | Shutdown | 27 |
 
 Three views, with the APU, both F404s, the generators, hydraulics, the bleed air

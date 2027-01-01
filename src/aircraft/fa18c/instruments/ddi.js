@@ -14,6 +14,11 @@ import * as pages from './ddi-pages.js';
 import { KNOB, on as powered } from '../pushbuttons.js';
 import { weight, height } from '../systems.js';
 import { storesPage, radarPage, ewPage, threats, weaponWords } from '../combat.js';
+import { smsData } from '../strike.js';
+import { gpsData, gpsFlir, gpsHsi, gpsWords, flirWords } from '../gps.js';
+import * as jpages from './gps-pages.js';
+import { mavData, mavRadar, mavVideo, mavWords } from '../mav.js';
+import { podData } from '../../kit/sensors.js';
 
 const GREEN = 'rgb(80,212,18)', YELLOW = 'rgb(226,214,66)', RED = 'rgb(236,38,34)';
 const WARM = 4;                             // seconds from the knob to a picture
@@ -47,7 +52,7 @@ const running = S => S.eng.L.gen && S.eng.R.gen;
 const level = S => S.ins.complete || (!!S.ins.mode && S.ins.t > 12);
 
 const PAGES = { tac: 'TAC menu', supt: 'SUPT menu', fcs: 'FCS page', bit: 'BIT page', fcsmc: 'FCS-MC BIT page', chklst: 'CHKLST page',
-                hud: 'HUD page', stores: 'STORES page', radar: 'RDR ATTK page', map: 'RDR ATTK page, ground map', ew: 'EW page', hsi: 'HSI page' };
+                hud: 'HUD page', mav: 'Maverick page', stores: 'STORES page', radar: 'RDR ATTK page', map: 'RDR ATTK page, ground map', ew: 'EW page', jdam: 'weapon DSPLY page', msn: 'MSN page', flir: 'FLIR page', hsi: 'HSI page' };
 
 /* the radar page is the ground map in the air to ground mode */
 const shown = (S, side) => { const p = S.ddiPage[side]; return p === 'radar' && S.sw.masterModeAG === 'ag' ? 'map' : p; };
@@ -126,7 +131,9 @@ export const CONTENT = {
              ias: speed(S), alt: Math.max(0, Math.round((rdr && !lost ? h : a.alt) / 10) * 10), vs: Math.round(a.vs / 10) * 10 || 0, from,
              mach: a.mach.toFixed(2), g: r1(a.g), nws: !up && running(S) && S.sw.launchBar !== 'extend' };
   },
-  stores: S => ({ aa: S.sw.masterModeAA === 'aa', ag: S.sw.masterModeAG === 'ag', arm: S.sw.masterArm === 'arm', ...storesPage(S) }),
+  stores: S => ({ aa: S.sw.masterModeAA === 'aa', ag: S.sw.masterModeAG === 'ag', arm: S.sw.masterArm === 'arm', ...storesPage(S), ...(S.sms ? { sms: smsData(S) } : {}), ...(S.gps ? { gps: gpsData(S) } : {}) }),
+  jdam: S => ({ gps: gpsData(S) }), msn: S => ({ gps: gpsData(S) }),
+  flir: S => ({ pod: gpsFlir(S), ...(S.gps.pod.on ? { video: podData(S, S.gps.pod) } : {}) }),
   radar: S => {
     const k = S.sw.radarKnob, look = k === 'opr' || k === 'emerg', a = S.air, d = radarPage(S), R = S.r;
     /* the antenna goes across and back in a little over two seconds; on a lock it stands on him, and in ACM the line is in the middle */
@@ -136,7 +143,8 @@ export const CONTENT = {
              bra: `${pad(around(heading(S) + R.tdc.x), 3)}\u00b0/${r1(Math.min(R.tdc.r, d.scale * .92))}` };
   },
   ew: S => ewPage(S),
-  map: S => ({ ...CONTENT.radar(S), sweep: 0, mode: CONTENT.radar(S).power }),
+  map: S => { const d = { ...CONTENT.radar(S), sweep: 0, mode: CONTENT.radar(S).power }, rdr = mavRadar(S); return rdr ? { ...d, rdr } : d; },
+  mav: S => { if (!S.gps?.mav) return {}; const video = mavVideo(S); return { mav: mavData(S), ...(video ? { video } : {}) }; },
   hsi: S => ({ ...hsiData(S), map: false }),          // only the AMPCD has the map
 };
 
@@ -148,21 +156,23 @@ function advisories(S) {
 }
 
 const DRAW = { tac: pages.tac, supt: pages.supt, fcs: pages.fcs, bit: pages.bit, fcsmc: pages.fcsmc, chklst: pages.chklst, hud: pages.hud,
-               stores: pages.stores, radar: pages.radar, ew: pages.ew, map: pages.groundMap, hsi: pages.hsi };
+               stores: pages.stores, radar: pages.radar, ew: pages.ew, map: (p, d) => d.rdr ? jpages.gmt(p, d) : pages.groundMap(p, d), mav: jpages.mavPage, hsi: pages.hsi, jdam: jpages.jdam, msn: jpages.msn, flir: jpages.flir };
 
 /* ---------------- a DDI ---------------- */
 /* one page, its middle at ox, oy */
 function picture(c, d, ox, oy) {
   const ink = { alpha: d.up, mode: 'screen' };       // the light of the tube adds to the light on the glass
   const p = pen(c, ox, oy);
-  if (d.page === 'map' && d.look) pages.groundEcho(c, ox, oy, 'rgb(70,200,40)', d.up);
+  if (d.page === 'map' && d.look && !d.rdr) pages.groundEcho(c, ox, oy, 'rgb(70,200,40)', d.up);
+  if (d.page === 'mav' && d.video) jpages.seekerFilm(c, ox, oy, d.video, d.up);
+  if (d.page === 'flir' && d.video) jpages.film(c, ox, oy, d.video, d.up);
   DRAW[d.page](p, d);
   p.ink(GREEN, ink);
   if (d.page === 'radar' && d.look) {
     pages.radarTracks(p, d); p.ink(RED, ink);
     pages.radarTdc(p, d); p.ink(YELLOW, ink);
   }
-  if (d.page === 'map' && d.look) { pages.mapTdc(p); p.ink(YELLOW, ink); }
+  if (d.page === 'map' && d.look) { if (d.rdr) jpages.gmtTdc(p, d); else pages.mapTdc(p); p.ink(YELLOW, ink); }
 }
 function tube(c, d, A, face, ox, oy) {
   A.face(face);
@@ -197,8 +207,9 @@ function words(S, n, cautions) {
     bit: () => 'FCS-MC ' + d.groups[0] + ', NAV ' + d.groups[4] + ', EW ' + d.groups[7], fcsmc: () => 'FCSA and FCSB ' + d.fcsBit,
     chklst: () => `A/C WT ${d.wt}, STAB POS ${d.stab} NU`,
     hud: () => `${d.ias} kt, ${d.alt} ft${d.from === 'R' ? ' radar' : d.from ? ' barometric, B flashing' : ''}, heading ${pad(heading(S), 3)}, AOA ${d.alpha}`,
-    stores: () => (d.arm ? 'ARM' : 'SAFE') + (d.sel === 'G' ? `, gun, ${d.rounds} rounds, ${{ m50: 'M50', pgu: 'PGU' }[d.shot]}, ${d.rate.toUpperCase()}` : d.aa ? ', A/A, ' + weaponWords(S) : d.ag ? ', A/G' : ''),
-    radar: () => [d.power, d.stt ? 'locked' : d.acm ? 'ACM ' + d.acm.toUpperCase() : d.mode, d.at ? `at ${d.at.r.toFixed(1)} nm` : d.hits.length + d.track.length ? 'contacts: ' + (d.hits.length + d.track.length) : '', d.shoot ? 'SHOOT' : ''].filter(Boolean).join(', '), map: () => d.power,
+    jdam: () => gpsWords(S, 'jdam'), msn: () => gpsWords(S, 'msn'), flir: () => flirWords(S),
+    stores: () => d.gps && !d.aa ? (d.arm ? 'ARM, ' : 'SAFE, ') + gpsWords(S, 'stores') : (d.arm ? 'ARM' : 'SAFE') + (d.sms && d.sms.shots ? ', A/G' + (d.sms.sta ? `, 68R chosen: ${d.sms.rkt}, ${d.sms.fire}, MTR ${d.sms.mtr}` : d.sms.gun ? `, GUN chosen: ${d.sms.cannon}, ${d.sms.shot.toUpperCase()}, ${d.sms.rate.toUpperCase()}` : '') : d.sms ? ', A/G' + (d.sms.sta ? `, ${d.sms.bomb} chosen, PROG ${d.sms.prog}: ${d.sms.mode}, MFUZ ${d.sms.mfuz}${d.sms.bomb === 'RE' ? '' : `, EFUZ ${d.sms.efuz}, DRAG ${d.sms.drag}`}${d.sms.mfuz === 'VT' && d.sms.bomb === 'RE' ? `, HT ${d.sms.ht}` : ''}, QTY ${d.sms.qty}, MULT ${d.sms.mult}${d.sms.qty > 1 ? `, INT ${d.sms.int} FT` : ''}` : '') + (d.sms.menu ? `, choosing ${d.sms.menu.toUpperCase()}` : '') : d.sel === 'G' ? `, gun, ${d.rounds} rounds, ${{ m50: 'M50', pgu: 'PGU' }[d.shot]}, ${d.rate.toUpperCase()}` : d.aa ? ', A/A, ' + weaponWords(S) : d.ag ? ', A/G' : ''),
+    mav: () => d.mav ? mavWords(S) : 'no Maverick', radar: () => [d.power, d.stt ? 'locked' : d.acm ? 'ACM ' + d.acm.toUpperCase() : d.mode, d.at ? `at ${d.at.r.toFixed(1)} nm` : d.hits.length + d.track.length ? 'contacts: ' + (d.hits.length + d.track.length) : '', d.shoot ? 'SHOOT' : ''].filter(Boolean).join(', '), map: () => d.rdr ? [d.power, d.rdr.mode, d.rdr.track ? `GMTT on ${d.rdr.speed} kt heading ${d.rdr.hdg}, ${d.rdr.bricks[0][0]} nm` : `${d.rdr.bricks.length} moving`, d.rdr.own ? 'TDC here' : ''].filter(Boolean).join(', ') : d.power,
     ew: () => [`ALE-47 ${d.ale}${d.box ? `, chaff ${d.chaff}, flares ${d.flare}` : ''}`, d.rwr ? '' : 'ALR-67 off', heardWords(S), d.hudOn ? 'HUD boxed' : ''].filter(Boolean).join(', '), hsi: () => hsiWords(S),
   }[n];
   const c = cautions ? cautionList(S) : [];
@@ -214,7 +225,8 @@ function ddi(id, x, y, w, h, name, side, T = null) {
       const up = lit(S, side) * dimmer(S.sw[knob]);
       if (!up) return { up };
       const d = { up, ...content(S, shown(S, side)) };
-      return side === 'l' ? { ...d, cautions: cautionList(S), adv: advisories(S) } : d;
+      if (side !== 'l') return d; const cautions = cautionList(S);
+      return d.page === 'mav' && !cautions.length ? d : { ...d, cautions, adv: advisories(S) };      // no advisories under the Maverick's picture: pages 440 and 449
     },
     draw(c, d, A) { T ? over(c, round(d), T) : tube(c, round(d), A, ...FACES[side]); },
     read(S) {
@@ -250,6 +262,7 @@ function hsiData(S) {
     tas: Math.max(70, gs), gs, align, qual: align ? quality(S).padStart(quality(S).length > 4 ? 0 : 5) : '',
     time: align ? ` ${Math.floor(S.ins.t / 60)}:${pad(Math.floor(S.ins.t % 60))}` : '', ok: S.ins.complete,
     std: aligning && !S.ins.complete ? (S.ins.stored ? 'boxed' : 'yes') : '',
+    ...(S.gps && S.strike ? gpsHsi(S) : {}),
   };
 }
 
@@ -296,7 +309,7 @@ function hsiWords(S) {
   const d = hsiData(S), left = S.insLeft(S);
   if (!S.ins.mode && !S.ins.complete) return 'INS not aligning';
   if (d.align) return `${S.ins.mode === 'cv' ? 'CV' : 'GRND'} QUAL ` + (d.ok ? '0.5 OK, aligned' : `${quality(S).trim()}, ${Math.floor(left / 60)}:${pad(Math.floor(left % 60))} to go`);
-  return `${d.pos}, heading ${pad(heading(S), 3)}`;
+  return `${d.pos}, heading ${pad(heading(S), 3)}` + (d.scl ? `, ${d.dsg ? 'TGT' : 'WYPT'} ${d.wp}, ${d.rng} nm${d.lar ? d.lar.rings ? ', launch circles' : ', in zone' : ''}` : '');
 }
 
 const ampcd = {
