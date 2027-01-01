@@ -52,6 +52,24 @@ function fetchPhoto(img) {
 
 /* An instrument bigger than this, in photo pixels, takes real work to paint. */
 const BIG = 6000;
+/* How finely the view outside is painted, where a machine cannot keep up with it: a little coarser after a while of slow frames, and again
+   once more, but only as long as that helps. Where it does not (a screen held at 30 a second to save the battery, say) it goes back, for good.
+   Given the time, the ms a frame takes lately, and whether the view is moving at all. 1 is all there is to see. */
+export function easing() {
+  let fine = 1, was = 1, slow = 0, tried = 0, before = 0, stop = false;
+  return (now, pace, moving) => {
+    if (stop || !moving) { slow = 0; return fine; }
+    if (tried) {
+      if (now - tried < 1200) return fine;
+      tried = slow = 0;
+      if (pace > before * .9) { fine = was; stop = true; }
+    } else if (pace <= 24) slow = 0;
+    else if (!slow) slow = now;
+    else if (now - slow > 1500 && fine > .5) { was = fine; before = pace; tried = now; fine *= .7; }
+    return fine;
+  };
+}
+const QUICKEST = 11;                       // ms between two pictures: on a screen of 120 Hz every other frame
 /* how long, in ms, a photo waits in the dark for its cut-outs before it is shown without them */
 const SLOW = 4000;
 
@@ -109,7 +127,7 @@ export function createViews(sim, ac) {
     imgs: {}, altImgs: {}, altOn: false,
     insts: [], hot: [], near: [], arts: {},
     fresh: 0,
-    pace: 16, drawnAt: 0, turn: 0,                   // ms a frame, lately, and whose turn it is to be drawn
+    ease: easing(), pace: 16, drawnAt: 0, turn: 0,                   // ms a frame, lately, and whose turn it is to be drawn
     seen: { x: 0, y: 0, w: 1920, h: 1080 },          // the part of the photo on the screen
     over: null, told: null,                          // whose name is showing: pointed at, tapped
     keep: [],                                        // ids the step reads: a name must not cover them
@@ -885,20 +903,27 @@ export function createViews(sim, ac) {
       if (this.labels) this.nameAll();
 
       /* On a machine that cannot keep up, the displays take turns: one big one a
-         frame, starting after the last that had its turn. The needles all go. */
+         frame, starting after the last that had its turn. The needles all go, and so
+         does what is outside: it moves as a whole, and you see every frame it misses.
+         A screen that is quicker than 60 a second gets no more of them than 60. */
       const now = performance.now();
-      this.pace += (Math.min(100, now - this.drawnAt) - this.pace) * .1;
-      this.drawnAt = now;
-      const slow = this.pace > 21, n = this.insts.length, first = this.turn;
-      let spent = 0;
-      for (let k = 0; k < n; k++) {
-        const i = (first + k) % n, it = this.insts[i], big = it.g.w * it.g.h > BIG;
-        const did = it.render(S, this.zoom, this.seen, slow && big && spent > 0);
-        if (big && did) { spent += did; this.turn = i + 1; }
-      }
+      if (now - this.drawnAt >= QUICKEST) this.renderInsts(S, now);
       if (this.opening || this.insts.length && $('#world').classList.contains('waiting')) this.settle();
       new Set([this.cue, this.good, this.over, this.told, this.focused]).forEach(n => this.tag(n));
       if (this.fresh && !--this.fresh) (this.sets || []).forEach(a => a.still(false));
+    },
+    renderInsts(S, now) {
+      this.pace += (Math.min(100, now - this.drawnAt) - this.pace) * .1;
+      this.drawnAt = now;
+      const slow = this.pace > 21, n = this.insts.length, first = this.turn;
+      const fine = this.ease(now, this.pace, this.moved);
+      let spent = 0; this.moved = false;
+      for (let k = 0; k < n; k++) {
+        const i = (first + k) % n, it = this.insts[i], big = it.g.w * it.g.h > BIG;
+        const did = it.render(S, it.g.live ? this.zoom * fine : this.zoom, this.seen, slow && big && !it.g.live && spent > 0);
+        if (did && it.g.live) this.moved = true;
+        else if (big && did) { spent += did; this.turn = i + 1; }
+      }
     },
   };
   return V;

@@ -45,30 +45,57 @@ function skyOf(name) {
   }
   return s;
 }
-/* k: its middle where the nose points, level, up is up. Beyond its edges it goes on as in a mirror */
-function paintSky(k, s, cam, d) {
-  const z = cam.deg / PER, y0 = d.pitch * cam.deg, W = s.w * z, x0 = -((((d.hdg * cam.deg + W * .42) % (2 * W)) + 2 * W) % (2 * W)), R = 2300;
-  let g = k.createLinearGradient(0, y0 - s.up * z - 900, 0, y0);
-  g.addColorStop(0, rgb(s.top)); g.addColorStop(1, rgb(s.haze)); k.fillStyle = g; k.fillRect(-R, -R - 2000, 2 * R, y0 + R + 2001);
-  k.fillStyle = rgb(s.foot); k.fillRect(-R, y0, 2 * R, R + 2000);
-  if (!s.ok) return;
-  const down = (s.h - s.up) * z, up = s.up * z;
-  for (let i = -3; i < 6; i++) {
-    const x = x0 + i * W; if (x > R || x + W < -R) continue;
-    k.save(); k.translate(x + (i & 1 ? W + .5 : 0), y0); k.scale(i & 1 ? -z : z, z);
-    k.drawImage(s.img, 0, -s.up, s.w + 1, s.h);
-    k.save(); k.translate(0, -2 * s.up + 1); k.scale(1, -1); k.drawImage(s.img, 0, 0, s.w + 1, s.up * .7, 0, -s.up, s.w + 1, s.up * .7); k.restore();
+/* Once round of it, put together once, at its own size (PER pixels are a degree): the picture, beside it its mirror image, over both the
+   same upside down, and that fades into the colour at the top. Straight down there is no more picture: `rows` are its lowest part again, each
+   coarser, turned round and shifted, so that nothing looks like a mirror. The haze of the ground lies on all of it. Null where no canvas is to be had */
+const CAP = 1.8;                                                              // how far up it goes, in heights of what the picture has of the sky
+function panorama(s) {
+  if (s.round !== undefined || !s.ok) return s.round;
+  const sheet = (w, h) => { const o = typeof document !== 'undefined' && document.createElement('canvas'), k = o && o.getContext && o.getContext('2d'); if (k) { o.width = w; o.height = h; } return k; };
+  const high = Math.ceil(s.up * CAP), down = s.h - s.up, k = sheet(2 * s.w, high + down); if (!k) return s.round = null;
+  const pair = (k, paint) => { for (const i of [0, 1]) { k.save(); k.translate(i * 2 * s.w, 0); k.scale(i ? -1 : 1, 1); paint(); k.restore(); } };
+  /* the haze, from `y` pixels under the horizon on, where a pixel of k is `u` of them */
+  const haze = (k, y, u, h) => { const g = k.createLinearGradient(0, (down * .55 - y) / u, 0, (down * (s.even ? .97 : 2.6) - y) / u); g.addColorStop(0, rgb(s.foot, 0)); if (!s.even) g.addColorStop(.22, rgb(s.foot, .62)); g.addColorStop(1, rgb(s.foot, s.even ? 1 : .9)); k.fillStyle = g; k.fillRect(0, 0, 2 * s.w, h); };
+  k.translate(0, high);
+  let g = k.createLinearGradient(0, -s.up - 600, 0, 0); g.addColorStop(0, rgb(s.top)); g.addColorStop(1, rgb(s.haze)); k.fillStyle = g; k.fillRect(0, -high, 2 * s.w, high);
+  pair(k, () => { k.drawImage(s.img, 0, -s.up, s.w, s.h); k.translate(0, -2 * s.up + 1); k.scale(1, -1); k.drawImage(s.img, 0, 0, s.w, s.up * .7, 0, -s.up, s.w, s.up * .7); });
+  g = k.createLinearGradient(0, -s.up * .8, 0, -high); g.addColorStop(0, rgb(s.top, 0)); g.addColorStop(1, rgb(s.top, 1)); k.fillStyle = g; k.fillRect(0, -high, 2 * s.w, high - s.up * .8);
+  haze(k, 0, 1, down);
+  return s.round = { o: k.canvas, high, down, sheet, pair, haze, rows: new Map() };
+}
+/* from where to where that box reaches, up and down, as k is turned now */
+function span(k, box, R) {
+  const m = k.getTransform && k.canvas ? k.getTransform() : null, n = m && m.a * m.a + m.b * m.b; if (!n) return [-R, R];
+  const [x, y, w, h] = box || [0, 0, k.canvas.width, k.canvas.height], v = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([u, v]) => (m.a * (v - m.f) - m.b * (u - m.e)) / n);
+  return [Math.min(...v) - 2, Math.max(...v) + 2];
+}
+/* k: its middle where the nose points, level, up is up. Beyond its edges it goes on as in a mirror. `box`: the part of the canvas that is wanted, in its own pixels */
+function paintSky(k, s, cam, d, box) {
+  const z = cam.deg / PER, y0 = d.pitch * cam.deg, W = s.w * z, x0 = -((((d.hdg * cam.deg + W * .42) % (2 * W)) + 2 * W) % (2 * W)), R = 2300, p = panorama(s);
+  if (!p) {
+    const g = k.createLinearGradient(0, y0 - s.up * z - 900, 0, y0);
+    g.addColorStop(0, rgb(s.top)); g.addColorStop(1, rgb(s.haze)); k.fillStyle = g; k.fillRect(-R, -R - 2000, 2 * R, y0 + R + 2001);
+    k.fillStyle = rgb(s.foot); k.fillRect(-R, y0, 2 * R, R + 2000); return;
+  }
+  const foot = y0 + p.down * z, head = y0 - p.high * z;
+  const [hi, lo] = span(k, box, R), along = (o, x, y, wide, tall) => { if (y > lo || y + tall < hi) return; for (x -= wide * Math.ceil((x + R) / wide); x < R; x += wide) k.drawImage(o, x, y, wide + 1, tall); };
+  k.fillStyle = rgb(s.top); k.fillRect(-R, -R - 2000, 2 * R, head + R + 2001);
+  k.fillStyle = rgb(s.foot); k.fillRect(-R, foot - 1, 2 * R, R + 2000);
+  along(p.o, x0, head, 2 * W, p.o.height * z);
+  if (s.even || foot - 70 > lo) return;
+  const low = p.down * .45, tall = Math.ceil(low * 1.1);
+  const row = j => {                                                          // the haze on it depends on how big it is painted: it starts 70 pixels up
+    const key = j + ' ' + z; let o = p.rows.get(key); if (o) return o;
+    if (p.rows.size > 11) p.rows.clear();
+    const q = p.sheet(2 * s.w, tall); p.pair(q, () => q.drawImage(s.img, 0, s.h - low, s.w, low, 0, 0, s.w, tall)); p.haze(q, p.down - 70 / z + j * low * 1.6, 1.5 + j * .35, tall);
+    p.rows.set(key, o = q.canvas); return o;
+  };
+  const put = j => { const u = z * (1.5 + j * .35); along(row(j), (x0 * 1.1 + j * 777) % (2 * s.w * u), foot - 70 + j * low * z * 1.6, 2 * s.w * u, tall * u); };
+  for (const [lift, much] of [[70, .3], [52, .4], [34, .5], [16, 1]]) {
+    k.save(); k.beginPath(); k.rect(-R, foot - lift, 2 * R, much < 1 ? 18.5 : R + 1500); k.clip(); k.globalAlpha = much;
+    for (let j = 0; j < (much < 1 ? 1 : 4); j++) put(j);
     k.restore();
   }
-  /* straight down there is no more picture: its lowest part again, coarser, turned round and shifted, so that nothing looks like a mirror */
-  const low = (s.h - s.up) * .45;
-  if (!s.even) for (const [lift, much] of [[70, .3], [52, .4], [34, .5], [16, 1]]) {
-    k.save(); k.beginPath(); k.rect(-R, y0 + down - lift, 2 * R, much < 1 ? 18.5 : R + 1500); k.clip(); k.globalAlpha = much;
-    for (let j = 0; j < (much < 1 ? 1 : 4); j++) for (let i = -4; i < 6; i++) { const u = z * (1.5 + j * .35), wide = s.w * u, x = ((x0 * 1.1 + j * 777) % (2 * wide)) + i * wide, y = y0 + down - 70 + j * low * z * 1.6; if (x > R || x + wide < -R || y > R) continue; k.save(); k.translate(x + (i & 1 ? wide + 1 : 0), y); k.scale(i & 1 ? -u : u, u); k.drawImage(s.img, 0, s.h - low, s.w, low, 0, 0, s.w + 1, low * 1.1); k.restore(); }
-    k.restore();
-  }
-  g = k.createLinearGradient(0, y0 + down * .55, 0, y0 + down * (s.even ? .97 : 2.6)); g.addColorStop(0, rgb(s.foot, 0)); if (!s.even) g.addColorStop(.22, rgb(s.foot, .62)); g.addColorStop(1, rgb(s.foot, s.even ? 1 : .9)); k.fillStyle = g; k.fillRect(-R, y0 + down * .55, 2 * R, R + 1500);
-  g = k.createLinearGradient(0, y0 - up * .8, 0, y0 - up * 1.8); g.addColorStop(0, rgb(s.top, 0)); g.addColorStop(1, rgb(s.top, 1)); k.fillStyle = g; k.fillRect(-R, y0 - up * .8 - R - 1500, 2 * R, R + 1500);
 }
 
 /* ---------------- models ---------------- feet: x forward, y right, z up. A face is its corners, its colour above and, if it has one, another below */
@@ -292,7 +319,7 @@ function windowBox(windows, art, [x, y, w, h]) {
 }
 export function outside({ id = 'outside', view, cam, sky = 'land', art = null, windows = 'win', glass = [], fight = S => S.fight, gun, box = [0, 0, 1920, 1080] }) {
   const lens = cam, given = gun, shoots = S => typeof gun === 'function' ? gun(S) : gun, which = S => typeof sky === 'function' ? sky(S) : sky, [x, y, w, h] = box;
-  return { id, view, kind: 'inst', deco: true, name: 'OUTSIDE', art, x, y, w, h,
+  return { id, view, kind: 'inst', deco: true, live: true, name: 'OUTSIDE', art, x, y, w, h,
     data(S) {
       const a = S.air, gun = shoots(S), F = fight(S) || {}, name = which(S), s = name && skyOf(name);
       const d = { name, v: s && s.ok ? 1 : 0, seen, hdg: r2(a.hdg), pitch: r2(a.pitch), bank: r2(a.bank), air: { tas: Math.round(a.tas), bank: r2(a.bank) } };
@@ -309,19 +336,21 @@ export function outside({ id = 'outside', view, cam, sky = 'land', art = null, w
     draw(c, d, A) {
       const cam = d.cam || lens, how = d.how || gun, s = d.name ? SKIES[d.name] || SKIES.land : null, haze = s ? s.haze : [180, 200, 212];
       c.save();
+      if (cam.deg * (c.getTransform ? c.getTransform().a : 1) > PER * .6) c.imageSmoothingQuality = 'low';      // sky and smoke are soft, and made bigger: nothing finer is to be seen in them
       if (Array.isArray(windows)) { c.beginPath(); windows.forEach(P => { P.forEach(([u, v], i) => i ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath(); }); c.clip('evenodd'); }
+      else { c.beginPath(); c.rect(...windowBox(windows, art, [x, y, w, h])); c.clip(); }
       c.save(); c.translate(cam.x, cam.y); c.rotate(((cam.lean || 0) - d.bank) * RAD);
       if (d.land) {
         const over = windowBox(windows, art, [x, y, w, h]);
         c.restore(); c.save(); paintGround(c, d.land, cam, over, { sky: s, under: pitch => { if (s) paintSky(c, s, cam, { ...d, pitch }); } }); paintThings(c, d.land, cam, over, { sky: s }); c.translate(cam.x, cam.y); c.rotate(((cam.lean || 0) - d.bank) * RAD);
-      } else if (s) paintSky(c, s, cam, d);
+      } else if (s) Array.isArray(windows) ? paintSky(c, s, cam, d) : A.within(windows, b => paintSky(c, s, cam, d, b));
       d.foes.slice().sort((a, b) => b.rng - a.rng).forEach(f => { c.save(); foe(c, cam, d, f, haze); c.restore(); });
       d.shots.forEach(o => missile(c, cam, d, o, haze));
       c.restore();
       if (d.gun) { c.save(); if (cam.lean) { c.translate(cam.x, cam.y); c.rotate(cam.lean * RAD); c.translate(-cam.x, -cam.y); } tracers(c, cam, d, how); c.restore(); }
       if (d.cloud) { c.save(); c.translate(cam.x, cam.y); c.rotate((cam.lean || 0) * RAD); muzzle(c, cam.deg, d, how.cloud); c.restore(); }
       for (const g of glass) { if (g.mode) c.globalCompositeOperation = g.mode; c.fillStyle = typeof g.fill === 'function' ? g.fill(c, d) : g.fill; c.beginPath(); g.poly.forEach(([u, v], i) => i ? c.lineTo(u, v) : c.moveTo(u, v)); c.closePath(); c.fill(); c.globalCompositeOperation = 'source-over'; }
-      if (!Array.isArray(windows)) { c.globalCompositeOperation = 'destination-in'; A.put(windows); c.globalCompositeOperation = 'source-over'; }
+      if (!Array.isArray(windows)) A.cut(windows);
       c.restore();
     } };
 }

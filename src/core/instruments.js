@@ -16,7 +16,8 @@
        read: S => '62 %',   the reading in words, for the hover label
        smooth: {key: rate}, numbers in data that trail behind, per second
        hits: S => [{id, x, y, w, h, label}],   what can be clicked on it
-       deco: true }         only a picture: no label, nothing to point at
+       deco: true,          only a picture: no label, nothing to point at
+       live: true }         moves all the time and is looked at all the time: never waits its turn (views.js)
    It is painted only when what data() returns has changed, and only while
    it is on the screen. If one of its functions throws, that instrument is
    marked lost and the rest of the cockpit carries on.
@@ -29,6 +30,9 @@ const FINGER = 32;
 /* The most pixels one canvas may hold. The biggest display at four times life
    size is under this; a mistake in a record is not. */
 const MOST = 4e6;
+/* One this big (photo pixels), such as the view outside, is painted at very nearly the size it is shown at: a whole step finer would be
+   millions of pixels that nobody sees. A smaller one costs little, and is left alone while you zoom. */
+const WIDE = 1e6;
 const WORDS = 250;                        // ms between readings in words: nobody reads faster
 
 /* ---------------- the cut-outs ---------------- */
@@ -56,10 +60,71 @@ function fetchSheet(s, src, again) {
   img.src = /^data:/.test(src) ? src : new URL(src, document.baseURI || 'http://x/').href;
 }
 
-/* What draw() gets as A. Everything is in photo pixels. */
-function painter(c, art, sheet) {
-  const img = sheet.img;
+/* A cut-out as what it takes away, at the size of one canvas: where all of it goes, where part of it goes, and there how much.
+   Most of a window is all there or not there at all, and only its edge costs anything each time. Null where no pixels can be read. */
+const TILE = 32, BLOCK = 4 * TILE;
+function cutOf(c, img, s, m) {
+  if (typeof document === 'undefined' || m.b || m.c) return null;
+  const W = c.canvas.width, H = c.canvas.height, sheet = o => { const n = document.createElement('canvas'); n.width = W; n.height = H; return n.getContext('2d', o); };
+  const k = sheet(), q = sheet({ willReadFrequently: true });
+  k.fillRect(0, 0, W, H);
+  k.globalCompositeOperation = 'destination-out'; k.imageSmoothingQuality = 'high';
+  k.setTransform(m.a, 0, 0, m.d, m.e, m.f);
+  k.drawImage(img, s[0], s[1], s[2], s[3], s[4], s[5], s[2], s[3]);
+  q.drawImage(k.canvas, 0, 0);
+  const px = q.getImageData(0, 0, W, H).data, gone = [], part = [], cols = Math.ceil(W / BLOCK), some = [];
+  const see = (x, y) => { (some[Math.floor(y / BLOCK)] ||= new Set()).add(Math.floor(x / BLOCK)); };
+  for (let y = 0; y < H; y += TILE) {
+    const y1 = Math.min(H, y + TILE); let run = null;
+    for (let x = 0; x < W; x += TILE) {
+      const x1 = Math.min(W, x + TILE); let lo = 255, hi = 0;
+      for (let v = y; v < y1; v++) for (let i = (v * W + x) * 4 + 3, e = (v * W + x1) * 4; i < e; i += 4) { const a = px[i]; if (a < lo) lo = a; if (a > hi) hi = a; }
+      const to = hi <= 1 ? null : lo >= 254 ? gone : part;
+      if (to !== gone) see(x, y);
+      if (to && run && run.to === to) run.box[2] = x1 - run.box[0];
+      else if ((run = to && { to, box: [x, y, x1 - x, y1 - y] })) to.push(run.box);
+    }
+  }
+  /* where any of it is to be seen, in a few big boxes: blocks side by side are one, and so are rows that are alike */
+  const open = []; let over = [];
+  for (let v = 0; v * BLOCK < H; v++) {
+    const row = []; for (let u = 0; u < cols; u++) if (some[v]?.has(u)) { const l = row.at(-1); if (l && l[1] === u) l[1]++; else row.push([u, u + 1]); }
+    over = row.map(([a, b]) => { const up = over.find(o => o.a === a && o.b === b); if (up) { up.box[3] = Math.min(H, (v + 1) * BLOCK) - up.box[1]; return up; }
+      const o = { a, b, box: [a * BLOCK, v * BLOCK, Math.min(W, b * BLOCK) - a * BLOCK, Math.min(H, (v + 1) * BLOCK) - v * BLOCK] }; open.push(o.box); return o; });
+  }
+  return { o: k.canvas, gone, part, open };
+}
+
+/* What draw() gets as A. Everything is in photo pixels. `cuts` is kept from one time to the next. */
+function painter(c, art, sheet, cuts) {
+  const img = sheet.img, size = c.getTransform ? c.getTransform() : {};           // as it is handed to draw()
+  const cutKey = name => [name, c.canvas?.width, c.canvas?.height, size.a, size.d, size.e, size.f].join();
   return {
+    /* fn once for every part of the canvas that cut() will leave something of, and only that part is painted. Once for all of it while that is not known */
+    within(name, fn) {
+      const open = cuts.key === cutKey(name) && cuts.is && cuts.is.open;
+      if (!open) return void fn();
+      const m = c.getTransform();
+      for (const b of open) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(...b); c.clip(); c.setTransform(m); fn(b); c.restore(); }
+    },
+    /* what has been painted stays only where this cut-out is solid */
+    cut(name) {
+      const s = art && art.sprites[name];
+      if (!img || !s) return;
+      const m = c.getTransform ? c.getTransform() : {}, key = cutKey(name);
+      /* worked out the second time it is wanted at one size: while you zoom, no size comes twice */
+      if (cuts.key === key && cuts.is === undefined) { try { cuts.is = cutOf(c, img, s, m); } catch { cuts.is = null; } }
+      else if (cuts.key !== key) { cuts.key = key; cuts.is = undefined; }
+      const q = cuts.is;
+      c.save();
+      if (q) {
+        c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
+        for (const b of q.gone) c.clearRect(...b);
+        c.globalCompositeOperation = 'destination-out';
+        for (const b of q.part) c.drawImage(q.o, ...b, ...b);
+      } else { c.globalCompositeOperation = 'destination-in'; this.put(name); }
+      c.restore();
+    },
     /* the repaired face: the dial with its needle taken off */
     face(name) {
       const f = art && art.faces[name];
@@ -125,6 +190,7 @@ export function mountInstrument(g, settled = () => {}) {
 
   let key = null, scale = 0, at = 0, eased = null, words = null, saidAt = -Infinity, hitKey = null;
   let broken = false, told = false, shown = false;
+  const cuts = {}, wide = g.w * g.h > WIDE;
   const sheet = sheetOf(g.art, () => { key = null; settled(); });
 
   const it = {
@@ -155,7 +221,7 @@ export function mountInstrument(g, settled = () => {}) {
     /* Give the canvas memory back. It is painted afresh if it is wanted again. */
     drop() {
       if (scale) canvas.width = canvas.height = 0;
-      scale = 0; key = null;
+      scale = 0; key = null; cuts.key = cuts.is = undefined;
     },
   };
   return it;
@@ -192,7 +258,9 @@ export function mountInstrument(g, settled = () => {}) {
     }
     /* sharp at whatever size it is on the screen, within reason */
     const want = zoom * (globalThis.devicePixelRatio || 1);
-    const z = Math.min(want <= 1 ? 1 : want <= 2 ? 2 : want <= 3 ? 3 : 4, Math.sqrt(MOST / (g.w * g.h)));
+    const step = !wide ? (want <= 1 ? 1 : want <= 2 ? 2 : want <= 3 ? 3 : 4)
+      : scale && want <= scale && want > scale * .75 ? scale : Math.max(.5, Math.ceil(want * 8 - .01) / 8);
+    const z = Math.min(step, Math.sqrt(MOST / (g.w * g.h)));
     const k = JSON.stringify(d);
     if ((k === key && z === scale) || (wait && scale)) return 0;
     if (z !== scale) {
@@ -205,7 +273,7 @@ export function mountInstrument(g, settled = () => {}) {
     c.setTransform(z, 0, 0, z, -x0 * z, -y0 * z);
     c.imageSmoothingQuality = 'high';
     c.save();
-    g.draw(c, d, painter(c, g.art, sheet));
+    g.draw(c, d, painter(c, g.art, sheet, cuts));
     c.restore();
     key = k;
     return g.w * g.h;
