@@ -9,6 +9,7 @@
    A procedure says so when nobody has to go down: meta.fight 'defend' (what was shot at you must not hit).
    With meta.fight 'ground' and S.strike (kit/ground.js) it is a target on the ground: it has to be destroyed at the end, the gun's mark (`dots` of marks) on it when it fires, and
    the same squeeze from too far out, or with the nose held off to the side, must not hit, and has to say why. With S.stores: once more with everything of the kind gone when it is asked for. 'friend': one on the ground that weapons are only lined up on. Nothing may be let go at him.
+   'decoy': they fire at what was let go (S.strike.drawn, seconds since the first did), and stand at the end.
 
    A jet none of whose drills keeps a fight yet is named and passed over.
 
@@ -181,11 +182,11 @@ function knocked(ac, ok) {
 }
 /* ---------------- at the ground ----------------
    On copies of the jet in its first dive: one squeeze from too far, one with the stick held over, one as late as half a mile, and none at all with the nose held up */
-const CLOSE = { 'gau8-uphill': .74, 'gun-ag': .6, upk23: .6 };                                         // miles from which the stick held over is tried, if not 1: with a sight for 4,000 ft what is fired from further out falls short first of all. The MiG-21's pipper only gets up to him at three quarters of a mile
-const EARLY = { 'gun-ag': .65, upk23: .65 };                                  // and from how far the squeeze is too early, if not 1.7: its gun is for 600 m
-const LATE = { 'gun-ag': .32, upk23: .32 };                                    // and from where the late one has to hit, if not half a mile
+const CLOSE = { 'gau8-uphill': .74, 'mig21/gun-ag': .6, upk23: .6 };                                         // miles from which the stick held over is tried, if not 1: with a sight for 4,000 ft what is fired from further out falls short first of all. The MiG-21's pipper only gets up to him at three quarters of a mile
+const EARLY = { 'mig21/gun-ag': .65, upk23: .65 };                                  // and from how far the squeeze is too early, if not 1.7: its gun is for 600 m
+const LATE = { 'mig21/gun-ag': .32, upk23: .32, 'f14b/gun-ag': .65 };                // and from where the late one has to hit, if not half a mile. The Tomcat is pulled out at that speed from over half a mile
 function atTheGround(ac, me, S, early, aimed, proc) {
-  const T0 = S.strike, near = CLOSE[proc.meta.id] || 1, soon = EARLY[proc.meta.id] || 1.7;
+  const T0 = S.strike, own = m => m[ac.id + '/' + proc.meta.id] || m[proc.meta.id], near = own(CLOSE) || 1, soon = own(EARLY) || 1.7;
   /* he is shot at from further out than that: the same dive as it would have gone on, with nobody at the trigger */
   if (T0.at && S.fight.chase && !S.fight.gun.on && !T0.rounds.length && !early.side && Math.round(S.t * 60) % 15 === 0) early.before = structuredClone(S);
   if (S.fight.gun.on && early.before && !early.side) {
@@ -205,7 +206,7 @@ function atTheGround(ac, me, S, early, aimed, proc) {
   if (!early.side && nm < near) early.side = squeeze(true);
   /* what is said and done in the next `secs` seconds of the world down there, which may be slowed, and the longest leap over the ground in one frame, ft */
   const goes = (secs, each) => { const said = [], s = { ...me.sim, S: structuredClone(S), listeners: [m => said.push(m)] }, q = s.S, t0 = q.strike.now; let leap = 0; for (let t = 0; t < 4 * secs && (t < secs || q.strike.now - t0 < secs); t += 1 / 60) { each(q, s); const { n, e } = q.strike.me; me.sim.tick.call(s, 1 / 60); leap = Math.max(leap, Math.hypot(q.strike.me.n - n, q.strike.me.e - e)); } return { said, leap, dead: G.find(q, o.id).gone !== null }; };
-  let shot = false; if (!early.late && nm < 1) early.late = goes(14, (q, s) => { if (!shot && G.range(q, o.id).nm < (LATE[proc.meta.id] || .5)) { shot = true; s.set(F.trigger, c.states.at(-1)); } });
+  let shot = false; if (!early.late && nm < 1) early.late = goes(14, (q, s) => { if (!shot && G.range(q, o.id).nm < (own(LATE) || .5)) { shot = true; s.set(F.trigger, c.states.at(-1)); } });
   if (!early.wide && nm < 1.1) early.wide = goes(16, q => { q.fight.stick.x = q.fight.chase && !q.fight.gun.on ? 1 : 0; q.fight.stick.idle = 0; if (q.fight.chase && G.range(q, o.id).nm < .85 && q.sw[F.trigger] !== c.states.at(-1)) me.sim.set.call({ ...me.sim, S: q, listeners: [] }, F.trigger, c.states.at(-1)); });
   if (!early.up && nm < 2) early.up = goes(30, q => { q.fight.stick.y = q.fight.chase ? 1 : 0; q.fight.stick.idle = 0; });
 }
@@ -260,7 +261,8 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
     }
     if (me.S.strike) {
       const L = me.S.strike.things.filter(o => me.S.fight.foes.some(f => f.id === o.id));
-      if (kind === 'friend') ok(`${name}: he is a friend: nothing is let go, and he stands at the end`, L.length > 0 && L.every(o => o.gone === null && !o.hurt) && !me.S.strike.last && !me.S.strike.count);
+      if (kind === 'decoy') ok(`${name}: the sites fire at the decoy, and every one of them stands`, me.S.strike.drawn > 0 && L.length > 0 && L.every(o => o.gone === null && !o.hurt));
+      else if (kind === 'friend') ok(`${name}: he is a friend: nothing is let go, and he stands at the end`, L.length > 0 && L.every(o => o.gone === null && !o.hurt) && !me.S.strike.last && !me.S.strike.count);
       else ok(`${name}: every target is destroyed`, L.length > 0 && L.every(o => o.gone !== null), L.map(o => `${G.nameOf(o)} ${o.gone === null ? 'stands' : 'burns'}`).join(', '));
       ok(`${name}: its things and the ones to be shot at are the same`, me.S.fight.foes.every(f => { const r = G.range(me.S, f.id); return f.ground && Math.abs(f.slant - r.nm) < .02 && (f.gone === null) === (G.find(me.S, f.id).gone === null); }), me.S.fight.foes.map(f => f.id + ' ' + (f.slant - G.range(me.S, f.id).nm).toFixed(3)).join(', '));
       ok(`${name}: the run can be flown as it is planned`, !(me.S.strike.run && me.S.strike.run.cannot), me.S.strike.run ? me.S.strike.run.cannot : '');
@@ -270,7 +272,7 @@ for (const ac of aircraft.filter(a => !onlyJet || a.id === onlyJet)) {
         ok(`${name}: the nose can be flown by hand (S.fight.chase)`, chased);
         ok(`${name}: the trigger too early does not hit, and it says so`, early.far && !early.far.hit && /too far/.test(early.far.why), early.far ? early.far.why : 'never seen');
         ok(`${name}: nor held off to the side`, early.side && !early.side.hit && /to the (right|left)/.test(early.side.why), early.side ? early.side.why : 'never seen');
-        ok(`${name}: from ${LATE[proc.meta.id] ? '600 m' : 'half a mile'} he burns, and nobody is sent back for it`, early.late && early.late.dead && early.late.leap < 200 && !early.late.said.some(w => /again/.test(w)), early.late ? early.late.said.join(' ') : 'never seen');
+        ok(`${name}: from ${LATE['mig21/' + proc.meta.id] || LATE[proc.meta.id] ? '600 m' : LATE[ac.id + '/' + proc.meta.id] ? 'a little further' : 'half a mile'} he burns, and nobody is sent back for it`, early.late && early.late.dead && early.late.leap < 200 && !early.late.said.some(w => /again/.test(w)), early.late ? early.late.said.join(' ') : 'never seen');
         ok(`${name}: held off to the side and firing until the pull-up: where they went, not that it was too late`, early.wide && !early.wide.dead && !early.wide.said.some(w => /too late/.test(w)) && early.wide.said.some(w => /short|long|to the (right|left)|over the horizon/.test(w)), early.wide ? early.wide.said.join(' ') : 'never seen');
         secondDive(ac, proc, ok, name);
         ok(`${name}: high over him with the nose up, nothing is said of too low`, early.up && early.up.said.length > 0 && !early.up.said.some(w => /too low/i.test(w)), early.up ? early.up.said.join(' ') : 'never seen');

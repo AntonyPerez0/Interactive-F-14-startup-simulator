@@ -9,6 +9,8 @@ import { runDown } from '../../core/sim.js';
 import { parked } from '../../core/flight.js';
 import { fightState } from '../kit/fight.js';
 import * as fight from './combat.js';
+import * as strike from './strike.js';
+import { RUNS, ALT } from './plans.js';
 export * from './combat.js';
 
 const IDLE_N2 = 69;
@@ -32,7 +34,7 @@ export const DECK = 62;
 
 /* Wing sweep. In the air they stop at 68; 75 is the emergency handle's, on the
    ground only, to park in less room. */
-export const SWEEP = { forward: 20, aft: 68, over: 75 };
+export const SWEEP = { forward: 20, aft: 68, over: 75, bomb: 55 };
 
 /* the scripted front-seater, used when you are drilling the back seat */
 export const AUTOPILOT = [
@@ -168,7 +170,7 @@ export const wrongOne = (S, pairs) => (pairs.find(([id, want]) => S.sw[id] !== w
 
 /* Where the handle, or the computer once it has them, wants the wings. */
 const sweepTo = S => S.sw.wingSweep === 'oversweep' ? SWEEP.over
-  : S.sw.wingSweep === 'detent' && S.cadcReset && S.power && S.sw.sweepThumb === 'aft' ? SWEEP.aft : SWEEP.forward;
+  : S.sw.wingSweep !== 'detent' || !S.cadcReset || !S.power ? SWEEP.forward : S.sw.sweepThumb === 'aft' ? SWEEP.aft : S.sw.sweepThumb === 'bomb' ? SWEEP.bomb : SWEEP.forward;
 const hydraulics = S => Math.max(S.hydFlt, S.hydComb) > 500;
 /* What a step says while they are on their way to where it wants them. */
 export const wingsText = (S, want) => sweepTo(S) === want && hydraulics(S) && Math.abs(S.sweep - want) > .5
@@ -212,6 +214,18 @@ export function bvrSetup(sim, scene = 'phoenix', drill = 'ph', lock = drill === 
   const Q = fight.SCENES[scene];
   setAirborne(sim, { sw:{ masterArm:'off', wcsMode:'xmt', mslPrep:'off', swCool:'off', weaponSel:'off', tidRange:Q.scale, ale39Mode:'man' }, air: fight.airOf(scene) });
   fight.begin(sim.S, scene, drill, lock);
+  return sim.S;
+}
+
+/* Where a drill at the ground starts: flying in CRUISE, nothing set up, the target ahead (RUNS in plans.js). The back seat's drill starts with the
+   panel as its steps find it; the pilot's with what Jester has to put right */
+export function groundSetup(sim, key) {
+  const back = RUNS[key].rio;
+  setAirborne(sim, { sw:{ masterArm:'off', weaponSel: back ? 'off' : 'sw', masterMode:'cruise', sweepThumb:'auto', throttleL:'half', throttleR:'half',
+    wcsMode:'xmt', irtvPower:'on', attkMode: RUNS[key].mode === 'tgt' ? 'plt' : 'tgt', dlvySgl:'sgl', wpnType: back ? 'mk83h' : 'mk83l',
+    dlvyStp: back ? 'rpl' : 'stp', elecFuze: back ? 'safe' : 'inst', dlvyInt: back ? '05' : '01', dlvyQty: back ? '04' : '01', mechFuze: back ? 'ntail' : 'safe',
+    tcsFov:'nar', tidMode: back ? 'acstab' : 'attk', ...RUNS[key].start }, air:{ ias:450, alt:ALT, hdg:290, ground:RUNS[key].floor, aoa:4, ...RUNS[key].air } });
+  strike.begin(sim, key);
   return sim.S;
 }
 
@@ -325,6 +339,8 @@ export function onChange(sim, id, to) {
       case 'ics':
         if(to==='hot') sim.emit('ICS hot mic.','good'); break;
       case 'throttleL': case 'throttleR': {
+        /* at MIL the speed brake goes in by itself (64) */
+        if (to === 'mil' && S.strike) sim.set('speedBrake', 'in');
         const e = id==='throttleL' ? S.eng.L : S.eng.R;
         const side = id==='throttleL' ? 'Left' : 'Right';
         if(to==='idle' && !e.lit){
@@ -363,7 +379,11 @@ export function onChange(sim, id, to) {
         if(to==='set'){ S.sw.noAttack='clear'; fight.bvrNoAttack(sim); }
         break;
       case 'trigger':
-        if(to==='in'){ S.sw.trigger='out'; fight.bvrLaunch(sim); }
+        if(to==='in'){ S.sw.trigger='out'; if (S.strike) strike.trigger(sim); else fight.bvrLaunch(sim); }
+        break;
+      case 'storeRel':
+        S.relT = 0;
+        if (to==='in') strike.press(sim); else strike.letGo(sim);
         break;
       case 'dlcBtn':
         if(to==='in'){ S.sw.dlcBtn='out'; fight.decoy(sim); }
@@ -371,7 +391,7 @@ export function onChange(sim, id, to) {
       case 'cageSeam':
         if(to==='in'){ S.sw.cageSeam='out'; fight.cage(sim); }
         break;
-      case 'tgtDes': S.desT = 0; fight.designateSwitch(sim, to); break;
+      case 'tgtDes': S.desT = 0; if (S.strike) strike.designate(sim, to); else fight.designateSwitch(sim, to); break;
       case 'nextLaunch':
         if(to==='in'){ S.sw.nextLaunch='out'; fight.nextLaunch(sim); }
         break;
@@ -496,6 +516,9 @@ export function radio(sim, act) {
         sim.set('radarMode','rws');
         sim.emit('Jester: back to search.','radio');
         break;
+      case 'pCleared': strike.cleared(sim); break;
+      case 'jOrd': case 'jSnake': case 'jTgt': case 'jPlt': case 'jPairs': case 'jSingle': case 'jNose': case 'jTail': case 'jSafe': case 'jSta36': case 'jStaAll': case 'jQty1': case 'jQty4': case 'jInt10': case 'jInt50':
+        strike.jester(sim, act); break;
       case 'jFlareNorm':
         sim.set('flareMode','norm');
         sim.emit('FLARE MODE is at NORM: the button on your stick gives chaff.','radio');
@@ -633,6 +656,9 @@ export function tick(sim, dt, dtReal = dt) {
       if (S.qtyT > 6) { S.sw.qtySel = 'feed'; S.qtyT = 0; }
     }
 
+    // and STORE RELEASE lets out again, unless it is held for the computer
+    if (S.sw.storeRel === 'in' && !strike.stays(S) && (S.relT = (S.relT || 0) + dtReal) > 1.2) sim.set('storeRel', 'out');
+
     // so is the pilot's target designate switch, to the middle
     if (S.sw.tgtDes !== 'centre' && (S.desT = (S.desT || 0) + dtReal) > 1.2) S.sw.tgtDes = 'centre';
 
@@ -685,6 +711,7 @@ export function tick(sim, dt, dtReal = dt) {
     }
 
     fight.bvrTick(sim, dt, dtReal);
+    if (S.strike) strike.frame(sim, dt, dtReal);
     approach(sim);
 
     /* The scripted front-seater only belongs to the alignment drills. It was

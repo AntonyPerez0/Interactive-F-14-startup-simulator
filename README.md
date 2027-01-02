@@ -10,7 +10,7 @@ The **F-14B Tomcat** and the **F/A-18C Hornet** are shown on DCS cockpit screens
 the switches cut out of them. So are the other jets, on screenshots from
 [Chuck's Guides](https://chucksguides.com): see [The other jets](#the-other-jets).
 
-## F-14B Tomcat — seventeen procedures across four phases
+## F-14B Tomcat — twenty-three procedures: start-up, air to air, air to ground, landing, shutdown
 
 | phase | crew | procedure | steps |
 |---|---|---|---|
@@ -27,6 +27,12 @@ the switches cut out of them. So are the other jets, on screenshots from
 | air to air | pilot | AIM-54 Phoenix · single target | 17 |
 | air to air | RIO | AIM-54 Phoenix · six shooter | 14 |
 | air to air | pilot | Defend · beat a radar missile | 9 |
+| air to ground | pilot | MK-82 · CCIP, Computer Pilot | 21 |
+| air to ground | pilot | MK-82 · CCRP, Computer Target | 21 |
+| air to ground | RIO | MK-82 · the armament panel (RIO) | 17 |
+| air to ground | pilot | Zuni rockets · CCIP | 23 |
+| air to ground | pilot | M61 gun · Air to ground | 20 |
+| air to ground | pilot | TALD decoy | 15 |
 | landing | pilot | Landing · shore VFR | 26 |
 | landing | pilot | Landing · carrier Case I | 42 |
 | shutdown | pilot | Shutdown · pilot | 21 |

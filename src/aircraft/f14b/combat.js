@@ -19,10 +19,13 @@
      play       which of PLAY flies it, burst: what is left of one press of the trigger
      course     the heading it all began on, wide: how far to the side of that each of the six is, nm; auto: seconds of TWS AUTO with nobody at its knobs
    ============================================================ */
+import { DRUM } from './plans.js';
+import { flag as groundFlag, hot as groundHot, dots as groundDots, emitters } from './strike.js';
 import { fightTick, gunTick, turnsWith, closes, closure, glass, putOn, aim, launch, launchAt, dodge, bullet, timeTo, azOf, elOf, off180 } from '../kit/fight.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), RAD = Math.PI / 180;
-export const FT = 6076.12, DRUM = 676, MIL = .0573;                          // feet to a mile, the rounds in the drum, and a mil in degrees
+export const FT = 6076.12, MIL = .0573;                                      // feet to a mile, and a mil in degrees
+export { DRUM };
 /* The gun points a little above the datum line. How far is between two pictures of the guide: its 53 mils for the fixed pipper (400), and
    where the computed marks stand in nearly straight flight (402) */
 const BORE = 2.5;
@@ -49,6 +52,7 @@ const HUNG = { '1A': [-15, -3, -8], '1B': [-12, -5, -6], 3: [-3, -8, 2], 4: [-3,
 export const left = (S, k = S.sw.weaponSel) => (GOES[k] || []).filter(n => S.bvr && S.bvr.load[n] === k);
 /* the windows on the armament panel: 0 empty or not ready, 1 ready, 2 the one that goes next */
 export function flag(S, n) {
+  if (S.strike) return groundFlag(S, n);
   const B = S.bvr, k = B && B.load[n];
   if (!k || !S.power || !(k === 'sw' ? S.sw.swCool === 'on' : B.prepped)) return 0;        // a Sidewinder shows ready at once, cooled or not (405)
   return k === S.sw.weaponSel && left(S)[0] === n && B.armed ? 2 : 1;
@@ -79,6 +83,8 @@ export const SEES = 90;
 
 /* ---------------- the gun ---------------- */
 export const roundsLeft = S => Math.max(0, Math.ceil(DRUM - S.fight.gun.fired));
+/* the counter works in tens, so a full drum of 676 shows as 680, and the HUD's figure is the hundreds of what the counter shows (372) */
+export const counted = S => Math.ceil(roundsLeft(S) / 10) * 10;
 /* everything it takes to fire: 400, steps 1, 2, 5 and 6 */
 export const gunReady = S => !!S.bvr && S.power && S.sw.masterArm === 'on' && S.sw.masterMode === 'aa' && S.sw.weaponSel === 'gun' && S.sw.airSource === 'both';
 export const gunHot = S => gunReady(S) && S.fight.gun.fired < DRUM;
@@ -103,6 +109,7 @@ export const seekerTone = S => !seekerUp(S) || S.sw.masterArm !== 'on' || S.bvr.
    mark, while there is no lock. sees: the big cross on the seeker. scan: the diamond that runs with the antenna while it looks for somebody. */
 export function marks(S) {
   const M = { box: null, pipper: null, far: null, sees: null, scan: null, locked: false, tracking: false }, B = S.bvr, f = target(S), w = S.sw.weaponSel;
+  if (S.strike) M.dots = groundDots(S);
   if (!B) return M;
   if (B.pal) M.scan = { x: B.pal.x, y: B.pal.y };
   if (w === 'gun' && B.manual) { M.pipper = { x: 0, y: mils(S) * MIL }; M.scan = null; return M; }          // no range and no lead, so nothing else either
@@ -132,7 +139,8 @@ export const inRange = S => { const f = target(S), z = f && shotRange(S.bvr); re
 /* What the receiver says in the headset: the faster, the greater the danger (430). Beeps are for a drill in which somebody is after you */
 export const warning = S => { if (!S.bvr || !S.bvr.D) return null; const T = threats(S); return T.some(t => t.launch) ? 'guides' : T.some(t => t.lock) ? 'tracks' : T.length && !S.bvr.D.beaten ? 'heard' : null; };
 const SIGN = { mig29: '29', su27: '29', mig31: '31', mig21: '21', mig23: '23', f5: 'F5' };
-export const threats = S => !S.power || S.sw.alr67Power !== 'on' ? [] : S.fight.foes.filter(f => alive(f) && f.radar).map(f => ({ id: SIGN[f.type] || '29', az: azOf(S, f), rng: f.rng, lock: f.radar !== 'search', launch: f.radar === 'launch' }));
+/* `sam`: one on the ground */
+export const threats = S => !S.power || S.sw.alr67Power !== 'on' ? [] : S.strike ? emitters(S) : S.fight.foes.filter(f => alive(f) && f.radar).map(f => ({ id: SIGN[f.type] || '29', az: azOf(S, f), rng: f.rng, lock: f.radar !== 'search', launch: f.radar === 'launch' }));
 
 /* ---------------- who the trigger would send something at ---------------- */
 const inTws = S => S.sw.radarMode === 'twsman' || S.sw.radarMode === 'twsauto';
@@ -149,6 +157,7 @@ export function launchTarget(S) {
 /* The pilot's side of it, HOT TRIG. With the gun and with the Sidewinder it is lit in every picture, lock or not. His trigger wants the HUD in A/A, the
    button in the back seat does not */
 export function hotTrigger(S) {
+  if (S.strike) return groundHot(S);
   const B = S.bvr;
   if (!B || !S.power || !B.armed || !S.rioSeat && S.sw.masterMode !== 'aa') return false;
   return B.weapon === 'gun' ? gunHot(S) : B.weapon === 'sw' ? S.sw.swCool === 'on' && left(S, 'sw').length > 0 : !!launchTarget(S);

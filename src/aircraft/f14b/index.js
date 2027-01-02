@@ -8,6 +8,7 @@
 import { controls } from './controls.js';
 import { gauges } from './gauges.js';
 import * as systems from './systems.js';
+import { RUNS } from './plans.js';
 import { parts } from './parts.js';
 import { grips } from './grips.js';
 import { sound } from './sound.js';
@@ -27,8 +28,17 @@ import * as aaSparrow    from './procedures/aa-sparrow.js';
 import * as aaPhoenixStt from './procedures/aa-phoenix-stt.js';
 import * as aaPhoenixTws from './procedures/aa-phoenix-tws.js';
 import * as aaDefend     from './procedures/aa-defend.js';
+import * as mk82Ccip     from './procedures/mk82-ccip.js';
+import * as mk82Ccrp     from './procedures/mk82-ccrp.js';
+import * as mk82Rio      from './procedures/mk82-rio.js';
+import * as zuni         from './procedures/zuni.js';
+import * as gunAg        from './procedures/gun-ag.js';
+import * as tald         from './procedures/tald.js';
 import * as shutPilot    from './procedures/shutdown-pilot.js';
 import * as shutRio      from './procedures/shutdown-rio.js';
+
+/* what a drill at the ground has hung on the jet, for the rows of Jester's wheel */
+const loadOf = S => S.g && RUNS[S.g.run]?.load;
 
 export default {
   id: 'f14b',
@@ -74,7 +84,7 @@ export default {
   /* numbered here so no procedure file can forget, and an explicit n still wins */
   procedures: [pilotStart, pilotStartCv, rioShore, rioCarrier, landShore, landCarrier,
                aaGunManual, aaGun, aaGunRadar, aaSidewinder, aaSidewinderRadar, aaSparrow, aaPhoenixStt, aaPhoenixTws, aaDefend,
-               shutPilot, shutRio]
+               mk82Ccip, mk82Ccrp, mk82Rio, zuni, gunAg, tald, shutPilot, shutRio]
     .map(p => ({ ...p, steps: p.steps.map((s, i) => ({ n: i + 1, ...s })) })),
 
   /* ground crew and Jester menus */
@@ -105,17 +115,67 @@ export default {
         { k:'C+2', t:'MASTER ARM — ON', act:'pArm' },
         { k:'C+3', t:'MASTER ARM — OFF, safe the jet', act:'pSafe' },
         { k:'C+4', t:'HOLD THIS HEADING and speed', act:'pSteady' },
+        { k:'C+5', t:'WEAPONS SET — cleared in', act:'pCleared', when: S => !!S.strike },
       ],
     },
     jester: {
       title: 'Jester — RIO  ( A )',
+      /* In an attack the numbers are those of DCS (359). The start-up rows sit on 3 to 5, and are there when nothing is on the ground to attack */
       root: [
         { k:'C+2', t:'BEYOND VISUAL RANGE…', go:'radar' },
-        { k:'C+3', t:'STARTUP — run the RIO checklist', act:'jStartup' },
-        { k:'C+4', t:'LOUD AND CLEAR — comm check reply', act:'jLoud' },
-        { k:'C+5', t:'INS alignment…', go:'ins' },
+        { k:'C+3', t:'STARTUP — run the RIO checklist', act:'jStartup', when: S => !S.strike },
+        { k:'C+4', t:'LOUD AND CLEAR — comm check reply', act:'jLoud', when: S => !S.strike },
+        { k:'C+4', t:'AIR TO GROUND…', go:'a2g', when: S => !!S.strike },
+        { k:'C+5', t:'INS alignment…', go:'ins', when: S => !S.strike },
         { k:'C+6', t:'CMS & RWR…', go:'cms' },
         { k:'C+7', t:'DATA LINK RADIO…', go:'dl' },
+      ],
+      /* AIR TO GROUND without a pod, page 359: item 2 and item 3 offer what is not set. Only the rows that a drill has a use for */
+      a2g: [
+        { k:'C+1', t:'SELECT ORDNANCE…', go:'ord' },
+        { k:'C+2', t:'SET COMPUTER TARGET', act:'jTgt', when: S => S.sw.attkMode !== 'tgt' },
+        { k:'C+2', t:'SET COMPUTER PILOT', act:'jPlt', when: S => S.sw.attkMode === 'tgt' },
+        { k:'C+3', t:'SET SINGLE', act:'jSingle', when: S => S.sw.dlvySgl === 'prs' },
+        { k:'C+3', t:'SET PAIRS', act:'jPairs', when: S => S.sw.dlvySgl !== 'prs' },
+        { k:'C+4', t:'SET MECHANICAL FUZE…', go:'fuze' },
+        { k:'C+5', t:'RIPPLE SETTINGS…', go:'ripple', when: S => loadOf(S) === 'zuni' },
+        { k:'C+7', t:'SELECT STATIONS…', go:'sta', when: S => loadOf(S) === 'mk82' },
+        { k:'C+12', t:'Back', go:'root', back:true },
+      ],
+      ord: [
+        { k:'C+1', t:'MK-82 X18', act:'jOrd', when: S => loadOf(S) === 'mk82' },
+        { k:'C+1', t:'ZUNI-127 X28', act:'jOrd', when: S => loadOf(S) === 'zuni' },
+        { k:'C+1', t:'MK-82 SNAKEEYE X4', act:'jSnake', when: S => loadOf(S) === 'tald' },
+        { k:'C+2', t:'TALD X4', act:'jOrd', when: S => loadOf(S) === 'tald' },
+        { k:'C+12', t:'Back', go:'a2g', back:true },
+      ],
+      fuze: [
+        { k:'C+1', t:'NOSE TAIL', act:'jTail' },
+        { k:'C+2', t:'NOSE', act:'jNose' },
+        { k:'C+3', t:'SAFE', act:'jSafe' },
+        { k:'C+12', t:'Back', go:'a2g', back:true },
+      ],
+      /* page 387 has the first two of these. What comes up behind them the guide does not show: the rows of the two pages are the trainer's own */
+      ripple: [
+        { k:'C+1', t:'SET RIPPLE QUANTITY…', go:'qty' },
+        { k:'C+2', t:'SET RIPPLE TIMER…', go:'timer' },
+        { k:'C+12', t:'Back', go:'a2g', back:true },
+      ],
+      qty: [
+        { k:'C+1', t:'QUANTITY 1', act:'jQty1' },
+        { k:'C+2', t:'QUANTITY 4', act:'jQty4' },
+        { k:'C+12', t:'Back', go:'ripple', back:true },
+      ],
+      timer: [
+        { k:'C+1', t:'010 MSEC', act:'jInt10' },
+        { k:'C+2', t:'050 MSEC', act:'jInt50' },
+        { k:'C+12', t:'Back', go:'ripple', back:true },
+      ],
+      /* what this page looks like in DCS the guide does not show: these two rows are the trainer's own */
+      sta: [
+        { k:'C+1', t:'Stations 3 and 6 only', act:'jSta36' },
+        { k:'C+2', t:'All MK-82 stations', act:'jStaAll' },
+        { k:'C+12', t:'Back', go:'a2g', back:true },
       ],
       ins: [
         { k:'C+4', t:'INS GO NOW', act:'insNow' },
@@ -237,6 +297,62 @@ export default {
         ],
         foot: 'Back seat: MSL SPD GATE at NOSE QTR, MSL OPTIONS at NORM, or PH ACT to be active at once. TWS scans 20\u00b0 with 4 bars or 40\u00b0 with 2. '
             + 'The DLC Engage button is for chaff and flares only with the flaps up.',
+      },
+      {
+        id:'loadout', title:'INITIAL LOADOUT',
+        rows: [
+          ['1A', '1 AIM-9M'], ['1B', '2 MK-82'], ['3', '4 MK-82'], ['4', '3 MK-82'],
+          ['5', '3 MK-82'], ['6', '4 MK-82'], ['8B', '2 MK-82'], ['8A', '1 AIM-9M'],
+        ],
+        foot: 'For the MK-82 use stations 3 and 6.',
+      },
+      {
+        id:'loadout-zuni', title:'INITIAL LOADOUT, ZUNI',
+        rows: [
+          ['1A', '1 AIM-9M'], ['1B', '8 ZUNI, LAU-10'], ['2', 'FUEL TANK'], ['3', '8 ZUNI, LAU-10'], ['4', '1 AIM-54A'],
+          ['5', '1 AIM-54A'], ['6', '4 ZUNI, LAU-10'], ['7', 'FUEL TANK'], ['8B', '8 ZUNI, LAU-10'], ['8A', '1 AIM-9M'],
+        ],
+        foot: 'For the Zuni use stations 1B, 3, 6 and 8B.',
+      },
+      {
+        id:'loadout-tald', title:'INITIAL LOADOUT, TALD',
+        rows: [
+          ['1A', '1 AIM-9M'], ['1B', '2 MK-82SE'], ['2', 'FUEL TANK'], ['3', '1 TALD, ADM-141'], ['4', '1 TALD, ADM-141'],
+          ['5', '1 TALD, ADM-141'], ['6', '1 TALD, ADM-141'], ['7', 'FUEL TANK'], ['8B', '2 MK-82SE'], ['8A', '1 AIM-9M'],
+        ],
+        foot: 'For the TALD use stations 3, 4, 5 and 6.',
+      },
+      {
+        id:'armament', title:'ARMAMENT PANEL, BACK SEAT',
+        table: {
+          head: ['', 'MK-82 CCIP', 'MK-82 CCRP', 'ZUNI', 'TALD'],
+          rows: [
+            ['WPN TYPE', 'MK 82 L', 'MK 82 L', 'LAU10', 'TALD'],
+            ['ATTK MODE', 'CMPTR PLT', 'CMPTR TGT', 'CMPTR PLT', '—'],
+            ['DLVY MODE', 'STP PRS', 'STP PRS', 'RPL SGL', 'STP SGL'],
+            ['MECH / ELEC', 'NOSE / INST', 'NOSE / INST', 'NOSE / INST', '—'],
+            ['INT / QTY', '01 / 01', '01 / 01', '05 / 04', '—'],
+            ['STA SEL', '3 6', '3 6', '1B 3 6 8B', '3 4 5 6'],
+          ],
+        },
+        rows: [],
+        foot: 'STP one bomb or pair for a press, RPL several. SGL one bomb, PRS a pair: the same for the TALD. MK 82 H is the high-drag bomb.',
+      },
+      {
+        id:'attack', title:'AIR TO GROUND, THE ATTACK',
+        table: {
+          head: ['', 'SELECTOR', 'WINGS', 'FLOWN', 'GOES WITH'],
+          rows: [
+            ['MK-82 CCIP', 'OFF', 'BOMB 55\u00b0', '40\u00b0 DIVE', 'STORE RELEASE'],
+            ['MK-82 CCRP', 'OFF', 'BOMB 55\u00b0', 'LEVEL', 'STORE RELEASE, HOLD'],
+            ['ZUNI', 'OFF', 'BOMB 55\u00b0', '20-30\u00b0 DIVE', 'TRIGGER'],
+            ['M61 GUN', 'GUN', 'BOMB 55\u00b0', '20-30\u00b0 DIVE', 'TRIGGER'],
+            ['TALD', 'OFF', '\u2014', 'HIGH AND FAST', 'STORE RELEASE, HOLD'],
+          ],
+        },
+        rows: [],
+        foot: 'All with MASTER ARM ON and the HUD in A/G. Zuni and gun: a diamond is too far, a cross is close enough. '
+            + 'The gun wants AIR SOURCE at BOTH ENG, and GUN RATE at LOW. For the TALD point the nose at the emitters on the warning receiver.',
       },
     ],
   },

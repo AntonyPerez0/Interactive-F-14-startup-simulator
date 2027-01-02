@@ -14,7 +14,7 @@
             tone   'ccd' grey, 'whot' hot is white, 'bhot' hot is black; left out: colours
    S.strike.land   'desert' the brown Gulf coast; 'plain' yellow grass with round irrigated fields; 'field' green farmland with woods; 'sea'; 'coast' desert with the sea
                    on one side. Roads, a town, trees and fields are laid from `seed` round `mid`, never on the things. To say where they go:
-     scene  { mid:{ n, e } the middle of it all, else the first of the things as groundTick() first finds it, towns:[{ n, e, r }], coast:{ n, e, hdg } the sea is that way, roads:[{ to:[[n, e], …], w, bed: true for a dry river bed: pale }], bare:true for nothing at all }
+     scene  { mid:{ n, e } the middle of it all, else the first of the things as groundTick() first finds it, towns:[{ n, e, r }], coast:{ n, e, hdg } the sea is that way, roads:[{ to:[[n, e], …], w, bed: true for a dry river bed: pale }], bare:true for nothing at all, look:{ tint, fog } other than the land's own, for paler sand or clearer air }
    Things are those of SIZES in ground.js. A `field` is a round one; `cut`: a quarter of it was never sown, from that bearing on round to the right, so that it can be told from the others round it. `pale`: 2 makes a thing twice as bright for a camera (ccd). A group is a column: `of` what (a type, or some in turn, 'truck' if left out) and `count` of them; size: [long, wide, high] makes one larger or smaller.
 
    The land is painted by WebGL on one canvas that all share. Where there is none, only one that a program plays, or it was lost, a coarser one is worked out by hand (slowly()), with everything in
@@ -37,7 +37,7 @@ const LANDS = {
   sea: { tile: 'sand', tint: [1, 1, 1], fog: 95000, relief: 0, wet: 1, dust: [236, 242, 244] },
 };
 LANDS.coast = { ...LANDS.desert, wet: 2 };
-const landOf = s => LANDS[s.land] || LANDS.desert;
+const landOf = s => ({ ...LANDS[s.land] || LANDS.desert, ...s.scene && s.scene.look });
 
 /* ---------------- what the picture depends on ---------------- */
 const only = (o, ...keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));      // what is not said is left out

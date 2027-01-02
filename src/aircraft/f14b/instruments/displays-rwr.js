@@ -2,7 +2,7 @@
    F-14B · AN/ALR-67
    The little round threat scope. In its middle the status, and round
    it three bands (guide 430, 431): whoever only searches is in the inner
-   one, who tracks you in the middle one, blinking, and a missile in
+   one, who tracks you in the middle one, blinking if he flies, and a missile in
    flight in the outer one. The rings are printed on the glass; the tube
    only writes the symbols.
    ============================================================ */
@@ -14,7 +14,7 @@ const RAD = Math.PI / 180;
 export function rwrData(S) {
   if (!S.power || S.sw.alr67Power !== 'on') return { on: 0 };
   const on = Math.floor((S.t || 0) * 3) % 2 ? 0 : 1, seen = [];
-  for (const t of threats(S)) { seen.push([t.id, Math.round(t.az), t.lock ? 1 : 0, t.lock ? on : 1]); if (t.launch) seen.push(['M', Math.round(t.az), 2, 1]); }
+  for (const t of threats(S)) { seen.push([t.id, Math.round(t.az), t.lock ? 1 : 0, t.lock && !t.sam ? on : 1]); if (t.launch) seen.push(['M', Math.round(t.az), 2, 1]); }
   return { on: 1, seen };
 }
 
@@ -22,7 +22,7 @@ export function rwrRead(S) {
   const d = rwrData(S);
   if (!d.on) return S.power ? 'off, the switch is on the RIO’s right console' : 'off';
   if (!d.seen.length) return 'on, normal, no threats';
-  return d.seen.map(([k, az, band]) => `${{ 29: 'MiG-29', 31: 'MiG-31', 21: 'MiG-21', 23: 'MiG-23', M: 'missile' }[k] || k} ${Math.abs(az)}° ${az < 0 ? 'left' : 'right'}, ` +
+  return d.seen.map(([k, az, band]) => `${{ 29: 'MiG-29', 31: 'MiG-31', 21: 'MiG-21', 23: 'MiG-23', 6: 'SA-6', M: 'missile' }[k] || k} ${Math.abs(az)}° ${az < 0 ? 'left' : 'right'}, ` +
     ['searching', 'locked on you', 'in flight'][band]).join('; ');
 }
 

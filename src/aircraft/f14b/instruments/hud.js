@@ -14,9 +14,12 @@ import { art } from './hud.art.js';
 import { gauges as engine } from './engine.js';
 import { gauges as flight } from './flight.js';
 import { gauges as displays } from './displays.js';
-import { FIELD, DECK, marks, target, roundsLeft, left, shotRange, picture, threats } from '../systems.js';
+import { FIELD, DECK, marks, target, roundsLeft, counted, left, shotRange, picture, threats } from '../systems.js';
 import { closure } from '../../kit/fight.js';
 import { outside } from '../../kit/outside.js';
+import { spotter } from '../../kit/spotter.js';
+import { sight } from '../strike.js';
+import { tald } from './tald.js';
 import { text, line, beam, ring } from '../../../core/glyphs.js';
 
 export const CAM = { x: 952.6, y: 181.6, deg: 18.4 };                                    // the ADL
@@ -121,8 +124,61 @@ export function hudData(S) {
   if (m === 'ldg' || m === 'ag') { d.alt = Math.round(Math.max(0, a.alt - (m === 'ldg' ? a.ground : 0)) / 10) * 10; d.vv = r1(below(a)); }
   if (m === 'aa' || m === 'ag') d.adl = 1;
   if (m === 'aa') Object.assign(d, fight(S));
+  if (m === 'ag' && S.strike) attack(S, d);
   return d;
 }
+/* ---------------- A/G, in a drill at the ground ---------------- pages 360 to 366. Everything in degrees of the gun cross, from strike.js */
+function attack(S, d) {
+  const a = S.air, M = sight(S), w = S.sw.weaponSel, p = k => M[k] && [r2(M[k].x), r2(M[k].y)];
+  Object.assign(d, { pitch: r2(a.pitch), bank: r2(((a.bank + 180) % 360 + 360) % 360 - 180), alt: Math.round(Math.max(0, a.alt) / 100) * 100 });
+  d.ag = { word: w === 'off' ? 'ORD' : w === 'gun' ? 'G' : w.toUpperCase(), ...(w === 'gun' ? { n: Math.floor(counted(S) / 100) } : w === 'off' ? {} : { n: S.bvr ? left(S).length : 2 }) };
+  if (M) for (const k of ['vv', 'line', 'pipper', 'pull', 'diamond', 'lower', 'upper', 'point']) if (M[k]) d.ag[k] = p(k);
+  if (M && M.point) d.ag.close = M.close;
+}
+function ground(c, d) {
+  const D = CAM.deg, A = d.ag, b = d.bank * RAD, down = [Math.sin(b), Math.cos(b)];                  // on the canvas, y down: the way to the ground
+  const flat = (x, y, dx) => { c.save(); c.translate(x, y); c.rotate(-b); line(c, -dx, 0, dx, 0); c.restore(); };
+  /* the ladder, every 5 degrees and one to one with the world */
+  c.save(); c.translate(CAM.x, CAM.y); c.rotate(-b);
+  for (let p = -90; p <= 90; p += 5) {
+    const y = (d.pitch - p) * D; if (y < -100 || y > 250) continue;
+    for (const s of [-1, 1]) {
+      if (p < 0) for (const x of [28, 46, 64]) line(c, s * x, y, s * (x + 11), y); else line(c, s * (p ? 28 : 28), y, s * (p ? 75 : 110), y);
+      if (p) say(c, (p > 0 ? '+' : '-') + Math.abs(p), s * 86, y + 6, 10);
+    }
+  }
+  c.restore();
+  /* the heading, 2.3 degrees of the glass to ten of heading */
+  for (let k = Math.ceil((d.hdg - 12) / 5) * 5; k <= d.hdg + 12; k += 5) {
+    const X = CAM.x + (k - d.hdg) * .23 * D, Y = CAM.y - .3 * D;
+    if (k % 10) dot(c, X, Y - 2); else { line(c, X, Y - 5, X, Y); say(c, String(((k / 10) % 36 + 36) % 36), X, CAM.y - 1.1 * D, 13.5); }
+  }
+  /* the height, thousands of feet: eight dots, 0 to 14, and a caret that goes on up out of the scale */
+  const X = CAM.x + 5.1 * D, Y = k => CAM.y + (9.2 - k * .425) * D;
+  for (let k = 0; k <= 14; k += 2) dot(c, X, Y(k));
+  say(c, '10', X + 8, Y(10), 13.5, 'left'); say(c, '0', X + 8, Y(0), 13.5, 'left');
+  { const y = Y(Math.min(d.alt / 1000, 22)); line(c, X - 16, y - 5.5, X - 8, y, X - 16, y + 5.5); }
+  mid(c, A.word, 0, -7.8); if (A.n !== undefined) mid(c, A.n, 0, -8.75);
+  if (A.vv) { const [x, y] = at(...A.vv); ring(c, x, y, .35 * D); c.save(); c.translate(x, y); c.rotate(-b); line(c, -.85 * D, 0, -.35 * D, 0); line(c, .35 * D, 0, .85 * D, 0); line(c, 0, -.35 * D, 0, -.65 * D); c.restore(); }
+  /* the bomb fall line: from 4 degrees above the gun cross to 12.7 under it, with a gap where the pipper lies on it */
+  if (A.line) {
+    const [x, y] = at(...A.line), t = (CAM.y - y) / down[1], from = t - 4 * D, to = t + 12.7 * D, seg = (a, z) => { if (z > a) line(c, x + down[0] * a, y + down[1] * a, x + down[0] * z, y + down[1] * z); };
+    if (A.pipper) { const [px, py] = at(...A.pipper), q = (px - x) * down[0] + (py - y) * down[1]; seg(from, Math.min(to, q - .25 * D)); seg(Math.max(from, q + .25 * D), to); } else seg(from, to);
+  }
+  if (A.pipper && A.pipper[1] > -12.7) { const [x, y] = at(...A.pipper); c.save(); c.translate(x, y); c.rotate(-b); for (const s of [-1, 1]) line(c, s * .55 * D, 0, s * 1.75 * D, 0); c.restore(); }
+  if (A.pull) { const [x, y] = at(...A.pull); c.save(); c.translate(x, y); c.rotate(-b); const q = .9 * D, h = .6 * D; line(c, -q, -h, -q, 0, q, 0, q, -h); c.restore(); }
+  /* the impact point of rockets and gun (370, 372): far off a diamond with a dot in it and three arms, near enough the diamond goes and a cross is left */
+  if (A.point && A.point[1] > -12.7) {
+    const [x, y] = at(...A.point), q = .6 * D; c.save(); c.translate(x, y); c.rotate(-b); dot(c, 0, 0);
+    for (const [u, v, long] of [[1, 0, 1.7], [-1, 0, 1.7], [0, -1, 1.7], [0, 1, .9]]) line(c, u * q, v * q, u * long * D, v * long * D);
+    if (!A.close) { c.beginPath(); c.moveTo(0, -q); c.lineTo(q, 0); c.lineTo(0, q); c.lineTo(-q, 0); c.closePath(); c.stroke(); }
+    c.restore();
+  }
+  /* cut off at the lower edge it looks like a peaked roof (366) */
+  if (A.diamond) { const [x, y] = at(A.diamond[0], Math.max(A.diamond[1], -12.4)), q = .6 * D; c.beginPath(); c.moveTo(x, y - q); c.lineTo(x + q, y); c.lineTo(x, y + q); c.lineTo(x - q, y); c.closePath(); c.stroke(); }
+  for (const [k, w] of [['lower', .6], ['upper', .9]]) if (A[k] && A[k][1] > -13 && A[k][1] < 5) flat(...at(...A[k]), w * D);
+}
+
 const dot = (c, x, y) => { c.beginPath(); c.arc(x, y, 1.1, 0, 7); c.fill(); };
 
 function ladder(c, d) {
@@ -180,24 +236,28 @@ export function drawHud(c, d) {
   /* the aircraft reticle */
   for (const s of [-1, 1]) line(c, x + s * 29, y, x + s * 9, y, x + s * 9, y + 8);
   dot(c, x, y);
-  ladder(c, d);
+  if (d.ag) ground(c, d); else ladder(c, d);
   if (d.adl) { line(c, CAM.x - 9.5, CAM.y, CAM.x + 9.5, CAM.y); line(c, CAM.x, CAM.y - 10.5, CAM.x, CAM.y + 10.5); }
   if (d.m === 'aa') weapons(c, d);
-  if (d.hdg !== undefined) {
+  if (d.hdg !== undefined && !d.ag) {
     const Y = y - 82; line(c, x - 4.5, Y + 13, x, Y + 4.5, x + 4.5, Y + 13);
     for (let k = Math.ceil((d.hdg - 17.5) / 5) * 5; k <= d.hdg + 17.5; k += 5) { const X = x + (k - d.hdg) * 3.6; if (k % 10) dot(c, X, Y - 1); else { line(c, X, Y - 3, X, Y + 3); say(c, String(((k / 10) % 36 + 36) % 36), X, Y - 13); } }
   }
   if (d.vs !== undefined) upright(c, x - 80, -1, [[1500], [1000, '+1'], [500], [0, '0'], [-500], [-1000, '-1'], [-1500]], v => y - v * .0265, d.vs);
-  if (d.alt !== undefined) {
+  if (d.alt !== undefined && !d.ag) {
     const k = d.m === 'ag' ? 10000 : 1000, foot = y + 64;
     upright(c, x + 79, 1, [0, .2, .4, .6, .8, 1, 1.2, 1.4].map(v => [v, v === 0 ? '0' : v === 1 ? String(k / 1000) : '']), v => foot - v * 64, clamp(d.alt / k, 0, 1.5));
   }
-  if (d.vv !== undefined) { const Y = CAM.y + d.vv * CAM.deg; ring(c, CAM.x, Y, 5.5); line(c, CAM.x - 13, Y, CAM.x - 5.5, Y); line(c, CAM.x + 5.5, Y, CAM.x + 13, Y); line(c, CAM.x, Y - 5.5, CAM.x, Y - 10); }
+  if (d.vv !== undefined && !d.ag) { const Y = CAM.y + d.vv * CAM.deg; ring(c, CAM.x, Y, 5.5); line(c, CAM.x - 13, Y, CAM.x - 5.5, Y); line(c, CAM.x + 5.5, Y, CAM.x + 13, Y); line(c, CAM.x, Y - 5.5, CAM.x, Y - 10); }
   c.restore();
 }
 
 /* the same in words */
 function words(S) {
+  if (S.sw.masterMode === 'ag' && S.strike) {
+    const g = hudData(S).ag || {};
+    return [g.word && g.word + (g.n === undefined ? '' : ' ' + g.n), g.point && g.point[1] > -12.7 && (g.close ? 'impact point: a cross' : 'impact point: a diamond'), g.pipper && g.pipper[1] > -12.7 && 'impact point on the bomb fall line', g.line && !g.pipper && 'bomb fall line', g.diamond && (S.strike.mark ? 'diamond on the designated spot' : S.g.slew < .1 ? 'diamond caged on the velocity vector' : 'diamond on the bomb fall line'), g.lower && 'lower solution cue', g.upper && 'upper solution cue'];
+  }
   const d = S.sw.masterMode === 'aa' ? fight(S) : {}, M = marks(S);
   return [d.w && `${d.w} ${d.n}`, d.cross && S.sw.weaponSel === 'gun' && (S.bvr.manual ? 'fixed pipper, manual' : 'computed pipper'), d.dia && (M.scan ? 'the diamond is searching' : M.box ? 'diamond on the target' : 'diamond for 2,000 ft'),
     d.rng !== undefined && `range ${d.rng.toFixed(1)} nm, closing at ${d.rate} kt`];
@@ -211,29 +271,34 @@ const hud = { id: 'hudMain', view: 'hud', kind: 'inst', name: 'HUD', x: 722, y: 
   } };
 
 /* ---------------- the pilot's threat lamps, right of the glass ---------------- SAM, AAA, AI and one without a word, top to bottom (430). AI is lit,
-   and steady, while a fighter's radar has him: the others are for the ground */
-const threat = { id: 'hudAi', view: 'hud', kind: 'inst', name: 'AI THREAT LAMP', x: 1247, y: 418, w: 36, h: 23, data: S => ({ on: threats(S).some(t => t.lock) ? 1 : 0 }),
+   and steady, while a fighter's radar has him, and SAM while one on the ground has (398). `y`: the middle of it */
+const lamp = (id, word, y, lit, says) => ({ id, view: 'hud', kind: 'inst', name: word + ' THREAT LAMP', x: 1247, y: y - 11, w: 36, h: 23, data: S => ({ on: lit(S) ? 1 : 0 }),
   draw(c, d) {
     if (!d.on) return;
-    c.save(); c.translate(1265.5, 429); c.scale(1.7, 1);
+    c.save(); c.translate(1265.5, y); c.scale(1.7, 1);
     const g = c.createRadialGradient(0, 0, 0, 0, 0, 9); g.addColorStop(0, 'rgb(236,30,34)'); g.addColorStop(.5, 'rgb(196,20,26)'); g.addColorStop(1, 'rgba(90,6,10,0)');
     c.fillStyle = g; c.fillRect(-10, -8, 20, 16); c.restore();
-    c.strokeStyle = 'rgb(58,4,8)'; text(c, 'AI', 1265.5, 424.5, { h: 9, w: 6.5, gap: 2.5, width: 1.5, align: 'center' });
-  }, read: S => threats(S).some(t => t.lock) ? 'lit: a fighter has his radar locked on you' : 'out' };
+    c.strokeStyle = 'rgb(58,4,8)'; text(c, word, 1265.5, y - 4.5, { h: 9, w: 6.5, gap: 2.5, width: 1.5, align: 'center' });
+  }, read: S => lit(S) ? says : 'out' });
+const threat = lamp('hudAi', 'AI', 429, S => threats(S).some(t => t.lock && !t.sam), 'lit: a fighter has his radar locked on you');
+const sam = lamp('hudSam', 'SAM', 393, S => threats(S).some(t => t.lock && t.sam), 'lit: a site on the ground has its radar locked on you');
 
 /* ---------------- the legends on the armament panel are lamps, and dead without power ---------------- */
 const noAcm = { id: 'noAcm_hud', view: 'hud', kind: 'inst', deco: true, name: '', art, x: 868, y: 602, w: 272, h: 126, data: S => ({ dark: !S.power }), draw(c, d, A) { if (d.dark) A.face('dark'); } };
 
+/* the hit, when it is under you */
+const hit = spotter({ id: 'hudHit', view: 'hud', box: [1300, 40, 560, 315], far: 700, up: 260, stay: 30, guns: true, when: S => S.air.pitch > -8 });
+
 export const gauges = [
   out, hud,
   again('hudVdi', 'scVdi', { deco: false, clip: TUBE }),
-  again('hudRwr', 'scRwr', { deco: false }),
+  { ...again('hudRwr', 'scRwr', { deco: false }), near: S => S.strike ? 300 : 0 },
   ...['1A', '1B', '3', '4', '5', '6', '8B', '8A'].map(n => again('hudSta' + n, 'flSta' + n, { deco: false })),
-  again('hudAcm', 'dgAcm', { deco: false }), threat,
+  again('hudAcm', 'dgAcm', { deco: false }), threat, sam,
   again('hudAsi', 'inAsi', { deco: false }), again('hudAlt', 'inAlt', { deco: false }),
   ...Object.entries({ Vsi: 'inVsi', Ralt: 'ndRadalt', Sai: 'inSai', Bdhi: 'inBdhi', G: 'inG', Aoa: 'inAoa', Sweep: 'inSweep', Gear: 'dgGear', Fuel: 'dgFuel', Turn: 'dgTurn', UhfA: 'scUhfA', Vuhf: 'scVuhf' }).map(([k, v]) => again('hud' + k + '_d', v)),
   again('hudRpm_d', 'tapeRpm', { clip: TAPE }), again('hudTit_d', 'tapeTit', { clip: TAPE2 }),
   /* two dials in one picture there, and set further apart here */
   again('hudNozL_d', 'dgNoz', { clip: [[500, 1028], [556, 1028], [556, 1080], [500, 1080]] }), again('hudNozR_d', 'dgNoz', { at: 'dgNozR', clip: [[557, 1022], [614, 1022], [614, 1080], [557, 1080]] }),
-  noAcm,
+  noAcm, hit, tald,
 ];
