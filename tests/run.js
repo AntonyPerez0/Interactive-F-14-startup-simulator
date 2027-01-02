@@ -669,7 +669,15 @@ head('Airborne handover');
 }
 
 /* --------------------------------------------------------- air to air */
-for (const proc of AC.procedures.filter(p => p.meta.phase === 'combat')) {
+/* at the ground the run is flown and the steps wait for it: worked as a student does, and tests/f14b.mjs makes the mistakes */
+for (const proc of AC.procedures.filter(p => ['ground', 'decoy'].includes(p.meta.fight))) {
+  head('Air to ground · ' + proc.meta.name);
+  const me = student(AC, proc), r = me.run();
+  ok('all steps complete', r.ok && me.S.fight.foes.every(f => (f.gone !== null) === (proc.meta.fight === 'ground')), r.ok ? proc.steps.length + ' of them' : 'stops at ' + (r.at + 1));
+  const shown = trayFor(proc), hidden = r.log.flatMap(l => l.presses).map(s => s.split(' ')[0]).filter(id => AC.controls.find(c => c.id === id)?.tray && !shown.has(id));
+  ok('every off-panel control it needs is in the tray', hidden.length === 0, hidden.join(', '));
+}
+for (const proc of AC.procedures.filter(p => p.meta.phase === 'combat' && !['ground', 'decoy'].includes(p.meta.fight))) {
   head('Air to air · ' + proc.meta.name);
   const h = harness(proc);
   const { S, to, run } = h;
@@ -1594,7 +1602,7 @@ head('Knob detents');
 
     const readme = has('README.md');
     ok('the README describes what actually ships',
-       readme.includes(['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen']
+       readme.includes(['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three']
          [AC.procedures.length - 10] + ' procedures') && /six shooter/.test(readme));
     ok('it does not still claim three procedures',
        !/the pilot cold start, and the RIO INS/.test(readme));

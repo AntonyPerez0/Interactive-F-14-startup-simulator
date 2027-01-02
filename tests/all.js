@@ -20,6 +20,7 @@ const jobs = [
   ...each('instruments.mjs'), ...each('drawn.mjs').filter(([, id]) => aircraft.find(a => a.id === id).kit),
   ...(jets.some(a => a.grips) ? [['grips.mjs', ...(only ? [only] : [])]] : []),
   ...each('play.mjs'), ...each('hints.mjs'),
+  ...(jets.some(a => a.id === 'f14b') ? ['mk82-ccip', 'mk82-ccrp', 'mk82-rio', 'zuni', 'gun-ag', 'tald'].map(id => ['f14b.mjs', id]) : []),      // the Tomcat at the ground: nobody gets stuck
   ...jets.flatMap(a => a.procedures.filter(p => p.meta.phase === 'combat').map(p => ['fight.mjs', a.id, p.meta.id])),      // one for each drill: the A-10C's together take a quarter of an hour
   ...jets.flatMap(a => a.procedures.map(p => ['undo.mjs', a.id, p.meta.id, '--some'])),
   ...each('dom-smoke.js'), ...jets.map(a => ['dom-smoke.js', a.id, flown(a)]),

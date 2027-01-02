@@ -12,6 +12,8 @@
 import { line } from '../../../core/glyphs.js';
 import { shotRange, picture, left, tee, circle } from '../systems.js';
 import { steering, turn, wrap, parkedUp, RUNWAY } from './displays-nav.js';
+import { tcsData, drawTcs } from './tcs.js';
+import { tcsAt } from '../strike.js';
 
 const CX = 962.9, CY = 452.3, SQUASH = .95, RAD = Math.PI / 180;
 export const VDI = { x: 797, y: 289, w: 329, h: 324 };
@@ -59,7 +61,7 @@ function attack(S) {
 
 export function vdiData(S) {
   const a = S.air, on = S.power && S.sw.vdiPower === 'on' ? 1 : 0;
-  if (S.sw.vdiMode === 'tv') return { on, tv: S.sw.irtvPower === 'on' ? 1 : 0 };
+  if (S.sw.vdiMode === 'tv') { const tv = S.sw.irtvPower === 'on' ? 1 : 0, at = on && tv && tcsAt(S); return { on, tv, ...(at ? { tcs: tcsData(S, at) } : null) }; }
   /* all of it even when it is off, because the picture takes a moment to die */
   return {
     on, wide: S.sw.masterMode === 'aa', pitch: r1(a.pitch), bank: r1(turn(a.bank)), hdg: r1(wrap(a.hdg)),
@@ -70,7 +72,7 @@ export function vdiData(S) {
 export function vdiRead(S) {
   const d = vdiData(S);
   if (!d.on) return 'off';
-  if (S.sw.vdiMode === 'tv') return d.tv ? 'TV, no picture' : 'TV, TCS off';
+  if (S.sw.vdiMode === 'tv') return d.tcs ? 'TCS picture' : d.tv ? 'TV, no picture' : 'TV, TCS off';
   const p = Math.round(d.pitch), b = Math.round(d.bank);
   let s = 'heading ' + String(Math.round(d.hdg) % 360).padStart(3, '0') +
     ', pitch ' + (p > 0 ? '+' : '') + p + '°, ' + (b ? 'bank ' + Math.abs(b) + '° ' + (b < 0 ? 'left' : 'right') : 'wings level');
@@ -244,6 +246,7 @@ export function drawVdi(c, d) {
     c.globalAlpha = Math.min(1, d.on);
     c.fillStyle = round(c, d.tv ? SKY : LAND); c.fillRect(796, 286, 332, 332);
     if (!d.tv) scene(c, d);
+    if (d.tcs) drawTcs(c, d.tcs, [CX, CY, VDI.w - 8, VDI.h - 8], 22);
     c.restore();
   }
   /* over the tube, so over everything on it */

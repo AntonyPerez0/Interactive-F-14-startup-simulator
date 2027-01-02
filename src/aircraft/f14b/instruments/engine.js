@@ -10,7 +10,7 @@
    ============================================================ */
 import { scale } from '../../../core/glyphs.js';
 import { art } from './engine.art.js';
-import { flag as stateOf, hotTrigger, roundsLeft, seamLock } from '../systems.js';
+import { flag as stateOf, hotTrigger, counted, seamLock } from '../systems.js';
 import { bar, counter, ghost, clamp, to } from './engine-bits.js';
 
 const pair = (l, r, u = '') => Math.round(l) + ' / ' + Math.round(r) + u;
@@ -145,17 +145,15 @@ const fuel = { id: 'dgFuel', view: 'front', kind: 'inst', x: 1264, y: 756, w: 16
   } };
 
 /* ---------------- counters ---------------- */
-/* The rounds counter works in tens, so a full drum of 676 shows as 680. */
-const rounds = S => Math.ceil(roundsLeft(S) / 10) * 10;
 
 const counters = [
   { id: 'dgRounds', view: 'front', kind: 'inst', x: 1726, y: 677, w: 43, h: 23, name: 'GUN ROUNDS', art,
-    data: S => ({ n: rounds(S) }), smooth: { n: 9 },
+    data: S => ({ n: counted(S) }), smooth: { n: 9 },
     draw(c, d, A) {
       A.face('rounds');
       counter(c, [1727.6, 678.4, 40.6, 19.8], [1735.2, 1748, 1761], 688.7, d.n, { still: 1, h: 10.2, pitch: 14.6 });
     },
-    read: S => rounds(S) + ' left' },
+    read: S => counted(S) + ' left' },
   { id: 'dgElevLead', view: 'front', kind: 'inst', x: 1831, y: 942, w: 59, h: 24, name: 'ELEV LEAD', art,
     data: S => ({ n: +S.sw.gunLead || 0 }), smooth: { n: 5 },
     draw(c, d, A) {

@@ -217,7 +217,10 @@ export const controls = [
     lab:{ kneel:'KNEEL \u00b7 launch bar unlocked', off:'OFF', extd:'EXTD \u00b7 bar up and locked' },
     init:'off' },
   { id:'sweepThumb', tray:true, kind:'lever', name:'WING SWEEP THUMB SWITCH (throttle)',
-    states:['fwd','aft'], lab:{fwd:'FWD · 20°',aft:'AFT · 68°'}, init:'fwd' },
+    /* a four-way thumb switch (360): AUTO up, BOMB down, AFT and FWD */
+    states:['bomb','aft','fwd','auto'], lab:{bomb:'DOWN · BOMB 55°',aft:'AFT · 68°',fwd:'FWD · 20°',auto:'UP · AUTO'}, init:'fwd' },
+  { id:'storeRel', tray:true, place:['Control stick', 'STORE RELEASE', 'press'], kind:'push', name:'STORE RELEASE (stick)',
+    states:['out','in'], lab:{out:'\u2014', in:'PRESS'}, init:'out' },
   { id:'ejectSeat', tray:true, kind:'lever', name:'EJECTION SEAT',
     states:['safe','armed'], lab:{safe:'SAFE',armed:'ARMED'}, init:'safe' },
   { id:'canopy', tray:true, kind:'lever', name:'CANOPY',
@@ -337,6 +340,34 @@ export const controls = [
   { id:'launchBtn', view:'rioArm', kind:'push', x:334, y:925, w:60, h:60,
     name:'A/A LAUNCH', states:['out','in'], lab:{out:'LAUNCH',in:'FIRING'}, init:'out', holdFor:3,
     watch: s => !!launchTarget(s) },         // the light is the hot trigger
+
+  /* ---- the armament panel's air-to-ground half (358). Positions bottom to top; the knobs clockwise ---- */
+  { id:'wpnType', view:'rioArm', kind:'push', x:262, y:628, w:76, h:30, round:true,
+    name:'WPN TYPE', states:['mk82h','mk82l','mk83l','mk83h','lau10','tald'], lab:{mk82h:'MK 82 H', mk82l:'MK 82 L', mk83l:'MK 83 L', mk83h:'MK 83 H', lau10:'LAU10', tald:'TALD'}, init:'mk83h' },
+  { id:'attkMode', view:'rioArm', kind:'knob', x:348, y:616, w:56, h:56,
+    name:'ATTK MODE', states:['tgt','ip','plt','man','dl'], lab:{tgt:'CMPTR TGT', ip:'CMPTR IP', plt:'CMPTR PLT', man:'MAN', dl:'D/L BOMB'},
+    angles:[47, 75, 100, 125, 148], init:'plt' },
+  { id:'dlvyStp', view:'rioArm', kind:'sw', x:226, y:668, w:30, h:46, name:'DLVY MODE, LEFT', states:['rpl','stp'], lab:{rpl:'RPL', stp:'STP'}, init:'stp' },
+  { id:'dlvySgl', view:'rioArm', kind:'sw', x:282, y:668, w:30, h:46, name:'DLVY MODE, RIGHT', states:['prs','sgl'], lab:{prs:'PRS', sgl:'SGL'}, init:'sgl' },
+  { id:'mechFuze', view:'rioArm', kind:'sw', x:220, y:748, w:32, h:52, name:'MECH FUZE', states:['ntail','safe','nose'], lab:{ntail:'NOSE/TAIL', safe:'SAFE', nose:'NOSE'}, init:'ntail' },
+  { id:'elecFuze', view:'rioArm', kind:'knob', x:340, y:702, w:58, h:58,
+    name:'ELEC FUZE', states:['safe','vt','inst','dly1','dly2'], lab:{safe:'SAFE', vt:'VT', inst:'INST', dly1:'DLY1', dly2:'DLY2'},
+    angles:[53, 74, 99, 120, 142], init:'inst' },
+  { id:'dlvyInt', view:'rioArm', kind:'push', x:216, y:824, w:66, h:36, round:true,
+    name:'INTERVAL WHEELS', states:['01','05'], lab:{'01':'01 (010 MSEC)', '05':'05 (050 MSEC)'}, init:'05' },
+  { id:'dlvyQty', view:'rioArm', kind:'push', x:326, y:832, w:66, h:36, round:true,
+    name:'QTY WHEELS', states:['01','04'], lab:{'01':'01', '04':'04'}, init:'04' },
+  { id:'sta3', view:'rioArm', kind:'sw', x:176, y:878, w:32, h:50, name:'STA SEL 3', states:['safe','sel'], lab:{safe:'SAFE', sel:'SEL'}, init:'safe' },
+  { id:'sta6', view:'rioArm', kind:'sw', x:232, y:878, w:32, h:50, name:'STA SEL 6', states:['safe','sel'], lab:{safe:'SAFE', sel:'SEL'}, init:'safe' },
+  { id:'sta4', view:'rioArm', kind:'sw', x:168, y:946, w:32, h:52, name:'STA SEL 4', states:['safe','sel'], lab:{safe:'SAFE', sel:'SEL'}, init:'safe' },
+  { id:'sta5', view:'rioArm', kind:'sw', x:226, y:950, w:32, h:52, name:'STA SEL 5', states:['safe','sel'], lab:{safe:'SAFE', sel:'SEL'}, init:'safe' },
+  { id:'sta1', view:'rioArm', kind:'sw', x:110, y:928, w:34, h:34, name:'STA SEL 1', states:['sw','safe','b'], lab:{sw:'SW', safe:'SAFE', b:'B'}, init:'safe' },
+  { id:'sta8', view:'rioArm', kind:'sw', x:272, y:944, w:34, h:34, name:'STA SEL 8', states:['sw','safe','b'], lab:{sw:'SW', safe:'SAFE', b:'B'}, init:'safe' },
+  /* counter-clockwise from the foot: TV, ATTK, A/C STAB, GND STAB */
+  { id:'tidMode', view:'rioAll', kind:'knob', x:836, y:984, w:58, h:58,
+    name:'TID MODE', states:['gnd','acstab','attk','tv'], lab:{gnd:'GND STAB', acstab:'A/C STAB', attk:'ATTK', tv:'TV'},
+    angles:[0, 48, 95, 140], init:'attk' },
+  { id:'tcsFov', view:'rioL', kind:'sw', x:181, y:282, w:34, h:44, name:'TCS FOV', states:['nar','wide'], lab:{nar:'NAR', wide:'WIDE'}, init:'nar' },
 
   /* ================= RIO · centre panel =================================== */
   { id:'lampStby', view:'rioC', kind:'lamp', x:714, y:422, w:54, h:16,

@@ -132,6 +132,9 @@ Its air-to-air drills follow
 the radar pages of Part 9 (266-300), Part 10 for the gun and the missiles (400-423)
 and Part 11 for the warning receiver and the dispenser (427-437), with Jester's menus
 from pages 12, 300 and 437, and their HUD and display marks are measured on its pictures.
+Its air-to-ground drills follow the ground chapter of Part 10: the MK-82 (357-366), the Zuni
+rockets (367-370), the gun (371-372) with the TCS picture (373, 308-309) and the TALD decoy (395-399),
+with the warning receiver from page 430.
 
 The F/A-18C procedures follow **Chuck's DCS F/A-18C Guide** — Part 4 (start-up),
 Part 5 (takeoff, shore and carrier), Part 6 (landing and CASE I recovery) and

@@ -241,8 +241,8 @@ export const gauges = [
 
   { id:'inSweep', view:'front', kind:'inst', x:1282, y:14, w:69, h:167, name:'WING SWEEP', art,
     data: s => {
-      const thumb = s.power && s.cadcReset && s.sw.sweepThumb === 'aft', w = s.sw.wingSweep;
-      return { now: r1(s.sweep), cmd: w === 'oversweep' ? 75 : w === 'detent' && thumb ? 68 : 20, mode: sweepMode(s) };
+      const thumb = s.power && s.cadcReset && (s.sw.sweepThumb === 'aft' ? 68 : s.sw.sweepThumb === 'bomb' && 55), w = s.sw.wingSweep;
+      return { now: r1(s.sweep), cmd: w === 'oversweep' ? 75 : w === 'detent' && thumb ? thumb : 20, mode: sweepMode(s) };
     }, smooth:{ cmd:4 },
     read: s => s.sweep.toFixed(0) + '°, ' + sweepMode(s),
     draw(c, d, A) {
@@ -263,7 +263,8 @@ const WINDOW = { OFF:28.5, AUTO:57.5, MAN:94, EMER:130.5, OVER:164.5 };
 function sweepMode(s) {
   if (!s.power) return 'OFF';
   if (s.sw.wingSweep !== 'detent' || !s.cadcReset) return s.sweep > 70 ? 'OVER' : 'EMER';
-  return s.sw.sweepThumb === 'aft' ? 'MAN' : 'AUTO';
+  /* in BOMB the guide's pictures have the flag at MAN (360, 369) */
+  return s.sw.sweepThumb === 'aft' || s.sw.sweepThumb === 'bomb' ? 'MAN' : 'AUTO';
 }
 
 /* ---------------- approach indexer ----------------

@@ -4,6 +4,7 @@
    round them are in all of them, the right side of the panel in two,
    and each console in one, so most of these are mounted more than once.
    ============================================================ */
+import { tcsData, drawTcs } from './tcs.js';
 import { art } from './rio.art.js';
 import { digits } from '../../../core/glyphs.js';
 import { UHF1, VUHF2, uhfOn, vuhfOn } from './engine.js';
@@ -11,6 +12,7 @@ import { drawNav, hsdNav, hsdWords } from './displays-hsd.js';
 import { drawRwr, rwrData, rwrRead } from './displays-rwr.js';
 import { antenna, drawTid, isStt, subject, tidData, tidHits, tidWords } from './tid.js';
 import { dddData, dddRange, dddWords, drawDdd, wcsLit } from './rio-radar.js';
+import { spotter } from '../../kit/spotter.js';
 
 export const gauges = [];
 /* one instrument in each of the views that show it; the first keeps the plain id */
@@ -24,9 +26,16 @@ const r1 = v => Math.round(v * 10) / 10 || 0;
 /* ================= the two radar scopes ================= */
 const TID = { x: 766, y: 438, w: 392, h: 392 };
 
+/* ---------------- the TCS on the TID ---------------- TID MODE at TV, in a drill at the ground (373): the camera's picture in green (tcs.js). It is held on the
+   trucks, which is the trainer's choice */
+const tcsUp = S => !!S.strike && S.sw.tidMode === 'tv' && !!S.power;
+const tcs = S => S.sw.irtvPower !== 'on' ? { on: false, tv: 1 } : { on: true, tv: 1, ...tcsData(S, S.strike.at) };
+
 add('scTid', ALL, { ...TID, name: 'TID', round: true, art: null,
-  data: tidData, read: tidWords, hits: S => tidHits(S, TID),
-  draw(c, d) { scope(c, d.on); drawTid(c, d, TID, 457); } });
+  data: S => tcsUp(S) ? tcs(S) : tidData(S),
+  read: S => !tcsUp(S) ? tidWords(S) : S.sw.irtvPower !== 'on' ? 'TV, no picture: IR/TV POWER is not ON' : `TCS picture, ${S.sw.tcsFov === 'wide' ? 'wide' : 'narrow'}, on the trucks`,
+  hits: S => tcsUp(S) ? [] : tidHits(S, TID),
+  draw(c, d) { scope(c, d.on); if (d.tv) { if (d.on) drawTcs(c, d, [961.5, 640, 300, 300]); } else drawTid(c, d, TID, 457); } });
 
 /* The glass of it, cut off flat by the shroud along the top. */
 function scope(c, on) {
@@ -158,7 +167,8 @@ add('tapeLamp', ['rioL'], { x: 159, y: 419, w: 28, h: 28, name: 'RECORDER',
 /* the pod's panel is photographed switched on, so all it wants is power */
 [['OPER', 197, 795, 45, 48], ['LASER', 78, 878, 45, 45], ['FLIR', 194, 1010, 46, 46]].forEach(([n, x, y, w, h]) => gauges.push({
   id: 'pod' + n, view: 'rioL', kind: 'inst', art, x, y, w, h, name: 'LANTIRN ' + n,
-  data: S => ({ on: !!S.power }), draw(c, d, A) { if (!d.on) A.face('pod'); }, read: S => S.power ? 'lit' : 'dark' }));
+  /* in the drills at the ground there is no pod on the jet */
+  data: S => ({ on: !!S.power && !S.strike }), draw(c, d, A) { if (!d.on) A.face('pod'); }, read: S => S.power && !S.strike ? 'lit' : 'dark' }));
 
 const airborne = S => !!S.air && S.air.ias > 60;
 const hcu = S => !S.power ? [] : [
@@ -235,3 +245,6 @@ function drawEcmd(c, d) {
   c.translate(EC.x, EC.y); c.scale(1, EC.sy);                 // it leans back a little
   drawNav(c, d, 0, 0, EC.k);
 }
+
+/* the impact, from outside */
+gauges.push(spotter({ id: 'rioHit', view: 'rioC', box: [1440, 16, 466, 262], far: 700, up: 260, stay: 30 }));
